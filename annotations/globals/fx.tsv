@@ -21,6 +21,7 @@
 00532060	g_RadarPalette	u8[]	
 00532090	g_HeightShades	u8[16]	
 00532168	g_ShadowQuads	u8[160]	
+00532258	g_TileKinds	u8[64]	0: no texture, 1: flag 2
 00532560	g_ShockSizes	f32[]	by type
 00532570	g_GlowTypes	GlowType[]	
 005328f8	g_GlowPulses	GlowPulse[6]	
@@ -44,11 +45,13 @@
 005423f0	g_Gravity	f32	
 005424fc	g_JoyInfo	GsysJoystickInfo[]	
 00542a20	g_KeyState	GsysKeyboardState	
+00542d28	g_FrameCount	u32	
 00542d2e	g_ScreenHeight	u16	
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00542d50	g_StartDelay	f32	
 00542f58	g_Mouse	GsysMouseState	
+00543014	g_GameThreadId	u32	
 00543040	g_Time	f32	
 00543074	g_Unk_543074	u32	cheats
 0054307c	g_Volumes	u8[3]	
@@ -58,14 +61,17 @@
 005430e0	g_ShadowList	u32	
 005430ec	g_HitList	ObjId	
 005430fc	g_InCutscene	u8	
+00543108	g_LevelResGroup	s32	
 0054310c	g_HasGround	u8	
+00543120	g_Terrain	const u8*	
+00543298	g_GameThreadId	u32	
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543418	g_LowMemory	u8	
 0054381b	g_Unk54381B	u8	the weapon picked up
 0054381e	g_QuitRequest	u8	
 0054381f	g_Unk54381F	u8	
 00543854	g_LoopFlags	u32	
-00543858	g_Unk_543858	u32	
+00543858	g_LoopMode	u32	
 005438c8	g_QuitResult	u8	
 005438cb	g_LevelFlagCount	u8	
 00543c68	g_ObjFreeTop	s32	
@@ -76,7 +82,7 @@
 0054c52c	g_StaticActors	u8**	
 0054c694	g_ConfigFlags	u8	
 0054c695	g_ConfigByte1	u8	
-0054c700	g_GameConfig	u8*	the craft variables of each player
+0054c700	g_GameConfig	u8*	the player's craft variables
 0054c708	g_PlayerObjIds	u32	
 0054cd30	g_GlowColor	u32	
 0054ce04	g_SmokeFrames	u16[]	[8]
@@ -97,11 +103,18 @@
 00557100	g_HudIcons	u16[]	one per pair
 00557110	g_Radar	Radar*	
 00557114	g_List	u32[]	[32]
-005571b8	g_ShadowProbes	u16	
-005571c0	g_ShadowTransform	ObjFrame*	
-00557e28	g_ShadowTextures	u16[]	[16] material per kind, 0xffff = not loaded
+005571b8	g_Probes	u16	shared with main/shadows.c: at most 3 looks a frame
+005571bc	g_Unk_5571bc	u32	
+005571c0	g_ShadowTransform	const ObjFrame*	
+00557e28	g_Textures	u16[18]	g_ShadowTextures of main/shadows.c
 00557e4c	g_ShadowMask	u16	
-00557e50	g_ShadowFrame	u32	
+00557e50	g_ProbeFrame	u32	
+00557e54	g_Pool	struct GroundShadow*	
+00557e58	g_SmallCount	u32	
+00557e5c	g_LargeCount	u32	
+005580ec	g_Debris	struct Debris*	
+005580f0	g_BitTexture	u16	
+005580f4	g_BitsFreed	u32	
 00558130	g_GlowSlots	GlowSlot[64]	
 00558370	g_GlowSets	GlowSet[32]	
 00558590	g_GlowData	u8*	vertex tables of the glow primitives, uv data at +800
