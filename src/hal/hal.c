@@ -9,8 +9,6 @@
 #include <string.h>
 #include <x86intrin.h>
 
-RE_FUNC(0x00405300, void, __fastcall, gsys_LogLine, (const char* text));
-RE_FUNC(0x00405A60, void, __cdecl, gsys_QuitApp, (void));
 
 // Back end.
 RE_FUNC(0x0041DC10, void, __fastcall, d3d_SetFogColor, (u32 r, u32 g, u32 b));
