@@ -84,6 +84,10 @@
 0054cdc0	g_GlowRamp	u8[]	[64]
 0054ce00	g_ExplosionCount	uint	
 0054ce14	g_PuffFrame	u16	
+0054ce54	g_AnimStart	f32	
+0054ce58	g_AnimEnd	f32	
+0054ce5c	g_AnimTime	f32	
+0054ce60	g_AnimRatio	f32	
 00555fe4	g_HudFont	Font*	
 00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
 0055d888	g_Analog	f32[9]	

@@ -233,8 +233,13 @@
 004a2b40	Explosion_SpawnSeries	void __fastcall Explosion_SpawnSeries(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base, f32 step, u32 sound)	weapons/explosions.c
 004a33d0	Anim_Zero_4A33D0	u32 __cdecl Anim_Zero_4A33D0(void)	world/anim_keys.c
 004a33f0	Anim_Nothing_4A33F0	void __cdecl Anim_Nothing_4A33F0(void)	world/anim_keys.c
+004a3410	Anim_KeyAt	AnimKey* __fastcall Anim_KeyAt(AnimKey* keys, u32 count, f32 time)	
 004a3620	Anim_Relocate	void __fastcall Anim_Relocate(u8* block)	world/anim_keys.c
+004a36a0	Anim_Bind	void __fastcall Anim_Bind(ModelDef* def)	
+004a37b0	Anim_Load	u32 __fastcall Anim_Load(const char* model)	
+004a3870	Anim_Sample	u32 __fastcall Anim_Sample(const AnimTrack* track, HalVec3* pos, f32 time, HalVec3* rot)	
 004a3cf0	Anim_Normalize4	void __fastcall Anim_Normalize4(f32* v)	world/anim_keys.c
+004a3d70	Anim_Pose	void __thiscall Anim_Pose(ModelInst* inst, f32 time, f32 next, f32 blend)	
 004a4220	Anim_Get20	x87_ret __fastcall Anim_Get20(const void* obj)	world/anim_keys.c
 004a4250	Anim_Get24	x87_ret __fastcall Anim_Get24(const void* obj)	world/anim_keys.c
 004a4280	Anim_FindKey	u8 __fastcall Anim_FindKey(const void* obj, u32 key, u16* a, u16* b, u16* c)	world/anim_keys.c
@@ -242,5 +247,9 @@
 004a43b0	Anim_FindRunStart	u8 __fastcall Anim_FindRunStart(const void* obj, u32 key, u16* out)	world/anim_keys.c
 004a4450	Anim_FindRunEnd	u8 __fastcall Anim_FindRunEnd(const void* obj, u32 key, u16* out)	world/anim_keys.c
 004a44c0	Anim_InitState	void __fastcall Anim_InitState(u32* state, u32 table)	world/anim_keys.c
+004a44f0	Anim_ReadSpans	void __fastcall Anim_ReadSpans(const char* model, AnimSpan* spans, u32 max)	
+004a45d0	Anim_Advance	void __thiscall Anim_Advance(AnimState* s, f32 dt)	
+004a4800	Anim_Apply	void __fastcall Anim_Apply(AnimState* s, ModelInst* inst)	
+004a4870	Anim_Play	void __fastcall Anim_Play(AnimState* s, u32 span, u8 loop, f32 rate, f32 offset, f32 blendTime)	
 004a4960	Anim_SpanLength	s32 __fastcall Anim_SpanLength(const u32* state, u32 n)	world/anim_keys.c
 004a6220	Anim_Nothing_4A6220	void __cdecl Anim_Nothing_4A6220(void)	world/anim_keys.c
