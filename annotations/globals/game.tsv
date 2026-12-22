@@ -29,6 +29,15 @@
 0052dcf8	g_TitlePos7	s16[6]	[2]
 0052dd10	g_TitlePos8	s16[14]	[2]
 0052dd48	g_DemoLevels	u8[5]	
+0052dee0	g_ResultsPictures	Picture[1]	
+0052df10	g_ResultsRects	MenuRect[1]	
+0052df20	g_ResultsAnims	MenuAnim[3]	
+0052df78	g_ResultsLines	MenuLine	
+0052e158	g_FailedPos	f32	x, y of the 4 texts after a failure
+0052e160	g_MedalLights	MedalLight[5]	Quirk: for no medal the end of g_FailedPos and 2 more floats
+0052e1d8	g_LevelFailures	LevelFailures	from level 1 on
+0052e200	g_MedalWobble	const HalVec3	
+0052e210	g_MedalEnvSize	const HalVec3	
 00532d6c	g_DrawCount	u8	
 00532d6d	g_LastDrawCount	u8	
 00533260	g_JoystickEnabled	u8	
@@ -64,8 +73,11 @@
 00543074	g_Unk_543074	u32	
 0054307e	g_Unk_54307E	u8	
 00543080	g_InputLocked	u8	
-0054309c	g_LastLevel	u8	
+00543082	g_CheatBits	u16	
+00543088	g_Medals	u8	by level
+0054309c	g_LastLevel	u8	the last one that is open
 005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
+005430a6	g_SaveSlot	u8	
 005430a8	g_ObjLists	ObjId	
 005430ec	g_HitList	ObjId	
 005430fc	g_InCutscene	u8	
@@ -85,6 +97,7 @@
 005434a0	g_RegTexBppHi	u32	
 00543800	g_StartActor	u8*	
 00543808	g_Stats	LevelStats	
+0054381f	g_LevelQuit	u8	no results
 00543820	g_BlankFrames	s32	
 00543824	g_EndFadeFrames	s16	
 00543828	g_Unk_543828	u32	
@@ -263,6 +276,25 @@
 00555c4c	g_TitleTime	f32	of the logo
 00555c50	g_TitleItem	u32	
 00555c54	g_NextDemo	u32	
+00555c60	g_Again	u8	the first item was taken: play g_SelectedLevel
+00555c64	g_Platinum3	ModelInst*	
+00555c68	g_Platinum2	ModelInst*	
+00555c6c	g_Platinum1	ModelInst*	
+00555c70	g_MedalShadow	ModelInst*	
+00555c74	g_GameOver	u8	
+00555c75	g_ShowBonus	u8	
+00555c78	g_ShownMedal	u32	
+00555c7c	g_WobbleTime	f32	
+00555c80	g_MedalPlate2	ModelInst*	
+00555c84	g_LevelComplete	u8	
+00555c88	g_ResultsLights	HalLight*[6]	: 3 for the medal, 3 for what is around it
+00555c8c	g_MedalPlate	ModelInst*	
+00555c90	g_Platinum2p	ModelInst*	never drawn
+00555c94	g_LightLevel	f32	
+00555c98	g_MedalEdge	ModelInst*	
+00555c9c	g_MedalSparkle	ModelInst*	
+00555ca0	g_HasBack	u8	there is a second item
+00555ca4	g_ResultsItem	u32	
 00555f20	g_MenuBitmaps	BitmapList*	
 00555f30	g_MenuScaleX	f32	screen pixels per pixel of the 640 x 480 layout
 00555f34	g_MenuScaleY	f32	

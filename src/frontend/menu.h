@@ -73,3 +73,4 @@ RE_FUNC(0x004C13F0, u8, __fastcall, Menu_Animate, (u32 anim, f32* out, f32 scale
 #define TEXT_GLOW(line)     (g_Texts[line]->unk_2c[8])
 
 u8 __cdecl Title_Run(void);
+u8 __cdecl Results_Run(void);

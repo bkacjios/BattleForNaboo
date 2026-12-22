@@ -385,6 +385,19 @@
 004b20b0	Title_InitPictures	void __cdecl Title_InitPictures(void)	
 004b2450	Title_CreateLogo	void __cdecl Title_CreateLogo(void)	
 004b25e0	Title_DrawLogo	void __fastcall Title_DrawLogo(HalView* view, TitleState* state)	
+004b2940	Results_Run	u8 __cdecl Results_Run(void)	
+004b2f10	Results_UpdateBonus	void __fastcall Results_UpdateBonus(ResultsState* state)	
+004b3120	Results_Fade	void __fastcall Results_Fade(ResultsState* state, u8* done)	
+004b3340	Results_UpdateChoice	void __fastcall Results_UpdateChoice(ResultsState* state)	
+004b33d0	Results_DrawChoice	void __fastcall Results_DrawChoice(ResultsState* state)	
+004b3600	Results_GetNextText	char* __cdecl Results_GetNextText(void)	
+004b3650	Results_InitTexts	void __cdecl Results_InitTexts(void)	
+004b3c90	Results_InitPicture	void __cdecl Results_InitPicture(void)	
+004b3ce0	Results_LoadMedals	void __cdecl Results_LoadMedals(void)	
+004b4030	Results_SetLights	void __fastcall Results_SetLights(ModelInst* inst, u32 first)	
+004b40a0	Results_UpdateLights	void __cdecl Results_UpdateLights(void)	
+004b4620	Results_SetCamera	void __cdecl Results_SetCamera(void)	
+004b4690	Results_MoveMedals	void __fastcall Results_MoveMedals(u8 place)	
 004c15d0	Scroller_Run		Rogue Squadron 0043ec30, frontend/scroller.c
 004c2190	Scroller_SetMatrix		Rogue Squadron 0043f921, frontend/scroller.c
 004c2220	Scroller_BuildLetters		Rogue Squadron 0043f965, frontend/scroller.c

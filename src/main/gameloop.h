@@ -9,12 +9,13 @@ typedef struct LevelStats {
     u8  pad_01[3];
     s32 time;                   // +0x04 seconds
     u32 shots;                  // +0x08
-    u32 unk_0c;
-    u8  unk_10[2];
-    u8  bonusActors;            // +0x12
-    u8  unk_13;
+    u32 hits;                   // +0x0c
+    u16 kills;                  // +0x10
+    u8  bonusActors;            // +0x12 friendly saves
+    u8  bonus;                  // +0x13 the weapon picked up, 0 = none
     s8  lives;                  // +0x14
-    u8  unk_15[3];
+    u8  failure;                // +0x15 why the level is lost: from its first text on
+    u8  unk_16[2];
 } LevelStats;
 _Static_assert(sizeof(LevelStats) == 24, "LevelStats");
 
