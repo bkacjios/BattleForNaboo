@@ -215,13 +215,15 @@ static double Fsin(double x)
     return x;
 }
 
-// phase += dt * speed, wrapped at 1. With `atOne` a sum of exactly 1 wraps too.
-static void Advance(f32* phase, f32 speed, f32 dt, bool atOne)
+// phase += dt * speed, wrapped at 1. With `atOne` a sum of exactly 1 wraps too. Not inlined, and the sum goes through
+// memory: the original rounds it to f32 before the fmod and before the phase is used.
+__attribute__((noinline)) static void Advance(f32* phase, f32 speed, f32 dt, bool atOne)
 {
     double sum = (double)dt * speed + *phase;
-    *phase = (f32)sum;
+    volatile f32 stored = (f32)sum;
+    *phase = stored;
     if (atOne ? !(sum < 1.0) : sum > 1.0)
-        *phase = (f32)fmod((f32)sum, 1.0);
+        *(volatile f32*)phase = (f32)fmod(stored, 1.0);
 }
 
 static void SetSetAlpha(FxScrollSet* set, u8 alpha)

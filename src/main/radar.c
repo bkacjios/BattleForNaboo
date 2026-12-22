@@ -54,7 +54,8 @@ void __thiscall Radar_UpdateTimers(Radar* radar, f32 dt)
         g_AlertOn = 0;
         g_AlertBlink = 0;
     } else {
-        g_AlertBlink = (s32)((double)g_AlertTime * 4.0f) & 1;
+        // Read back from memory: the time rounded to f32, as the original has it.
+        g_AlertBlink = (s32)((double)*(volatile f32*)&g_AlertTime * 4.0f) & 1;
     }
 }
 RE_HOOK(0x004CDDF0, Radar_UpdateTimers);
