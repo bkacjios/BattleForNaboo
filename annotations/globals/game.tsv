@@ -74,6 +74,11 @@
 005314d0	g_GalleryReverb	SAL_REVERB	
 005319d8	g_RankingNames	const char*[10]	of the ranking before anyone has played
 00531a3c	g_CheatCrcs	u32[27]	
+00531ad0	g_CraftPictures	const char*[12]	by craft type
+00531b00	g_CraftOffsets	s8[12]	[2]
+00531b18	g_WeaponPictures	const char*[9]	
+00531b3c	g_WeaponOffsets	s8[9]	[2] with little memory, else
+00531b50	g_WeaponColours	u32	rgba
 00532d6c	g_DrawCount	u8	
 00532d6d	g_LastDrawCount	u8	
 00533260	g_JoystickEnabled	u8	
@@ -123,6 +128,7 @@
 005430a6	g_SaveSlot	u8	
 005430a7	g_PlayerNumber	u8	
 005430a8	g_ObjLists	ObjId	
+005430dc	g_HudList	ObjId	g_ObjLists[13]
 005430ec	g_HitList	ObjId	
 005430fc	g_InCutscene	u8	
 00543100	g_Unk_543100	f32	
@@ -318,9 +324,9 @@
 0054a118	g_WaveX	f32	
 0054a11c	g_WaveZ	f32	
 0054c4b8	g_Level	u8*	
-0054c700	g_GameConfig	u8*	
+0054c700	g_HudCraft	u8*[2]	CraftVars
 0054c708	g_PlayerObjIds	u32[2]	
-0054c710	g_PlayerLives	s32	
+0054c710	g_HudLives	s32	
 00555558	g_SpeechDisabled	u8	
 00555559	g_SpeechHold	u8	
 0055555a	g_SpeechFree	u8	entries of the queue, 16 = empty
@@ -422,7 +428,7 @@
 00555f50	g_RectCount	u32	
 00555f58	g_MenuView	HalView	
 00555fdc	g_PictureCount	u32	
-00555fe0	g_Fonts	Font*	small, big, big above 0x80
+00555fe0	g_Fonts	Font*[2]	small, big, big above 0x80
 00555fe4	g_HudFont	Font*	
 00555ff0	g_SavedDescriptor	AppDescriptor	
 0055603c	g_ExitText	TextBitmap*	
@@ -450,6 +456,8 @@
 00557094	g_SaveThread	u32	0: saves are written right away
 005570a0	g_MedalInfo	const MedalInfo*	
 005570a8	g_MedalNeeds	MedalNeeds	
+005570d0	g_HudValue	u32	colour of the wipe; alpha set: the wipe closes
+005570d4	g_RadarAlpha	f32	
 0055b618	g_LightSet	u8*	
 0055b6fc	g_Unk_55B6FC	f32	
 0055b704	g_BorderHeight	f32	of the black bars in cutscenes

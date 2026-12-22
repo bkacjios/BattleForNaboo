@@ -3,6 +3,7 @@
 #pragma once
 #include "hal/hal.h"
 #include "main/model.h"
+#include "main/object.h"
 
 typedef struct HudSprite {
     struct HudSprite* next; // +00
@@ -67,19 +68,40 @@ enum {
     HUDITEM_WHITE      = 0x8000
 };
 
-// The variables of the display object. The in-game part is filled by the object's handler (0x4C76F0).
+// The variables of the display object. The in-game part is filled by the object's handler (hud.c).
 typedef struct Hud {
-    u8 unk_000[0x38];
-    u16 barIndex;           // +038
-    u8 unk_03a[0xa];
+    u16 radarTiles[2];      // +000 "ovradar2"
+    u16 playerId;           // +004 "ov_player_id"
+    u16 radarHalo;          // +006
+    u8 unk_008[4];
+    u16 craftIcon;          // +00c
+    u16 weaponIcon;         // +00e
+    u8 unk_010[2];
+    u16 ammoDigits[2];      // +012 tens, ones
+    u16 pictures[3];        // +016 g_PictureTiles: craft, weapon, weapon 5; 0xffff not made yet
+    u8 unk_01c[4];
+    u8* pictureBuffer;      // +020
+    u16 digits[10];         // +024 "ovsecfont"
+    u16 barIndex;           // +038 "ov_wb"
+    u16 wipeIndex;          // +03a "ov_wp"
+    u16 halos[3];           // +03c "ovih1" to 3
+    u8 unk_042[2];
     HudSprite sprites[14];  // +044
-    u8 unk_38c[0x18];
-    u8 colors[18][4];       // +3a4 rgba of the sprites
+    u16 unk_38c[4];
+    u8 unk_394[0x10];
+    u8 colors[14][4];       // +3a4 rgba of the sprites
+    u16 livesTime;          // +3dc 1/256 s since the lives were shown, 0xffff: hidden
+    u8 unk_3de[2];
+    HalNode* radarNode;     // +3e0
+    struct Radar* radar;    // +3e4
+    s32 craftType;          // +3e8 of the craft icon
     u32 player;             // +3ec
     f32 healthPhase;        // +3f0 of the pulse at low health
     f32 healthFlash;        // +3f4
     f32 health;             // +3f8
-    u8 unk_3fc[0xc];
+    f32 unk_3fc;
+    f32 wipeSpeed;          // +400
+    f32 wipe;               // +404 1 to 0, 0: none
     ModelInst* screen;      // +408 "ps"
     ModelInst* overlay;     // +40c "ps_over"
     ModelObjectName* chrome; // +410
@@ -106,11 +128,15 @@ typedef struct Hud {
     f32 unk_804;
     f32 unk_808;
     HudLine* lines;         // +80c [16]
-    u8 unk_810[4];
-    u8 unk_814;             // chosen by the craft
-    u8 unk_815;
+    f32 radarAlignment;     // +810
+    u8 unk_814;             // weapon icon, chosen by the craft
+    u8 unk_815;             // and its colour
+    u8 unk_816;             // a random bit, never read here
+    u8 unk_817;
 } Hud;
+_Static_assert(__builtin_offsetof(Hud, sprites) == 0x44, "Hud");
 _Static_assert(__builtin_offsetof(Hud, player) == 0x3ec, "Hud");
+_Static_assert(sizeof(Hud) == 0x818, "Hud");
 _Static_assert(__builtin_offsetof(Hud, savedButtons) == 0x7e4, "Hud");
 _Static_assert(__builtin_offsetof(Hud, unk_814) == 0x814, "Hud");
 
@@ -128,3 +154,5 @@ void __fastcall Hud_ChooseCraftIcons(Hud* hud);
 u8 __fastcall Hud_Button(u32 player, u32 which);
 void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt);
 void __fastcall Hud_Draw(ModelView* views, Hud* hud);
+u32 __fastcall Hud_CopyName(char* dst, const char* src, u32 unused);
+s32 __fastcall Hud_Handler(GameObj* obj, u16 event, void* data);

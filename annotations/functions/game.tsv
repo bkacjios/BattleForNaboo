@@ -592,6 +592,8 @@
 004c7530	Medal_GetRank	u8 __fastcall Medal_GetRank(const u8* medals)	
 004c75d0	Medals_RankFromCounts	u8 __fastcall Medals_RankFromCounts(const u8* counts)	
 004c7650	Medals_AtLeast	u8 __fastcall Medals_AtLeast(u8 medal, u8 upTo, const u8* medals)	
+004c76a0	Hud_CopyName	u32 __fastcall Hud_CopyName(char* dst, const char* src, u32 unused)	
+004c76f0	Hud_Handler	s32 __fastcall Hud_Handler(GameObj* obj, u16 event, void* data)	
 004ca280	Hud_Draw		Rogue Squadron 0047d455, main/score.c
 004cb8e0	Radar_Load		Rogue Squadron 00475533, main/radar.c
 004cc1c0	Radar_Update		Rogue Squadron 0047617b, main/radar.c
