@@ -22,6 +22,9 @@
 00480550	Screen_GetWidth	u16 __cdecl Screen_GetWidth(void)	world/level_params.c
 00480570	Screen_GetHeight	u16 __cdecl Screen_GetHeight(void)	world/level_params.c
 00480590	Level_RemoveSomeActors	void __cdecl Level_RemoveSomeActors(void)	world/level_params.c
+00480600	Spline_Eval	void __fastcall Spline_Eval(const SplineSet* set, SplinePoint* out, f32 at)	world/spline.c
+00480cb0	Spline_EvalSeries	x87_ret __thiscall Spline_EvalSeries(const f32* coef, f32 span, f32 x)	world/spline.c
+00480d40	Spline_FindSegment	s32 __fastcall Spline_FindSegment(const SplineSet* set, SplinePoint* user, f32 at)	world/spline.c
 00481480	Spline_Get	void* __fastcall Spline_Get(const void* set, void* user, s32 index)	spline record; cache of 64 when the file is not in memory
 004815a0	Spline_LoadFile	void __fastcall Spline_LoadFile(const char* level)	
 004816b0	Spline_CloseFile	void __cdecl Spline_CloseFile(void)	

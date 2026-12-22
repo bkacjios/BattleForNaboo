@@ -3,6 +3,7 @@
 // ghidra: 92
 #pragma once
 #include "gsys/base.h"
+#include "hal/hal.h"
 
 typedef struct SplineRecord {
     u8 data[0x6c];
@@ -12,3 +13,28 @@ typedef struct SplineRecord {
 void* __fastcall Spline_Get(const void *set, void *user, s32 index);
 void __fastcall Spline_LoadFile(const char *level);
 void __cdecl Spline_CloseFile(void);
+
+// A spline as its users hold it: knots along the length, and its records in the file.
+typedef struct SplineSet {
+    s32 numPoints;              /* +0x00 */
+    const f32* knots;           /* +0x04 */
+    u32 offset;                 /* +0x08 of the first record */
+} SplineSet;
+
+// What the users of a spline give: the point, then where the last evaluation was.
+typedef struct SplinePoint {
+    HalVec3 pos;                /* +0x00 */
+    HalVec3 dir;                /* +0x0c the unit tangent */
+    HalVec3 turn;               /* +0x18 the part of the second derivative across it */
+    HalVec3 fwd;                /* +0x24 the tangent again */
+    HalVec3 up;                 /* +0x30 */
+    f32 bank;                   /* +0x3c given: banking in turns */
+    s32 segment;                /* +0x40 kept */
+    u32 cacheHandle;            /* +0x44 kept by Spline_Get */
+} SplinePoint;
+
+s32 __fastcall Spline_FindSegment(const SplineSet* set, SplinePoint* user, f32 at);
+// ghidra: off
+x87_ret __thiscall Spline_EvalSeries(const f32* coef, f32 span, f32 x);
+// ghidra: on
+void __fastcall Spline_Eval(const SplineSet* set, SplinePoint* out, f32 at);
