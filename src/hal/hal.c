@@ -43,6 +43,8 @@ u8 __fastcall hal_SetUnk5394F8(u32 value);
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b);
 u8 __cdecl hal_ClearViewRect(void);
 
+#define g_AppDesc          RE_GLOBAL(0x005F52A4, AppDescriptor*)
+#define g_VideoDevices     RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
 #define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
@@ -122,24 +124,23 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halRenderSum     RE_GLOBAL(0x00539508, f32)
 #define g_halRenderCount   RE_GLOBAL(0x0053950C, f32)
 
-// 1 for Direct3D (kind 0 or 2), 0 for kind 1; other kinds are passed through. The kind comes from the settings
-// record, which can point into a table.
+// 1 for Direct3D (driver type 0 or 2), 0 for type 1; other values are passed through. The type is the chosen video
+// device's, or the video mode's preference when no device was chosen.
 u8 __cdecl hal_SelectDriverType(void)
 {
-    const u8* settings = RE_GLOBAL(0x005F52A4, u8*);
-    u8 kind = settings[0x38];
-    if (kind == 0xFF)
-        kind = settings[0x10];
+    u8 type = g_AppDesc->hal.videoDevice;
+    if (type == 0xFF)
+        type = g_AppDesc->video.driverPref;
     else
-        kind = RE_ARRAY(0x00538E01, u8)[kind];
-    switch (kind) {
+        type = g_VideoDevices.driverType[type];
+    switch (type) {
     case 0:
     case 2:
         return 1;
     case 1:
         return 0;
     default:
-        return kind;
+        return type;
     }
 }
 RE_HOOK(0x004063D0, hal_SelectDriverType);
@@ -620,7 +621,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
         g_halMaterials[i].flags = 0;
 
     HalMaterial desc;
-    memcpy(desc.name, RE_ARRAY(0x0051E030 + 4, char), 12);  // "mat_default"
+    memcpy(desc.name, RE_ARRAY(0x0051E034, char), 12);  // "mat_default"
     desc.flags = 4;
     if (hal_MaterialCreateAuto(&desc, 0, 1) == 0xFFFF)
         return 0;
