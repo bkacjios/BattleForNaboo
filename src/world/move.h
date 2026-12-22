@@ -9,10 +9,11 @@
 typedef struct WorldHit {
     u16 unk_00;
     u16 object;                 /* +0x02 entry of the obstacle table */
-    u8 unk_04[0xc];
+    HalVec3 pos;                /* +0x04 */
     HalVec3 normal;             /* +0x10 */
     f32 t;                      /* +0x1c fraction of the step before the contact */
-    u8 unk_20[0x18];
+    f32 dist;                   /* +0x20 */
+    u8 unk_24[0x14];
 } WorldHit;
 
 // Result of Segment_HitSphere.

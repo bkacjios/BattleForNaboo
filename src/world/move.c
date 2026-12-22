@@ -3,6 +3,7 @@
 #include "craft/players.h"
 #include "main/model.h"
 #include "world/move.h"
+#include "world/ground.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
@@ -16,8 +17,6 @@ RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
 
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
         (u32 room, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
-RE_FUNC(0x0047D8D0, u8, __fastcall, Ground_Sweep,
-        (const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
 
 // The room of an instance.
 #define InstRoom(inst) RE_AT((u8*)(inst) + 0xe, u16)
