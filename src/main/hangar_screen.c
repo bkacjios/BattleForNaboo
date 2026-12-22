@@ -13,6 +13,7 @@
 #include "main/object.h"
 #include "main/score.h"
 #include "musyx/lib.h"
+#include "sound/sound.h"
 #include "world/l3d.h"
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
@@ -103,10 +104,6 @@ RE_FUNC(0x004AEB00, void, __cdecl, Input_Poll, (void));
 RE_FUNC(0x004AEB50, u32, __fastcall, Input_Buttons, (u32 device));
 RE_FUNC(0x004AA2C0, void, __cdecl, Speech_Unk_4AA2C0, (void));
 RE_FUNC(0x004AA300, void, __cdecl, Speech_Unk_4AA300, (void));
-RE_FUNC(0x00456CA0, void, __fastcall, Song_Play, (u16 song, u8 a, u8 volume));
-RE_FUNC(0x00456D10, void, __cdecl, Unk_456D10, (void));
-RE_FUNC(0x00455250, void, __fastcall, Audio_LoadSong, (u32 song));
-RE_FUNC(0x004550E0, void, __fastcall, Unk_4550E0, (u16 song));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x004AEB70, u32, __cdecl, Input_ReadDevices, (void));
@@ -184,7 +181,7 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
         u8* craft = *(u8**)(g_GameConfig + 0x6C);
         hangar = h_Count - 1;
         Camera_StartFlyby(0, *(ObjId*)(craft + 0x2F8), (const ObjBody*)&h_ViewFrame);
-        Unk_4550E0(0x31);
+        Sound_LoadSongGroup(0x31);
         Audio_LoadSong(0x31);
     } else {
         g_LoopFlags = flags & ~0x2000u;
@@ -265,7 +262,7 @@ void __cdecl Hangar_Close(void)
     Unk_4E6630_Set(0.0f);
     Unk_4E8EA0_RestoreSettings();
     Text_FreeLines();
-    Unk_456D10();
+    Song_EndJingle();
     if (!(u8)GameLoop_IsEnding()) {
         sndFXAssignVolGroup2FX(0x59, 0xFE);
         sndFXAssignVolGroup2FX(0x5A, 0xFE);

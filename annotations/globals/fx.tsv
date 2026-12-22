@@ -53,18 +53,19 @@
 0054307c	g_Volumes	u8[3]	
 00543082	g_CheatBits	u8	
 0054309c	g_Unk54309C	u8	
-005430d0	g_FadingList	u32	
+005430d0	g_FadingList	ObjId	
 005430e0	g_ShadowList	u32	
 0054310c	g_HasGround	u8	
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543418	g_LowMemory	u8	
-0054381b	g_Unk54381B	u8	
+0054381b	g_Unk54381B	u8	the weapon picked up
 0054381e	g_QuitRequest	u8	
 0054381f	g_Unk54381F	u8	
 00543854	g_LoopFlags	u32	
 00543858	g_Unk_543858	u32	
 005438c8	g_QuitResult	u8	
 005438cb	g_LevelFlagCount	u8	
+00543c68	g_ObjFreeTop	s32	
 005448ec	g_Unk_5448ec	u8*	records of 0x28 bytes
 00544914	g_LevelData	u8*	+10: rooms of 0x40 bytes; bytes +5..+a the room light
 00548928	g_Camera	ObjFrame	player 0, slot 0
@@ -74,8 +75,9 @@
 0054c695	g_ConfigByte1	u8	
 0054c700	g_GameConfig	u8*	
 0054c708	g_PlayerObjIds	u32	
-0054cd30	g_GlowColor	u8[4]	
+0054cd30	g_GlowColor	u32	
 0054ce04	g_SmokeFrames	u16[]	[8]
+0054ce14	g_PuffFrame	u16	
 00555f4c	g_Texts	HudSprite**	
 005570b8	g_ChromePhase	f32	
 005570bc	g_HudObject	u32	
