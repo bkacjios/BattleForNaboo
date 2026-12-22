@@ -28,7 +28,7 @@ static HalVec3 Level_Leaned(const u8* v, const HalVec3 up)
     HalVec3 side = V3(0x44);
     side.y = 0.0f;
     long double inv = 1.0f / __builtin_sqrtl((long double)side.z * side.z + (long double)side.x * side.x);
-    side.x = (f32)((long double)side.x * inv);
+    side.x = hal_Rounded((long double)side.x * inv);
     long double z = inv * side.z;
     const HalVec3* ground = (const HalVec3*)(v + 0x120);
     long double d = z * ground->z + (long double)side.y * ground->y + (long double)side.x * ground->x;
@@ -37,26 +37,26 @@ static HalVec3 Level_Leaned(const u8* v, const HalVec3 up)
 
     long double back = -d;
     HalVec3 flat = *ground;
-    flat.x = (f32)((long double)flat.x * back);
-    flat.y = (f32)((long double)flat.y * back);
+    flat.x = hal_Rounded((long double)flat.x * back);
+    flat.y = hal_Rounded((long double)flat.y * back);
     long double flatZ = back * flat.z;
-    flat.x = (f32)((long double)flat.x + side.x);
-    flat.y = (f32)((long double)flat.y + side.y);
+    flat.x = hal_Rounded((long double)flat.x + side.x);
+    flat.y = hal_Rounded((long double)flat.y + side.y);
     flatZ += z;
-    f32 dot = (f32)(flatZ * z + (long double)flat.x * side.x + (long double)flat.y * side.y);
+    f32 dot = hal_Rounded(flatZ * z + (long double)flat.x * side.x + (long double)flat.y * side.y);
     long double a = __builtin_fabsl((long double)Math_Acos(dot) * 57.29578f) * 0.022222222222222223;
     if (a > 1.0f)
         a = 1.0f;
 
-    f32 riseY = (f32)(1.0f - (long double)up.y);
+    f32 riseY = hal_Rounded(1.0f - (long double)up.y);
     f32 riseZ = -up.z;
-    f32 x = (f32)(-(long double)up.x * a);
-    riseY = (f32)((long double)riseY * a);
+    f32 x = hal_Rounded(-(long double)up.x * a);
+    riseY = hal_Rounded((long double)riseY * a);
     long double addZ = a * riseZ;
     HalVec3 out;
-    out.x = (f32)((long double)x + up.x);
-    out.y = (f32)((long double)riseY + up.y);
-    out.z = (f32)(addZ + up.z);
+    out.x = hal_Rounded((long double)x + up.x);
+    out.y = hal_Rounded((long double)riseY + up.y);
+    out.z = hal_Rounded(addZ + up.z);
     if (Vec_IsZero(&out))
         return up;
     hal_VecNormalize(&out);
@@ -72,7 +72,7 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
 
     u8 level = 0;
     HalVec3 up = V3(0x120);             // the normal of the ground
-    f32 height = (f32)((long double)VF(0x12c) - VF(4));
+    f32 height = hal_Rounded((long double)VF(0x12c) - VF(4));
     if (!(c->unk_120 & 8) && height > c->unk_FC)
         up = (HalVec3){ 0.0f, 1.0f, 0.0f };
     V3(0x120) = up;
@@ -142,9 +142,9 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
             // Keeps the wing level and takes the normal from that.
             hal_VecNormalize(&dir);
             const HalVec3* right = (const HalVec3*)(v + 0x44);
-            target.x = (f32)((long double)dir.y * right->z - (long double)dir.z * right->y);
-            target.y = (f32)((long double)dir.z * right->x - (long double)dir.x * right->z);
-            target.z = (f32)((long double)dir.x * right->y - (long double)dir.y * right->x);
+            target.x = hal_Rounded((long double)dir.y * right->z - (long double)dir.z * right->y);
+            target.y = hal_Rounded((long double)dir.z * right->x - (long double)dir.x * right->z);
+            target.z = hal_Rounded((long double)dir.x * right->y - (long double)dir.y * right->x);
             hal_VecNormalize(&target);
         }
     }
@@ -160,10 +160,10 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
     hal_QuatFromMtx(&m, &goal);
     const f32* g = (const f32*)&goal;
     f32* q = (f32*)(v + 0x68);
-    f32 dot = (f32)((long double)g[1] * q[1] + (long double)g[0] * q[0] + (long double)g[3] * q[3] +
+    f32 dot = hal_Rounded((long double)g[1] * q[1] + (long double)g[0] * q[0] + (long double)g[3] * q[3] +
                     (long double)g[2] * q[2]);
     long double between = (long double)Math_Acos(dot) * 57.29578f;
-    f32 angle = (f32)between;
+    f32 angle = hal_Rounded(between);
     long double rate = g_LevelHasRooms ? 4.0f : (c->unk_120 & 8) ? 6.0f : 2.0f;
     rate *= dt;
     if (rate > 1.0f)
@@ -171,7 +171,7 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
     long double step = between * rate;
     f32 t = 1.0f;
     if (__builtin_fabsl(step) > 9.999999747378752e-05)
-        t = (f32)(step / angle);
+        t = hal_Rounded(step / angle);
     hal_QuatSlerp((const HalQuat*)q, &goal, t, &turned);
     *(HalQuat*)q = turned;
     Craft_ApplyQuat(v, &m,

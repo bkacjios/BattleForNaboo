@@ -44,14 +44,15 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt);
 
 static inline HalVec3 Vec_Times(const HalVec3* v, f32 k)
 {
-    return (HalVec3){ (f32)((long double)v->x * k), (f32)((long double)v->y * k), (f32)((long double)v->z * k) };
+    return (HalVec3){ hal_Rounded((long double)v->x * k), hal_Rounded((long double)v->y * k),
+                      hal_Rounded((long double)v->z * k) };
 }
 
 static inline void Vec_AddTo(HalVec3* v, const HalVec3* add)
 {
-    v->x = (f32)((long double)v->x + add->x);
-    v->y = (f32)((long double)v->y + add->y);
-    v->z = (f32)((long double)v->z + add->z);
+    v->x = hal_Rounded((long double)v->x + add->x);
+    v->y = hal_Rounded((long double)v->y + add->y);
+    v->z = hal_Rounded((long double)v->z + add->z);
 }
 
 static inline long double Vec_Length(const HalVec3* v)
@@ -107,7 +108,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, 
         const HalVec3* nrm = &hit->normal;
         long double s = (long double)nrm->z * moving[2] + (long double)nrm->y * moving[1] +
                         (long double)nrm->x * moving[0];
-        f32 sf = (f32)s;
+        f32 sf = hal_Rounded(s);
         if (s > 0.0f && !((long double)vel->x * nrm->x + (long double)nrm->y * vel->y +
                               (long double)vel->z * nrm->z >=
                           0.0f)) {
@@ -200,9 +201,9 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             goto done;
         }
         HalVec3 end = pos;
-        end.x = (f32)((long double)step.x + end.x);
-        end.y = (f32)((long double)step.y + end.y);
-        end.z = (f32)((long double)step.z + end.z);
+        end.x = hal_Rounded((long double)step.x + end.x);
+        end.y = hal_Rounded((long double)step.y + end.y);
+        end.z = hal_Rounded((long double)step.z + end.z);
         if (!g_LevelHasRooms && (c->unk_120 & 0x10000))
             goto free_move;
 
@@ -220,7 +221,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             u8 found = 0;
             if (g_HasGround && (c->unk_120 & 8) && !(c->unk_120 & 0x100) && !(c->unk_120 & 0x40000000)) {
                 WorldHit ground;
-                f32 height = (f32)Terrain_Height2(&ground, end.x, end.z);
+                f32 height = hal_Rounded(Terrain_Height2(&ground, end.x, end.z));
                 HalVec3 normal = Vec_Times(&ground.normal, -1.0f);
                 if (ground.unk_00 == 1 && normal.y >= 0.8f &&
                     (long double)c->unk_F4 + c->unk_F4 > (long double)height - pos.y) {
@@ -237,7 +238,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     }
                 }
             } else {
-                if (c->unk_120 & 0x100)
+                if (!(c->unk_120 & 0x100))
                     goto free_track;
                 if (Craft_ProbeGround(v, &vel, &hit.normal) &&
                     (long double)vel.x * hit.normal.x + (long double)hit.normal.y * vel.y +
@@ -306,7 +307,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
         ground_hit:
             if (!(hit.t < 0.0f || hit.t > 0.0f) && hit.unk_00 == 2) {
                 const HalVec3* thing = (const HalVec3*)((const u8*)g_StaticTable + 0x1c * (u32)hit.object);
-                HalVec3 below = { pos.x, (f32)((long double)pos.y - 0.5f), pos.z };
+                HalVec3 below = { pos.x, hal_Rounded((long double)pos.y - 0.5f), pos.z };
                 WorldHit under;
                 if (!World_QueryStep(RE_AT(v + 0x30, ModelInst*), (void*)p->objId[n], &below, &step, 2.0f, &under,
                                      0x1ff)) {
@@ -317,27 +318,27 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 }
                 // Around the object, seen from above.
                 hit.normal = pos;
-                hit.normal.x = (f32)((long double)hit.normal.x - thing->x);
+                hit.normal.x = hal_Rounded((long double)hit.normal.x - thing->x);
                 long double dz = (long double)hit.normal.z - thing->z;
                 hit.normal.y = 0.0f;
                 long double inv = 1.0f / __builtin_sqrtl(dz * dz + (long double)hit.normal.x * hit.normal.x);
-                hit.normal.x = (f32)(inv * hit.normal.x);
-                hit.normal.z = (f32)(inv * dz);
+                hit.normal.x = hal_Rounded(inv * hit.normal.x);
+                hit.normal.z = hal_Rounded(inv * dz);
                 if ((long double)hal_VecDot(&hit.normal, &vel) > 0.01f) {
                     if (g_LevelHasRooms)
                         goto track_end;
                     goto free_move;
                 }
                 vel = hit.normal;
-                vel.x = (f32)((long double)vel.x * VF(0x24));
-                vel.y = (f32)((long double)vel.y * VF(0x28));
-                vel.z = (f32)((long double)vel.z * VF(0x2c));
+                vel.x = hal_Rounded((long double)vel.x * VF(0x24));
+                vel.y = hal_Rounded((long double)vel.y * VF(0x28));
+                vel.z = hal_Rounded((long double)vel.z * VF(0x2c));
                 moved = vel;
             } else {
                 HalVec3 dir = step;
                 hal_VecNormalize(&dir);    // the result is not used
                 long double t = (long double)hit.t - 0.3f / Vec_Length(&step);
-                hit.t = (f32)t;
+                hit.t = hal_Rounded(t);
                 if (!(t >= 0.0f))
                     hit.t = 0.0f;
             }
@@ -369,7 +370,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             goto blocked;
         }
         u32 count = planes + 1;
-        rest = (f32)((long double)rest - (long double)hit.t * rest);
+        rest = hal_Rounded((long double)rest - (long double)hit.t * rest);
         plane[planes] = hit.normal;
         planes = count;
 
@@ -383,10 +384,10 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             slid = moved;
             if (!(into >= 0.0f)) {
                 HalVec3 dir = vel;
-                f32 speed = (f32)hal_VecNormalize(&dir);
+                f32 speed = hal_Rounded(hal_VecNormalize(&dir));
                 long double facing = (long double)dir.x * hit.normal.x + (long double)dir.z * hit.normal.z +
                                      (long double)dir.y * hit.normal.y;
-                f32 angle = (f32)__builtin_fabsl((long double)Math_Acos((f32)-facing) * 57.29578f);
+                f32 angle = hal_Rounded(__builtin_fabsl((long double)Math_Acos((f32)-facing) * 57.29578f));
                 u16 damage = 0;
                 u8 scraped = 0;
                 if (c->unk_120 & 4) {
@@ -505,12 +506,12 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             const HalVec3* a = &plane[0];
             const HalVec3* b = &plane[1];
             long double cx = (long double)b->z * a->y - (long double)b->y * a->z;
-            f32 cy = (f32)((long double)b->x * a->z - (long double)b->z * a->x);
-            f32 cz = (f32)((long double)b->y * a->x - (long double)b->x * a->y);
-            f32 along = (f32)(cx * vel.x + (long double)cz * vel.z + (long double)cy * vel.y);
-            vel.x = (f32)(cx * along);
-            vel.y = (f32)((long double)cy * along);
-            vel.z = (f32)((long double)cz * along);
+            f32 cy = hal_Rounded((long double)b->x * a->z - (long double)b->z * a->x);
+            f32 cz = hal_Rounded((long double)b->y * a->x - (long double)b->x * a->y);
+            f32 along = hal_Rounded(cx * vel.x + (long double)cz * vel.z + (long double)cy * vel.y);
+            vel.x = hal_Rounded(cx * along);
+            vel.y = hal_Rounded((long double)cy * along);
+            vel.z = hal_Rounded((long double)cz * along);
         }
         if ((c->unk_120 & 8) && !((long double)start.x * vel.x + (long double)start.z * vel.z +
                                       (long double)start.y * vel.y >=
@@ -570,7 +571,7 @@ done:
     long double speed = (long double)VF(0x24) * VF(0x24) + (long double)VF(0x2c) * VF(0x2c);
     if (!(g_LevelHasRooms && (c->unk_120 & 8)) && !(c->unk_120 & 0x100))
         speed += (long double)VF(0x28) * VF(0x28);
-    VF(0x78) = (f32)__builtin_sqrtl(speed);
+    VF(0x78) = hal_Rounded(__builtin_sqrtl(speed));
 
     if ((bits & 7) && VF(0x78) > 1.0f) {
         f32 stick = g_Analog[1];
