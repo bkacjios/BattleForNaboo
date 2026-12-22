@@ -41,3 +41,6 @@
 0054ca90	g_BombSpriteId	ushort	
 0054ca94	g_WeaponLightsPal	byte*	
 0054ca98	g_WeaponInfo	WeaponInfo*	
+0054c558	g_Players	Players	
+0052fed0	g_ControlPresets	ControlPreset[]	
+0054c778	g_CraftRecords	CraftVars[2]	

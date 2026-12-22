@@ -4,7 +4,7 @@
 #include "hal/hal.h"
 
 typedef struct CraftVars {
-    u8  unk_00[0x28];
+    u8  unk_00[0x28];           /* +0x6c pointer to the variables of the craft object */
     HalVec3 mount[4];           /* +0x28 */
     f32 mountWeight[4];         /* +0x58 */
     s32 numMounts;              /* +0x68 */
@@ -55,8 +55,7 @@ typedef struct CraftVars {
     s32 type;                   /* +0x118 */
     void* tune;                 /* +0x11c the CraftTuning_ function */
     u32 unk_120;                /* +0x120 */
-    u8  unk_124[0x330];
-} CraftVars;                    /* 0x454 */
+} CraftVars;                    /* 0x124 */
 
 void __fastcall CraftTuning_Unused(CraftVars* cv);
 void __fastcall CraftTuning_Type1(CraftVars* cv);

@@ -1,0 +1,58 @@
+// The two players: their craft records and control parameters.
+// ghidra: 96
+#pragma once
+#include "hal/hal.h"
+#include "main/object.h"
+#include "craft/craft_vars.h"
+
+// Handling of a craft. Which fields are which is not known yet, only their types.
+typedef struct ControlParams {
+    u32 unk_00, unk_04, unk_08, unk_0c, unk_10;
+    f32 unk_14;
+    u32 unk_18, unk_1c, unk_20;
+    f32 unk_24;
+    u32 unk_28, unk_2c, unk_30, unk_34, unk_38, unk_3c, unk_40, unk_44, unk_48;
+    f32 unk_4c;
+    u32 unk_50;
+    f32 unk_54;
+    u32 unk_58, unk_5c, unk_60;
+    u32 unk_64;
+    f32 unk_68;
+    u8 unk_6c;
+    u8 pad_6d[3];
+    f32 unk_70, unk_74, unk_78, unk_7c, unk_80, unk_84;
+} ControlParams;                /* 0x88 */
+
+// One record of the table of presets at 0x52FED0.
+typedef struct ControlPreset {
+    u16 unk_00, unk_02, unk_04, unk_06, unk_08, unk_0a, unk_0c, unk_0e, unk_10, unk_12, unk_14, unk_16, unk_18,
+        unk_1a, unk_1c, unk_1e, unk_20, unk_22, unk_24, unk_26, unk_28, unk_2a, unk_2c, unk_2e;
+} ControlPreset;                /* 0x30 */
+
+// The object at 0x54C558.
+typedef struct Players {
+    u8 unk_00[0x18];
+    f32 camDistance;            /* +0x18 */
+    f32 unk_1c, unk_20;
+    ControlParams control[2];   /* +0x24 */
+    f32 unk_134, unk_138;
+    u16 unk_13c;
+    u16 unk_13e;
+    f32 unk_140[2][12];         /* +0x140 */
+    u32 unk_1a0[2];
+    CraftVars* craft[2];        /* +0x1a8 */
+    u32 objId[2];               /* +0x1b0 0xffff = none */
+    u32 unk_1b8[2];
+} Players;
+
+// The voice lines of the crew: which of three are still waiting to end.
+typedef struct Callouts {
+    u32 ids[3];
+    u8 busy[3];                 /* +0x0c */
+    u8 pad_0f;
+    f32 timer;                  /* +0x10 */
+    u32 last;                   /* +0x14 */
+} Callouts;
+
+void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg);
+u8 __thiscall Callouts_SayOnce(Callouts* c, u32 id, u32 arg);

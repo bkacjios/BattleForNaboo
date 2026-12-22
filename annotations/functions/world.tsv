@@ -64,6 +64,33 @@
 00487700	CraftTuning_Type3B	void __fastcall CraftTuning_Type3B(CraftVars* cv)	craft/craft_tuning.c
 00487920	CraftTuning_Type3	void __fastcall CraftTuning_Type3(CraftVars* cv)	craft/craft_tuning.c
 00487b50	CraftTuning_Type9	void __fastcall CraftTuning_Type9(CraftVars* cv)	craft/craft_tuning.c
+00489060	Level_GetBounds	void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)	craft/players.c
+004891c0	Players_InitGlobal	void __cdecl Players_InitGlobal(void)	craft/players.c
+00489250	Mtx_GetAngles	void __fastcall Mtx_GetAngles(const HalMatrix* m, HalVec3* out)	craft/players.c
+004893d0	Dir_GetAngles	void __fastcall Dir_GetAngles(const HalVec3* dirs, HalVec3* out)	craft/players.c
+004894e0	Frame_GetTilt	void __fastcall Frame_GetTilt(const ObjFrame* frame, const HalVec3* v, f32* along, f32* bank, f32* pitch)	craft/players.c
+004896f0	Players_Init	void __fastcall Players_Init(Players* p)	craft/players.c
+00489800	Players_SetCameraDistance	void __fastcall Players_SetCameraDistance(Players* p)	craft/players.c
+004898e0	Players_Recharge	void __thiscall Players_Recharge(Players* p, u32 n, f32 amount)	craft/players.c
+004899a0	Players_Reload	void __thiscall Players_Reload(Players* p, u32 n, f32 dt)	craft/players.c
+0048a4c0	Players_ApplyCheats	void __thiscall Players_ApplyCheats(Players* p, s32 n)	craft/players.c
+0048acd0	Players_Remove	void __thiscall Players_Remove(Players* p, s32 n)	craft/players.c
+0048dcd0	Callouts_Init	void __fastcall Callouts_Init(Callouts* c)	craft/callouts.c
+0048dd00	Callouts_Say	void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg)	craft/callouts.c
+0048dd50	Callouts_SayOnce	u8 __thiscall Callouts_SayOnce(Callouts* c, u32 id, u32 arg)	craft/callouts.c
+0048ddf0	Callouts_Ended	void __thiscall Callouts_Ended(Callouts* c, u32 id)	craft/callouts.c
+0048de30	Callouts_Tick	void __thiscall Callouts_Tick(Callouts* c, f32 dt)	craft/callouts.c
+0048e0c0	ControlParams_SetA	void __fastcall ControlParams_SetA(ControlParams* p)	craft/control.c
+0048e180	ControlParams_SetB	void __fastcall ControlParams_SetB(ControlParams* p)	craft/control.c
+0048e240	ControlParams_SetC	void __fastcall ControlParams_SetC(ControlParams* p)	craft/control.c
+0048e300	ControlParams_SetD	void __fastcall ControlParams_SetD(ControlParams* p)	craft/control.c
+0048e3c0	ControlParams_SetE	void __fastcall ControlParams_SetE(ControlParams* p)	craft/control.c
+0048e480	ControlParams_SetF	void __fastcall ControlParams_SetF(ControlParams* p)	craft/control.c
+0048e540	ControlParams_SetG	void __fastcall ControlParams_SetG(ControlParams* p)	craft/control.c
+0048e600	ControlParams_SetH	void __fastcall ControlParams_SetH(ControlParams* p)	craft/control.c
+0048e6c0	ControlParams_SetCraft	void __fastcall ControlParams_SetCraft(ControlParams* p)	craft/control.c
+0048e780	ControlParams_SetPreset	void __thiscall ControlParams_SetPreset(ControlParams* p, s32 index)	craft/control.c
+0048e8a0	ControlParams_InitForCraft	void __thiscall ControlParams_InitForCraft(ControlParams* p, u32 unused)	craft/control.c
 0049b750	Weapon_GetDamage	u16 __fastcall Weapon_GetDamage(u32 type, u8 player)	weapons/weapons.c
 0049b7e0	Bomb_LoadSprite	void __cdecl Bomb_LoadSprite(void)	weapons/weapons.c
 0049b810	Weapons_Init	void __cdecl Weapons_Init(void)	weapons/weapons.c
