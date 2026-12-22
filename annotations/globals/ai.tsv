@@ -64,6 +64,9 @@
 005492c0	g_ReverbLevel	f32	0 to 1
 00549318	g_MusicFlags	u32	
 0054931c	g_Music	MusicChannel[3]	: main, queued, jingle
+00549390	g_TestAnimFrame	f32	
+00549394	g_TestAnimStarted	u8	
+00549398	g_TestAnimTimer	f32	
 005493a0	g_CellColumn1	s32	
 005493a4	g_StaticBuckets	StaticBuckets*	
 005493a8	g_StaticPool	StaticPool*	
@@ -102,7 +105,7 @@
 0054a1a0	g_Unk_54A1A0	u8	
 0054c4b8	g_Level	u8*	
 0054c6f8	g_Unk_54C6F8	LevelActor*	
-0054c700	g_GameConfig	u8*	+0x70 f32 the craft's speed for dust
+0054c700	g_PlayerCraft	u8*	+0x6c the variables of the craft object
 00555ed8	g_BorderTime0	f32	
 00555ee0	g_BorderTime1	f32	
 0055b654	g_Unk_55B654	u8	

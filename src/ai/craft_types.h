@@ -1,5 +1,5 @@
 // The object handlers of the player craft types (Players_Create picks one by type) and their spray effects.
-// ghidra: 122
+// ghidra: 126
 #pragma once
 #include "main/model.h"
 #include "main/object.h"
