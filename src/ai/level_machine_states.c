@@ -4,6 +4,7 @@
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
 #include "ai/loop_slots.h"
+#include "ai/model_pose.h"
 #include "hal/hal.h"
 #include "camera/camera_update.h"
 #include "main/fx_scroll.h"
@@ -22,11 +23,6 @@
 #define g_MachineAxisY      ((const HalVec3*)0x00527940)
 #define g_MachineAxisX      ((const HalVec3*)0x0052794C)
 #define g_MachineAxisZ      ((const HalVec3*)0x00527934)
-
-// The transform of a model node from its animation flags: 0x468310 and 0x468530.
-RE_FUNC(0x00468310, void, __fastcall, ModelNode_Matrix_468310,
-        (HalMatrix* m, void* node, const HalVec3* offset, f32 rx, f32 ry, f32 rz));
-RE_FUNC(0x00468530, void, __fastcall, ModelNode_Point_468530, (HalVec3* out, void* instNode, void* node));
 
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
@@ -384,7 +380,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         *turned = (f32)angle;
         u8* wheel = RE_AT(m->u.bytes + 4, u8*);
         void* node = RE_AT(m->u.bytes + 8, void*);
-        ModelNode_Matrix_468310((HalMatrix*)(void*)(wheel + 0x14), node, NULL, (f32)-angle, 0.0f, 0.0f);
+        ModelNode_Matrix((HalMatrix*)(void*)(wheel + 0x14), node, NULL, (f32)-angle, 0.0f, 0.0f);
         long double left = (long double)m->u.seconds - seconds;
         m->u.seconds = (f32)left;
         if (left > 0.0f)
@@ -395,7 +391,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         if (part > 1.0f)
             s = 1.0f;
         HalVec3 at;
-        ModelNode_Point_468530(&at, RE_AT(m->u.bytes + 4, void*), RE_AT(m->u.bytes + 8, void*));
+        ModelNode_Point(&at, RE_AT(m->u.bytes + 4, void*), RE_AT(m->u.bytes + 8, void*));
         ObjBody body;
         hal_MemCopy(&body, obj->frame, sizeof body);
         HalVec3 side;

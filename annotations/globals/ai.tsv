@@ -3,6 +3,9 @@
 0051ad5c	g_MachineFireSound	u32	by AiMachine.cls, -1 none
 0051ad90	g_MachineDeathSound	u32	by AiMachine.cls, -1 none
 0051adc4	g_MachineStillSound	u8	by AiMachine.cls: kept while it stands
+0051aef8	g_GunFireSound	u32	by AiMountedGun.kind
+0051af0c	g_GunDeathSound	u32	
+0051af20	g_GunTurnSound	u32	
 0051afd4	g_CalloutGap	f32	15
 00521bbc	g_ShadeScale	f32	
 005220b4	g_LoopSounds	LoopSound	
@@ -17,11 +20,13 @@
 00527820	g_LevelReverb	const SAL_REVERB*	by level
 005278a0	g_TreeSizes	f32[5]	half a node of a level, 1 = the whole tree
 005278c8	g_MachineJetName	char	"wkX"
+00527b58	g_GunMissileSize	HalVec3	
 00527e14	g_CalloutCounts	u32[6]	
 00527e84	g_CalloutLines	const u32*[6]	speech ids + 1
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00543074	g_Unk_543074	u32	
+005430d0	g_FadingList	ObjId	
 005430ec	g_HitList	ObjId[4]	
 005430fc	g_InCutscene	u8	
 00543100	g_Unk_543100	u32	
