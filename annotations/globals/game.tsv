@@ -273,19 +273,34 @@
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548556	g_NumSpeechChoices	u16	
 005499ac	g_Obstacles	const Obstacle*	
+00549e28	g_CameraRow	s32[2]	by level of detail: row of the camera in the lists
+00549e30	g_Columns	DrawSpan[2]	columns the view covers in all
 00549e3c	g_CamTime	f32	
 00549e40	g_WaterFlags	u32	
+00549e48	g_EyeX	f32	the camera, in squares
+00549e4c	g_EyeZ	f32	
 00549e50	g_CamVec	HalVec3	
-00549e64	g_SpansWater	u8*	
+00549e5c	g_FirstRow	s32[2]	rows to draw: the first is the farthest ahead
+00549e64	g_SpansWater	DrawSpan*	the part of them that is near enough for waves
 00549e7c	g_Unk_549E7C	u8	
+00549e80	g_CircleRadius2	f32	
+00549e84	g_Pulse	f32	
 00549e88	g_ScriptVec	HalVec3	
-00549e94	g_Spans	u8*	columns to draw of each row
+00549e94	g_SpansNear	DrawSpan*	by row: squares to draw
 00549e98	g_CornerOrder	u16*	
 00549ea0	g_ScriptVecOld	HalVec3	
 00549eb0	g_MapOriginCopy	HalVec3	
-00549ebc	g_SpansFar	u8*[2]	
+00549ebc	g_SpansFar	DrawSpan*[2]	double squares, left and right of the near ones
+00549ec4	g_LastRow	s32[2]	
 00549ed0	g_GroundFlags	u32	
 00549edc	g_GroundMem	u32	
+00549ee0	g_CircleZ	f32	
+00549ee4	g_CircleFirst2	f32	
+00549ee8	g_CircleLast2	f32	
+00549ef0	g_EyeCellX	s32	
+00549ef4	g_EyeCellZ	s32	
+00549ef8	g_CircleFirstX	f32	
+00549efc	g_CircleLastX	f32	
 00549f00	g_ScriptVecTime	f32	
 00549f30	g_QueryHeights	const s8*	left by the last query
 00549f34	g_QueryStride	s32	

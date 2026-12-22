@@ -30,7 +30,7 @@
 #define g_ScriptVecOld    RE_GLOBAL(0x00549EA0, HalVec3)
 #define g_ScriptVecTime   RE_GLOBAL(0x00549F00, f32)
 #define g_MapOriginCopy   RE_GLOBAL(0x00549EB0, HalVec3)
-#define g_Spans           RE_GLOBAL(0x00549E94, u8*)            // columns to draw of each row
+#define g_SpansNear       RE_GLOBAL(0x00549E94, u8*)            // columns to draw of each row
 #define g_SpansWater      RE_GLOBAL(0x00549E64, u8*)
 #define g_SpansFar        RE_ARRAY(0x00549EBC, u8*)             // [2]
 #define g_CornerOrder     RE_GLOBAL(0x00549E98, u16*)
@@ -226,10 +226,10 @@ void __cdecl Ground_Load(void)
     g_GroundFlags = flags | 0x80020000;
     hal_ClearObjectViewFlags(g_SkyObject);
     if (g_HasGround) {
-        g_Spans = gsys_malloc(0x4e0, 0);
-        g_SpansWater = g_Spans + 0x190;
-        g_SpansFar[0] = g_Spans + 0x320;
-        g_SpansFar[1] = g_Spans + 0x400;
+        g_SpansNear = gsys_malloc(0x4e0, 0);
+        g_SpansWater = g_SpansNear + 0x190;
+        g_SpansFar[0] = g_SpansNear + 0x320;
+        g_SpansFar[1] = g_SpansNear + 0x400;
         Unk54a164_Alloc();
         Terrain_MakeCornerOrder();
         Terrain_LoadMap();
@@ -248,7 +248,7 @@ void __cdecl Ground_Free(void)
     Water_Free();
     Terrain_FreeMap();
     gsys_free(g_CornerOrder);
-    gsys_free(g_Spans);
+    gsys_free(g_SpansNear);
 }
 RE_HOOK(0x00472DF0, Ground_Free);
 
