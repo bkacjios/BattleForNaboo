@@ -3,9 +3,6 @@
 #include "re/hook.h"
 #include "hal/hal.h"
 
-RE_FUNC(0x004090A0, void, __fastcall, hal_BuildDL_4090a0, (HalMatrix* modelView, HalObject* obj, const HalView* view));
-RE_FUNC(0x00409940, void, __fastcall, hal_BuildSpriteDL, (HalMatrix* modelView, HalObject* obj, const HalView* view));
-
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix*)
@@ -23,13 +20,13 @@ RE_FUNC(0x00409940, void, __fastcall, hal_BuildSpriteDL, (HalMatrix* modelView, 
 #define g_halSortCount     RE_GLOBAL(0x006024C4, u32)
 #define g_halSortNext      RE_GLOBAL(0x005FB820, u32)
 
-// Compiles an object's display list outside the scene walk and keeps it. Sprites and terrain cannot be.
+// Compiles an object's display list outside the scene walk and keeps it. Sprites and ready-made ones cannot be.
 // Quirk: an object with a fixed depth reads the fog distances through a null view.
 void __fastcall hal_CompileObject(HalObject* obj)
 {
     if (obj->flags & HALOBJ_FIXEDDEPTH)
         hal_SetFogDistance(NULL, obj->fogDist);
-    if (obj->flags & (HALOBJ_SPRITES | HALOBJ_HEIGHTMAP))
+    if (obj->flags & (HALOBJ_SPRITES | HALOBJ_PREBUILT))
         return;
     obj->flags = (obj->flags & ~(u32)HALOBJ_CACHED) | HALOBJ_CACHE;
     HalMatrix identity;
@@ -174,17 +171,17 @@ void __fastcall hal_BuildObjectDL(HalMatrix* modelView, HalMatrix* viewToModel, 
         hal_SetFogDistance(view, geometry->fogDist);
     if (geometry->flags & HALOBJ_SPRITES)
         hal_BuildSpriteDL(modelView, geometry, view);
-    else if (geometry->flags & 0x200)
-        hal_BuildDL_4090a0(modelView, geometry, view);
     else if (geometry->flags & HALOBJ_HEIGHTMAP)
-        hal_DrawTerrainObject(modelView, geometry, view);
+        hal_BuildHeightmapDL(modelView, geometry, view);
+    else if (geometry->flags & HALOBJ_PREBUILT)
+        hal_QueuePrebuiltObject(modelView, geometry, view);
     else
         hal_BuildMeshDL(modelView, viewToModel, geometry, obj, view, 1);
 }
 RE_HOOK(0x00409880, hal_BuildObjectDL);
 
-// Terrain has a ready list; it is queued on the opaque list without the second matrix.
-void __fastcall hal_DrawTerrainObject(const HalMatrix* modelView, HalObject* obj, const HalView* view)
+// A ready-made list is queued on the opaque list without the second matrix.
+void __fastcall hal_QueuePrebuiltObject(const HalMatrix* modelView, HalObject* obj, const HalView* view)
 {
     HalSolidEntry* e = &g_halSolidList[g_halSolidCount];
     e->dl = obj->solidDL;
@@ -193,7 +190,7 @@ void __fastcall hal_DrawTerrainObject(const HalMatrix* modelView, HalObject* obj
     e->object = obj;
     g_halSolidCount++;
 }
-RE_HOOK(0x0040A550, hal_DrawTerrainObject);
+RE_HOOK(0x0040A550, hal_QueuePrebuiltObject);
 
 // Walks the nodes: modelView = parent * local, viewToModel = inverse(local) * parent's. Returns 0 when there is
 // nothing to draw at this level.

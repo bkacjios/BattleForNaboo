@@ -33,11 +33,12 @@
 00408ff0	hal_ObjectBeginDL		
 00409040	hal_ObjectStamp		
 00409060	hal_SetFogDistance		Rogue Squadron 0056bff0, hal/hal_frame.c
+004090a0	hal_BuildHeightmapDL		
 004096c0	hal_DrawObject		Rogue Squadron 0056c020, hal/hal_scene.c
 00409880	hal_BuildObjectDL		Rogue Squadron 0056c280, hal/hal_mesh.c
 00409940	hal_BuildSpriteDL		Rogue Squadron 0056c2f0, hal/hal_sprite.c
 00409ec0	hal_EmitSprite		Rogue Squadron 0056c7e0, hal/hal_sprite.c
-0040a550	hal_DrawTerrainObject		
+0040a550	hal_QueuePrebuiltObject		
 0040a5a0	hal_DrawNodeList		Rogue Squadron 0056d020, hal/hal_scene.c
 0040a710	hal_RenderView		Rogue Squadron 0056d110, hal/hal_view.c
 0040ab70	hal_DrawBitmapList		Rogue Squadron 0056d4b0, hal/hal_view.c

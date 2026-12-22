@@ -82,11 +82,11 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8*)
 #define g_halBigPool       RE_ARRAY(0x005F52B0, u8*)                // [2], 0xc0000 bytes
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halUnk5F52BC     RE_GLOBAL(0x005F52BC, u32)
+#define g_halBitmapNodeCount     RE_GLOBAL(0x005F52BC, u32)
 #define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u32)
 #define g_halBitmapCount     RE_GLOBAL(0x005FB874, u32)
 #define g_halTransCount     RE_GLOBAL(0x005FB878, u32)
-#define g_halUnk6024C8     RE_GLOBAL(0x006024C8, u32)
+#define g_halSpriteVertCount     RE_GLOBAL(0x006024C8, u32)
 #define g_halSolidCount     RE_GLOBAL(0x006024E4, u32)
 #define g_halViewBuckets   RE_ARRAY(0x005FF8A0, u8)                 // 16 views of 0x180 bytes
 
@@ -345,7 +345,7 @@ void __cdecl hal_ClearTransBuckets(void)
     g_halSolidCount = 0;
     g_halTransCount = 0;
     g_halBitmapCount = 0;
-    g_halUnk5F52BC = 0;
+    g_halBitmapNodeCount = 0;
     for (u8* view = g_halViewBuckets; view < g_halViewBuckets + 16 * 0x180; view += 0x180) {
         memset(view, 0, 0x100);
         memset(view + 0x100, 0, 0x80);
@@ -366,7 +366,7 @@ void __cdecl hal_BeginFrame(void)
     hal_ResetFrameDL();
     g_halUncacheCount = 0;
     g_halFrameDLTail = 0;
-    g_halUnk6024C8 = 0;
+    g_halSpriteVertCount = 0;
     g_halMatrixPoolCur = g_halMatrixPool[g_halFrameParity];
     hal_ClearTransBuckets();
     if (g_halDriverType == 1)

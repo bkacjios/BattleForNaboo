@@ -104,7 +104,8 @@ enum {
     HALOBJ_CACHED     = 0x00000010,     /* the kept list is valid */
     HALOBJ_FIXEDDEPTH = 0x00080000,     /* drawn at fogDist */
     HALOBJ_SPRITES    = 0x40000000,
-    HALOBJ_HEIGHTMAP  = 0x80000000,
+    HALOBJ_HEIGHTMAP  = 0x00000200,
+    HALOBJ_PREBUILT   = 0x80000000,     /* solidDL is ready made */
     HALOBJ2_BUILT     = 0x20000000      /* HalObject.flags2: compiled this frame */
 };
 
@@ -130,6 +131,71 @@ enum {
     HALPOLY_SKIP      = 0x0100,
     HALPOLY_STRIP     = 0x0800      /* a strip of quads */
 };
+
+/* HalSprite.flags */
+enum {
+    HALSPR_ROTATE    = 0x0001,      /* by angle */
+    HALSPR_ALIGN     = 0x0002,      /* along the projected direction */
+    HALSPR_TRANS     = 0x0100,
+    HALSPR_OWNCOLOUR = 0x0200,
+    HALSPR_ROT90     = 0x0400,      /* texture turned a quarter; also added to the angle unless HALSPR_ALIGN */
+    HALSPR_FLIPU     = 0x0800,
+    HALSPR_FLIPV     = 0x1000
+};
+
+/* A camera-facing sprite of a HALOBJ_SPRITES object. */
+typedef struct HalSprite {
+    struct HalSprite *next;     /* +0x00 */
+    s16  pos[3];                /* +0x04 in 1/256 */
+    u16  unk_0a;
+    u16  flags;                 /* +0x0c */
+    u16  material;              /* +0x0e */
+    s16  dir[3];                /* +0x10 in 1/256, HALSPR_ALIGN */
+    u16  unk_16;
+    f32  angle;                 /* +0x18 degrees, HALSPR_ROTATE */
+    f32  width;                 /* +0x1c */
+    f32  height;                /* +0x20 */
+    u16  pivotX;                /* +0x24 rotation centre from the middle, in 1/256 */
+    u16  pivotY;                /* +0x26 */
+    u32  rgba;                  /* +0x28 */
+} HalSprite;
+
+/* A cell of a heightmap. */
+typedef struct HalHeightCell {
+    u32  enabled;               /* +0x00 */
+    u32  unk_04;
+    struct HalHeightCell *next; /* +0x08 */
+    u32  unk_0c;                /* +0x0c  DL opcode 0x66 */
+    u32  unk_10;                /* +0x10  DL opcode 0x64 */
+    u32  unk_14;                /* +0x14  DL opcode 0x65 */
+    u8   data[4];               /* +0x18 */
+} HalHeightCell;
+
+enum {
+    HALHM_CELLS  = 0x0001,      /* drawn cell by cell */
+    HALHM_DETAIL = 0x0002,      /* with a second set of passes first */
+    HALHM_UNK8   = 0x0008,      /* DL opcode 0x69 */
+    HALHM_UNK4000 = 0x4000      /* DL opcode 0x63 */
+};
+
+/* Geometry of a HALOBJ_HEIGHTMAP object. */
+typedef struct HalHeightmap {
+    u32  flags;                 /* +0x00 HALHM_* */
+    u16  material;              /* +0x04 */
+    u16  size;                  /* +0x06 a multiple of 32 */
+    f32  unk_08;
+    f32  unk_0c;
+    u8   rgba[4];               /* +0x10 alpha 0: not drawn */
+    u32  unk_14[3];
+    f32  unk_20;
+    f32  unk_24;
+    HalHeightCell *cells;       /* +0x28 */
+    f32  unk_2c;
+    u32  unk_30;
+    u32  unk_34;
+    u8   unk_38[0x10];          /* +0x38 DL opcode 0x69 */
+    u8   unk_48[4];             /* +0x48 DL opcode 0x63 */
+} HalHeightmap;
 
 /* Node of a sort bucket while a mesh is compiled. */
 typedef struct HalSortNode {
@@ -470,7 +536,10 @@ void __fastcall hal_SetFogDistance(const HalView* view, f32 distance);
 void __fastcall hal_DrawObject(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* obj, const HalView* view);
 void __fastcall hal_BuildObjectDL(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* geometry, HalObject* obj,
                                   const HalView* view);
-void __fastcall hal_DrawTerrainObject(const HalMatrix* modelView, HalObject* obj, const HalView* view);
+void __fastcall hal_QueuePrebuiltObject(const HalMatrix* modelView, HalObject* obj, const HalView* view);
+void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj, const HalView* view);
+void __fastcall hal_BuildSpriteDL(const HalMatrix* modelView, HalObject* obj, const HalView* view);
+u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* modelView);
 u8 __fastcall hal_DrawNodeList(HalNode* node, const HalMatrix* parentModelView, const HalMatrix* parentViewToModel,
                                const HalView* view);
 

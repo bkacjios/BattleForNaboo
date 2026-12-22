@@ -1,6 +1,7 @@
 #addr	name	type	comment
 0051df54	g_halRenderModeByQuality	u32[]	
 0051df58	g_halRenderModeDefaults	u32[]	
+0051df68	g_halDefaultSpriteColour	u32	
 0051dfa0	g_halDefaultColour	u32	
 0051e048	g_quatNextAxis	u8[4]	
 0051e050	g_unitDiagonal	HalVec3	
@@ -47,7 +48,7 @@
 005f52a8	g_halUncacheCount	u32	
 005f52b0	g_halBigPool	u8*[]	
 005f52b8	g_halMatrixPoolCur	u8*	
-005f52bc	g_halUnk5F52BC	u32	
+005f52bc	g_halBitmapNodeCount	u32	
 005f52c0	g_halBitmapNodes	HalBitmapNode[]	
 005f54c0	g_halWidth	s16	
 005f54c2	g_halViewHeight	s16	
@@ -94,7 +95,7 @@
 006020c0	g_halSortTable	u32[]	
 006024c0	g_halSortStampInit	u8	
 006024c4	g_halSortCount	u32	
-006024c8	g_halUnk6024C8	u32	
+006024c8	g_halSpriteVertCount	u32	
 006024cc	g_halDLTailPtr	HalDLBlock**	
 006024d0	g_halRenderModeFog	u32	
 006024d8	g_halFrameChain	HalDLBlock*[]	

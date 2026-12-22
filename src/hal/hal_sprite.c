@@ -1,15 +1,307 @@
-// 2D bitmaps: a grid of tiles, one material each, compiled to screen rectangles in a display list of their own.
+// Sprites: camera-facing quads in view space (the 3D objects with HALOBJ_SPRITES), and 2D bitmaps: a grid of tiles, one
+// material each, compiled to screen rectangles in a display list of their own.
+#include <math.h>
 #include "re/hook.h"
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
 
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalBitmapNode*)     // [16][0x60]; 0x40.. are the bitmaps
+#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void*)              // [16][0x60]; 0x40.. are the bitmaps
 #define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8*)
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
 #define g_halBitmapNodes   RE_ARRAY(0x005F52C0, HalBitmapNode)
 #define g_halBitmapNodeCount RE_GLOBAL(0x005F52BC, u32)
+
+#define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)
+#define g_halSortStampInit RE_GLOBAL(0x006024C0, u8)
+#define g_halSortKeys      RE_ARRAY(0x0061AD28, u8)
+#define g_halSortTable     RE_ARRAY(0x006020C0, u8)
+#define g_halSortKeyHeads  RE_ARRAY(0x00616D20, HalSortNode*)
+#define g_halSortTableHeads RE_ARRAY(0x006010C0, HalSortNode*)
+#define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
+#define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
+#define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
+#define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
+#define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
+#define g_halSpritePool    RE_ARRAY(0x005F52B0, f32*)               // [2] vertex pools by frame parity
+#define g_halSpriteVertCount RE_GLOBAL(0x006024C8, u32)
+#define g_halDefaultSpriteColour RE_GLOBAL(0x0051DF68, u32)
+
+static inline int SpriteDepth(const HalMatrix* modelView, const HalSprite* spr)
+{
+    const f32* m = (const f32*)modelView;
+    long double x = (long double)spr->pos[0] * 0.00390625f;
+    long double y = (long double)spr->pos[1] * 0.00390625f;
+    long double z = (long double)spr->pos[2] * 0.00390625f;
+    long double d = z * m[8] + y * m[7];
+    d = x * m[6] + d;
+    d += m[11];
+    int bucket = (int)(d * 256.0f * 0.015625f);
+    if (bucket < 0)
+        bucket = 0;
+    else if (bucket >= 0x200)
+        bucket = 0x1ff;
+    return bucket;
+}
+
+static inline void SortInsert(u8* stamps, HalSortNode** heads, int bucket, HalSortNode* n)
+{
+    if (stamps[bucket] == g_halSortStampInit) {
+        n->next = heads[bucket];
+    } else {
+        n->next = NULL;
+        stamps[bucket] = g_halSortStampInit;
+    }
+    heads[bucket] = n;
+}
+
+static inline u8* EmitSpriteHeader(u8* dl, const HalObject* obj, const HalView* view)
+{
+    dl = hal_EmitRenderMode(dl, obj->flags, view);
+    dl = DLReserve(dl, 4);
+    dl[0] = 0x08;                               // sort pass 0
+    dl[1] = 0;
+    dl += 4;
+    dl = DLReserve(dl, 4);
+    dl[0] = 0x0D;                               // culling off
+    dl[1] = 0;
+    return dl + 4;
+}
+
+// Compiles a sprite object. Opaque sprites are sorted by texture, translucent ones by depth; both lists are always
+// queued.
+// Quirk: of the opaque sprites that share a texture only one is drawn, the last of the object's list.
+void __fastcall hal_BuildSpriteDL(const HalMatrix* modelView, HalObject* obj, const HalView* view)
+{
+    int first = 0x7fffffff;                     // range of the opaque buckets
+    int lastBucket = (int)0x80000000;
+    u8 hasSolid = 0;
+    u8 hasTrans = 0;
+    HalSortNode* node = (HalSortNode*)hal_NextSortStamp();
+
+    for (const HalSprite* spr = obj->prims; spr != NULL; spr = spr->next) {
+        if (spr->flags & HALSPR_TRANS) {
+            hasTrans = 1;
+            int bucket = SpriteDepth(modelView, spr);
+            HalSortNode* n = node++;
+            n->poly = (const u32*)spr;
+            SortInsert(g_halSortTable, g_halSortTableHeads, bucket, n);
+        } else {
+            hasSolid = 1;
+            int bucket = g_halMaterials[spr->material].texture * 2 + 2;
+            if (first > bucket)
+                first = bucket;
+            if (lastBucket < bucket)
+                lastBucket = bucket;
+            HalSortNode* n = node++;
+            n->poly = (const u32*)spr;
+            SortInsert(g_halSortKeys, g_halSortKeyHeads, bucket, n);
+        }
+    }
+
+    if (hasSolid) {
+        u8* dl = hal_DLAllocBlock()->data;
+        g_halDLEnd = dl + 0xfff;
+        obj->solidDL = dl;
+        HalSolidEntry* e = &g_halSolidList[g_halSolidCount];
+        g_halSolidCount++;
+        e->dl = dl;
+        e->modelView = NULL;
+        e->viewToModel = NULL;
+        e->object = obj;
+        dl = EmitSpriteHeader(dl, obj, view);
+        for (int bucket = first; bucket <= lastBucket; bucket++) {
+            if (g_halSortKeys[bucket] == g_halSortStampInit) {
+                const HalSprite* spr = (const HalSprite*)g_halSortKeyHeads[bucket]->poly;
+                dl = hal_EmitSurface(dl, spr->material, obj->flags, 0);
+                dl = hal_EmitSprite(dl, spr, modelView);
+            }
+        }
+        dl[0] = 0x00;
+    } else {
+        obj->solidDL = NULL;
+    }
+
+    if (hasTrans) {
+        u8* dl = hal_DLAllocBlock()->data;
+        g_halDLEnd = dl + 0xfff;
+        obj->transDL = dl;
+        s32 depth = (s32)(modelView->t.z * 256.0f * 0.001953125f);
+        if (depth < 0)
+            depth = 0;
+        else if (depth >= 0x40)
+            depth = 0x3F;
+        HalTransEntry** head = (HalTransEntry**)&g_halTransBuckets[g_halViewCount * 0x60 + depth];
+        HalTransEntry* e = &g_halTransList[g_halTransCount];
+        HalTransEntry* prev = *head;
+        *head = e;
+        g_halTransCount++;
+        e->next = prev;
+        e->dl = dl;
+        e->modelView = NULL;
+        e->viewToModel = NULL;
+        e->object = obj;
+        dl = EmitSpriteHeader(dl, obj, view);
+        u32 last = 0xffffffff;
+        for (int bucket = 0x3ff; bucket >= 0; bucket--) {
+            if (g_halSortTable[bucket] != g_halSortStampInit)
+                continue;
+            const HalSortNode* n = g_halSortTableHeads[bucket];
+            do {
+                const HalSprite* spr = (const HalSprite*)n->poly;
+                if (spr->material != last) {
+                    dl = hal_EmitSurfaceTrans(dl, spr->material, obj->flags, 0);
+                    last = spr->material;
+                }
+                dl = hal_EmitSprite(dl, spr, modelView);
+                n = n->next;
+            } while (n != NULL);
+        }
+        dl[0] = 0x00;
+    } else {
+        obj->transDL = NULL;
+    }
+}
+RE_HOOK(0x00409940, hal_BuildSpriteDL);
+
+// Puts the sprite's four corners, in view space, into the frame's sprite vertex pool and appends the vertex and quad
+// commands. A sprite aligned to a direction that projects to nothing is skipped (its vertices stay allocated).
+u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* modelView)
+{
+    HalVec3 local, p;
+    local.x = (f32)spr->pos[0] * 0.00390625f;
+    local.y = (f32)spr->pos[1] * 0.00390625f;
+    local.z = (f32)spr->pos[2] * 0.00390625f;
+    hal_MtxTransformPoint(modelView, &local, &p);
+
+    u32 used = g_halSpriteVertCount;
+    g_halSpriteVertCount = used + 4;
+    f32* v = g_halSpritePool[g_halFrameParity] + used * 3;
+    v[2] = p.z;
+    v[5] = p.z;
+    v[8] = p.z;
+    v[11] = p.z;
+
+    f32 w = spr->width;
+    f32 h = spr->height;
+    u16 flags = spr->flags;
+    if (flags & (HALSPR_ROTATE | HALSPR_ALIGN)) {
+        f32 pivotX = (f32)spr->pivotX * 0.00390625f;
+        f32 pivotY = (f32)spr->pivotY * 0.00390625f;
+        f32 sine, cosine;
+        if (flags & HALSPR_ALIGN) {
+            HalVec3 dir, r;
+            dir.x = (f32)spr->dir[0] * 0.00390625f;
+            dir.y = (f32)spr->dir[1] * 0.00390625f;
+            dir.z = (f32)spr->dir[2] * 0.00390625f;
+            hal_MtxRotateVector(modelView, &dir, &r);
+            r.z = 0.0f;
+            if (r.x == 0.0f && r.y == 0.0f)
+                return dl;
+            hal_VecNormalize(&r);
+            HalVec3 up = {0.0f, -1.0f, 0.0f};
+            long double c = hal_VecDot(&up, &r);
+            cosine = (f32)c;
+            sine = (f32)sqrtl(1.0L - c * (long double)cosine);
+            if (hal_VecCross2D(&up.x, &r.x) > 0.0f)
+                sine = -sine;
+        } else {
+            long double angle = (flags & HALSPR_ROTATE) ? (long double)spr->angle * 0.017453292f : 0.0L;
+            if (flags & HALSPR_ROT90)
+                angle += 1.5707964f;
+            sine = (f32)sinl(angle);
+            cosine = (f32)cosl(angle);
+        }
+
+        // corners relative to the pivot: left = w/2 + pivot, top = h/2 + pivot
+        long double left = (long double)w * 0.5f + pivotX;
+        f32 top = (f32)((long double)h * 0.5f + pivotY);
+        f32 a = (f32)((long double)cosine * left);
+        f32 b = (f32)((long double)sine * top);
+        v[0] = (f32)((long double)p.x - a - b);
+        f32 c = (f32)((long double)sine * left);
+        f32 d = (f32)((long double)cosine * top);
+        v[1] = (f32)((long double)c + p.y - d);
+        long double right = w - left;
+        long double e = right * cosine;
+        f32 eStored = (f32)e;
+        v[3] = (f32)(e + p.x - b);
+        long double f = right * sine;
+        v[4] = (f32)((long double)p.y - f - d);
+        long double bottom = (long double)h - top;
+        f32 g = (f32)(bottom * sine);
+        v[6] = (f32)((long double)p.x - a + g);
+        long double i = bottom * cosine;
+        v[7] = (f32)(i + c + p.y);
+        v[9] = (f32)((long double)g + eStored + p.x);
+        v[10] = (f32)((long double)p.y - f + i);
+    } else {
+        long double x = (long double)p.x - (long double)w * 0.5f;
+        f32 xStored = (f32)x;
+        f32 y = (f32)((long double)p.y - (long double)h * 0.5f);
+        v[0] = (f32)x;
+        v[1] = y;
+        v[3] = xStored + w;
+        v[4] = y;
+        v[6] = xStored;
+        v[7] = y + h;
+        v[9] = xStored + w;
+        v[10] = y + h;
+    }
+
+    flags = spr->flags;
+    f32 u0, u1, v0, v1;
+    if (flags & HALSPR_FLIPU) {
+        u0 = 1.0f;
+        u1 = 0.0f;
+    } else {
+        u0 = 0.0f;
+        u1 = 1.0f;
+    }
+    if (flags & HALSPR_FLIPV) {
+        v0 = 1.0f;
+        v1 = 0.0f;
+    } else {
+        v0 = 0.0f;
+        v1 = 1.0f;
+    }
+
+    dl = DLReserve(dl, 0x14);
+    dl[0] = 0x0B;                               // vertices: four floats, no normals
+    dl[1] = 1;
+    dl[2] = 1;
+    *(f32**)(dl + 4) = v;
+    *(u32*)(dl + 8) = 0;
+    *(u32*)(dl + 0xc) = 4;
+    *(u32*)(dl + 0x10) = 0;
+    dl += 0x14;
+
+    int rotated = (spr->flags & HALSPR_ROT90) != 0;
+    dl = DLReserve(dl, 0x34);
+    dl[0] = 0x33;                               // textured quad
+    *(u32*)(dl + 4) = ((spr->flags & HALSPR_TRANS) | 0x4600u) >> 7;   // the polygon flags
+    *(u16*)(dl + 8) = 0;
+    *(u16*)(dl + 0xa) = 1;
+    *(u16*)(dl + 0xc) = 3;
+    *(u16*)(dl + 0xe) = 2;
+    *(u16*)(dl + 2) = 0;
+    *(u32*)(dl + 0x10) = (spr->flags & HALSPR_OWNCOLOUR) ? spr->rgba : g_halDefaultSpriteColour;
+    f32* uv = (f32*)(dl + 0x14);
+    if (rotated) {
+        uv[0] = u0; uv[1] = v1;
+        uv[2] = u0; uv[3] = v0;
+        uv[4] = u1; uv[5] = v0;
+        uv[6] = u1; uv[7] = v1;
+    } else {
+        uv[0] = u0; uv[1] = v0;
+        uv[2] = u1; uv[3] = v0;
+        uv[4] = u1; uv[5] = v1;
+        uv[6] = u0; uv[7] = v1;
+    }
+    return dl + 0x34;
+}
+RE_HOOK(0x00409EC0, hal_EmitSprite);
 
 static inline u8* EmitRect(u8* dl, f32 x, f32 y, f32 w, f32 h, const f32* uv, u8 r, u8 g, u8 b, u8 a)
 {
@@ -164,7 +456,7 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
         g_halBitmapDL[g_halBitmapCount] = start;
         g_halBitmapCount++;
     } else {
-        HalBitmapNode** head = &g_halTransBuckets[g_halViewCount * 0x60 + 0x40 + bucket];
+        HalBitmapNode** head = (HalBitmapNode**)&g_halTransBuckets[g_halViewCount * 0x60 + 0x40 + bucket];
         HalBitmapNode* node = &g_halBitmapNodes[g_halBitmapNodeCount];
         g_halBitmapNodeCount++;
         node->next = *head;
