@@ -58,7 +58,7 @@ void __fastcall Wreck_Cluster(const HalVec3* pos, s32 min, f32 radius, s32 max, 
     s32 count = min;
     if (max - min > 0)
         count = (s16)Random_Next() % (max - min) + min;
-    f32 span = (f32)((long double)size2 - size);
+    f32 span = hal_Rounded((f32)((long double)size2 - size));
     for (s32 i = 0; i < count; i++) {
         HalVec3 v;
         Sfx_RandomUnitVector(&v);

@@ -41,7 +41,7 @@ RE_HOOK(0x004EDDE0, Vapour_Spawn);
 static void Update(GameObj* obj, VapourMem* m, f32 dt)
 {
     m->age = m->age + dt;
-    m->alpha = (f32)((long double)m->alpha - (long double)dt * 512.0f);
+    m->alpha = hal_Rounded((f32)((long double)m->alpha - (long double)dt * 512.0f));
     m->width = (f32)((long double)m->grow * dt + m->width);
     m->height = (f32)((long double)m->grow * dt + m->height);
     m->pos.y = (f32)((long double)m->pos.y - (long double)m->gravity * dt);
@@ -60,10 +60,10 @@ static void Update(GameObj* obj, VapourMem* m, f32 dt)
     HalMatrix matrix;
     Frame_ToMatrix(&matrix, frame, 1.0f);
     hal_MtxTransformPoint(&matrix, &m->local, &m->pos);
-    m->velocity.y = (f32)((long double)m->velocity.y - (long double)m->gravity * dt);
-    m->moved.x = (f32)((long double)m->velocity.x * dt + m->moved.x);
-    m->moved.y = (f32)((long double)dt * m->velocity.y + m->moved.y);
-    m->moved.z = (f32)((long double)m->velocity.z * dt + m->moved.z);
+    m->velocity.y = hal_Rounded((f32)((long double)m->velocity.y - (long double)m->gravity * dt));
+    m->moved.x = hal_Rounded((f32)((long double)m->velocity.x * dt + m->moved.x));
+    m->moved.y = hal_Rounded((f32)((long double)dt * m->velocity.y + m->moved.y));
+    m->moved.z = hal_Rounded((f32)((long double)m->velocity.z * dt + m->moved.z));
     m->pos.x = m->moved.x + m->pos.x;
     m->pos.y = m->pos.y + m->moved.y;
     m->pos.z = m->pos.z + m->moved.z;

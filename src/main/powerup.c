@@ -65,7 +65,7 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         long double off = 0.0f;
         if (m->bobSize != 0.0f) {
             long double t = (long double)dt * m->bobRate + m->bobTime;
-            m->bobTime = (f32)t;
+            m->bobTime = hal_Rounded((f32)t);
             if (t > 1.0f) {
                 m->bobTime = 1.0f;
                 m->swingRate = m->def->swingRate;
@@ -74,7 +74,7 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
             m->rise = (f32)off;
         }
         long double phase = (long double)dt * m->swingRate + m->swing;
-        m->swing = (f32)phase;
+        m->swing = hal_Rounded((f32)phase);
         if (phase > 1.0f)
             m->swing = (f32)(phase - 2.0f);
         off += sinl((long double)m->swing * k_Pi) * m->def->swingSize;
@@ -83,7 +83,7 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         m->frame.pos.y = (f32)y;
 
         const f32* player = *(const f32* const*)(g_GameConfig + 0x6C);
-        f32 dx = (f32)((long double)player[0] - m->frame.pos.x);
+        f32 dx = hal_Rounded((f32)((long double)player[0] - m->frame.pos.x));
         long double dy = player[1] - y;
         long double dz = (long double)player[2] - m->frame.pos.z;
         long double dist = dy * dy + dz * dz + (long double)dx * dx;
