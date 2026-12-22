@@ -18,6 +18,7 @@
 0052bd38	g_RoomHitsDepth	s32	RoomHits_Begin may be nested
 0052bd3c	g_SpeechPackages	const char*	
 0052bd5c	g_BackColour	u32	
+0052bd68	g_SliderFillColour	u32	
 0052bd7c	g_CreditsColour	u32	
 0052bdcc	g_JoyMenuButtons	MenuButton[8]	
 0052be18	g_PictureNextId	u32	
@@ -39,6 +40,13 @@
 0052e1d8	g_LevelFailures	LevelFailures	from level 1 on
 0052e200	g_MedalWobble	const HalVec3	
 0052e210	g_MedalEnvSize	const HalVec3	
+0052e490	g_OptionsPictures	Picture[24]	
+0052e5b0	g_OptionsRects	MenuRect[14]	
+0052e690	g_OptionsAnims	MenuAnim[21]	
+0052e8e0	g_OptionsLines	MenuLine[10]	
+0052ea70	g_OptionsFramePos	s16[6]	[2]
+0052ea90	g_SliderSounds	u16[4]	
+0052ea98	g_SliderSpeech	u16[3]	
 00530f40	g_MenuModes	MenuMode	
 00531040	g_MenuMode	u32	~0: no menu is open
 00531048	g_MenuReverb	SAL_REVERB	
@@ -311,6 +319,20 @@
 00555c9c	g_MedalSparkle	ModelInst*	
 00555ca0	g_HasBack	u8	there is a second item
 00555ca4	g_ResultsItem	u32	
+00555cb8	g_Slider	struct Slider*	
+00555cbc	g_HasExtraItem	u8	the credits are on the list
+00555cc0	g_OptionsPage	u32	
+00555cc4	g_OptionsResult	u8	nonzero: on to the game
+00555cc5	g_OptionsLeave	u8	
+00555cc8	g_NumItems	u32	
+00555ccc	g_SliderFade	f32	
+00555cd0	g_SliderVoice	s32	the speech that shows its volume
+00555cd4	g_OptionsAnswer	u32	0 yes, 1 no
+00555cd8	g_HeardSpeech	u8	volumes that were last played
+00555cd9	g_OptionsAsking	u8	
+00555cda	g_HeardEffects	u8	
+00555cdc	g_OptionsItem	u32	
+00555ce0	g_ItemText	char[64]	
 00555f20	g_MenuBitmaps	BitmapList*	
 00555f24	g_AnimCount	u32	
 00555f28	g_Anims	MenuAnim*	
