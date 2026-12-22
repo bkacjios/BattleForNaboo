@@ -43,8 +43,8 @@
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
 #define g_StaticStates      RE_GLOBAL(0x005499AC, u8*)       // 0x1c each, +0x16 state bits
 #define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
-#define g_Players           ((void*)0x0054C558)
-#define g_Camera            ((u8*)0x00548928)                // player 0, slot 0
+#define g_Players           ((void*)RE_ADDR(0x0054C558))
+#define g_Camera            ((u8*)RE_ADDR(0x00548928))                // player 0, slot 0
 #define g_CraftModel        RE_ARRAY(0x0052B7C0, u32)        // [craft]
 #define g_CraftModel2       RE_GLOBAL(0x0052B7D8, u32)
 #define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, u32)

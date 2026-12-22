@@ -13,9 +13,9 @@
 
 #define g_DroidekaSpans         RE_ADDR(0x00527AA0)             // of the animation
 #define g_DroidekaGuns          RE_ARRAY(0x00527B10, u8)        // [4] the order of the locator groups
-#define g_DroidekaSpine         ((const char*)0x00527B2C)       // "spineRfl"
-#define g_DroidekaLocator       ((const char*)0x00527B38)       // "gn%d"
-#define g_DroidekaName          ((const char*)0x00527B40)       // "droideka"
+#define g_DroidekaSpine         ((const char*)RE_ADDR(0x00527B2C))       // "spineRfl"
+#define g_DroidekaLocator       ((const char*)RE_ADDR(0x00527B38))       // "gn%d"
+#define g_DroidekaName          ((const char*)RE_ADDR(0x00527B40))       // "droideka"
 #define g_DroidekaFired         RE_GLOBAL(0x00549D78, u8)       // bursts begun, counted in this frame
 #define g_DroidekaFiredLast     RE_GLOBAL(0x00549D79, u8)       // in the frame before
 #define g_DroidekaFrame         RE_GLOBAL(0x00549D7C, u32)

@@ -61,7 +61,7 @@ void __fastcall Sky_BuildDome(u8* sky)
     u32 fog;
     LevelParams_Get38(&fog);
     LevelParams_GetColour((u8*)&g_SkyColour_54a19c);
-    ModelDef* def = Model_FindSimple((const char*)0x00528154);
+    ModelDef* def = Model_FindSimple((const char*)RE_ADDR(0x00528154));
     u8* node = *(u8**)((u8*)def + 0x10);
     const u8* object = *(const u8**)*(u8**)(node + 0xc);
     u8* mesh = *(u8**)(object + 0x20);
@@ -236,30 +236,30 @@ u8* __fastcall Weather_Create(u8 rain)
     RE_AT(w + 0x2c8, u8*) = w + 0x204;
     RE_AT(w + 0x2b0, u32) = 0x300200;
     if (rain) {
-        RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)0x0052817C, NULL, 0);
+        RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)RE_ADDR(0x0052817C), NULL, 0);
         RE_AT(w + 0x210, f32) = 6.5f;
         RE_AT(w + 0x20c, f32) = 6.5f;
-        RE_AT(w + 0x21c, u32) = 0x005280F4;
+        RE_AT(w + 0x21c, u32) = RE_ADDR(0x005280F4);
         RE_AT(w + 0x224, f32) = 10.0f;
     } else if (g_StartLevel == 0x15) {
         RE_AT(w + 0x2b0, u32) = 0x360200;
-        RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)0x00528174, NULL, 0);
+        RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)RE_ADDR(0x00528174), NULL, 0);
         RE_AT(w + 0x210, f32) = 0.1f;
         RE_AT(w + 0x20c, f32) = 0.1f;
-        RE_AT(w + 0x21c, u32) = 0x005280E4;
+        RE_AT(w + 0x21c, u32) = RE_ADDR(0x005280E4);
         RE_AT(w + 0x224, f32) = 6.0f;
         Fireworks_Init();
     } else {
         RE_AT(w + 0x2b0, u32) = 0x320200;
-        RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)0x0052816C, NULL, 0);
+        RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)RE_ADDR(0x0052816C), NULL, 0);
         RE_AT(w + 0x210, f32) = 0.01f;
         RE_AT(w + 0x20c, f32) = 0.01f;
-        RE_AT(w + 0x21c, u32) = 0x005280D4;
+        RE_AT(w + 0x21c, u32) = RE_ADDR(0x005280D4);
         RE_AT(w + 0x224, f32) = 2.0f;
     }
     RE_AT(w + 0x220, u16) = 4;
     RE_AT(w + 0x222, u16) = 4;
-    RE_AT(w + 0x218, u32) = g_StartLevel == 0x15 ? 0x005280C4 : 0x005280B4;
+    RE_AT(w + 0x218, u32) = g_StartLevel == 0x15 ? RE_ADDR(0x005280C4) : RE_ADDR(0x005280B4);
     RE_AT(w + 0x22c, u8*) = RE_AT(w, u8*);
     __builtin_memset(w + 0x214, 0xff, 4);
     RE_AT(w + 0x228, f32) = hal_Rounded((long double)RE_AT(w + 0x224, f32) * 1.3333334f);
@@ -423,9 +423,9 @@ static void Sky_Make(void* obj)
     }
     if (model >= 0) {
         char name[0x2c];
-        crt_sprintf(name, (const char*)0x00528158, model);
+        crt_sprintf(name, (const char*)RE_ADDR(0x00528158), model);
         Model_LoadPackage(name, NULL, 2, 0, 0, 0, 0);
-        u8* inst = (u8*)Model_CreateInst((const char*)0x00528154, NULL);
+        u8* inst = (u8*)Model_CreateInst((const char*)RE_ADDR(0x00528154), NULL);
         RE_AT(sky + SKY_INST, u8*) = inst;
         RE_AT(sky + SKY_HEIGHT, f32) = LevelParams_Get30();
         RE_AT(sky + SKY_FOLLOW, f32) = LevelParams_Get34();
@@ -443,9 +443,9 @@ static void Sky_Make(void* obj)
     RE_AT(sky + SKY_PLANETS, u32) = 0;
     RE_AT(sky + SKY_UNK_E58, u32) = 0;
     if (g_StartLevel == 6 || g_StartLevel == 0x10) {
-        Model_LoadPackage((const char*)0x00528140, NULL, 0, 0x70000, 0, 0, 0);
-        RE_AT(sky + SKY_PLANET, ModelInst*) = Model_CreateInst((const char*)0x00528134, NULL);
-        RE_AT(sky + SKY_PLANET + 4, ModelInst*) = Model_CreateInst((const char*)0x00528128, NULL);
+        Model_LoadPackage((const char*)RE_ADDR(0x00528140), NULL, 0, 0x70000, 0, 0, 0);
+        RE_AT(sky + SKY_PLANET, ModelInst*) = Model_CreateInst((const char*)RE_ADDR(0x00528134), NULL);
+        RE_AT(sky + SKY_PLANET + 4, ModelInst*) = Model_CreateInst((const char*)RE_ADDR(0x00528128), NULL);
         HalVec3* dir = (HalVec3*)(sky + SKY_PLANET_DIR);
         if (g_StartLevel == 6) {
             Vec_FromAngles(&dir[0], 0, 2000.0f, 10.0f, 0.0f, 0.0f);

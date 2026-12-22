@@ -101,8 +101,8 @@ void __cdecl Save_Init(void)
     g_Save = gsys_malloc(SAVE_SIZE, 0x80);
     memset(g_Save, 0, SAVE_SIZE);
     Player_SetDefaults();
-    g_LevelResGroup = gsys_RegisterResource((const char*)0x005216A4);                   // "data"
-    GsysSaveDesc* desc = Data_LoadResourceEx((const char*)0x00531A30, 0);               // "gamesave"
+    g_LevelResGroup = gsys_RegisterResource((const char*)RE_ADDR(0x005216A4));                   // "data"
+    GsysSaveDesc* desc = Data_LoadResourceEx((const char*)RE_ADDR(0x00531A30), 0);               // "gamesave"
     desc->dataSize = SAVE_SIZE;
     u8 ok = gsys_InitSaves(desc, (GsysSaveFn)RE_CODE(0x004C6920));
     gsys_free(desc);

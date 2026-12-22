@@ -16,7 +16,7 @@
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_Unk543074         RE_GLOBAL(0x00543074, u32)
 #define g_Unk54309C         RE_GLOBAL(0x0054309C, u8)
-#define g_Medals            ((const u8*)0x00543088)
+#define g_Medals            ((const u8*)RE_ADDR(0x00543088))
 #define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
 #define g_StaticActors      RE_GLOBAL(0x0054C52C, u8**)
@@ -28,16 +28,16 @@
 #define g_CraftModel        RE_ARRAY(0x0052B7C0, const char*) // [craft]
 #define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, const char*)
 #define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, const char*)
-#define g_CarouselAxis      ((const HalVec3*)0x00532E18)
+#define g_CarouselAxis      ((const HalVec3*)RE_ADDR(0x00532E18))
 #define g_DefaultFrame      RE_ARRAY(0x00532E40, u32)         // [12]
 #define g_Const51C334       RE_GLOBAL(0x0051C334, u32)
 
-#define h_Hangars           ((Hangar*)0x0055B9A8)
+#define h_Hangars           ((Hangar*)RE_ADDR(0x0055B9A8))
 #define h_Count             RE_GLOBAL(0x0055CCFC, u32)
 #define h_Current           RE_GLOBAL(0x0055B988, u32)
 #define h_Choice            RE_GLOBAL(0x0055B7B8, u8)
 #define h_AllCrafts         RE_GLOBAL(0x0055CDE0, u8)
-#define h_Slots             ((u8*)0x0055B8C8)                 // 12 of 16 bytes
+#define h_Slots             ((u8*)RE_ADDR(0x0055B8C8))                 // 12 of 16 bytes
 #define h_State             RE_GLOBAL(0x00532D70, u32)
 
 RE_FUNC(0x004C7650, u8, __fastcall, Medals_AtLeast, (u8 medal, u8 upTo, const u8* medals));
@@ -384,7 +384,7 @@ void __cdecl Hangar_LoadArrows(void)
     long double a = (long double)s * 124.0f;
     long double b = (long double)s * 4.0f;
     for (s32 i = 0; i < 3; i++) {
-        u8* e = (u8*)0x00532ECC + i * 0x28;
+        u8* e = (u8*)RE_ADDR(0x00532ECC) + i * 0x28;
         *(u32*)(e - 0xC) = 0;
         long double f = low ? 1.7f : 1.0f;
         *(f32*)e = (f32)(f * s * 0.8f);
@@ -403,11 +403,11 @@ void __cdecl Hangar_LoadArrows(void)
     f32 syf = (f32)sy;
     RE_GLOBAL(0x0055B868, u32) = 0x2400003;
     RE_GLOBAL(0x0055CD70, u32) = 0x2400003;
-    RE_GLOBAL(0x0055B858, u32) = 0x0055CD60;
+    RE_GLOBAL(0x0055B858, u32) = RE_ADDR(0x0055CD60);
     RE_GLOBAL(0x0055B85C, u16) = 1;
     RE_GLOBAL(0x0055B85E, u16) = 1;
     RE_GLOBAL(0x0055B878, f32) = sx;
-    RE_GLOBAL(0x0055B860, u32) = 0x0055B762;
+    RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055B762);
     RE_GLOBAL(0x0055B874, u32) = 0;
     RE_GLOBAL(0x0055B87C, f32) = syf;
     RE_GLOBAL(0x0055B864, u32) = 0;
@@ -418,7 +418,7 @@ void __cdecl Hangar_LoadArrows(void)
     long double r = (long double)40.0f / RE_GLOBAL(0x00532F38, f32);
     RE_GLOBAL(0x0055CD64, u16) = 1;
     RE_GLOBAL(0x0055CD66, u16) = 1;
-    RE_GLOBAL(0x0055CD68, u32) = 0x0055CCF8;
+    RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055CCF8);
     RE_GLOBAL(0x0055CD7C, u32) = 0;
     RE_GLOBAL(0x0055CD6C, u32) = 0;
     RE_GLOBAL(0x0055CD84, f32) = syf;

@@ -139,7 +139,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
     PowerUpMem* m = obj->mem;
     switch ((u16)msg) {
     case 6:
-        Actor_LoadCraftModel((const char*)0x0052B094);      // "powup"
+        Actor_LoadCraftModel((const char*)RE_ADDR(0x0052B094));      // "powup"
         return 1;
     case 1: {
         obj->flags |= 0x840;
@@ -151,7 +151,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         m->velocity = (HalVec3){ 0.0f, 0.0f, 0.0f };
         m->frames = 0;
         m->def = data;
-        ModelInst* inst = Model_CreateInst((const char*)0x0052B094, NULL);
+        ModelInst* inst = Model_CreateInst((const char*)RE_ADDR(0x0052B094), NULL);
         m->inst = inst;
         obj->inst = inst;
         inst->flags |= 0x10;
@@ -171,7 +171,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         m->radius = (f32)((long double)*(const f32*)&m->inst->def->unk_3c * size * m->inst->def->drawScale);
         List_Insert(g_FadingList, obj);
         m->node = NULL;
-        m->node = Model_GetNode(m->inst, (const char*)0x005331C4, &m->nodeDef);    // "PwrUp"
+        m->node = Model_GetNode(m->inst, (const char*)RE_ADDR(0x005331C4), &m->nodeDef);    // "PwrUp"
         Sound_LoadSongGroup(0xD);
         Audio_LoadSong(0xD);
         return 1;

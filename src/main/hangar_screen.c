@@ -32,24 +32,24 @@
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
 #define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
-#define g_Players           ((void*)0x0054C558)
+#define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            RE_GLOBAL(0x00548928, ObjFrame)      // player 0, slot 0
 #define g_Texts             RE_GLOBAL(0x00555F4C, HudSprite**)
 #define g_CraftClass        RE_ARRAY(0x0052B76C, u8)             // [craft]
 
-#define h_Hangars           ((Hangar*)0x0055B9A8)
+#define h_Hangars           ((Hangar*)RE_ADDR(0x0055B9A8))
 #define h_Count             RE_GLOBAL(0x0055CCFC, u32)
 #define h_Current           RE_GLOBAL(0x0055B988, u32)
 #define h_Choice            RE_GLOBAL(0x0055B7B8, u8)
 #define h_State             RE_GLOBAL(0x00532D70, u32)          // 1 closed, 2 flying in, 3 choosing, 4 leaving
-#define h_Text              ((char*)0x0055B768)
+#define h_Text              ((char*)RE_ADDR(0x0055B768))
 #define h_CraftNames        RE_ARRAY(0x00532F3C, u16)           // [craft] text ids
 #define h_CraftHeights      RE_ARRAY(0x00532FF0, f32)           // [craft]
 #define h_ViewFrame         RE_GLOBAL(0x00532E40, ObjFrame)     // where the craft of the preview models stand
 #define h_ViewOffset        RE_GLOBAL(0x00532E18, HalVec3)
 #define h_TurnTotal         RE_GLOBAL(0x00532E38, f32)          // of the turn in progress, degrees
 #define h_SpinSpeed         RE_GLOBAL(0x00532E2C, f32)
-#define h_Lines             ((HudLine*)0x00532E70)
+#define h_Lines             ((HudLine*)RE_ADDR(0x00532E70))
 #define h_BarHeight         RE_GLOBAL(0x0055CD00, f32)
 #define h_HeldSelect        RE_GLOBAL(0x0055B760, u8)
 #define h_HeldBack          RE_GLOBAL(0x0055CDD0, u8)
@@ -77,14 +77,14 @@
 #define h_Time              RE_GLOBAL(0x0055CDF0, f32)
 #define h_EndZ              RE_GLOBAL(0x00532F54, f32)          // of the flight, from the hangar
 #define h_ScaleLimit        RE_GLOBAL(0x00532F58, f32)
-#define h_Shrink            ((f32*)0x0055CD3C)                  // [3]
+#define h_Shrink            ((f32*)RE_ADDR(0x0055CD3C))                  // [3]
 #define h_Eye               RE_GLOBAL(0x0055CDA0, ObjFrame)
 #define h_EyeStart          RE_GLOBAL(0x0055B898, ObjFrame)
 #define h_EyeOffset         RE_GLOBAL(0x0055CD08, HalVec3)
 
 // The models of the other craft standing in the hangar (26 with little memory, else 39) and their shared part settings.
-#define h_Models            ((ModelInst**)0x0055B7BC)
-#define h_PartSettings      ((u8*)0x0055CD18)
+#define h_Models            ((ModelInst**)RE_ADDR(0x0055B7BC))
+#define h_PartSettings      ((u8*)RE_ADDR(0x0055CD18))
 
 #define k_InitialForward    RE_GLOBAL(0x0051C340, f32)
 #define k_ForwardAccel      RE_GLOBAL(0x0051C33C, f32)
@@ -122,11 +122,11 @@ RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 // The four lines about a craft: name, weapons and the hint.
 static void PrintCraftLines(u32 craft)
 {
-    crt_sprintf(h_Text, (const char*)0x0053314C, Text_Get(h_CraftNames[craft], 0));       // " %s "
+    crt_sprintf(h_Text, (const char*)RE_ADDR(0x0053314C), Text_Get(h_CraftNames[craft], 0));       // " %s "
     Text_PrintLine(1, h_Text, 1.0f, -1);
     const char* first = Text_Get((g_CheatBits & 1) ? 0x2E : 0x21, 0);
     const char* head = Text_Get(0x1C, 0);
-    crt_sprintf(h_Text, (const char*)0x0052EC9C, head, first);                            // "%s %s"
+    crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, first);                            // "%s %s"
     Text_PrintLine(2, h_Text, 1.0f, -1);
     s32 id;
     switch (g_CraftClass[craft]) {
@@ -139,12 +139,12 @@ static void PrintCraftLines(u32 craft)
     }
     const char* second = Text_Get(id, 0);
     head = Text_Get(0x1D, 0);
-    crt_sprintf(h_Text, (const char*)0x0052EC9C, head, second);
+    crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, second);
     Text_PrintLine(3, h_Text, 1.0f, -1);
     if ((g_CheatBits & 0x80) && g_Unk54381B != 8)
-        crt_sprintf(h_Text, (const char*)0x0051DB9C, Text_Get(0x2D, 0));                  // "%s"
+        crt_sprintf(h_Text, (const char*)RE_ADDR(0x0051DB9C), Text_Get(0x2D, 0));                  // "%s"
     else
-        crt_sprintf(h_Text, (const char*)0x0052F214);                                     // " "
+        crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052F214));                                     // " "
     Text_PrintLine(4, h_Text, 1.0f, -1);
 }
 
@@ -588,11 +588,11 @@ void __fastcall Hangar_Draw(ModelView* views)
         RE_GLOBAL(0x0055CD8B, u8) = a;
         if (h->current != h->next) {
             if (h->turnBack) {
-                RE_GLOBAL(0x0055CD68, u32) = 0x0055B766;
-                RE_GLOBAL(0x0055B860, u32) = 0x0055CCF8;
+                RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B766);
+                RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055CCF8);
             } else {
-                RE_GLOBAL(0x0055B860, u32) = 0x0055B764;
-                RE_GLOBAL(0x0055CD68, u32) = 0x0055B762;
+                RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055B764);
+                RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B762);
             }
             h_BlinkTime = 0.0f;
             h_Unk55CDE8 = 0;
@@ -607,11 +607,11 @@ void __fastcall Hangar_Draw(ModelView* views)
             u8 b = (u8)(s32)blink;
             RE_GLOBAL(0x0055B883, u8) = b;
             RE_GLOBAL(0x0055CD8B, u8) = b;
-            RE_GLOBAL(0x0055B860, u32) = 0x0055CCF8;
-            RE_GLOBAL(0x0055CD68, u32) = 0x0055B762;
+            RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055CCF8);
+            RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B762);
         }
         RE_GLOBAL(0x0055CD60, HudSprite*) = list[2];
-        list[2] = (HudSprite*)0x0055B858;
+        list[2] = (HudSprite*)RE_ADDR(0x0055B858);
     }
     HudSprite* head = Text_LinkLines();
     g_Texts[0]->next = list[2];
@@ -671,29 +671,29 @@ static u32 PlaceRow(u32 at, const char* format, u32 count)
 
 void __cdecl Hangar_LoadPreviewSmall(void)
 {
-    u32 at = PlaceRow(0, (const char*)0x0053316C, 12);      // "fl0%.2d"
-    at = PlaceRow(at, (const char*)0x00533168, 4);          // "r%d"
-    at = PlaceRow(at, (const char*)0x00533160, 4);          // "wk%d"
-    at = PlaceRow(at, (const char*)0x00533158, 5);          // "wl0%d"
-    PlaceRow(at, (const char*)0x00533154, 1);               // "k%d"
+    u32 at = PlaceRow(0, (const char*)RE_ADDR(0x0053316C), 12);      // "fl0%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x00533168), 4);          // "r%d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x00533160), 4);          // "wk%d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x00533158), 5);          // "wl0%d"
+    PlaceRow(at, (const char*)RE_ADDR(0x00533154), 1);               // "k%d"
 }
 RE_HOOK(0x004EC110, Hangar_LoadPreviewSmall);
 
 void __cdecl Hangar_LoadPreviewFull(void)
 {
     char name[0x50];
-    u32 at = PlaceRow(0, (const char*)0x005331BC, 1);       // "k_%.2d"
-    at = PlaceRow(at, (const char*)0x005331B4, 11);         // "f_%.2d"
-    at = PlaceRow(at, (const char*)0x005331A8, 4);          // "wk_%.2d"
-    at = PlaceRow(at, (const char*)0x005331A0, 4);          // "c_%.2d"
-    crt_sprintf(name, (const char*)0x0052A818);             // "bw"
+    u32 at = PlaceRow(0, (const char*)RE_ADDR(0x005331BC), 1);       // "k_%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x005331B4), 11);         // "f_%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x005331A8), 4);          // "wk_%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x005331A0), 4);          // "c_%.2d"
+    crt_sprintf(name, (const char*)RE_ADDR(0x0052A818));             // "bw"
     Place(&h_Models[at++], name);
-    crt_sprintf(name, (const char*)0x0052A804);             // "bw_fxt"
+    crt_sprintf(name, (const char*)RE_ADDR(0x0052A804));             // "bw_fxt"
     Place(&h_Models[at++], name);
-    at = PlaceRow(at, (const char*)0x00533198, 5);          // "l_%.2d"
-    at = PlaceRow(at, (const char*)0x00533190, 3);          // "r_%.2d"
-    at = PlaceRow(at, (const char*)0x00533184, 5);          // "pl_%.2d"
-    PlaceRow(at, (const char*)0x00533178, 4);               // "pr_%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x00533198), 5);          // "l_%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x00533190), 3);          // "r_%.2d"
+    at = PlaceRow(at, (const char*)RE_ADDR(0x00533184), 5);          // "pl_%.2d"
+    PlaceRow(at, (const char*)RE_ADDR(0x00533178), 4);               // "pr_%.2d"
 }
 RE_HOOK(0x004EC3D0, Hangar_LoadPreviewFull);
 

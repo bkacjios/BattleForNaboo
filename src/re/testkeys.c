@@ -1,5 +1,6 @@
 // Help for unattended test runs.
-// RE_CLOCK=1: logs the game's clock and frame count every second, and where the game hangs when no frame comes for three.
+// RE_CLOCK=1: logs the game's clock and frame count every second, and where the game hangs when no frame comes for three,
+// or where it crashes.
 // RE_KEYS="SEC:SCANCODE[:HOLD_MS],...": key presses for unattended test runs, e.g. "8:28,10:28:200" (28 = Enter, 57 = Space,
 // 200 = Up). SEC counts from the start and may have a fraction.
 #include "re/hook.h"
@@ -80,6 +81,30 @@ static void LogHang(void)
     CloseHandle(all);
 }
 
+// Logs a crash and the code addresses on the stack, then lets it happen.
+static LONG WINAPI LogCrash(EXCEPTION_POINTERS* x)
+{
+    static bool done;
+    if (x->ExceptionRecord->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || done)
+        return EXCEPTION_CONTINUE_SEARCH;
+    done = true;
+    MEMORY_BASIC_INFORMATION code, stack;
+    VirtualQuery((void*)LogHang, &code, sizeof code);
+    DWORD lo = (DWORD)code.BaseAddress, hi = lo + (DWORD)code.RegionSize, esp = x->ContextRecord->Esp & ~3u;
+    re_Log("crash: thread %lu, eip %08lX, LogHang at %p", GetCurrentThreadId(), x->ContextRecord->Eip, (void*)LogHang);
+    if (VirtualQuery((void*)esp, &stack, sizeof stack)) {
+        DWORD end = (DWORD)stack.BaseAddress + (DWORD)stack.RegionSize;
+        for (int n = 0; esp + 4 <= end && n < 40; esp += 4) {
+            DWORD v = *(DWORD*)esp;
+            if ((v >= lo && v < hi) || (v >= 0x401000 && v < 0x519410)) {
+                re_Log("crash: stack %08lX", v);
+                n++;
+            }
+        }
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 static DWORD WINAPI ClockThread(LPVOID arg)
 {
     (void)arg;
@@ -101,8 +126,10 @@ static DWORD WINAPI ClockThread(LPVOID arg)
 
 void re_InstallTestKeys(void)
 {
-    if (getenv("RE_CLOCK") != NULL)
+    if (getenv("RE_CLOCK") != NULL) {
+        AddVectoredExceptionHandler(1, LogCrash);
         CloseHandle(CreateThread(NULL, 0, ClockThread, NULL, 0, NULL));
+    }
     const char* env = getenv("RE_KEYS");
     if (env == NULL || *env == 0)
         return;

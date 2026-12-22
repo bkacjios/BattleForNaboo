@@ -72,11 +72,11 @@ _Static_assert(sizeof(Debris) == 0x18c8, "Debris");
 
 void __cdecl Debris_LoadSheet(void)
 {
-    u32 size = gsys_GetResourceLength(g_LevelResGroup, (const char*)0x005322B4);     // "theeds/naboo_p"
+    u32 size = gsys_GetResourceLength(g_LevelResGroup, (const char*)RE_ADDR(0x005322B4));     // "theeds/naboo_p"
     u8* data = gsys_malloc(size, 4);
     if (data == NULL)
         data = gsys_malloc(size, 0);
-    s32 slot = gsys_LoadResource(g_GameThreadId, NULL, g_LevelResGroup, (const char*)0x005322B4, 0);
+    s32 slot = gsys_LoadResource(g_GameThreadId, NULL, g_LevelResGroup, (const char*)RE_ADDR(0x005322B4), 0);
     gsys_GetData(g_GameThreadId, NULL, slot, 0, size, data);
     gsys_UnloadResource(g_GameThreadId, slot);
 
@@ -91,7 +91,7 @@ void __cdecl Debris_LoadSheet(void)
             Bitmap_Relocate(tex, (u32)(uintptr_t)tex);
             *(u32*)(entry + 0x34) |= 0x80000000;
             char name[16];
-            crt_sprintf(name, (const char*)0x005322AC, i);      // "npl%d"
+            crt_sprintf(name, (const char*)RE_ADDR(0x005322AC), i);      // "npl%d"
             *(char**)(entry + 0x28) = name;
             HalMaterial material;
             material.flags = 1;
@@ -155,7 +155,7 @@ RE_HOOK(0x004CFF40, Debris_LoadSheet);
 
 void __cdecl Debris_Init(void)
 {
-    g_BitTexture = Texture_LoadResource((const char*)0x005322A4, NULL, 0);      // "debris"
+    g_BitTexture = Texture_LoadResource((const char*)RE_ADDR(0x005322A4), NULL, 0);      // "debris"
     if (g_StartLevel == 8 || g_StartLevel == 0x12) {
         g_Debris = NULL;
         return;
@@ -163,7 +163,7 @@ void __cdecl Debris_Init(void)
     Debris* d = gsys_malloc(sizeof(Debris), 0);
     g_Debris = d;
     memset(d, 0, sizeof(Debris));
-    d->bitMaterial = Texture_LoadResource((const char*)0x005322A4, NULL, 0);
+    d->bitMaterial = Texture_LoadResource((const char*)RE_ADDR(0x005322A4), NULL, 0);
     for (int i = 0; i < BITS; i++) {
         d->bits[i].size = 0x300;
         d->bits[i].material = d->bitMaterial;

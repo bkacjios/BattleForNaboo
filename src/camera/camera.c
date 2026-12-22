@@ -40,7 +40,7 @@ void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
     u32 table;
     switch (craft) {
     case 1:
-        table = 0x523AD8;
+        table = RE_ADDR(0x00523AD8);
         cam->unk_15c = 0.05f;
         same = 1;
         cam->unk_168 = 0.0f;
@@ -49,19 +49,19 @@ void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
         cam->unk_15c = 0.05f;
         same = 1;
         if (g_LevelHasRooms) {
-            table = 0x524F28;
+            table = RE_ADDR(0x00524F28);
         } else {
-            table = 0x525338;
+            table = RE_ADDR(0x00525338);
             cam->unk_168 = 0.5f;
         }
         break;
     case 3:
         same = 1;
         if (g_LevelHasRooms) {
-            table = 0x525B58;
+            table = RE_ADDR(0x00525B58);
             cam->unk_15c = 0.05f;
         } else {
-            table = 0x525748;
+            table = RE_ADDR(0x00525748);
             cam->unk_168 = 0.2f;
             cam->unk_15c = 0.05f;
         }
@@ -69,41 +69,41 @@ void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
     case 4:
     case 10:
     case 11:
-        table = 0x523EE8;
+        table = RE_ADDR(0x00523EE8);
         cam->unk_15c = 0.075f;
         break;
     case 5:
         cam->unk_15c = 0.065f;
-        table = 0x525F68;
+        table = RE_ADDR(0x00525F68);
         same = 1;
         if (g_StartLevel == 7)
             cam->unk_168 = 0.0f;
         break;
     case 6:
-        table = 0x524708;
+        table = RE_ADDR(0x00524708);
         cam->unk_15c = 0.075f;
         cam->unk_168 = 0.5f;
         break;
     case 7:
-        table = 0x524B18;
+        table = RE_ADDR(0x00524B18);
         cam->unk_15c = 0.075f;
         break;
     case 8:
-        table = 0x526788;
+        table = RE_ADDR(0x00526788);
         cam->unk_15c = 0.065f;
         cam->unk_168 = 0.0f;
         break;
     case 9:
-        table = 0x526378;
+        table = RE_ADDR(0x00526378);
         cam->unk_15c = 0.065f;
         same = 1;
         cam->unk_168 = 0.5f;
         break;
     default:
-        table = 0x5236C8;
+        table = RE_ADDR(0x005236C8);
         break;
     }
-    const CameraOffsets* o = (const CameraOffsets*)RE_ADDR(table) + cam->mode;
+    const CameraOffsets* o = (const CameraOffsets*)table + cam->mode;
     cam->unk_e8 = o->unk_10;
     cam->unk_dc = o->unk_04;
     if (same) {
@@ -157,21 +157,21 @@ void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
     memset(cam, 0, sizeof(Camera));
     u32 init;
     switch (mode) {
-    case 1:  init = 0x4021D0; break;
-    case 2:  init = 0x4023D8; break;
-    case 3:  init = 0x4018BB; break;
-    case 4:  init = 0x401703; break;
+    case 1:  init = RE_CODE(0x004021D0); break;
+    case 2:  init = RE_CODE(0x004023D8); break;
+    case 3:  init = RE_CODE(0x004018BB); break;
+    case 4:  init = RE_CODE(0x00401703); break;
     case 5:
-    case 6:  init = 0x4019D3; break;
-    case 7:  init = 0x4026D0; break;
-    case 8:  init = 0x402DCE; break;
-    case 9:  init = 0x402D83; break;
-    case 10: init = 0x4022F2; break;
-    case 11: init = 0x401B9F; break;
-    case 12: init = 0x4015B9; break;
-    default: init = 0x401D9D; break;
+    case 6:  init = RE_CODE(0x004019D3); break;
+    case 7:  init = RE_CODE(0x004026D0); break;
+    case 8:  init = RE_CODE(0x00402DCE); break;
+    case 9:  init = RE_CODE(0x00402D83); break;
+    case 10: init = RE_CODE(0x004022F2); break;
+    case 11: init = RE_CODE(0x00401B9F); break;
+    case 12: init = RE_CODE(0x004015B9); break;
+    default: init = RE_CODE(0x00401D9D); break;
     }
-    cam->init = (void*)RE_ADDR(init);
+    cam->init = (void*)init;
     cam->mode = mode;
     cam->unk_168 = 1.0f;
     ((CameraInitFn)cam->init)(cam);

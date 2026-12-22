@@ -1,6 +1,7 @@
 # Battle for Naboo decompilation
 
-Work toward readable C source for *Star Wars: Battle for Naboo* (PC, 2001).
+Readable C source for *Star Wars: Battle for Naboo* (PC, 2001). All of the game's own functions are decompiled, and the
+source builds into a program that plays the game without the original EXE. Next: [the roadmap](docs/roadmap.md).
 
 You need your own copy of the game. The repository holds no game data.
 
@@ -14,7 +15,7 @@ Functions of the game with a C version in `src/`. Microsoft's C runtime library 
 | System layer and renderer | 514 | 514 | 0 | 100.0% |
 | Audio | 465 | 465 | 0 | 100.0% |
 | Main loop, objects, models | 231 | 231 | 0 | 100.0% |
-| AI and other code, mostly not identified yet | 521 | 521 | 0 | 100.0% |
+| AI, terrain, level objects | 521 | 521 | 0 | 100.0% |
 | World, textures, weapons, explosions | 278 | 278 | 0 | 100.0% |
 | Menus, speech, cutscenes, medals | 334 | 334 | 0 | 100.0% |
 | Effects, HUD, radar, controls | 372 | 376 | 4 | 99.9% |
@@ -48,6 +49,17 @@ cmake -S . -B build -G Ninja && cmake --build build              # build/bfn_re.
 tools/run_game.sh -- 1                                           # the game with our functions, straight into level 1
 ```
 
+### Standalone EXE
+
+```sh
+cmake -S . -B build-exe -G Ninja -DRE_STANDALONE=ON              # -DRE_ORIGINAL_EXE=<your BFN.EXE>
+cmake --build build-exe                                          # build-exe/Battle for Naboo RE.exe
+tools/run_game.sh --standalone                                   # or copy it into the game's data_pc folder
+```
+
+It takes the game's data from your copy of the original EXE and needs `python3` with `pefile`. Never publish it: it contains that
+data. It has some fixes and needs no disc; [Differences from the original](docs/deviations.md) lists them and their switches.
+
 ## How it works
 
 `bfn_re.exe` is the original EXE plus one import: `bfn_re.dll`. When the DLL is loaded, it sends each original function that
@@ -62,5 +74,6 @@ off again, to compare. `src/re/hook.h` explains the macros.
 | `tools/check.sh FILES...` | before a commit: builds HEAD plus these files and compares the hooked functions with the original (stack cleanup, branches, calls) |
 | `tools/apply.sh` | applies the types in `src/` and `annotations/` to the Ghidra project and exports it again |
 | `tools/run_game.sh` | runs the game; `--headless`, `--shot` and `--timeout` on a virtual screen, `--original` without our code |
+| `tools/make_image.py`, `tools/check_image.py` | the original's data for the standalone EXE; checks that no original address is left in it |
 | `tools/progress.py` | the progress table above; the pre-commit hook in `tools/hooks/` updates it |
 | `annotations/functions/`, `annotations/globals/` | names, prototypes and comments by address, one file per area |

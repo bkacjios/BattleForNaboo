@@ -83,11 +83,11 @@ GalleryMenu* __fastcall Gallery_InitMenu(u8 kind)
     if (kind == GALLERY_CONCEPT) {
         m->title = g_GalleryTitle;
         m->back = GALLERY_TIME;
-        m->texts[0] = (char*)0x005319D0;    // "prev"
+        m->texts[0] = (char*)RE_ADDR(0x005319D0);    // "prev"
         m->ids[0] = GALLERY_ITEM_PREV;
-        m->texts[1] = (char*)0x005319C8;    // "song"
+        m->texts[1] = (char*)RE_ADDR(0x005319C8);    // "song"
         m->ids[1] = GALLERY_ITEM_PLAY;
-        m->texts[2] = (char*)0x005319C0;    // "next"
+        m->texts[2] = (char*)RE_ADDR(0x005319C0);    // "next"
         m->ids[2] = GALLERY_ITEM_NEXT;
         count = 3;
         m->pos[0][0] = -215;

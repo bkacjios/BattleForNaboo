@@ -70,9 +70,16 @@ enum { DEV_QI = 0, DEV_RELEASE = 2, DEV_GETCAPS = 3, DEV_SETPROP = 6, DEV_ACQUIR
 #define GUID_SYSMOUSE       RE_ADDR(0x0051A200)
 #define GUID_SYSKEYBOARD    RE_ADDR(0x0051A210)
 #define IID_DEVICE2         RE_ADDR(0x0051A0E0)
-#define DF_MOUSE            0x0051C474
-#define DF_KEYBOARD         0x0051C48C
-#define DF_JOYSTICK         0x0051C45C
+#ifdef RE_STANDALONE        // the tables of the EXE's are in its code
+extern const u8 c_dfDIMouse[], c_dfDIKeyboard[], c_dfDIJoystick[];     // DIDATAFORMAT, from the SDK
+#define DF_MOUSE            (uintptr_t)c_dfDIMouse
+#define DF_KEYBOARD         (uintptr_t)c_dfDIKeyboard
+#define DF_JOYSTICK         (uintptr_t)c_dfDIJoystick
+#else
+#define DF_MOUSE            RE_ADDR(0x0051C474)
+#define DF_KEYBOARD         RE_ADDR(0x0051C48C)
+#define DF_JOYSTICK         RE_ADDR(0x0051C45C)
+#endif
 
 
 #define ACQUIRED(hr) ((hr) == 0)

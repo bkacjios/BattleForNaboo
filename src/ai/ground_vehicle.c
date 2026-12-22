@@ -14,9 +14,9 @@
 #include "weapons/explosions.h"
 
 #define g_HitList           RE_ARRAY(0x005430EC, ObjId)        // [4]
-#define g_VehicleLoops      ((AiLoopSlots*)0x00549AF8)
+#define g_VehicleLoops      ((AiLoopSlots*)RE_ADDR(0x00549AF8))
 #define g_VehicleLodDists   RE_ADDR(0x005278D8)
-#define g_VehicleGunSize    ((const HalVec3*)0x005278F0)
+#define g_VehicleGunSize    ((const HalVec3*)RE_ADDR(0x005278F0))
 #define g_VehicleMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
 RE_FUNC(0x00488D00, x87_ret, __fastcall, Vehicle_GroundHeight, (const HalVec3* pos, u32 room, WorldHit* out));

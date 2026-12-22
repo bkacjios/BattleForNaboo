@@ -434,7 +434,7 @@ void __cdecl GameLoop_Init(void)
     Sky_Create(&g_LevelSky);
     if (g_LevelHasRooms)
         Room_Load(g_StartLevel);
-    g_WorldObj = Obj_Create((void*)RE_ADDR(0x00402031), NULL, 4, 100);
+    g_WorldObj = Obj_Create((void*)RE_CODE(0x00402031), NULL, 4, 100);
     Ai_Unk_441820();
     sprintf(name, "level/l%02d", g_StartLevel);
     L3d_Load(name);
@@ -467,7 +467,7 @@ void __cdecl GameLoop_Init(void)
     g_EndFlags = 0;
     Level_RemoveSomeActors();
     Players_ApplyCheats((void*)g_PlayersPtr, 0);
-    g_BeforeFlipFn = (void*)RE_ADDR(0x0042DDE0);
+    g_BeforeFlipFn = (void*)RE_CODE(0x0042DDE0);
     Unk_4C6960();
     if (g_StartLevel == 20)
         Title_Unk_4BFCF0();

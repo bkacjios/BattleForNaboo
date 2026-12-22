@@ -144,7 +144,7 @@ void __cdecl HangarEngines_InitParticles(void)
         p->color[1] = 0xFF;
         p->color[0] = 0xFF;
         p->color[3] = 0x80;
-        p->uv = 0x00559DC4;
+        p->uv = RE_ADDR(0x00559DC4);
         p->indices = e->indices;
         p->unk_1e = 4;
         p->unk_1c = 0x40;
@@ -187,7 +187,7 @@ void __fastcall HangarEngines_Create(ModelInst* inst, const ObjFrame* frame, u32
     HangarEngines_InitParticles();
     for (u8 i = 0; i < ENGINES; i++) {
         char name[16];
-        crt_sprintf(name, (const char*)0x0053253C, 'a' + i);    // "eng_%c"
+        crt_sprintf(name, (const char*)RE_ADDR(0x0053253C), 'a' + i);    // "eng_%c"
         HalObject* own;
         ModelObjectName* o = Model_GetObject(g_Engines->inst, name, &own);
         if (o == NULL)

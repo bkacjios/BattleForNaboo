@@ -302,3 +302,12 @@ void __thiscall FxScroll_UpdateSet4(FxScrollSet* set, f32 dt)
     set->v = (s32)(set->phaseV * 1024.0f);
 }
 RE_HOOK(0x004DF8C0, FxScroll_UpdateSet4);
+
+RE_FUNC(0x00505601, void*, __cdecl, crt_new, (u32 size));
+
+// Before WinMain: the constructor of the original's global.
+void __cdecl FxScroll_StaticInit(void)
+{
+    g_Unk_5448ec = crt_new(0x14000);
+}
+RE_HOOK(0x00439A70, FxScroll_StaticInit);

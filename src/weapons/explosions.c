@@ -131,7 +131,7 @@ RE_HOOK(0x004A14F0, Explosion_MoveLoop);
 
 static inline u32 Spawn(u32 handler, ExplosionParams* p)
 {
-    return Obj_Create((void*)RE_CODE(handler), p, 1, 0xa);
+    return Obj_Create((void*)handler, p, 1, 0xa);
 }
 
 void __fastcall Explosion_SpawnSmall(const HalVec3* pos)
@@ -141,7 +141,7 @@ void __fastcall Explosion_SpawnSmall(const HalVec3* pos)
     p.size = 0.05f;
     p.kind = 0;
     p.unk_14 = 0;
-    Spawn(0x0040161D, &p);
+    Spawn(RE_CODE(0x0040161D), &p);
 }
 RE_HOOK(0x004A1BF0, Explosion_SpawnSmall);
 
@@ -164,7 +164,7 @@ static inline void SpawnSized(const HalVec3* pos, u8 flash, f32 size, u32 a, u32
     p.unk_14 = a;
     p.unk_18 = b;
     p.kind = kind;
-    Spawn(0x0040161D, &p);
+    Spawn(RE_CODE(0x0040161D), &p);
 }
 
 void __fastcall Explosion_Spawn(const HalVec3* pos, u8 flash, f32 size, u32 a, u32 b)
@@ -187,7 +187,7 @@ void __fastcall Explosion_SpawnDouble(const HalVec3* pos, u32 unk, f32 size)
     p.size = size;
     p.size2 = (f32)((long double)size + size);
     p.kind = 0;
-    Spawn(0x004A1E70, &p);
+    Spawn(RE_CODE(0x004A1E70), &p);
 }
 RE_HOOK(0x004A1E20, Explosion_SpawnDouble);
 
@@ -200,7 +200,7 @@ u32 __fastcall Explosion_SpawnPair(const HalVec3* pos, u32 unk, f32 size, f32 si
     p.size = size;
     p.size2 = size2;
     p.kind = 1;
-    return Spawn(0x004A1E70, &p);
+    return Spawn(RE_CODE(0x004A1E70), &p);
 }
 RE_HOOK(0x004A2250, Explosion_SpawnPair);
 

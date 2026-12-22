@@ -19,9 +19,9 @@ typedef struct Rumble {
     u16* strength;                  // and this one falls
 } Rumble;                           // 0x0c
 
-#define g_Rumbles           ((Rumble*)0x0055D6A0)
-#define g_RumbleLengths     ((u16(*)[RUMBLE_STEPS])0x0055D498)
-#define g_RumbleStrengths   ((u16(*)[RUMBLE_STEPS])0x0055D290)
+#define g_Rumbles           ((Rumble*)RE_ADDR(0x0055D6A0))
+#define g_RumbleLengths     ((u16(*)[RUMBLE_STEPS])RE_ADDR(0x0055D498))
+#define g_RumbleStrengths   ((u16(*)[RUMBLE_STEPS])RE_ADDR(0x0055D290))
 
 #define k_Types             RE_ARRAY(0x005331CC, u16)       // [joystick]
 #define k_Counts            RE_ARRAY(0x005331E8, u16)       // [joystick]

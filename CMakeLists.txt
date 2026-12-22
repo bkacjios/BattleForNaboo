@@ -14,13 +14,56 @@ add_compile_options(-include ${CMAKE_CURRENT_SOURCE_DIR}/src/re/prelude.h)
 # MSVC 6 assumed neither strict aliasing nor undefined signed overflow, and the decompiled code relies on that.
 add_compile_options(-fno-strict-aliasing -fwrapv)
 
+# What to build. OFF: bfn_re.dll, which hooks the original EXE (the reference build). ON: the standalone
+# "Battle for Naboo RE.exe", with the game's data taken from your own copy of the original EXE (tools/make_image.py).
+option(RE_STANDALONE "build the standalone EXE instead of the hook DLL" OFF)
+set(RE_ORIGINAL_EXE "${CMAKE_CURRENT_SOURCE_DIR}/../work/game/data_pc/bfn.exe" CACHE FILEPATH "your original BFN.EXE (1.0)")
+
+# Behaviour. Everything OFF = the original's. The switches are independent; docs/deviations.md lists what each one does.
+#   RE_FIXES  fixes for bugs of the original
+#   RE_NO_CD  no check for the disc
+option(RE_FIXES "fix the original's bugs instead of keeping them" ${RE_STANDALONE})
+option(RE_NO_CD "start without the disc in the drive" ${RE_STANDALONE})
+foreach(flag RE_FIXES RE_NO_CD)
+    if(${flag})
+        add_compile_definitions(${flag})
+    endif()
+endforeach()
+
 # bfn_re.dll: the hook runtime and the decompiled game code. bfn_re.exe (tools/patch_exe.py) loads it, and it sends the
 # original functions to the replacements in src/. A file that does not compile yet is named *.wip.c.
 file(GLOB_RECURSE RE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
 list(FILTER RE_SOURCES EXCLUDE REGEX "\\.wip\\.c$")
-add_library(bfn_re SHARED ${RE_SOURCES})
+if(RE_STANDALONE)
+    add_executable(bfn_re WIN32 ${RE_SOURCES})      # with symbols; "Battle for Naboo RE.exe" is the stripped copy
+else()
+    add_library(bfn_re SHARED ${RE_SOURCES})
+endif()
 set_target_properties(bfn_re PROPERTIES PREFIX "")
 target_include_directories(bfn_re PRIVATE src)
 target_compile_options(bfn_re PRIVATE -Wall -Wno-unused-function)
-target_link_options(bfn_re PRIVATE -static-libgcc)
-target_link_libraries(bfn_re PRIVATE winmm dxguid dinput ddraw dsound ole32)
+target_link_libraries(bfn_re PRIVATE winmm dxguid dinput ddraw dsound ole32 dxguid)
+if(NOT RE_STANDALONE)
+    target_link_options(bfn_re PRIVATE -static-libgcc)
+    return()
+endif()
+
+target_compile_definitions(bfn_re PRIVATE RE_STANDALONE)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+# The original's data, as an object that the linker places like any other (RE_ADDR in src/re/hook.h).
+enable_language(ASM)
+set(RE_IMAGE ${CMAKE_BINARY_DIR}/re_image.S)
+add_custom_command(OUTPUT ${RE_IMAGE}
+    COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_image.py ${RE_ORIGINAL_EXE}
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RE_IMAGE}
+    DEPENDS tools/make_image.py ${RE_ORIGINAL_EXE} ${RE_SOURCES} VERBATIM)
+set_source_files_properties(${RE_IMAGE} PROPERTIES COMPILE_OPTIONS "-x;assembler")
+target_sources(bfn_re PRIVATE ${RE_IMAGE})
+set(RE_IMAGE_BASE 0x400000 CACHE STRING "address of the standalone EXE (tools/check_image.py needs 0x10000000)")
+# Header values as in the original EXE: fixed address, 1 MB stack and heap.
+target_link_options(bfn_re PRIVATE -static -static-libgcc -Wl,--enable-stdcall-fixup
+    -Wl,--image-base,${RE_IMAGE_BASE} -Wl,--disable-dynamicbase -Wl,--disable-nxcompat -Wl,--disable-reloc-section
+    "SHELL:-Xlinker --stack -Xlinker 0x100000,0x1000" "SHELL:-Xlinker --heap -Xlinker 0x100000,0x1000")
+set(RE_EXE "${CMAKE_BINARY_DIR}/Battle for Naboo RE.exe")
+add_custom_command(OUTPUT ${RE_EXE} COMMAND ${CMAKE_STRIP} -o ${RE_EXE} $<TARGET_FILE:bfn_re> DEPENDS bfn_re VERBATIM)
+add_custom_target(standalone ALL DEPENDS ${RE_EXE})

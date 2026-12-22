@@ -12,7 +12,7 @@
 
 #define g_StapLodDists          RE_ADDR(0x00527A48)
 #define g_StapLodDists14        RE_ADDR(0x00527A60)     // in level 0x14
-#define g_StapShotSize          ((const HalVec3*)0x00527A78)
+#define g_StapShotSize          ((const HalVec3*)RE_ADDR(0x00527A78))
 enum { STAP_SOUND = 0x25 };
 
 u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)

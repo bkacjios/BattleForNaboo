@@ -21,7 +21,7 @@
 #define g_PathVehicleLoop       RE_ARRAY(0x0051AFD8, u32)           // engine sound by kind
 #define g_PathVehicleShot       RE_ARRAY(0x0051B004, u32)           // fire sound by kind
 #define g_MachineJetName        RE_ARRAY(0x005278C8, char)          // "wkX"
-#define g_PathVehicleLoops      ((AiLoopSlots*)0x00549AF8)
+#define g_PathVehicleLoops      ((AiLoopSlots*)RE_ADDR(0x00549AF8))
 #define g_CalloutTime           RE_GLOBAL(0x00549E20, f32)
 #define g_CalloutGap            RE_GLOBAL(0x0051AFD4, f32)
 

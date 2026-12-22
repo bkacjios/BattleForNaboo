@@ -54,7 +54,7 @@ void __cdecl Sfx_InitPools(void)
 {
     g_GlowStamp = 0xFFFFFFFF;
     g_GlowFrameFreeCount = 0x80;
-    for (u32 addr = 0x00532908; addr < 0x00532998; addr += 0x18) {
+    for (u32 addr = RE_ADDR(0x00532908); addr < RE_ADDR(0x00532998); addr += 0x18) {
         u32* e = (u32*)(uintptr_t)addr;
         e[0] = e[-4];
         e[1] = 0;

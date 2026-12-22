@@ -21,7 +21,7 @@
 #define g_MachineMoveSound  RE_ARRAY(0x0051AD28, u32)          // by AiMachine.cls, into g_MoveSounds, -1 none
 #define g_MachineDeathSound RE_ARRAY(0x0051AD90, u32)          // by AiMachine.cls, -1 none
 #define g_MachineStillSound RE_ARRAY(0x0051ADC4, u8)           // by AiMachine.cls: kept while it stands
-#define g_MachineGunSize    ((const HalVec3*)0x00527918)
+#define g_MachineGunSize    ((const HalVec3*)RE_ADDR(0x00527918))
 #define g_MachineMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
 RE_FUNC(0x004A44C0, void, __fastcall, Anim_InitState, (u32* state, u32 table));

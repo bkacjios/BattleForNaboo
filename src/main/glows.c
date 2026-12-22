@@ -116,7 +116,7 @@ static void UpdatePulses(f32 dt)
 void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
 {
     // Quirk: an instance without a slot uses the record before the first.
-    GlowSlot* slot = (GlowSlot*)(uintptr_t)0x00558127 + inst->unk_0a;
+    GlowSlot* slot = (GlowSlot*)(uintptr_t)RE_ADDR(0x00558127) + inst->unk_0a;
 
     if (g_GlowStamp != g_FrameCount) {
         g_GlowStamp = g_FrameCount;

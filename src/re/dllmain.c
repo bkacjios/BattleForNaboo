@@ -1,4 +1,5 @@
 // bfn_re.dll entry: check the host EXE, then install the hooks.
+#ifndef RE_STANDALONE
 #include "re/hook.h"
 
 #include <windows.h>
@@ -33,3 +34,5 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
     re_Log("bfn_re: %d hook(s) installed", n);
     return TRUE;
 }
+
+#endif

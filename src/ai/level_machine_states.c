@@ -19,10 +19,10 @@
 #define g_GlowColor2        RE_GLOBAL(0x0054CCE4, u32)         // the first of 16
 #define g_MachineDeathSound RE_ARRAY(0x0051AD90, u32)          // by AiMachine.cls, -1 none
 #define g_MachineJetName    RE_ARRAY(0x005278C8, char)         // "wkX"
-#define g_MachineDown       ((const HalVec3*)0x00527958)
-#define g_MachineAxisY      ((const HalVec3*)0x00527940)
-#define g_MachineAxisX      ((const HalVec3*)0x0052794C)
-#define g_MachineAxisZ      ((const HalVec3*)0x00527934)
+#define g_MachineDown       ((const HalVec3*)RE_ADDR(0x00527958))
+#define g_MachineAxisY      ((const HalVec3*)RE_ADDR(0x00527940))
+#define g_MachineAxisX      ((const HalVec3*)RE_ADDR(0x0052794C))
+#define g_MachineAxisZ      ((const HalVec3*)RE_ADDR(0x00527934))
 
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,

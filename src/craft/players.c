@@ -376,7 +376,7 @@ RE_HOOK(0x00489220, Players_Exit);
 
 void __cdecl Players_RegisterExit(void)
 {
-    crt_atexit((void (__cdecl*)(void))0x00489220);
+    crt_atexit((void (__cdecl*)(void))RE_CODE(0x00489220));
 }
 RE_HOOK(0x00489200, Players_RegisterExit);
 
@@ -402,7 +402,7 @@ RE_HOOK(0x0048A490, CraftRecords_Destruct);
 
 void __cdecl CraftRecords_RegisterExit(void)
 {
-    crt_atexit((void (__cdecl*)(void))0x0048A490);
+    crt_atexit((void (__cdecl*)(void))RE_CODE(0x0048A490));
 }
 RE_HOOK(0x0048A470, CraftRecords_RegisterExit);
 

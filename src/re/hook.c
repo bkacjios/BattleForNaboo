@@ -1,5 +1,6 @@
 // Hook installer: patches `JMP rel32` over the entry of each registered
 // original function.
+#ifndef RE_STANDALONE
 #include "re/hook.h"
 
 #include <windows.h>
@@ -96,3 +97,5 @@ int InstallHooks(void)
     }
     return count;
 }
+
+#endif

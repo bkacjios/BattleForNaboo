@@ -220,11 +220,11 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
     SearchlightMem* m = obj->mem;
     switch ((u16)msg) {
     case 6:
-        Actor_LoadCraftModel((const char*)0x0052AA78);      // "sch_twr"
+        Actor_LoadCraftModel((const char*)RE_ADDR(0x0052AA78));      // "sch_twr"
         return 1;
     case 1: {
         m->def = data;
-        ModelInst* inst = Model_CreateInst((const char*)0x0052AA78, NULL);
+        ModelInst* inst = Model_CreateInst((const char*)RE_ADDR(0x0052AA78), NULL);
         m->inst = inst;
         obj->inst = inst;
         obj->frame = &m->frame;
@@ -254,10 +254,10 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
             m->time1 = (f32)((long double)Random_Float() * m->def->period2);
         m->up2 = 1;
         ModelNode* nodeDef;
-        m->node1 = Model_GetNode(obj->inst, (const char*)0x00533258, &nodeDef);    // "rot0"
+        m->node1 = Model_GetNode(obj->inst, (const char*)RE_ADDR(0x00533258), &nodeDef);    // "rot0"
         m->nodeDef1 = nodeDef;
         ResetNode(m->node1, nodeDef);
-        m->node2 = Model_GetNode(obj->inst, (const char*)0x00533250, &nodeDef);    // "rot1"
+        m->node2 = Model_GetNode(obj->inst, (const char*)RE_ADDR(0x00533250), &nodeDef);    // "rot1"
         m->nodeDef2 = nodeDef;
         ResetNode(m->node2, nodeDef);
         ModelGlow_Alloc(m->inst);

@@ -26,7 +26,7 @@ enum { MEDAL_KINDS = 4, MEDAL_LEVELS = 20, RANK_TOP = 12 };
 
 void __cdecl Medal_LoadRequirements(void)
 {
-    g_MedalInfo = Data_LoadResourceEx((const char*)0x00531AC0, 0);     // "medal_info"
+    g_MedalInfo = Data_LoadResourceEx((const char*)RE_ADDR(0x00531AC0), 0);     // "medal_info"
 }
 RE_HOOK(0x004C7350, Medal_LoadRequirements);
 

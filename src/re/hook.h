@@ -70,6 +70,29 @@ void re_Log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 
 // Write addresses as 0x + 8 upper-case digits.
 
+// Two ways to bind an address (CMake option RE_STANDALONE):
+//
+//   OFF  calls go through the original address in the EXE, where InstallHooks put a JMP to the replacement, and the
+//        original's data is where the EXE has it.
+//   ON   every function address is a linker symbol re_fn_0xADDR: an alias of the replacement, a jump to it for the
+//        addresses of the EXE's jump table (tools/make_image.py), or a library function (src/re/libs.c). The data is
+//        the object re_image, made from your copy of the EXE at build time. It is one object on purpose: the compiler
+//        may assume that two objects never overlap, and many of these globals do (a struct and its fields).
+#ifdef RE_STANDALONE
+
+#define RE_HOOK(addr, fn) __asm__(".globl re_fn_" #addr "\n.set re_fn_" #addr ", %cc0" :: "i"(fn));
+#define RE_FUNC(addr, ret, cc, name, params) \
+    extern ret cc name params __asm__("re_fn_" #addr)
+#define RE_CODE(addr)                                        \
+    (__extension__({                                         \
+        extern char re_code_##addr[] __asm__("re_fn_" #addr);\
+        (uintptr_t)re_code_##addr;                           \
+    }))
+extern unsigned char re_image[] __asm__("re_image");
+#define RE_ADDR(addr) ((uintptr_t)re_image + ((addr) - 0x0051A000))
+
+#else
+
 // Register `fn` as the replacement for the original function at `addr`.
 // Place at file scope after the function definition.
 #define RE_HOOK(addr, fn)                                                                   \
@@ -87,9 +110,11 @@ void re_Log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 // Address of a hooked function as a number, for callbacks: (void*)RE_CODE(0x004D40E1). Not a constant expression.
 #define RE_CODE(addr) ((uintptr_t)(addr))
 
-// Address of original data (.rdata, .data and the zeroed variables, 0x51A000-0x62B000). Write every such address with
-// one of the macros below, never as a plain number: a standalone build can then place the data elsewhere.
+// Address of original data (.rdata, .data and the zeroed variables, 0x51A000-0x62B000), and the import slots behind it.
+// Write every such address with one of these macros, never as a plain number.
 #define RE_ADDR(addr) (addr)
+
+#endif
 
 // RE_ADDR(0x0053CC80): address of original data as a number.
 

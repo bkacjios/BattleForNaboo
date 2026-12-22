@@ -213,6 +213,7 @@ int __stdcall App_WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* cm
     if (getenv(buf) != NULL && LogWin_RegisterClass())
         g_LogWindowEnabled = 1;
 
+#ifndef RE_NO_CD
     // The game's disc must be in the drive it was installed from.
     if (PcRegistry_ReadValue(buf, "Source Dir", 0x100) != 0)
         return 0;
@@ -223,6 +224,7 @@ int __stdcall App_WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* cm
         return 0;
     if (_stricmp(buf, "BFN_PC") != 0)
         return 0;
+#endif
 
     if (!gsys_CreateMainWindow(appName))
         return 0;

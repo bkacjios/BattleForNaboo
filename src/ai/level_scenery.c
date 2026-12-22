@@ -432,6 +432,6 @@ void __fastcall Scenery_HitSparks(const u8* damage)
     body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
     Frame_Orthonormalize(&body.frame);
     HalVec3 scale = { 8.0f, 8.0f, 8.0f };
-    Sfx_SpawnGlow(&body, &scale, 1.0f, size, (const u8*)(uintptr_t)0x0055A1C4, 0xffff);
+    Sfx_SpawnGlow(&body, &scale, 1.0f, size, (const u8*)(uintptr_t)RE_ADDR(0x0055A1C4), 0xffff);
 }
 RE_HOOK(0x0046D670, Scenery_HitSparks);

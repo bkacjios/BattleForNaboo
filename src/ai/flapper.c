@@ -5,7 +5,7 @@
 
 #define g_FlapperNames      RE_ARRAY(0x00527C2C, const char*)  // by kind
 #define g_FlapperSize       RE_GLOBAL(0x00527C20, HalVec3)     // of the shots
-#define g_FlapperFormat     ((const char*)0x00527C54)          // "%s_%d"
+#define g_FlapperFormat     ((const char*)RE_ADDR(0x00527C54))          // "%s_%d"
 #define g_FlapperObjects    RE_ARRAY(0x00549DB4, HalObject*)   // two per kind
 
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));

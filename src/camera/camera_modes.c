@@ -36,7 +36,7 @@ static inline void Cam_Scale(HalVec3* v, f32 k)
 // The end of most setups.
 static inline void Cam_SetupTail(Camera* cam, u32 update)
 {
-    cam->update = (void*)RE_ADDR(update);
+    cam->update = (void*)update;
     cam->target = 0xffff;
     cam->unk_158 = 0.3f;
     cam->unk_154 = 0;
@@ -50,7 +50,7 @@ void __fastcall Camera_InitDefault(Camera* cam)
     cam->fov = g_LevelHasRooms && !(g_LoopFlags & 0x2000) ? 75.0f : 45.0f;
     cam->unk_12c = 0.0f;
     cam->unk_130 = 7.0f;
-    cam->update = (void*)RE_ADDR(0x4015FA);
+    cam->update = (void*)RE_CODE(0x004015FA);
     cam->unk_178 = 1.0f;
 }
 RE_HOOK(0x0044F490, Camera_InitDefault);
@@ -76,7 +76,7 @@ void __fastcall Camera_InitMode1(Camera* cam)
     cam->unk_138 = 0.0f;
     cam->unk_13c = 0.0f;
     cam->unk_140 = 0;
-    Cam_SetupTail(cam, 0x402162);
+    Cam_SetupTail(cam, RE_CODE(0x00402162));
     cam->unk_164 = 0;
     cam->unk_170 = 0;
     cam->unk_16c = 0;
@@ -96,7 +96,7 @@ static inline void Cam_InitBehind(Camera* cam, f32 back)
     cam->unk_138 = 180.0f;
     cam->unk_13c = 180.0f;
     cam->unk_140 = 0;
-    Cam_SetupTail(cam, 0x402162);
+    Cam_SetupTail(cam, RE_CODE(0x00402162));
     cam->unk_164 = 0;
     cam->unk_170 = 0;
     cam->unk_16c = 0;
@@ -120,7 +120,7 @@ void __fastcall Camera_InitMode4(Camera* cam)
     cam->fov = 45.0f;
     cam->unk_12c = 0.0f;
     cam->unk_130 = 30.0f;
-    Cam_SetupTail(cam, 0x402BEE);
+    Cam_SetupTail(cam, RE_CODE(0x00402BEE));
     cam->unk_164 = 0;
 }
 RE_HOOK(0x004518A0, Camera_InitMode4);
@@ -139,13 +139,13 @@ static inline void Cam_InitChase120(Camera* cam, u32 update)
 
 void __fastcall Camera_InitMode5(Camera* cam)
 {
-    Cam_InitChase120(cam, 0x402D7E);
+    Cam_InitChase120(cam, RE_CODE(0x00402D7E));
 }
 RE_HOOK(0x00451AF0, Camera_InitMode5);
 
 void __fastcall Camera_InitMode7(Camera* cam)
 {
-    Cam_InitChase120(cam, 0x402766);
+    Cam_InitChase120(cam, RE_CODE(0x00402766));
 }
 RE_HOOK(0x004523E0, Camera_InitMode7);
 
@@ -167,13 +167,13 @@ static inline void Cam_InitAbove(Camera* cam, f32 up, f32 back, u32 update)
 
 void __fastcall Camera_InitMode11(Camera* cam)
 {
-    Cam_InitAbove(cam, -30.0f, 30.0f, 0x401D25);
+    Cam_InitAbove(cam, -30.0f, 30.0f, RE_CODE(0x00401D25));
 }
 RE_HOOK(0x00452A40, Camera_InitMode11);
 
 void __fastcall Camera_InitMode12(Camera* cam)
 {
-    Cam_InitAbove(cam, -10.0f, 20.0f, 0x4024D7);
+    Cam_InitAbove(cam, -10.0f, 20.0f, RE_CODE(0x004024D7));
 }
 RE_HOOK(0x00453520, Camera_InitMode12);
 
@@ -187,7 +187,7 @@ void __fastcall Camera_InitMode10(Camera* cam)
     cam->unk_138 = 120.0f;
     cam->unk_13c = 120.0f;
     cam->unk_140 = 0;
-    Cam_SetupTail(cam, 0x402162);
+    Cam_SetupTail(cam, RE_CODE(0x00402162));
 }
 RE_HOOK(0x00453C50, Camera_InitMode10);
 
@@ -202,7 +202,7 @@ void __fastcall Camera_InitMode8(Camera* cam)
     cam->unk_138 = 120.0f;
     cam->unk_13c = 120.0f;
     cam->unk_140 = 0;
-    Cam_SetupTail(cam, g_LoopFlags & 0x2000 ? 0x40251D : 0x402A09);
+    Cam_SetupTail(cam, g_LoopFlags & 0x2000 ? RE_CODE(0x0040251D) : RE_CODE(0x00402A09));
     cam->unk_164 = 0;
 }
 RE_HOOK(0x00453E60, Camera_InitMode8);
@@ -218,7 +218,7 @@ void __fastcall Camera_InitMode9(Camera* cam)
     cam->unk_138 = 90.0f;
     cam->unk_13c = 90.0f;
     cam->unk_140 = 0;
-    Cam_SetupTail(cam, 0x402117);
+    Cam_SetupTail(cam, RE_CODE(0x00402117));
     cam->unk_164 = 0;
 }
 RE_HOOK(0x00454A40, Camera_InitMode9);

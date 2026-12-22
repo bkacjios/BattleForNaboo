@@ -13,7 +13,7 @@ AREAS = [
     ('System layer and renderer', [(0x404100, 0x42A000)]),
     ('Audio', [(0x42A000, 0x42B440), (0x4F3FF0, 0x501794)]),
     ('Main loop, objects, models', [(0x42B440, 0x440000)]),
-    ('AI and other code, mostly not identified yet', [(0x440000, 0x47C000)]),
+    ('AI, terrain, level objects', [(0x440000, 0x47C000)]),
     ('World, textures, weapons, explosions', [(0x47C000, 0x4A8000)]),
     ('Menus, speech, cutscenes, medals', [(0x4A8000, 0x4C8000)]),
     ('Effects, HUD, radar, controls', [(0x4C8000, 0x4F3FF0)]),

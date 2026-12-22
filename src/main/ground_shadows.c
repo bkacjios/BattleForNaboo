@@ -46,7 +46,7 @@ typedef struct ShadowTemplate {
 } ShadowTemplate;                   // 0xb0
 _Static_assert(sizeof(ShadowTemplate) == 0xb0, "ShadowTemplate");
 
-#define g_Templates         ((ShadowTemplate*)0x005571C8)
+#define g_Templates         ((ShadowTemplate*)RE_ADDR(0x005571C8))
 
 typedef struct GroundShadow {
     u8 used;
@@ -96,13 +96,13 @@ void __cdecl GroundShadows_Init(void)
     memset(g_Templates, 0, TEXTURES * sizeof(ShadowTemplate));
     for (int i = 0; i < TEXTURES; i++) {
         ShadowTemplate* t = &g_Templates[i];
-        hal_MemCopy(t->prims, (const void*)0x005320E8, sizeof t->prims);
+        hal_MemCopy(t->prims, (const void*)RE_ADDR(0x005320E8), sizeof t->prims);
         t->list[2] = (u32)(uintptr_t)t->prims;
         t->list[3] = 2;
         *(u32*)(t->object + 8) = 0x2960008;
         *(u32*)(t->object + 0xC) = 1;
         *(void**)(t->object + 0x20) = t->list;
-        *(u32*)(t->object + 0x24) = 0x00532138;     // the vertices
+        *(u32*)(t->object + 0x24) = RE_ADDR(0x00532138);     // the vertices
         *(u16*)(t->object + 0x48) = 6;
         hal_ClearObjectViewFlags((HalObject*)t->object);
     }

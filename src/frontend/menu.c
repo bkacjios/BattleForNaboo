@@ -211,14 +211,14 @@ static void PatchFont(Font* font, u8 offset, u8 advance)
 void __fastcall Menu_LoadFonts(u8 exiting, u8 smallFont, u8 hudFont)
 {
     if (smallFont) {
-        g_SmallFont = Font_Load((const char*)0x0052346C, 0x10, 0);     // "industria"
+        g_SmallFont = Font_Load((const char*)RE_ADDR(0x0052346C), 0x10, 0);     // "industria"
         PatchFont(g_SmallFont, 0x0E, 3);
     } else {
         g_SmallFont = NULL;
     }
     if (hudFont) {
-        g_HudFont = Font_Load((const char*)0x0052346C, 0x28, 0);
-        g_HudFontHigh = Font_Load((const char*)0x005310E8, 0x28, 0);   // "diacritic"
+        g_HudFont = Font_Load((const char*)RE_ADDR(0x0052346C), 0x28, 0);
+        g_HudFontHigh = Font_Load((const char*)RE_ADDR(0x005310E8), 0x28, 0);   // "diacritic"
         PatchFont(g_HudFont, 0x23, 8);
     } else {
         g_HudFont = NULL;
@@ -297,9 +297,9 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
         g_AppDescriptor.sound.unk_08 = m->soundUnk;
         gsys_ChangeMode(&g_AppDescriptor.video, &g_AppDescriptor.hal, &g_AppDescriptor.sound);
 
-        g_LevelResGroup = gsys_RegisterResource((const char*)0x005216A4);   // "data"
+        g_LevelResGroup = gsys_RegisterResource((const char*)RE_ADDR(0x005216A4));   // "data"
         Input_ClearQueue();
-        TextFile_Load((const char*)0x005310D8, 0);                          // "txt_frontend"
+        TextFile_Load((const char*)RE_ADDR(0x005310D8), 0);                          // "txt_frontend"
         Backdrop_ClearHeights();
         const u8 level = g_StartLevel;
         g_StartLevel = (u8)((mode != MODE_LOADED) + 0x16);                  // the texture pool sizes itself by it
@@ -309,7 +309,7 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
         Stream_StartThread();
         Picture_NopInit();
         Menu_LoadPictures();
-        g_SliderMaterial = Image_LoadMaterial((const char*)0x005310B8, 0, 0);  // "backdrop/slider_rectangle"
+        g_SliderMaterial = Image_LoadMaterial((const char*)RE_ADDR(0x005310B8), 0, 0);  // "backdrop/slider_rectangle"
         g_MenuPictures = gsys_malloc(MENU_PICTURES * sizeof(HalBitmap), 0);
         g_Texts = gsys_malloc(MENU_TEXTS * sizeof *g_Texts, 0);
         Menu_LoadFonts(1, 1, 1);

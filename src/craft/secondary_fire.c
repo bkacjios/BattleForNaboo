@@ -25,8 +25,8 @@
 #define g_ShotSize        ((const HalVec3*)RE_ADDR(0x00532C90))
 #define g_ShotSizeSmall   ((const HalVec3*)RE_ADDR(0x0051C290))
 #define g_ShotSizeSmall2  ((const HalVec3*)RE_ADDR(0x0051C2A0))
-#define g_Value2(a)       RE_ARRAY(a, f32)                    // [2]
-#define g_Turn2(a)        RE_ARRAY(a, u32)                    // [2]
+#define g_Value2(a)       ((f32*)(a))                          // [2]
+#define g_Turn2(a)        ((u32*)(a))                          // [2]
 
 RE_FUNC(0x0043B070, const u8*, __fastcall, Room_GetVisible, (u32 room));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
@@ -594,7 +594,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
     case 8:
         if (!s->unk_289) {
             u32 w = type == 3 ? 9 : 11;
-            f32 damage = hal_Rounded((long double)power * g_Value2(type == 3 ? 0x00532C48 : 0x00532C60)[s->upgraded]);
+            f32 damage = hal_Rounded((long double)power * g_Value2(type == 3 ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * 240.0f);
             id = Weapon_Fire(w, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             MissileTarget msg;
@@ -603,8 +603,8 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             msg.target = target;
             msg.unk_08 = 0;
             msg.unk_0c = 10.0f;
-            msg.turn = hal_Rounded((long double)g_Value2(type == 3 ? 0x00532C38 : 0x00532C50)[s->upgraded] * aim);
-            msg.unk_14 = g_Turn2(type == 3 ? 0x00532C40 : 0x00532C58)[s->upgraded];
+            msg.turn = hal_Rounded((long double)g_Value2(type == 3 ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
+            msg.unk_14 = g_Turn2(type == 3 ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
             msg.unk_18 = 0;
             msg_SendToList(id, 8, &msg);
             Sound_PlayAt(body, type == 3 ? 0x69 : 0x6D);
@@ -616,19 +616,19 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
     case 5:
     case 10:
         if (type == 2) {
-            f32 damage = hal_Rounded((long double)power * g_Value2(0x00532C20)[s->upgraded]);
-            f32 speed = hal_Rounded((long double)aim * g_Value2(0x00532C18)[s->upgraded]);
+            f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C20))[s->upgraded]);
+            f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C18))[s->upgraded]);
             id = Weapon_Fire(9, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             Sound_PlayAt(body, 0x69);
         } else if (type == 10) {
             frame->vel.x = (f32)((long double)frame->frame.fwd.x * 200.0f + body->vel.x);
             frame->vel.y = (f32)((long double)frame->frame.fwd.y * 200.0f + body->vel.y);
             frame->vel.z = (f32)((long double)frame->frame.fwd.z * 200.0f + body->vel.z);
-            id = Weapon_Fire(13, owner, &frame->frame, g_ShotSizeSmall2, 1, 0.0f, g_Value2(0x00532C78)[s->upgraded]);
+            id = Weapon_Fire(13, owner, &frame->frame, g_ShotSizeSmall2, 1, 0.0f, g_Value2(RE_ADDR(0x00532C78))[s->upgraded]);
             Sound_PlayAt(body, 0x6D);
         } else {
-            f32 damage = hal_Rounded((long double)power * g_Value2(0x00532C30)[s->upgraded]);
-            f32 speed = hal_Rounded((long double)aim * g_Value2(0x00532C28)[s->upgraded]);
+            f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C30))[s->upgraded]);
+            f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C28))[s->upgraded]);
             id = Weapon_Fire(11, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             Sound_PlayAt(body, 0x6D);
         }
@@ -639,14 +639,14 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
         frame->vel.y = (f32)((long double)body->frame.fwd.y * 50.0f + body->vel.y + 2.0f);
         frame->vel.z = (f32)((long double)body->frame.fwd.z * 50.0f + body->vel.z);
         id = Weapon_Fire(7, owner, &frame->frame, g_ShotSizeSmall, 0, 0.0f,
-                         (f32)((long double)power * g_Value2(0x00532C80)[s->upgraded]));
+                         (f32)((long double)power * g_Value2(RE_ADDR(0x00532C80))[s->upgraded]));
         Sound_PlayAt(body, 0x5D);
         break;
 
     case 7:
     case 9: {
-        f32 damage = hal_Rounded((long double)power * g_Value2(0x00532C70)[s->upgraded]);
-        f32 speed = hal_Rounded((long double)aim * g_Value2(0x00532C68)[s->upgraded]);
+        f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C70))[s->upgraded]);
+        f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C68))[s->upgraded]);
         id = Weapon_Fire(12, owner, &frame->frame, g_ShotSize, 1, speed, damage);
         if (type == 9) {
             MissileTarget msg = {0};    // Quirk: the original sets the kind only

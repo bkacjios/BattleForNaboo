@@ -436,8 +436,8 @@ static void Place(HalMatrix* m, HalVec3 scale, HalVec3 rot, f32 x, f32 y, f32 z)
 // Makes the models of the start and of the fly-by.
 void __cdecl Scroller_StartFlyBy(void)
 {
-    g_Ships[0].name = (const char*)0x005312B0;      // "+starwars"
-    g_Ships[1].name = (const char*)0x0053129C;      // "-starwars_logo"
+    g_Ships[0].name = (const char*)RE_ADDR(0x005312B0);      // "+starwars"
+    g_Ships[1].name = (const char*)RE_ADDR(0x0053129C);      // "-starwars_logo"
     for (u32 i = 0; i < SHIPS; i++) {
         CrawlShip* ship = &g_Ships[i];
         ship->inst = Model_CreateInst(Hangar_ParseLabel(ship->name), NULL);
@@ -572,7 +572,7 @@ void __cdecl Scroller_Run(void)
     Menu_Open(4, -1, 0, 0, 0, 0, NULL, NULL, NULL, NULL);
     Scroller_InitView();
 
-    Backdrop* planet = Backdrop_Load((const char*)0x00531294, 2, 0x40, 0x20, 0, 0);     // "planet"
+    Backdrop* planet = Backdrop_Load((const char*)RE_ADDR(0x00531294), 2, 0x40, 0x20, 0, 0);     // "planet"
     planet->bitmap->x = (f32)((long double)g_MenuScaleX * 640.0f * -0.5f);
     planet->bitmap->y = (f32)((long double)g_MenuScaleY * 300.0f * 0.5f);
     planet->bitmap->scaleX = hal_Rounded((long double)planet->bitmap->scaleX * g_MenuScaleX);

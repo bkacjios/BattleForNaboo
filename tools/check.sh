@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # One pass/fail check before a commit: build HEAD plus the working-tree versions of FILES,
-# audit the hooks in FILES against the fresh DLL, and check the
+# with RE_FIXES off and on, audit the hooks in FILES against the fresh DLL (off), and check the
 # partial-register mask selects of the hooked functions.
 #
 #   tools/check.sh [--tree NAME] [-v] FILES...
@@ -10,7 +10,7 @@
 # The check tree is private and persistent: $SCRATCH/<name>/tree (SCRATCH default
 # ~/.cache/bfn-check, name default $USER-<hash of cwd>; pass --tree NAME for a second one).
 # It holds exactly HEAD plus FILES, never other uncommitted changes. Only files whose content
-# changed are rewritten, so Ninja rebuilds incrementally (build-off/ next to the tree).
+# changed are rewritten, so Ninja rebuilds incrementally (build-off/, build-on/ next to the tree).
 # ccache is used when installed.
 #
 # Output: build error counts, hook audit mismatches (ret N = error, jcc/call counts = warning),
@@ -82,26 +82,28 @@ if command -v ccache >/dev/null; then
     export CCACHE_BASEDIR=$D             # paths inside the tree hash the same in every tree
     export CCACHE_NOHASHDIR=1
 fi
-build() {
-    local B=$D/build-$1
+build() {       # off: the original's bugs kept, on: RE_FIXES
+    local B=$D/build-$1 V=OFF
+    [ "$1" = on ] && V=ON
     {
         # configure on first use, or when ccache appeared or went away
         if [ ! -f "$B/build.ninja" ] || ! grep -qx "CMAKE_C_COMPILER_LAUNCHER:[A-Z]*=${LAUNCHER[0]#*=}" "$B/CMakeCache.txt"; then
-            cmake -S "$TREE" -B "$B" -G Ninja "${LAUNCHER[@]}" >/dev/null || echo "error: cmake configure failed"
+            cmake -S "$TREE" -B "$B" -G Ninja -DRE_FIXES=$V "${LAUNCHER[@]}" >/dev/null || echo "error: cmake configure failed"
         fi
         cmake --build "$B" --target bfn_re -- -k 0
     } > "$D/build-$1.log" 2>&1
 }
 T0=$(date +%s.%N)
 build off
+build on
 T1=$(date +%s.%N)
 FAIL=()
 WARN=()
 errs() { grep -E 'error:|undefined reference to|FAILED:' "$D/build-$1.log" | grep -v '^FAILED:' | sed "s|$TREE/||g"; }
-for v in off; do
+for v in off on; do
     n=$(errs $v | grep -c .)
     w=$(grep -c 'warning:' "$D/build-$v.log")
-    echo "build: $n errors, $w warnings in recompiled files"
+    echo "build RE_FIXES=$v: $n errors, $w warnings in recompiled files"
     if [ "$n" -gt 0 ]; then
         FAIL+=("build $v ($n errors)")
         if [ $VERBOSE = 1 ]; then errs $v; else errs $v | head -4; fi

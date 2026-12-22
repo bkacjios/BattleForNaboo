@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Run Battle for Naboo under Wine.
 #
-#   tools/run_game.sh [--original] [--headless] [--timeout SEC] [--shot SEC[,SEC...]] [-- LEVEL]
+#   tools/run_game.sh [--original|--standalone] [--headless] [--timeout SEC] [--shot SEC[,SEC...]] [-- LEVEL]
 #
 #   (default)      BFN.exe with bfn_re.dll: the decompiled functions replace the original ones
 #   --original     the unmodified game
+#   --standalone   the standalone EXE of build-exe/ (or of the build folder in RE_BUILD)
 #   --headless     on a virtual screen, without sound: nothing appears on the desktop. --timeout and --shot imply it.
 #   --timeout SEC  end the game after SEC seconds
 #   --shot SEC     screenshots at these times, as work/logs/<run>.<SEC>s.png
@@ -22,6 +23,7 @@ MODE=hooked HEADLESS=0 TIMEOUT=0 SHOT= RECORD=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --original) MODE=original ;;
+        --standalone) MODE=standalone ;;
         --headless) HEADLESS=1 ;;
         --timeout)  TIMEOUT="$2"; HEADLESS=1; shift ;;
         --shot)     SHOT="$2"; HEADLESS=1; shift ;;
@@ -37,8 +39,11 @@ exec 8>"$WORK/game.lock"; flock 8      # one run at a time: they share the game 
 
 LEVEL="${1:-}"
 [ -z "$LEVEL" ] || export RE_LEVEL="$LEVEL"
-[ -z "$LEVEL" ] || [ $MODE = hooked ] || export RE_DISABLE=all
-if [ $MODE = original ] && [ -z "$LEVEL" ]; then EXE=bfn.exe NAME=BFN; else
+[ -z "$LEVEL" ] || [ $MODE != original ] || export RE_DISABLE=all
+if [ $MODE = standalone ]; then
+    EXE=bfn_standalone.exe NAME=BFN
+    cp "$ROOT/decomp/${RE_BUILD:-build-exe}/Battle for Naboo RE.exe" "$GAME/$EXE" || exit 1
+elif [ $MODE = original ] && [ -z "$LEVEL" ]; then EXE=bfn.exe NAME=BFN; else
     EXE=bfn_re.exe NAME=BFN_RE
     cp "$ROOT/decomp/build/bfn_re.dll" "$GAME/" || exit 1
     [ "$GAME/$EXE" -nt "$ROOT/decomp/tools/patch_exe.py" ] || python3 "$ROOT/decomp/tools/patch_exe.py" "$GAME/bfn.exe" "$GAME/$EXE" || exit 1

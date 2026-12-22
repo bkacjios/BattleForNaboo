@@ -430,6 +430,9 @@ RE_HOOK(0x00405AA0, gsys_ChangeMode);
 // Quirk: cuts the whole command line at its last dot and first blank, so quotes and arguments may end up in it.
 char* __cdecl HAL_GetAppName(void)
 {
+#ifdef RE_STANDALONE
+    return strcpy(g_AppName, "BFN");        // whatever the EXE and its folder are called
+#endif
     const char* cmdLine = GetCommandLineA();
     if (cmdLine == NULL)
         return "HAL";

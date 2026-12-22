@@ -237,7 +237,7 @@ void __stdcall Players_ChangeCraft(u32 n, u32 type)
     Sfx_UpdateListener();
     if (takenOver) {
         CU(0x120) |= 0x1800000;
-        RE_AT(0x00548A78 + n * 0x310, u32) = id;
+        RE_AT(RE_ADDR(0x00548A78) + n * 0x310, u32) = id;
     } else {
         Camera_EndCockpit(n);
         Camera_EndTargetView(n);
@@ -391,21 +391,21 @@ CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)
     // The tuning function and the handler, as the jump table thunks the original stores.
     u32 tune, handler;
     switch (type) {
-    case 1:  tune = 0x0040128F; handler = 0x004021DF; break;
-    case 2:  tune = g_LevelHasRooms ? 0x00401384 : 0x00402298; handler = 0x00402991; break;
-    case 3:  tune = g_LevelHasRooms ? 0x00402A81 : 0x0040284C; handler = 0x00402B80; break;
-    case 5:  tune = 0x00401CD0; handler = 0x00402135; break;
-    case 6:  tune = 0x00402BE4; handler = 0x0040152D; break;
-    case 7:  tune = 0x00402DC4; handler = 0x004018CF; break;
-    case 8:  tune = 0x00402E82; handler = 0x0040244B; break;
-    case 9:  tune = 0x0040130C; handler = 0x00401F87; break;
-    case 10: tune = 0x00401C8F; handler = 0x004016B8; break;
-    case 11: tune = 0x004019A1; handler = 0x00402E28; break;
-    default: tune = 0x00402E8C; handler = 0x004013FC; break;   // type 4 and anything else
+    case 1:  tune = RE_CODE(0x0040128F); handler = RE_CODE(0x004021DF); break;
+    case 2:  tune = g_LevelHasRooms ? RE_CODE(0x00401384) : RE_CODE(0x00402298); handler = RE_CODE(0x00402991); break;
+    case 3:  tune = g_LevelHasRooms ? RE_CODE(0x00402A81) : RE_CODE(0x0040284C); handler = RE_CODE(0x00402B80); break;
+    case 5:  tune = RE_CODE(0x00401CD0); handler = RE_CODE(0x00402135); break;
+    case 6:  tune = RE_CODE(0x00402BE4); handler = RE_CODE(0x0040152D); break;
+    case 7:  tune = RE_CODE(0x00402DC4); handler = RE_CODE(0x004018CF); break;
+    case 8:  tune = RE_CODE(0x00402E82); handler = RE_CODE(0x0040244B); break;
+    case 9:  tune = RE_CODE(0x0040130C); handler = RE_CODE(0x00401F87); break;
+    case 10: tune = RE_CODE(0x00401C8F); handler = RE_CODE(0x004016B8); break;
+    case 11: tune = RE_CODE(0x004019A1); handler = RE_CODE(0x00402E28); break;
+    default: tune = RE_CODE(0x00402E8C); handler = RE_CODE(0x004013FC); break;   // type 4 and anything else
     }
-    *(u32*)((u8*)p->craft[n] + 0x11c) = RE_CODE(tune);
+    *(u32*)((u8*)p->craft[n] + 0x11c) = tune;
     Players_Respawn(p, n);
-    ObjId id = Obj_Create((void*)RE_CODE(handler), p->craft[n], 4, 0x64);
+    ObjId id = Obj_Create((void*)handler, p->craft[n], 4, 0x64);
     Players_SetUpModel(p, n);
     p->objId[n] = id;
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
