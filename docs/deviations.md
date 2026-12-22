@@ -108,6 +108,7 @@ Oddities that do no harm, and those that belong to how the game plays, stay as t
 | Focus | the game stops when it loses the focus | it goes on, with sound, and takes no input until it has the focus again |
 | Mouse | the game has it all the time | only in missions that are not paused |
 | Joystick without the launcher | off | the first one is used |
+| Keys for steering | the cursor keys | also IJKL, with left Ctrl to fire and the number pad's Enter for the secondary weapon, and the number pad's 8, 4, 6 and 2, with 0 and right Alt: those of Rogue Squadron. A key that the player has given to something else keeps that |
 | Controls of Xbox-style pads | defaults of a flight stick: no pause, no views, no throttle on the triggers | A thrust, X fire, B secondary weapon, Y view, left and right shoulder button sharp turn and roll, triggers brake and thrust, Start pause and on again, d-pad up the view from behind, left the close one, right the cockpit: the layout of the Rogue Squadron decompilation. The d-pad also moves in the menus. Players who never changed the joystick's controls get these; the others keep theirs, and "defaults" in the controls menu sets them |
 | Alt+F4 | a key of the game | ends the game, like the close button |
 | Screen saver | can start while playing with a joystick | not while the game has the focus |

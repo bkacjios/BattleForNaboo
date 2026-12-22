@@ -242,6 +242,27 @@ void __fastcall Ctrl_ApplyOptions(u32 device, const u8* options)
 }
 RE_HOOK(0x004F0BA0, Ctrl_ApplyOptions);
 
+#ifdef RE_ENHANCEMENTS
+// Rogue Squadron's further keys for steering and firing: the number pad and IJKL. Here the original leaves their two rows
+// empty. A key that the player uses for something else keeps that.
+static void SetMoreKeys(void)
+{
+    static const struct { u8 action, keys[2]; } more[] = {
+        {18, {0x4B, 0x24}}, {19, {0x4D, 0x26}},     // left and right: 4 and 6, J and L
+        {20, {0x48, 0x17}}, {21, {0x50, 0x25}},     // as cursor up and down: 8 and 2, I and K
+        {13, {0x52, 0x1D}}, {14, {0xB8, 0x9C}},     // fire: 0, left Ctrl; secondary weapon: right Alt, Enter
+    };
+    for (u32 i = 0; i < sizeof more / sizeof *more; i++)
+        for (int row = 0; row < 2; row++) {
+            const u16 key = more[i].keys[row];
+            int used = 0;
+            for (int a = 0; a < CTRL_ACTIONS; a++)
+                used |= g_KeyBinds[0][a] == key;
+            g_KeyBinds[1 + row][more[i].action] = used ? 0 : key;
+        }
+}
+#endif
+
 // Takes the bindings over from the game's options.
 void __cdecl Ctrl_LoadSettings(void)
 {
@@ -273,6 +294,9 @@ void __cdecl Ctrl_LoadSettings(void)
             g_Binds[i][16] = 0;
     }
     Ctrl_ClearReservedKeys();
+#ifdef RE_ENHANCEMENTS
+    SetMoreKeys();
+#endif
 }
 RE_HOOK(0x004F0C20, Ctrl_LoadSettings);
 
