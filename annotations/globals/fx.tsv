@@ -50,7 +50,7 @@
 00542d50	g_StartDelay	f32	
 00542f58	g_Mouse	GsysMouseState	
 00543040	g_Time	f32	
-00543074	g_Unk543074	u32	
+00543074	g_Unk_543074	u32	cheats
 0054307c	g_Volumes	u8[3]	
 00543082	g_CheatBits	u8	
 0054309c	g_Unk54309C	u8	
@@ -76,7 +76,7 @@
 0054c52c	g_StaticActors	u8**	
 0054c694	g_ConfigFlags	u8	
 0054c695	g_ConfigByte1	u8	
-0054c700	g_GameConfig	u8*	
+0054c700	g_GameConfig	u8*	the craft variables of each player
 0054c708	g_PlayerObjIds	u32	
 0054cd30	g_GlowColor	u32	
 0054ce04	g_SmokeFrames	u16[]	[8]
@@ -151,7 +151,7 @@
 0055d830	g_Unk_55d830	u32[]	
 0055d83c	g_MousePrevButtons	u8	
 0055d840	g_Timers	f32[]	
-0055d888	g_Analog	f32[]	
+0055d888	g_Analog	f32	
 0055d8b1	g_KeysPrev	u8[]	[256]
 0055dbb4	g_JoyLatch	u32	buttons to ignore until released
 0055dbb8	g_VirtualButtons	u16[]	[CTRL_DEVICES], pressed by the game

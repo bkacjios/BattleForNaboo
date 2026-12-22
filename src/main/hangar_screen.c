@@ -6,6 +6,7 @@
 #include "gsys/input.h"
 #include "hal/hal.h"
 #include "craft/secondary.h"
+#include "main/engine_fx.h"
 #include "main/frame.h"
 #include "main/gameloop.h"
 #include "main/hal_helper.h"
@@ -72,7 +73,7 @@
 #define h_CraftScale        RE_GLOBAL(0x0055B9A0, f32)
 #define h_ForwardSpeed      RE_GLOBAL(0x0055B99C, f32)
 #define h_DropSpeed         RE_GLOBAL(0x0055B9A4, f32)
-#define h_Trail             RE_GLOBAL(0x0055CDF4, void*)
+#define h_Trail             RE_GLOBAL(0x0055CDF4, struct EngineGlow*)
 #define h_Time              RE_GLOBAL(0x0055CDF0, f32)
 #define h_EndZ              RE_GLOBAL(0x00532F54, f32)          // of the flight, from the hangar
 #define h_ScaleLimit        RE_GLOBAL(0x00532F58, f32)
@@ -116,9 +117,6 @@ RE_FUNC(0x004E9920, void, __stdcall, Unk_4E9920_Announce, (f32 seconds));
 RE_FUNC(0x004EF480, void, __cdecl, Unk_4EF480_SetFlag, (void));
 RE_FUNC(0x0048CCF0, void, __thiscall, Players_Unk_48CCF0, (void* players, u32 n, u32 craft));
 RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (void* node, void* value));
-RE_FUNC(0x004D0910, void*, __fastcall, Trail_Unk_4D0910, (ModelInst* inst, u32 a));
-RE_FUNC(0x004D0CC0, void, __fastcall, Trail_Unk_4D0CC0, (void* trail, const HalVec3* velocity, f32 dt));
-RE_FUNC(0x004D1430, void, __fastcall, Trail_Unk_4D1430, (void* trail));
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 
 // The four lines about a craft: name, weapons and the hint.
@@ -281,7 +279,7 @@ static void Enter(Hangar* h)
 {
     u8* craft = *(u8**)(g_GameConfig + 0x6C);
     if (*(void**)(craft + 0x84) != NULL) {
-        Trail_Unk_4D1430(*(void**)(craft + 0x84));
+        EngineGlow_Free(*(struct EngineGlow**)(craft + 0x84));
         *(void**)(*(u8**)(g_GameConfig + 0x6C) + 0x84) = NULL;
     }
     ModelInst* model = *(ModelInst**)(*(u8**)(g_GameConfig + 0x6C) + 0x30);
@@ -796,7 +794,7 @@ void __cdecl Hangar_StartDeparture(void)
     h_Eye.pos.z = (f32)((long double)h_Eye.pos.z - drop);
     frame.pos.z = (f32)((long double)h_EndZ + h->frame.pos.z);
     h_CraftPos = frame.pos;
-    h_Trail = Trail_Unk_4D0910(h_Craft, 0);
+    h_Trail = EngineGlow_Create(h_Craft, 0);
     HangarEngines_Create(h_Craft, &frame, h->crafts[0].craft);
 }
 RE_HOOK(0x004EC990, Hangar_StartDeparture);
@@ -834,7 +832,7 @@ void __stdcall Hangar_UpdateDeparture(f32 dt)
     } else {
         g_Camera = h_EyeStart;
         if (h_Trail != NULL) {
-            Trail_Unk_4D1430(h_Trail);
+            EngineGlow_Free(h_Trail);
             h_Trail = NULL;
             Unk_4EF480_SetFlag();
         }
@@ -898,7 +896,7 @@ void __fastcall Hangar_DrawScene(ModelView* views)
         Model_Link(views, h_Craft, 1, 3);
         HalVec3 velocity = { 0.0f, 0.0f, (f32)((long double)h_ForwardSpeed * 10.0f) };
         if (h_Trail != NULL)
-            Trail_Unk_4D0CC0(h_Trail, &velocity, *(const f32*)((const u8*)views + 0x290));
+            EngineGlow_Update(h_Trail, &velocity, *(const f32*)((const u8*)views + 0x290));
     }
     HangarEngines_Draw(views);
     if (!g_LevelHasRooms && !g_HasGround)
