@@ -90,6 +90,7 @@
 005fb880	g_halSolidList	HalSolidEntry[]	
 005ff8a0	g_halViewBuckets	u8[]	
 006010a0	g_halDLHeadPtr	HalDLBlock**	
+006010c0	g_halSortTableHeads	HalSortNode*[]	
 006020c0	g_halSortTable	u32[]	
 006024c0	g_halSortStampInit	u8	
 006024c4	g_halSortCount	u32	
@@ -104,6 +105,7 @@
 00616d00	g_halClipX1	s16	
 00616d04	g_halDLEnd	u8*	
 00616d08	g_halClipY0	s16	
+00616d20	g_halSortKeyHeads	HalSortNode*[]	
 0061ad28	g_halSortKeys	u16[]	
 0061bd68	g_halClipY1	s16	
 0061bd80	g_halBitmapDL	u8*[]	

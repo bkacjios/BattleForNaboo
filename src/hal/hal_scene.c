@@ -3,9 +3,6 @@
 #include "re/hook.h"
 #include "hal/hal.h"
 
-RE_FUNC(0x004083E0, void, __fastcall, hal_BuildMeshDL,
-        (HalMatrix* modelView, HalMatrix* viewToModel, HalObject* geometry, HalObject* obj, const HalView* view,
-         u8 queue));
 RE_FUNC(0x004090A0, void, __fastcall, hal_BuildDL_4090a0, (HalMatrix* modelView, HalObject* obj, const HalView* view));
 RE_FUNC(0x00409940, void, __fastcall, hal_BuildSpriteDL, (HalMatrix* modelView, HalObject* obj, const HalView* view));
 

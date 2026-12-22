@@ -24,6 +24,7 @@
 00406c20	hal_MaterialHasFlag30		
 00406c60	hal_Unk_406c60		
 00406c90	hal_EmitPolygon		Rogue Squadron 0056a430, hal/hal_mesh.c
+00407fc0	hal_EmitPolygonRecord		
 00408370	hal_CompileObject		Rogue Squadron 0056b4b0, hal/hal_scene.c
 004083e0	hal_BuildMeshDL		Rogue Squadron 0056b560, hal/hal_mesh.c
 00408e80	hal_NextSortStamp		Rogue Squadron 0056be90, hal/hal_frame.c

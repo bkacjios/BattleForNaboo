@@ -96,6 +96,9 @@ typedef void (*HalHookFn)(void);
 
 /* HalObject.flags; bits not listed are passed to the display list. */
 enum {
+    HALOBJ_FLOATVERTS = 0x00000001,
+    HALOBJ_FLOATNORMALS = 0x00000002,
+    HALOBJ_UNLIT      = 0x00100000,
     HALOBJ_INSTANCE   = 0x00000004,     /* geometry belongs to HalObject.source */
     HALOBJ_CACHE      = 0x00000008,     /* keep the compiled display list */
     HALOBJ_CACHED     = 0x00000010,     /* the kept list is valid */
@@ -104,6 +107,35 @@ enum {
     HALOBJ_HEIGHTMAP  = 0x80000000,
     HALOBJ2_BUILT     = 0x20000000      /* HalObject.flags2: compiled this frame */
 };
+
+/* A part of a mesh object: packed polygon records.
+ * Record: word 0 flags (HALPOLY_*); word 1 five 6-bit fields: the offsets in words from the record start to the texture
+ * coordinates (s16 pairs, 1/4096), normal indices (u16), colours (u32) and vertex indices (u16), then the record's
+ * length in words; word 2 >> 16 the material, byte 1 the extra vertex count of a strip. */
+typedef struct HalMesh {
+    struct HalMesh *next;       /* +0x00 */
+    u32  unk_04;
+    u32 *polys;                 /* +0x08 */
+    u32  numPolys;              /* +0x0c */
+} HalMesh;
+
+enum {
+    HALPOLY_TRANS     = 0x0002,
+    HALPOLY_TEXTURED  = 0x0004,
+    HALPOLY_QUAD      = 0x0008,
+    HALPOLY_DECAL     = 0x0010,     /* in the colour mode bits: face normal, a colour per vertex */
+    HALPOLY_SHADE     = 0x0030,     /* 0x10, 0x20 (if lit), 0x30 gouraud */
+    HALPOLY_LIT       = 0x0040,
+    HALPOLY_ONESIDED  = 0x0080,
+    HALPOLY_SKIP      = 0x0100,
+    HALPOLY_STRIP     = 0x0800      /* a strip of quads */
+};
+
+/* Node of a sort bucket while a mesh is compiled. */
+typedef struct HalSortNode {
+    struct HalSortNode *next;
+    const u32 *poly;
+} HalSortNode;
 
 /* HalObject.renderFlags */
 enum {
@@ -120,7 +152,11 @@ typedef struct HalObject {
     u32  renderFlags;           /* +0x0c HALOBJR_* */
     struct HalLight *lights;    /* +0x10 */
     u32  unk_14;                /* +0x14 colour of HALOBJR_COLOUR */
-    u8   unk_18[0x14];          /* +0x18 geometry */
+    u32  unk_18;
+    u32  unk_1c;
+    void *prims;                /* +0x20 HalMesh, HalSprite or terrain data, by flags */
+    void *verts;                /* +0x24 f32[3] with HALOBJ_FLOATVERTS, else s16[4] in 1/256 */
+    void *normals;              /* +0x28 */
     u32  flags2;                /* +0x2c */
     u32  frameStamp;            /* +0x30 */
     u8  *solidDL;               /* +0x34 */
@@ -128,7 +164,8 @@ typedef struct HalObject {
     HalDLBlock *dlBlocks;       /* +0x3c */
     u32  unk_40;
     HalDLBlock *dlTail;         /* +0x44 */
-    u32  unk_48;
+    u16  numVerts;              /* +0x48 */
+    u16  numNormals;            /* +0x4a */
     f32  fogDist;               /* +0x4c */
 } HalObject;
 
@@ -343,6 +380,7 @@ void __cdecl hal_ClearTransBuckets(void);
 void __cdecl hal_ResetFrameDL(void);
 void __cdecl hal_ClearSortTables(void);
 u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view);
+u8 __fastcall hal_MaterialHasFlag30(u16 handle);
 void __cdecl hal_FreeUncached(void);
 void __cdecl hal_RenderLock(void);
 void __cdecl hal_RenderUnlock(void);
@@ -451,3 +489,12 @@ void __cdecl hal_BackendEndScene(void);
 void __cdecl hal_EndFrame(void);
 
 void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view);
+
+// ---------------------------------------------------------------- mesh (hal_mesh.c)
+
+void __fastcall hal_EmitPolygon(u8** dlp, const u32* poly, const u16* verts, const u16* normals, const u32* colours,
+                                const s16* uvs, const HalObject* geometry, const HalView* view);
+u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject* geometry, u32 prevFlags,
+                                     const HalView* view);
+void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* geometry, HalObject* obj,
+                                const HalView* view, u8 queue);
