@@ -2,7 +2,6 @@
 #define DIRECT3D_VERSION 0x0700
 #include <ddraw.h>
 #include <d3d.h>
-#include <math.h>
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "dx_glue/d3d.h"
@@ -130,6 +129,16 @@ void d3d_Resume(void)
 }
 RE_HOOK(0x0041E9E0, d3d_Resume);
 
+// The game's CRT pow with operands and result in x87 registers (_CIpow). It rounds the operands to doubles and works
+// at 53 bits whatever the precision control says.
+static inline long double CrtPow(long double x, long double y)
+{
+    long double r;
+    __asm__ volatile("call *%3" : "=t"(r) : "0"(y), "u"(x), "r"(RE_ADDR(0x005047E0))
+                     : "st(1)", "eax", "ecx", "edx", "memory", "cc");
+    return r;
+}
+
 // Set a gamma ramp (i / 255) ^ (1 / gamma) if the driver can calibrate gamma. Returns 1 on success.
 u8 __stdcall d3d_SetGamma(f32 gamma)
 {
@@ -140,9 +149,9 @@ u8 __stdcall d3d_SetGamma(f32 gamma)
     if (g_ddraw.dd->lpVtbl->QueryInterface(g_ddraw.dd, (const GUID*)RE_ADDR(0x0051A5D0), (void**)&gc) != 0)
         return 0;
     DDGAMMARAMP ramp;
-    f32 invGamma = 1.0f / gamma;
+    f32 invGamma = hal_Rounded((long double)1.0f / gamma);      // the original stores it as a float
     for (int i = 0; i < 256; i++) {
-        u16 v = (u16)(s32)(powl(i * 0.003921569f, invGamma) * 255.0);
+        u16 v = (u16)(s32)(CrtPow((long double)i * 0.003921569f, invGamma) * 255.0);
         ramp.red[i] = v;
         ramp.green[i] = v;
         ramp.blue[i] = v;

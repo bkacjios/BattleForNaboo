@@ -21,7 +21,8 @@
 
 // Load the "dbg_font" image from the "dbg_data" resource group, create its material and turn the overlay on with the
 // cursor at (16, 16). The image is: +0 kind, +8 width, +0xa height, +0x10 palette, +0x40 texels. Leaves the overlay
-// off if the resource group is missing. The original leaves the unused fields of both descriptions uninitialised.
+// off if the resource group is missing. The original leaves the unused fields of both descriptions uninitialised; they
+// are only copied (material) or not read (texture), and garbage flags stay nonzero with the textured bit set.
 void __fastcall hal_DebugFontInit(u32 thread)
 {
     g_halDebugEnable = 0;
