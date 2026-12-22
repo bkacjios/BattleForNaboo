@@ -54,5 +54,6 @@ typedef struct Callouts {
     u32 last;                   /* +0x14 */
 } Callouts;
 
+void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
 void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg);
 u8 __thiscall Callouts_SayOnce(Callouts* c, u32 id, u32 arg);

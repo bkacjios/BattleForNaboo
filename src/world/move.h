@@ -1,0 +1,33 @@
+// Movement against the level: sliding along what a body runs into, and a segment against a sphere.
+// ghidra: 110
+#pragma once
+#include "hal/hal.h"
+#include "main/model.h"
+#include "main/object.h"
+
+// What the collision query of the level fills.
+typedef struct WorldHit {
+    u16 unk_00;
+    u16 object;                 /* +0x02 entry of the obstacle table */
+    u8 unk_04[0xc];
+    HalVec3 normal;             /* +0x10 */
+    f32 t;                      /* +0x1c fraction of the step before the contact */
+    u8 unk_20[0x18];
+} WorldHit;
+
+// Result of Segment_HitSphere.
+typedef struct SphereHit {
+    u32 unk_00;
+    HalVec3 point;              /* +0x04 */
+    HalVec3 normal;             /* +0x10 */
+    f32 t;                      /* +0x1c */
+    f32 unk_20;                 /* +0x20 square root of the distance to the point */
+} SphereHit;
+
+u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius,
+                              WorldHit* hit, u32 mask);
+u32 __thiscall Vec_Deflect(void* unused, HalVec3* v, const HalVec3* n, f32 k);
+u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce);
+u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, f32 bounce);
+u8 __fastcall Segment_HitSphere(const HalVec3* from, const HalVec3* center, f32 radius, const HalVec3* to,
+                                SphereHit* out);

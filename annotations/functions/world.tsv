@@ -117,6 +117,10 @@
 0048fbb0	CraftPart_RotateSmooth	void __fastcall CraftPart_RotateSmooth(const CraftPart* part, CraftNodeRef* node, f32 angle, s32 axis)	craft/craft_parts.c
 0048fd20	CraftPart_Slide	void __fastcall CraftPart_Slide(u32 unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis)	craft/craft_parts.c
 00491090	Craft_GetBrake	float10 __thiscall Craft_GetBrake(const void* craft, f32 unused)	craft/craft_parts.c
+00497660	Vec_Deflect	u32 __thiscall Vec_Deflect(void* unused, HalVec3* v, const HalVec3* n, f32 k)	world/move.c
+00497800	World_QueryStep	u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask)	world/move.c
+0049a2a0	Body_MoveColliding	u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce)	world/move.c
+0049ad80	Point_MoveColliding	u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, f32 bounce)	world/move.c
 0049b750	Weapon_GetDamage	u16 __fastcall Weapon_GetDamage(u32 type, u8 player)	weapons/weapons.c
 0049b7e0	Bomb_LoadSprite	void __cdecl Bomb_LoadSprite(void)	weapons/weapons.c
 0049b810	Weapons_Init	void __cdecl Weapons_Init(void)	weapons/weapons.c
@@ -124,14 +128,22 @@
 0049b940	Weapon_Fire	u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const HalVec3* size, u16 flags, f32 speed, f32 damageScale)	weapons/weapons.c
 0049bcd0	Craft_FindAimTarget	u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPos, u32 preferId, f32 range, f32 minCos, f32 shotSpeed, const u32* lists, u8 mode)	weapons/weapons.c
 0049c1c0	Frame_TurnToward	void __fastcall Frame_TurnToward(ObjFrame* frame, const HalVec3* target, f32 fraction)	weapons/weapons.c
+0049c330	Segment_HitSphere	u8 __fastcall Segment_HitSphere(const HalVec3* from, const HalVec3* center, f32 radius, const HalVec3* to, SphereHit* out)	world/move.c
+0049c6e0	Shot_Sweep	u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32 ignore2, ObjId list, u32* hitId, u32 flags, ShotHit* out)	weapons/shot.c
+0049d1b0	Weapon_Blast	void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 skipId, u32 ownerId, u32 skipId2)	weapons/shot.c
+0049d5a0	Bomb_Handler	s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)	weapons/bomb.c
 0049f370	Missile_Steer	void __fastcall Missile_Steer(void* m, const HalVec3* target, HalVec3* move, f32 dt)	weapons/wpn_missile.c
 0049f940	Missile_UpdateWarning	void __thiscall Missile_UpdateWarning(void* m, f32 dist, f32 dt)	weapons/wpn_missile.c
 0049fa10	Missile_Split	u8 __fastcall Missile_Split(void* m)	weapons/wpn_missile.c
 0049fc80	Missile_PickTarget	s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32 coneDeg, u32* out)	weapons/wpn_missile.c
 0049fda0	Laser_ResetSoundSlots	void __cdecl Laser_ResetSoundSlots(void)	weapons/weapons.c
 0049fdd0	Weapons_ClearUnk54ccc0	void __cdecl Weapons_ClearUnk54ccc0(void)	weapons/weapons.c
+0049fdf0	Laser_Handler	s32 __fastcall Laser_Handler(GameObj* obj, s32 msg, void* data)	weapons/laser.c
 004a0880	Debris_FreeSlot	void __fastcall Debris_FreeSlot(u32 slot)	weapons/explosions.c
+004a0910	Debris_Draw	void __fastcall Debris_Draw(ModelView* view, LaserVars* v, u8 link)	weapons/laser.c
 004a0da0	Debris_TakeSlot	s32 __fastcall Debris_TakeSlot(u8 upper)	weapons/explosions.c
+004a0e40	Laser_Impact	void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)	weapons/laser.c
+004a1160	Laser_Home	void __thiscall Laser_Home(LaserVars* v, f32 dt)	weapons/laser.c
 004a1330	Explosion_StartLoop	u8 __fastcall Explosion_StartLoop(const SND_FVECTOR* pos)	weapons/explosions.c
 004a13f0	LoopSound_Start	s32 __fastcall LoopSound_Start(SND_EMITTER* em, const SND_FVECTOR* pos, u32 sound)	weapons/explosions.c
 004a1470	Explosion_StopLoop	void __fastcall Explosion_StopLoop(u8 slot)	weapons/explosions.c

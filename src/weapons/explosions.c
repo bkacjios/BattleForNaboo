@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "musyx/lib.h"
 #include "weapons/explosions.h"
+#include "weapons/laser.h"
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
@@ -15,7 +16,6 @@
 
 RE_FUNC(0x004556A0, x87_ret, __cdecl, Sfx_GetDistanceUnit, (void));
 RE_FUNC(0x0044C840, void*, __fastcall, View_Get, (u32 n));
-RE_FUNC(0x004A0910, void, __fastcall, Debris_Draw, (void* context, void* item, u8 link));
 RE_FUNC(0x004E4DA0, void, __fastcall, Fx_Flash, (const HalVec3* pos, u32 unused, f32 size, f32 time, f32 scale));
 
 // Puts a slot back into the queue for its range.
@@ -53,7 +53,7 @@ void __cdecl Debris_DrawPending(void)
     *(void**)(context + 4) = View_Get(0);
     DebrisState* d = g_Debris;
     for (s32 i = 0; i < d->numPending; i++) {
-        Debris_Draw(context, d->pending[i], 0);
+        Debris_Draw((ModelView*)context, d->pending[i], 0);
         d = g_Debris;
     }
     d->numPending = 0;

@@ -36,4 +36,15 @@ typedef struct ExplosionParams {
     u32 unk_18;
 } ExplosionParams;              /* 0x1c */
 
+void __fastcall Debris_FreeSlot(u32 slot);
+s32 __fastcall Debris_TakeSlot(u8 upper);
+u8 __fastcall Explosion_StartLoop(const SND_FVECTOR* pos);
+void __fastcall Explosion_StopLoop(u8 slot);
+void __fastcall Explosion_MoveLoop(u8 slot, const SND_FVECTOR* pos);
+void __fastcall Explosion_SpawnSmall(const HalVec3* pos);
+void __fastcall Explosion_Spawn(const HalVec3* pos, u8 flash, f32 size, u32 a, u32 b);
+void __fastcall Explosion_SpawnKind1(const HalVec3* pos, u8 flash, f32 size, u32 a, u32 b);
+void __fastcall Explosion_SpawnDouble(const HalVec3* pos, u32 unk, f32 size);
+void __fastcall Explosion_SpawnPair(const HalVec3* pos, u32 unk, f32 size, f32 size2);
+void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c);
 s32 __fastcall LoopSound_Start(SND_EMITTER* em, const SND_FVECTOR* pos, u32 sound);
