@@ -91,6 +91,7 @@ void __fastcall gsys_ArenaReset(GsysArenaBlock* mem, u32 size);
 u32 __cdecl gsys_ArenaGetFree(void);
 void* __fastcall gsys_ArenaAlloc(u32 size, void* owner);
 void __fastcall gsys_ArenaFree(void* ptr);
+void __cdecl gsys_Nop(void);
 
 // ---------------------------------------------------------------- threads and messages (gsys_thread.c)
 
@@ -158,6 +159,9 @@ u8 __stdcall gsys_PeekMsg(u32 id);
 u8 __stdcall gsys_ReplyMsg(GsysMsg* msg);
 u8 __stdcall gsys_PutbackMsg(u32 id, GsysMsg* msg);
 u8 __stdcall gsys_SendWaitHandshake(u32 from, u32 to, GsysMsg* msg, u32 flags);
+u8 __stdcall gsys_ThreadStub_429ee0(u32 id);
+u32 __stdcall gsys_GetMsgResult(GsysMsg* msg);
+u8 __cdecl gsys_AreThreadsInitialized(void);
 
 // ---------------------------------------------------------------- files (gsys_file.c)
 
@@ -228,6 +232,134 @@ u8 __stdcall gsys_FindClose(GsysFind* find);
 u32 __stdcall gsys_filelength(GsysFile* f);
 u32 __cdecl gsys_GetFileError(void);
 u8 __cdecl gsys_IsFileSystemInitialized(void);
+
+// ---------------------------------------------------------------- resources (gsys_resource.c): DATA.HDR directory and DATA.BIN
+
+typedef enum GsysResFlag {
+    GSYS_RES_DIR                 = 0x80, /* GsysResEntry.flags: directory; childBytes = size of children */
+    GSYS_RES_PRELOAD             = 0x40,
+    GSYS_RES_STORED              = 0x04 /* not compressed even if packedSize != -1 */
+} GsysResFlag;
+
+/* DATA.HDR directory record, 32 bytes. */
+typedef struct GsysResEntry {
+    u32  offset;                 /* +0x00 relative to the group base */
+    u32  size;                   /* +0x04 unpacked size */
+    s32  packedSize;             /* +0x08 -1 = not compressed */
+    u8   flags;                  /* +0x0c GSYS_RES_* */
+    u8   unk_0d;
+    u16  childBytes;             /* +0x0e directories: child count * 32 */
+    char name[16];               /* +0x10 not necessarily terminated */
+} GsysResEntry;
+
+#pragma pack(push, 1)
+/* Registered resource group (level directory, "data2"), 0x4d bytes, 4 of them. */
+typedef struct GsysResGroup {
+    char          unk_00[0x20];
+    char          path[0x20];    /* +0x20 prefix prepended by gsys_FindResource */
+    GsysResEntry *dir;           /* +0x40 loaded directory */
+    u32           baseOffset;    /* +0x44 offset in DATA.BIN */
+    u32           entryCount;    /* +0x48 */
+    u8            used;          /* +0x4c */
+} GsysResGroup;
+#pragma pack(pop)
+
+/* Loaded resource slot (handle = index), 16 of them. */
+typedef struct GsysResSlot {
+    u8            used;          /* +0x00 */
+    u8            unk_01[3];
+    GsysResEntry *entry;         /* +0x04 */
+    u32           unk_08;
+    u16           flags;         /* +0x0c from the load request; bit0 = load into cache now */
+    u8            unk_0e[2];
+    u32           group;         /* +0x10 */
+    void         *data;          /* +0x14 cached data (arena block) or NULL */
+} GsysResSlot;
+
+/* Request message sent to the data thread. 8 in a ring. */
+typedef enum GsysResMsgId {
+    GSYS_MSG_RES_LOAD            = 0x8000,
+    GSYS_MSG_RES_UNLOAD          = 0x8001,
+    GSYS_MSG_RES_GETDATA         = 0x8002,
+    GSYS_MSG_RES_DONE            = 0x80ff
+} GsysResMsgId;
+
+typedef struct GsysResRequest {
+    GsysMsg  hdr;                /* +0x00 */
+    GsysMsg *reply;              /* +0x10 reply message (local wait) or caller's async status word */
+    u32      senderThread;       /* +0x14 */
+    u32      arg0;               /* +0x18 load: entry; unload/getdata: slot */
+    u32      arg1;               /* +0x1c load: group; getdata: offset */
+    u32      arg2;               /* +0x20 load: flags (u16); getdata: length */
+    void    *arg3;               /* +0x24 getdata: destination */
+} GsysResRequest;
+
+/* Data-thread job, 8 of them. */
+typedef struct GsysResJob {
+    u8              type;        /* +0x00 0 load, 1 unload, 2 getdata */
+    u8              active;      /* +0x01 */
+    u16             unk_02;
+    GsysResRequest *req;         /* +0x04 */
+    u16             flags;       /* +0x08 0x200 = transfer started */
+    u8              unk_0a[2];
+    u8             *src;         /* +0x0c */
+    u8             *dst;         /* +0x10 */
+    u8              unk_14[0xc];
+    u32             chunk;       /* +0x20 bytes copied this step (max 0x1000) */
+    u8              unk_24[0xc];
+    u32             remaining;   /* +0x30 */
+    u8              unk_34[4];
+} GsysResJob;                    /* 0x38 */
+
+u8 __stdcall gsys_SetupResourceManager(u32 cacheSize, u32 unused);
+u8 __stdcall gsys_SetupPCResourceManager(u32 cacheSize, u32 unused, const char* headerFile, const char* dataFile);
+u8 __cdecl gsys_ShutdownResourceManager(void);
+s32 __stdcall gsys_RegisterResource(const char* name);
+u8 __stdcall gsys_UnregisterResource(s32 group);
+u8 __stdcall gsys_CdResource(u32 group, const char* path);
+s32 __stdcall gsys_LoadResource(u32 thread, u16* asyncStatus, s32 group, const char* name, u16 flags);
+u8 __stdcall gsys_UnloadResource(u32 thread, s32 slot);
+u32 __stdcall gsys_ResourceExists(s32 group, const char* name);
+u32 __stdcall gsys_GetResourceLength(s32 group, const char* name);
+u32 __stdcall gsys_GetResourceSize(s32 group, const char* name);
+u8 __stdcall gsys_GetData(u32 thread, u16* asyncStatus, s32 slot, u32 offset, u32 length, void* dest);
+
+// ---------------------------------------------------------------- saved games (gsys_save.c)
+
+typedef enum GsysSaveError {
+    GSYS_SAVE_OK        = 0,
+    GSYS_SAVE_NOSPACE   = 1, /* disk full, or the file cannot be created */
+    GSYS_SAVE_NOTFOUND  = 2,
+    GSYS_SAVE_CORRUPT   = 3, /* too short or a wrong checksum */
+    GSYS_SAVE_WRITE     = 4,
+    GSYS_SAVE_EXISTS    = 5  /* there already, and the callback did not allow to overwrite it */
+} GsysSaveError;
+
+/* Called with GSYS_SAVE_EXISTS (nonzero = overwrite) and GSYS_SAVE_NOTFOUND (result ignored). */
+typedef u32 (__stdcall *GsysSaveFn)(u32 error);
+
+/* The resource "gamesave". */
+typedef struct GsysSaveDesc {
+    u8  unk_00[8];
+    u32 dataSize;                /* +0x08 set by the game */
+    u8  unk_0c[2];
+    u16 slotCount;               /* +0x0e */
+    u8  unk_10[0x10];
+} GsysSaveDesc;                  /* 0x20 */
+
+/* saves\savegame.NNN: this and the data. */
+typedef struct GsysSaveHeader {
+    u32  dataCrc;
+    u32  nameCrc;                /* +0x04 */
+    char name[16];               /* +0x08 not necessarily terminated */
+} GsysSaveHeader;                /* 0x18 */
+
+u8 __stdcall gsys_InitSaves(const GsysSaveDesc* desc, GsysSaveFn callback);
+u8 __cdecl gsys_ShutdownSaves(void);
+void __stdcall gsys_SetSaveCallback(GsysSaveFn callback);
+u32 __stdcall gsys_WriteSave(u32 unused0, u32 unused1, u32 slot, const char* name, const void* data, u32 size);
+u32 __stdcall gsys_ReadSave(u32 unused0, u32 unused1, u32 slot, void* data, u32 size);
+void __stdcall gsys_ListSaves(u32 unused0, u32 unused1, char (*names)[16]);
 
 // ---------------------------------------------------------------- messages to the log or console (gsys_boot.c)
 

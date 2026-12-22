@@ -504,3 +504,16 @@ u8 __stdcall gsys_SendWaitHandshake(u32 from, u32 to, GsysMsg* msg, u32 flags)
     }
 }
 RE_HOOK(0x0042A680, gsys_SendWaitHandshake);
+
+// The value given to a message's reply.
+u32 __stdcall gsys_GetMsgResult(GsysMsg* msg)
+{
+    return msg->result;
+}
+RE_HOOK(0x0042A8D0, gsys_GetMsgResult);
+
+u8 __cdecl gsys_AreThreadsInitialized(void)
+{
+    return g_ThreadsInitialized;
+}
+RE_HOOK(0x0042A8F0, gsys_AreThreadsInitialized);

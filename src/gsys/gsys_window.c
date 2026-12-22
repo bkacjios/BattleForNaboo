@@ -1,6 +1,7 @@
 // Window procedure of the main window, and WinMain.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "gsys/input.h"
 
 #include <windows.h>
 #include <stdio.h>
@@ -30,11 +31,6 @@
 
 RE_FUNC(0x0042BEF0, AppDescriptor*, __stdcall, App_ParseCommandLine, (char* cmdLine));
 RE_FUNC(0x004F24A0, u8, __fastcall, PcRegistry_ReadValue, (char* out, const char* name, u32 size)); // 0 = ok
-RE_FUNC(0x004263F0, void, __fastcall, gsys_QueueKeyChar, (u32 key, u32 scan, u8 down));
-RE_FUNC(0x00426590, u8, __cdecl, gsys_InitInput, (void));
-RE_FUNC(0x00426620, u8, __cdecl, gsys_ShutdownInput, (void));
-RE_FUNC(0x00427EC0, u8, __stdcall, gsys_SetupPCResourceManager, (u32 cacheSize, u32 zero, const char* header, const char* data));
-RE_FUNC(0x00428070, u8, __cdecl, gsys_ShutdownResourceManager, (void));
 RE_FUNC(0x004063D0, u8, __cdecl, hal_SelectDriverType, (void));
 RE_FUNC(0x00422CA0, u8, __fastcall, ddraw_Init, (u8 driver, u8 fullscreen, u32 device));
 RE_FUNC(0x00422F10, void, __cdecl, ddraw_Shutdown, (void));

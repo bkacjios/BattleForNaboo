@@ -113,3 +113,7 @@ void __fastcall gsys_ArenaFree(void* ptr)
         gsys_ArenaFreeBlock(ptr);
 }
 RE_HOOK(0x004231E0, gsys_ArenaFree);
+
+// Called after blocks were freed; does nothing.
+void __cdecl gsys_Nop(void) {}
+RE_HOOK(0x00423290, gsys_Nop);

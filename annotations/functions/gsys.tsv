@@ -50,6 +50,7 @@
 00423150	gsys_ArenaAllocBlock	void* __fastcall gsys_ArenaAllocBlock(u32 size, void* owner)	
 004231e0	gsys_ArenaFree	void __fastcall gsys_ArenaFree(void* ptr)	
 00423200	gsys_ArenaFreeBlock	void __fastcall gsys_ArenaFreeBlock(void* ptr)	
+00423290	gsys_Nop		
 004232b0	gsys_InitFileSystem	u8 __stdcall gsys_InitFileSystem(const char* dataDir)	Rogue Squadron 005891a0, gsys/gsys_file.c
 00423350	gsys_ShutdownFileSystem	u8 __cdecl gsys_ShutdownFileSystem(void)	Rogue Squadron 00589220, gsys/gsys_file.c
 004233d0	gsys_fopen	GsysFile* __stdcall gsys_fopen(const char* name, const char* mode)	Rogue Squadron 00589280, gsys/gsys_file.c
@@ -71,40 +72,51 @@
 00424800	gsys_filelength	u32 __stdcall gsys_filelength(GsysFile* f)	
 004248e0	gsys_GetFileError	u32 __cdecl gsys_GetFileError(void)	
 00424900	gsys_IsFileSystemInitialized	u8 __cdecl gsys_IsFileSystemInitialized(void)	
-00424990	gsys_FFFreeEffectSlot		Rogue Squadron 00584b70, gsys/gsys_ff.c
-004249d0	gsys_FFCreateDefaultEffect		Rogue Squadron 00584ba0, gsys/gsys_ff.c
-00424ab0	gsys_FFPlayEffect		Rogue Squadron 00584c50, gsys/gsys_ff.c
-00424bf0	gsys_FFStopEffect		Rogue Squadron 00584d50, gsys/gsys_ff.c
-00424d20	gsys_FFStopAll		Rogue Squadron 00584e20, gsys/gsys_ff.c
-00424de0	gsys_ResetInputTable		Rogue Squadron 00584eb0, gsys/gsys_input.c
-00424f30	gsys_FFReapFinished		Rogue Squadron 00584ed0, gsys/gsys_ff.c
-00424fb0	gsys_EnumJoystickObjectsCb		Rogue Squadron 00584f30, gsys/gsys_input_di.c
-00425370	gsys_EnumJoystickObjects		Rogue Squadron 00585230, gsys/gsys_input_di.c
-00425400	gsys_FFReleaseDefaultEffect		Rogue Squadron 005852a0, gsys/gsys_ff.c
-00425430	gsys_InitFFEffects		Rogue Squadron 005852c0, gsys/gsys_ff.c
-00425470	gsys_FFShutdown		Rogue Squadron 005852f0, gsys/gsys_ff.c
-004254b0	gsys_EnumJoysticksCb		Rogue Squadron 00585320, gsys/gsys_input_di.c
-00425990	gsys_InitJoysticks		Rogue Squadron 00585700, gsys/gsys_input_di.c
-004259d0	gsys_ShutdownJoysticks		Rogue Squadron 00585730, gsys/gsys_input_di.c
-00425a20	gsys_PollJoysticks		Rogue Squadron 00585770, gsys/gsys_input_di.c
-00425ca0	gsys_AcquireJoystick		Rogue Squadron 00585970, gsys/gsys_input_di.c
-00425cd0	gsys_GetJoystickInfo		Rogue Squadron 00585990, gsys/gsys_input_di.c
-00425e50	gsys_InitMouse		Rogue Squadron 00585ac0, gsys/gsys_input_di.c
+00424920	gsys_FFAllocEffectSlot	int __cdecl gsys_FFAllocEffectSlot(void)	
+00424990	gsys_FFFreeEffectSlot	void __fastcall gsys_FFFreeEffectSlot(int id)	Rogue Squadron 00584b70, gsys/gsys_ff.c
+004249d0	gsys_FFCreateDefaultEffect	u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect)	Rogue Squadron 00584ba0, gsys/gsys_ff.c
+00424ab0	gsys_FFPlayEffect	int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params)	Rogue Squadron 00584c50, gsys/gsys_ff.c
+00424bf0	gsys_FFStopEffect	u8 __fastcall gsys_FFStopEffect(int id)	Rogue Squadron 00584d50, gsys/gsys_ff.c
+00424cc0	gsys_FFIsEffectValid	u8 __fastcall gsys_FFIsEffectValid(int id)	
+00424d00	gsys_FFStub_424d00	u8 __cdecl gsys_FFStub_424d00(void)	
+00424d20	gsys_FFStopAll	void __fastcall gsys_FFStopAll(u32 unused)	Rogue Squadron 00584e20, gsys/gsys_ff.c
+00424de0	gsys_ResetInputTable	void __cdecl gsys_ResetInputTable(void)	Rogue Squadron 00584eb0, gsys/gsys_input.c
+00424e10	gsys_InputTableAdd	int __fastcall gsys_InputTableAdd(u32 unused, u8 kind, u8 joystick)	
+00424eb0	gsys_InputStub_424eb0		
+00424ed0	gsys_InputStub_424ed0	int __cdecl gsys_InputStub_424ed0(void)	
+00424ef0	gsys_FFIsEffectActive	u8 __fastcall gsys_FFIsEffectActive(int id)	
+00424f30	gsys_FFReapFinished	void __fastcall gsys_FFReapFinished(u32 unused)	Rogue Squadron 00584ed0, gsys/gsys_ff.c
+00424fb0	gsys_EnumJoystickObjectsCb	s32 __stdcall gsys_EnumJoystickObjectsCb(u8* inst, void* ref)	Rogue Squadron 00584f30, gsys/gsys_input_di.c
+00425370	gsys_EnumJoystickObjects	void __fastcall gsys_EnumJoystickObjects(void* device2, u32* objects)	Rogue Squadron 00585230, gsys/gsys_input_di.c
+00425400	gsys_FFReleaseDefaultEffect	void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, u8* p)	Rogue Squadron 005852a0, gsys/gsys_ff.c
+00425430	gsys_InitFFEffects	void __cdecl gsys_InitFFEffects(void)	Rogue Squadron 005852c0, gsys/gsys_ff.c
+00425470	gsys_FFShutdown	void __cdecl gsys_FFShutdown(void)	Rogue Squadron 005852f0, gsys/gsys_ff.c
+004254b0	gsys_EnumJoysticksCb	s32 __stdcall gsys_EnumJoysticksCb(u8* devInst, void* ref)	Rogue Squadron 00585320, gsys/gsys_input_di.c
+00425990	gsys_InitJoysticks	void __cdecl gsys_InitJoysticks(void)	Rogue Squadron 00585700, gsys/gsys_input_di.c
+004259d0	gsys_ShutdownJoysticks	void __cdecl gsys_ShutdownJoysticks(void)	Rogue Squadron 00585730, gsys/gsys_input_di.c
+00425a20	gsys_PollJoysticks	u8 __cdecl gsys_PollJoysticks(void)	Rogue Squadron 00585770, gsys/gsys_input_di.c
+00425ca0	gsys_AcquireJoystick	u8 __fastcall gsys_AcquireJoystick(int joystick)	Rogue Squadron 00585970, gsys/gsys_input_di.c
+00425cd0	gsys_GetJoystickInfo	void __fastcall gsys_GetJoystickInfo(GsysJoystickInfo* out)	Rogue Squadron 00585990, gsys/gsys_input_di.c
+00425e50	gsys_InitMouse	void __cdecl gsys_InitMouse(void)	Rogue Squadron 00585ac0, gsys/gsys_input_di.c
 00425f30	gsys_ShutdownMouse		Rogue Squadron 00585b70, gsys/gsys_input_di.c
-00425f50	gsys_PollMouse		Rogue Squadron 00585b80, gsys/gsys_input_di.c
+00425f50	gsys_PollMouse	u8 __cdecl gsys_PollMouse(void)	Rogue Squadron 00585b80, gsys/gsys_input_di.c
 00426040	gsys_AcquireMouse		Rogue Squadron 00585c40, gsys/gsys_input_di.c
-00426070	gsys_GetMouseInfo		Rogue Squadron 00585c60, gsys/gsys_input_di.c
-00426130	gsys_InitKeyboard		Rogue Squadron 00585cf0, gsys/gsys_input_di.c
+00426070	gsys_GetMouseInfo	void __fastcall gsys_GetMouseInfo(GsysMouseInfo* out)	Rogue Squadron 00585c60, gsys/gsys_input_di.c
+00426130	gsys_InitKeyboard	void __cdecl gsys_InitKeyboard(void)	Rogue Squadron 00585cf0, gsys/gsys_input_di.c
 00426210	gsys_ShutdownKeyboard		Rogue Squadron 00585da0, gsys/gsys_input_di.c
-00426230	gsys_PollKeyboard		Rogue Squadron 00585db0, gsys/gsys_input_di.c
+00426230	gsys_PollKeyboard	u8 __cdecl gsys_PollKeyboard(void)	Rogue Squadron 00585db0, gsys/gsys_input_di.c
 004263c0	gsys_AcquireKeyboard		Rogue Squadron 00585ef0, gsys/gsys_input_di.c
-004263f0	gsys_QueueKeyChar		Rogue Squadron 00585f10, gsys/gsys_input.c
-00426480	gsys_GetKeyboardInfo		Rogue Squadron 00585f80, gsys/gsys_input_di.c
-00426590	gsys_InitInput		Rogue Squadron 00586050, gsys/gsys_input_di.c
-00426620	gsys_ShutdownInput		Rogue Squadron 005860c0, gsys/gsys_input_di.c
-00426660	gsys_SetInputBuffer		Rogue Squadron 005860f0, gsys/gsys_input.c
-00426720	gsys_PollInput		Rogue Squadron 00586180, gsys/gsys_input.c
-00426760	gsys_GetInputDeviceInfo		Rogue Squadron 005861b0, gsys/gsys_input.c
+004263f0	gsys_QueueKeyChar	void __fastcall gsys_QueueKeyChar(u32 ch, u16 scan, u8 released)	Rogue Squadron 00585f10, gsys/gsys_input.c
+00426480	gsys_GetKeyboardInfo	void __fastcall gsys_GetKeyboardInfo(GsysKeyboardInfo* out)	Rogue Squadron 00585f80, gsys/gsys_input_di.c
+00426590	gsys_InitInput	u8 __cdecl gsys_InitInput(void)	Rogue Squadron 00586050, gsys/gsys_input_di.c
+00426620	gsys_ShutdownInput	void __cdecl gsys_ShutdownInput(void)	Rogue Squadron 005860c0, gsys/gsys_input_di.c
+00426660	gsys_SetInputBuffer	u8 __fastcall gsys_SetInputBuffer(u8 kind, void* buffer)	Rogue Squadron 005860f0, gsys/gsys_input.c
+00426720	gsys_PollInput	u8 __cdecl gsys_PollInput(void)	Rogue Squadron 00586180, gsys/gsys_input.c
+00426760	gsys_GetInputDeviceInfo	u8 __fastcall gsys_GetInputDeviceInfo(GsysInputDevices* out)	Rogue Squadron 005861b0, gsys/gsys_input.c
+004267a0	gsys_FFSetDisabled	u8 __fastcall gsys_FFSetDisabled(u8 disabled)	
+004267d0	gsys_FFStopAllEffects	void __cdecl gsys_FFStopAllEffects(void)	
+00426810	gsys_GetJoystickCount	u8 __cdecl gsys_GetJoystickCount(void)	
+00426830	gsys_GetJoystickInstance	void* __fastcall gsys_GetJoystickInstance(u8 joystick)	
 00426870	gsys_InitMemory	u8 __stdcall gsys_InitMemory(u32 budget)	Rogue Squadron 005845b0, gsys/gsys_memory.c
 004268c0	gsys_ShutdownMemory	u8 __cdecl gsys_ShutdownMemory(void)	Rogue Squadron 005845f0, gsys/gsys_memory.c
 00426910	gsys_FreePageList	void __fastcall gsys_FreePageList(GsysMemPage** list)	Rogue Squadron 00584640, gsys/gsys_memory.c
@@ -121,26 +133,48 @@
 004272f0	gsys_SetMemoryDebugFill	void __stdcall gsys_SetMemoryDebugFill(u8 on)	
 00427310	gsys_SetMemoryDebugList	void __stdcall gsys_SetMemoryDebugList(u8 on)	
 00427330	gsys_IsMemoryInitialized	u8 __cdecl gsys_IsMemoryInitialized(void)	Rogue Squadron 00584b10, gsys/gsys_memory.c
+004273b0	gsys_Stub_4273b0	u8 __cdecl gsys_Stub_4273b0(void)	
+004273d0	gsys_Stub_4273d0	u8 __cdecl gsys_Stub_4273d0(void)	
+004273f0	gsys_GetPhysicalMemory	u32 __cdecl gsys_GetPhysicalMemory(void)	
+00427420	gsys_GetFrameTime	f32 __cdecl gsys_GetFrameTime(void)	
 00427440	gsys_GetMemoryModel	u8 __cdecl gsys_GetMemoryModel(void)	Rogue Squadron 00584570, gsys/gsys_memory.c
 00427460	gsys_GetCpuInfo	u8 __fastcall gsys_GetCpuInfo(GsysCpuInfo* out)	Rogue Squadron 00584580, gsys/gsys_memory.c
-004274a0	gsys_SetupResourceManager		Rogue Squadron 00586230, gsys/gsys_resource.c
-004275d0	gsys_ResourceThreadProc		Rogue Squadron 00586320, gsys/gsys_resource.c
-004277f0	resthread_DoLoad		Rogue Squadron 005864c0, gsys/gsys_resource.c
-00427aa0	resthread_DoUnload		Rogue Squadron 005866d0, gsys/gsys_resource.c
-00427b40	resthread_DoGetData		Rogue Squadron 00586750, gsys/gsys_resource.c
-00427d40	resthread_EvalMsg		Rogue Squadron 005868e0, gsys/gsys_resource.c
-00427e50	gsys_AllocJob		Rogue Squadron 005869b0, gsys/gsys_resource.c
-00427ec0	gsys_SetupPCResourceManager		Rogue Squadron 00586a00, gsys/gsys_resource.c
-00428070	gsys_ShutdownResourceManager		Rogue Squadron 00586b50, gsys/gsys_resource.c
-004280e0	gsys_RegisterResource		Rogue Squadron 00586b90, gsys/gsys_resource.c
-00428300	gsys_UnregisterResource		Rogue Squadron 00586d40, gsys/gsys_resource.c
-004285b0	gsys_LoadResource		Rogue Squadron 00586e60, gsys/gsys_resource.c
-00428730	gsys_AllocJobMsg		Rogue Squadron 00586fa0, gsys/gsys_resource.c
-004287a0	gsys_FindResourceAnyGroup		Rogue Squadron 00586ff0, gsys/gsys_resource.c
-00428830	gsys_FindResource		Rogue Squadron 00587060, gsys/gsys_resource.c
-00428b50	gsys_UnloadResource		Rogue Squadron 005872d0, gsys/gsys_resource.c
-00428cc0	gsys_GetResourceLength		Rogue Squadron 005873f0, gsys/gsys_resource.c
-00428e20	gsys_GetData		Rogue Squadron 00587500, gsys/gsys_resource.c
+004274a0	gsys_SetupResourceManager	u8 __stdcall gsys_SetupResourceManager(u32 cacheSize, u32 unused)	Rogue Squadron 00586230, gsys/gsys_resource.c
+004275d0	gsys_ResourceThreadProc	u32 __cdecl gsys_ResourceThreadProc(GsysThread* self)	Rogue Squadron 00586320, gsys/gsys_resource.c
+004277f0	resthread_DoLoad	u8 __fastcall resthread_DoLoad(s32* outSlot)	Rogue Squadron 005864c0, gsys/gsys_resource.c
+00427aa0	resthread_DoUnload	u8 __cdecl resthread_DoUnload(void)	Rogue Squadron 005866d0, gsys/gsys_resource.c
+00427b40	resthread_DoGetData	u8 __fastcall resthread_DoGetData(u8* error)	Rogue Squadron 00586750, gsys/gsys_resource.c
+00427d40	resthread_EvalMsg	u8 __fastcall resthread_EvalMsg(GsysResRequest* msg)	Rogue Squadron 005868e0, gsys/gsys_resource.c
+00427e50	gsys_AllocJob	int __cdecl gsys_AllocJob(void)	Rogue Squadron 005869b0, gsys/gsys_resource.c
+00427ec0	gsys_SetupPCResourceManager	u8 __stdcall gsys_SetupPCResourceManager(u32 cacheSize, u32 unused, const char* headerFile, const char* dataFile)	Rogue Squadron 00586a00, gsys/gsys_resource.c
+00428070	gsys_ShutdownResourceManager	u8 __cdecl gsys_ShutdownResourceManager(void)	Rogue Squadron 00586b50, gsys/gsys_resource.c
+004280c0	gsys_ResStub_4280c0		
+004280e0	gsys_RegisterResource	s32 __stdcall gsys_RegisterResource(const char* name)	Rogue Squadron 00586b90, gsys/gsys_resource.c
+00428300	gsys_UnregisterResource	u8 __stdcall gsys_UnregisterResource(s32 group)	Rogue Squadron 00586d40, gsys/gsys_resource.c
+00428470	gsys_CdResource	u8 __stdcall gsys_CdResource(u32 group, const char* path)	
+004285b0	gsys_LoadResource	s32 __stdcall gsys_LoadResource(u32 thread, u16* asyncStatus, s32 group, const char* name, u16 flags)	Rogue Squadron 00586e60, gsys/gsys_resource.c
+00428730	gsys_AllocJobMsg	int __cdecl gsys_AllocJobMsg(void)	Rogue Squadron 00586fa0, gsys/gsys_resource.c
+004287a0	gsys_FindResourceAnyGroup	GsysResEntry* __fastcall gsys_FindResourceAnyGroup(s32* group, const char* name, u8 quiet)	Rogue Squadron 00586ff0, gsys/gsys_resource.c
+00428830	gsys_FindResource	GsysResEntry* __fastcall gsys_FindResource(s32 group, const char* name, u8 quiet)	Rogue Squadron 00587060, gsys/gsys_resource.c
+00428b50	gsys_UnloadResource	u8 __stdcall gsys_UnloadResource(u32 thread, s32 slot)	Rogue Squadron 005872d0, gsys/gsys_resource.c
+00428c40	gsys_ResourceExists	u32 __stdcall gsys_ResourceExists(s32 group, const char* name)	
+00428cc0	gsys_GetResourceLength	u32 __stdcall gsys_GetResourceLength(s32 group, const char* name)	Rogue Squadron 005873f0, gsys/gsys_resource.c
+00428d80	gsys_GetResourceSize	u32 __stdcall gsys_GetResourceSize(s32 group, const char* name)	
+00428e20	gsys_GetData	u8 __stdcall gsys_GetData(u32 thread, u16* asyncStatus, s32 slot, u32 offset, u32 length, void* dest)	Rogue Squadron 00587500, gsys/gsys_resource.c
+00428fb0	gsys_SetResourceUnused	void __stdcall gsys_SetResourceUnused(u32 value)	
+00428ff0	gsys_GetResourceUnused	u32 __cdecl gsys_GetResourceUnused(void)	
+00429030	gsys_PrintResource	void __stdcall gsys_PrintResource(u32 group)	
+004290f0	gsys_SaveStub_4290f0	u8 __stdcall gsys_SaveStub_4290f0(u32 a, u32 b)	
+00429110	gsys_InitSaves	u8 __stdcall gsys_InitSaves(const GsysSaveDesc* desc, GsysSaveFn callback)	
+004291f0	gsys_ShutdownSaves	u8 __cdecl gsys_ShutdownSaves(void)	
+00429210	gsys_SetSaveCallback	void __stdcall gsys_SetSaveCallback(GsysSaveFn callback)	
+00429230	gsys_WriteSave	u32 __stdcall gsys_WriteSave(u32 unused0, u32 unused1, u32 slot, const char* name, const void* data, u32 size)	
+00429260	save_Write	u32 __fastcall save_Write(u32 slot, const char* name, const void* data, u32 size)	
+00429440	save_Callback	u32 __fastcall save_Callback(u32 error)	
+00429460	gsys_ReadSave	u32 __stdcall gsys_ReadSave(u32 unused0, u32 unused1, u32 slot, void* data, u32 size)	
+00429490	save_Read	u32 __fastcall save_Read(u32 slot, void* data, u32 size)	
+004295c0	gsys_ListSaves	void __stdcall gsys_ListSaves(u32 unused0, u32 unused1, char (*names)[16])	
+004295e0	save_List	void __fastcall save_List(char (*names)[16])	
 00429710	gsys_InitThreads	u8 __cdecl gsys_InitThreads(void)	Rogue Squadron 00588760, gsys/gsys_arena.c
 00429750	gsys_ShutdownThreads	u8 __cdecl gsys_ShutdownThreads(void)	Rogue Squadron 005887a0, gsys/gsys_arena.c
 00429780	gsys_CreateThread	u32 __stdcall gsys_CreateThread(u16 msgSlots, u32 stackSize, u8 priority, void* proc)	Rogue Squadron 005887d0, gsys/gsys_thread.c
@@ -161,3 +195,5 @@
 0042a3f0	gsys_ReplyMsg	u8 __stdcall gsys_ReplyMsg(GsysMsg* msg)	
 0042a550	gsys_PutbackMsg	u8 __stdcall gsys_PutbackMsg(u32 id, GsysMsg* msg)	Rogue Squadron 00588e50, gsys/gsys_thread.c
 0042a680	gsys_SendWaitHandshake	u8 __stdcall gsys_SendWaitHandshake(u32 from, u32 to, GsysMsg* msg, u32 flags)	
+0042a8d0	gsys_GetMsgResult	u32 __stdcall gsys_GetMsgResult(GsysMsg* msg)	
+0042a8f0	gsys_AreThreadsInitialized	u8 __cdecl gsys_AreThreadsInitialized(void)	
