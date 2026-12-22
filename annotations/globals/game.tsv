@@ -70,7 +70,7 @@
 005423dc	g_TextBuffer	char*	
 005423e0	g_TextLineCount	s32	
 005423e8	g_TimersActive	u32	
-005423ec	g_Unk_5423EC	u8	
+005423ec	g_SecondPass	u8	the level has water to draw
 005423f0	g_Gravity	f32	
 005423f4	g_SubtitlesOn	u8	
 005423f8	g_InputDevices	GsysInputDevices	
@@ -119,6 +119,11 @@
 00543108	g_LevelResGroup	s32	
 0054310c	g_HasGround	u8	
 00543110	g_LevelFlags	u32[4]	
+00543120	g_Map	GroundMap*	
+00543128	g_MapScaleX	f32	
+00543130	g_MapScaleZ	f32	
+00543134	g_MapOriginX	f32	
+0054313c	g_MapOriginZ	f32	
 00543140	g_LevelSky	HalNode	
 00543298	g_GameThreadId	u32	
 005433a8	g_Joysticks	GsysJoystickState	
@@ -251,6 +256,18 @@
 005483b8	g_SpeechChoices	u16[8]	for Script_SpeakOne
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548556	g_NumSpeechChoices	u16	
+00549f30	g_QueryHeights	const s8*	left by the last query
+00549f34	g_QueryStride	s32	
+00549f4c	g_VertexStride	s32	
+00549f5c	g_RingRow	s32	
+0054a030	g_NumVertices	s32	
+0054a038	g_RingTileX	s32	
+0054a040	g_RingTileZ	s32	
+0054a060	g_RingBase	const u32*	
+0054a080	g_WaterVertices	const u32*	
+0054a114	g_WaveTable	const s8*[256]	, then 256 more for something else
+0054a118	g_WaveX	f32	
+0054a11c	g_WaveZ	f32	
 0054c4b8	g_Level	u8*	
 0054c700	g_GameConfig	u8*	
 0054c708	g_PlayerObjIds	u32[2]	

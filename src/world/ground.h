@@ -21,18 +21,51 @@ typedef struct Obstacle {
     u8 unk_18[4];
 } Obstacle;                     /* 0x1c */
 
-// A cell of the ground map.
+// A cell of the ground map: 4 x 4 squares.
 typedef struct MapCell {
     u16 list;                   /* +0x00 of the cell's obstacles in the list table, 0 = none */
-    u8 unk_02[0x12];
+    s8  top;                    /* +0x02 highest point */
+    u8  unk_03;
+    u8  tile[4][4];             /* +0x04 of each square: its colours; the first one also picks the texture */
 } MapCell;                      /* 0x14 */
 
-// The ground map at *0x543120, as far as the sweeps read it.
+// Squares of one row that are under water.
+typedef struct WaterSpan {
+    s16 first, last;
+} WaterSpan;
+
+typedef struct WaterDef {
+    f32 height;                 /* +0x00 in height steps */
+    f32 waveX, waveZ;           /* +0x04 of the two waves */
+    f32 scrollX, scrollZ;       /* +0x0c speed of the waves */
+    u16* rows;                  /* +0x14 first span of each row, and one more */
+    WaterSpan* spans;           /* +0x18 */
+} WaterDef;                     /* 0x1c */
+
+// Colours at the corners of a square.
+typedef struct TileColours {
+    u8 corner[4][3];            /* (0,0) (1,0) (0,1) (1,1) */
+} TileColours;
+
+// The ground map at *0x543120: a level's "hmp" file. Its offsets are made into pointers when it is loaded.
 typedef struct GroundMap {
-    u8 unk_00[4];
-    u16 width, height;          /* +0x04 */
-    u8 unk_08[0x4c];
+    u16 cols, rows;             /* +0x00 squares */
+    u16 width, height;          /* +0x04 cells */
+    u16 numTextures;            /* +0x08 */
+    u16 numWater;               /* +0x0a */
+    u32 unk_0c;
+    HalVec3 origin;             /* +0x10 */
+    HalVec3 scale;              /* +0x1c quarter of a square, and a height step */
+    u8 unk_28[0xc];
+    HalVec3 lightDir;           /* +0x34 */
+    u8 unk_40[0x10];
+    s8* heights;                /* +0x50 (cols + 1) per row */
     MapCell* cells;             /* +0x54 */
+    u32 unk_58;
+    u16* materials;             /* +0x5c filled at run time */
+    WaterDef* water;            /* +0x60 */
+    TileColours* colours;       /* +0x64 */
+    u32 unk_68, unk_6c, unk_70; /* offsets as well */
 } GroundMap;
 
 u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face);

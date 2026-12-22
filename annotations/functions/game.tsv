@@ -244,6 +244,10 @@
 0044f0b0	Mtx_ToEuler		Rogue Squadron 00477adc, main/rsmath.c
 00454f10	Audio_UpdateListener		Rogue Squadron 0045d380, main/misc.c
 00455250	Audio_LoadSong		Rogue Squadron 0045d4b4, main/audio.c
+00472fa0	Terrain_Height	x87_ret __thiscall Terrain_Height(WorldHit* hit, f32 x, f32 z)	
+00473270	Terrain_SurfaceHeight	x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)	
+00479f70	Terrain_GetColour	void __thiscall Terrain_GetColour(u8* rgb, f32 x, f32 z)	
+0047a490	Water_Scroll	void __stdcall Water_Scroll(f32 dt)	
 004816e0	L3d_Load		Rogue Squadron 004cab56, world/l3d.c
 00484a80	Data_LoadResourceEx		Rogue Squadron 00469060, main/GameLoop.c
 00484b00	Bitmap_Relocate		Rogue Squadron 0046c2d0, main/main.c

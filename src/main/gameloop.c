@@ -175,7 +175,7 @@ RE_FUNC(0x00472DF0, void, __cdecl, Ground_Free, (void));
 RE_FUNC(0x00476DB0, void, __fastcall, Ground_Draw, (DrawView* views));
 RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const ObjFrame* frame));
 RE_FUNC(0x00478F70, void, __cdecl, Ground_DrawLate, (void));
-RE_FUNC(0x0047A490, void, __stdcall, Sky_Update, (f32 dt));
+RE_FUNC(0x0047A490, void, __stdcall, Water_Scroll, (f32 dt));
 RE_FUNC(0x004A1560, void, __cdecl, Debris_DrawPending, (void));
 // Effects, cutscenes
 RE_FUNC(0x004CF1A0, void, __cdecl, Unk_4CF1A0, (void));
@@ -750,7 +750,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
         }
     }
     if (g_Unk_5423EC)
-        Sky_Update(realDt);
+        Water_Scroll(realDt);
 
     if (g_InCutscene) {
         Cutscene_Update(dt);
