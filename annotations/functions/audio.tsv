@@ -30,14 +30,14 @@
 004f4170	streamInit	void __cdecl streamInit(void)	
 004f4190	streamHandle	void __cdecl streamHandle(void)	
 004f4240	streamFixGuards	void __cdecl streamFixGuards(void)	
-004f4280	sndStreamAlloc	s32 __fastcall sndStreamAlloc(u8 prio, s16* buffer, u32 numSamples, u32 freq, u8 vol, u8 pan, u8 span, u8 auxa, u8 auxb, SND_STREAM_CALLBACK cb, u32 user)	Rogue Squadron 0059a014, musyx/stream.c
+004f4280	sndStreamAlloc	s32 __fastcall sndStreamAlloc(u8 prio, s16* buffer, u32 numSamples, u32 freq, u8 vol, u8 pan, u8 span, u8 auxa, u8 auxb, void* cb, u32 user)	Rogue Squadron 0059a014, musyx/stream.c
 004f43f0	sndStreamAllocLength	u32 __fastcall sndStreamAllocLength(u32 numSamples)	Rogue Squadron 0059a162, musyx/stream.c
 004f4400	sndStreamMixParameter	void __fastcall sndStreamMixParameter(s32 stid, u8 vol, u8 pan, u8 span, u8 auxa)	Rogue Squadron 0059a174, musyx/stream.c
 004f4460	sndStreamFree	void __fastcall sndStreamFree(s32 stid)	Rogue Squadron 0059a1db, musyx/stream.c
 004f44a0	ds_GetWritableBytes	u8 __fastcall ds_GetWritableBytes(void** outMixBuffer, u32* outBytes)	
 004f4600	ds_CommitMix	u8 __fastcall ds_CommitMix(u32 bytes)	
 004f46e0	ds_CopyDwords	void __cdecl ds_CopyDwords(void* dst, const void* src, u32 bytes)	
-004f4700	ds_ThreadProc	DWORD __stdcall ds_ThreadProc(void* param)	
+004f4700	ds_ThreadProc	u32 __stdcall ds_ThreadProc(void* param)	
 004f4840	ds_InitThreadFPU	void __cdecl ds_InitThreadFPU(void)	
 004f4870	ds_MixTick	void __cdecl ds_MixTick(void)	
 004f48f0	ds_StartThread	void __fastcall ds_StartThread(u32 periodMs, u32 bufferFrames, u32 rate)	
@@ -47,9 +47,9 @@
 004f49f0	ds_TimerProc	void __stdcall ds_TimerProc(u32 timerId, u32 msg, u32 user, u32 dw1, u32 dw2)	
 004f4a80	ds_StopNotifyThread	void __cdecl ds_StopNotifyThread(void)	Rogue Squadron 00597b39, musyx/ds.c
 004f4ad0	ds_CreateBuffers	u8 __fastcall ds_CreateBuffers(u32* rate, u8* stereo, u8* bits, u32* outBufferFrames, char* outDeviceName, u32 flags)	Rogue Squadron 00597bd2, musyx/ds.c
-004f4ed0	ds_ReportError	void __fastcall ds_ReportError(const char* message, HRESULT hr)	
+004f4ed0	ds_ReportError	void __fastcall ds_ReportError(const char* message, s32 hr)	
 004f4ee0	ds_InitDirectSound	u8 __fastcall ds_InitDirectSound(void* hwnd, u32* rate, u8* stereo, u8* bits, u32* outBufferFrames, char* outDeviceName, u32 flags)	Rogue Squadron 00597ede, musyx/ds.c
-004f5110	ds_EnumCallback	BOOL CALLBACK ds_EnumCallback(GUID* guid, const char* description, const char* module, void* context)	
+004f5110	ds_EnumCallback	s32 __stdcall ds_EnumCallback(void* guid, const char* description, const char* module, void* context)	
 004f51b0	ds_ReleaseBuffers	u8 __cdecl ds_ReleaseBuffers(void)	Rogue Squadron 005981ed, musyx/ds.c
 004f5230	ds_Shutdown	u8 __cdecl ds_Shutdown(void)	Rogue Squadron 0059824f, musyx/ds.c
 004f5310	hwInitCriticalSection	void __cdecl hwInitCriticalSection(void)	
@@ -187,7 +187,7 @@
 00500980	salSetPitch	void __fastcall salSetPitch(u8 voice, u16 pitch)	Rogue Squadron 0059c156, musyx/sal.c
 005009c0	salStart	void __fastcall salStart(u8 voice)	
 00500a00	salStop	void __fastcall salStop(u8 voice)	Rogue Squadron 0059c21f, musyx/sal.c
-00500ac0	salSatAdd32	void __fastcall salSatAdd32(AliasS32* acc, s16 value)	Rogue Squadron 0059c333, musyx/sal.c
+00500ac0	salSatAdd32	void __fastcall salSatAdd32(s32* acc, s16 value)	Rogue Squadron 0059c333, musyx/sal.c
 00500b00	salOff	void __fastcall salOff(u8 voice)	
 00500b20	salSetGains	void __fastcall salSetGains(u8 voice, s16 left, s16 right, s16 surround, s16 aux)	
 00500b60	salSetADSR	void __fastcall salSetADSR(u8 voice, const u16* adsr)	

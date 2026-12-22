@@ -5,7 +5,7 @@
 0053d498	g_speechBank	u8*	
 0053d49c	g_speechNextId	u32	
 0053d4a0	g_speechSlots	SPEECH_SLOT[1]	
-00541688	g_speechSem	HANDLE	
+00541688	g_speechSem	void*	
 0054168c	g_speechBankCount	u32	
 00541690	g_speechBuffers	s16*[1]	
 00541694	g_speechFlags	u32	
@@ -21,34 +21,34 @@
 0055e404	g_dsLockPtr2	void*	
 0055e408	g_dsDevices	DS_DEVICE_ENTRY[8]	
 0055eca8	g_dsTimerHookMs	u32	towards the next call of g_halTimerHook
-0055ecac	g_dsWaveFormat	WAVEFORMATEX	
+0055ecac	g_dsWaveFormat	u8[18]	
 0055ecc0	g_dsLockBytes1	u32	
 0055ecc4	g_dsLockBytes2	u32	
 0055ecc8	g_dsIsNT4	u8	
-0055f000	g_dsMixSemaphore	HANDLE	
-0055f400	g_dsPrimary	IDirectSoundBuffer*	
+0055f000	g_dsMixSemaphore	void*	
+0055f400	g_dsPrimary	void*	
 0055f404	g_dsFpuControlWord	u32	
-0055f408	g_dsDevice	IDirectSound*	
+0055f408	g_dsDevice	void*	
 0055f40c	g_dsDeviceCount	u16	
 0055f410	g_dsFrameBytes	u32	
 0055f414	g_dsWriteCursor	u32	
-0055f800	g_dsSecondary	IDirectSoundBuffer*	
+0055f800	g_dsSecondary	void*	
 0055f804	g_dsMixBuffer	u8*	
-0055f808	g_dsSecondaryCaps	DSBCAPS	
+0055f808	g_dsSecondaryCaps	u8[20]	
 0055f834	g_dsUsePrimary	u8	
 0055f836	g_dsSelectedDevice	u16	
 0055f838	g_dsTimerId	u32	
 0055f83c	g_dsPeriodMs	u32	
 0055f840	g_dsUseThread	u8	
 0055f841	g_dsTimerNeedsFpu	u8	
-0055f844	g_dsReentryGuard	HANDLE	
-0055f848	g_dsThread	HANDLE	
-0055f84c	g_dsThreadId	DWORD	
+0055f844	g_dsReentryGuard	void*	
+0055f848	g_dsThread	void*	
+0055f84c	g_dsThreadId	u32	
 0055f854	g_dsWriteAheadBytes	u32	
 00621744	g_salChunkInit	u32	
 00628b3c	g_dsSuspended	u8	
 00533588	g_dsLatencyTable	u8[8]	ms, indexed by flags >> 28
-0055f81c	g_hwCritSec	CRITICAL_SECTION	
+0055f81c	g_hwCritSec	u8[24]	
 0055f858	g_hwLockDepth	u32	
 0056034c	g_hwTickUnused	u32	
 00628900	g_hwRate	u32	
@@ -78,7 +78,7 @@
 0061f63c	g_salBusMem	u8*	
 0061f640	g_salReverbMem	u8*	
 0061f644	g_salReverbHistory	u64	
-0061f64c	g_salReverb	const SAL_REVERB*	
+0061f64c	g_salReverb	SAL_REVERB*	
 0061f650	g_salSurroundToggle	u8	
 0061f652	g_salAuxIdx	u16	
 0061f654	g_salAuxCount	u16	
