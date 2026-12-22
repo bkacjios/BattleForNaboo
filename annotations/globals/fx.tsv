@@ -85,6 +85,7 @@
 0054c700	g_GameConfig	u8*	the player's craft variables
 0054c708	g_PlayerObjIds	u32	
 0054cd30	g_GlowColor	u32	
+0054cd70	g_ExplosionFrames	u16	
 0054ce04	g_SmokeFrames	u16[]	[8]
 0054ce14	g_PuffFrame	u16	
 00555f4c	g_Texts	HudSprite**	
@@ -132,10 +133,15 @@
 0055932c	g_GlowSlotFree	u8[64]	
 00559718	g_Unk_559718	u32	
 0055971c	g_RandomSeed	s32	
+00559724	g_BurstQuads	u8*	256 directions, then a colour and UVs
 00559728	g_WaterLoaded	u8	
+0055972c	g_QupaData	u8*	the streams' first state
 00559740	g_Fireworks	FireworkState	
 005597d0	g_SlotTimes	f32[]	6 slots of 0x14 bytes
+0055986c	g_WakeModel	ModelDef*	
 00559870	g_DustForce	ParticleForce	
+005598d4	g_WakeCopies	HalObject*[6]	
+005598ec	g_LogoId	u32	the logo being blown up, 0xffff: none
 005598f0	g_Sparks	FireworkSparks*	
 00559960	g_ScrollSets	FxScrollSet[]	[4]
 005599ac	g_Unk_5599ac	u32	

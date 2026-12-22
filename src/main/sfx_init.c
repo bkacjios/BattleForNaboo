@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "hal/hal.h"
 #include "craft/secondary.h"
+#include "main/sfx_bursts.h"
 #include "main/hal_helper.h"
 #include "main/particle.h"
 #include "main/fireworks.h"
@@ -47,7 +48,6 @@
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x004DDD90, void, __cdecl, Sfx_Unk_4DDD90, (void));
-RE_FUNC(0x004D9980, void, __cdecl, Sfx_Unk_4D9980, (void));
 
 // The pools of the model glows (main/glows.c).
 void __cdecl Sfx_InitPools(void)
@@ -181,7 +181,7 @@ void __cdecl Sfx_InitWater(void)
     g_SmokeForce.accel.z = 0.0f;
     g_SplashForce.accel.y = (f32)((double)g_Gravity * 1.5f);
     g_SmokeForce.accel.y = (f32)((double)g_Gravity * 0.5f);
-    Sfx_Unk_4D9980();
+    Sfx_InitBurstQuads();
     Model_LoadPackage("genrc/wtrspr", NULL, 0, 0, 0, 0, 0);
     g_WaterModel = (u8*)Model_FindSimple("wtrspray");
     Texture_LoadSet("genrc/wtrspr_ANM", "waterspray", g_WaterFrames, 0, 0, NULL);

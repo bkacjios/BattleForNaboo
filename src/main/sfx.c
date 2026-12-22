@@ -4,12 +4,12 @@
 #include "main/sfx.h"
 #include "main/sfx_local.h"
 #include "main/object.h"
+#include "main/sfx_emitters.h"
 
 #define g_Unk_54310c RE_GLOBAL(0x0054310C, u8)
 
 RE_FUNC(0x0044C840, const HalVec3*, __fastcall, Unk_44C840, (u32 camera));
-RE_FUNC(0x004D83D0, u32, __fastcall, Sfx_RandomSurfacePointEx, (ObjId id, HalVec3* normal, HalVec3* point, f32 spread));
-RE_FUNC(0x004A2250, void, __fastcall, Sfx_Unk_4A2250, (u32 obj, u32 b, f32 c, f32 d));
+RE_FUNC(0x004A2250, u32, __fastcall, Sfx_Unk_4A2250, (u32 obj, u32 b, f32 c, f32 d));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (u32 a, f32 x, f32 z));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (u32 a, f32 x, f32 z));
 
@@ -109,17 +109,17 @@ void __fastcall Sfx_PointOnRay(const u8* obj, const HalVec3* fallback, HalVec3* 
 }
 RE_HOOK(0x004D8340, Sfx_PointOnRay);
 
-u32 __fastcall Sfx_RandomSurfacePoint(ObjId id, HalVec3* normal, f32 spread)
+void __fastcall Sfx_RandomSurfacePoint(ObjId id, HalVec3* world, f32 spread)
 {
-    return Sfx_RandomSurfacePointEx(id, normal, NULL, spread);
+    Sfx_RandomSurfacePointEx(id, world, NULL, spread);
 }
 RE_HOOK(0x004D83B0, Sfx_RandomSurfacePoint);
 
-// The point only: the normal is written to a local and dropped.
-u32 __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread)
+// The point in the object's coordinates only: the world point is written to a local and dropped.
+void __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread)
 {
-    HalVec3 normal;
-    return Sfx_RandomSurfacePointEx(id, &normal, point, spread);
+    HalVec3 world;
+    Sfx_RandomSurfacePointEx(id, &world, point, spread);
 }
 RE_HOOK(0x004D8720, Sfx_RandomSurfacePointLocal);
 

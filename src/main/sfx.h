@@ -15,8 +15,8 @@ u32 __fastcall Sfx_SpawnSprite(const HalVec3* pos, u32 unused, f32 startSize, f3
                                f32 heightScale, f32 approach, f32 fadeStart, f32 seconds);
 u32 __fastcall Sfx_SpawnSpriteDefault(const HalVec3* pos, u32 unused, f32 startSize, f32 endSize, f32 seconds);
 void __fastcall Sfx_PointOnRay(const u8* obj, const HalVec3* fallback, HalVec3* out, f32 t);
-u32 __fastcall Sfx_RandomSurfacePoint(ObjId id, HalVec3* normal, f32 spread);
-u32 __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread);
+void __fastcall Sfx_RandomSurfacePoint(ObjId id, HalVec3* world, f32 spread);
+void __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread);
 u32 __fastcall Sfx_Spawn_4DA3A0(u32 a, u16 b);
 u32 __fastcall Sfx_Spawn_4DB630(u32 a, u32 b, u32 c, u32 d, u32 e);
 u32 __fastcall Sfx_Spawn_4DBA10(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);

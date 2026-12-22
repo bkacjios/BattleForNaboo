@@ -4,6 +4,8 @@
 #include "main/frame.h"
 #include "main/model.h"
 #include "main/random.h"
+#include "main/sfx_bursts.h"
+#include "main/sfx_emitters.h"
 #include "main/sfx.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
@@ -17,11 +19,6 @@
 #define k_CrashSounds       RE_ARRAY(0x0051C390, u32)       // [4]
 
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
-RE_FUNC(0x004D6E30, ObjId, __fastcall, Sfx_Unk_4D6E30,
-        (const HalVec3* pos, ObjId owner, f32 a, f32 size, f32 b, f32 c));
-RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
-        (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
-         f32 life5, u32 e, u32 f, u32 g));
 
 // The largest of the object's three scales.
 static f32 LargestScale(const u8* def)
@@ -120,7 +117,7 @@ void __fastcall Wreck_Explode(GameObj* obj, void* mem)
     if (def->debris) {
         f32 size = LargestScale(rec);
         f32 life = def->debrisLife;
-        Sfx_Unk_4DAA00(pos, def->debrisKind, size, def->debrisCount, 5.0f, 1.0f, def->debrisLow,
+        Sfx_SpawnDebrisCluster(pos, def->debrisKind, size, def->debrisCount, 5.0f, 1.0f, def->debrisLow,
                        (f32)((long double)def->debrisHigh - def->debrisLow), 1.0f, 1.0f, life,
                        (f32)((long double)life * 0.2f), 5, 0x32, 0xFFFF);
     }
@@ -206,7 +203,7 @@ void __fastcall Ruin_Effects(GameObj* obj, void* mem)
         Sfx_SpawnSmokeEmitter(&pos, owner, def->smokeAmount, SizeOr(def->smokeSize, rec), def->smokeSeconds,
                               def->smokeLimit);
     if (def->fire)
-        Sfx_Unk_4D6E30(&pos, owner, def->fireA, SizeOr(def->fireSize, rec), def->fireB, def->fireC);
+        Sfx_SpawnFireEmitter(&pos, owner, def->fireA, SizeOr(def->fireSize, rec), def->fireB, def->fireC);
     if (def->craftSmoke && frame != NULL)
         Craft_SpawnSmoke(owner, frame, def->craftSmokeLife, def->craftSmokeRate, SizeOr(def->craftSmokeSize, rec));
     if (def->splash && g_HasGround) {

@@ -6,6 +6,7 @@
 #include "main/random.h"
 #include "main/sfx.h"
 #include "main/sfx_local.h"
+#include "main/sfx_emitters.h"
 #include "main/shadows.h"
 #include "hal/hal.h"
 
@@ -37,9 +38,6 @@ RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (u16 * hit, f32 x, f32 z
 RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
 RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, f32 a, u32 b));
 
-RE_FUNC(0x004D7470, void, __fastcall, Sfx_GetObjectExtents, (ObjId id, HalVec3* half, HalVec3* center));
-RE_FUNC(0x004D9620, void, __fastcall, Sfx_Unk_4D9620,
-        (u32 a, const ObjBody* body, u32 b, u32 c, f32 rate, const void* d, u32 e));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
@@ -1362,20 +1360,20 @@ void __fastcall Sfx_SpawnJet(u32 owner, const ObjBody* body, f32 a, u32 b, u32 c
         return;
     JetParams p;
     p.body = body;
-    p.unk_04 = 0;
-    p.unk_08 = (const void*)RE_ADDR(0x00532AAC);
-    p.unk_0c = 0;
-    p.unk_10 = (f32)((double)a * 0.5f);
-    p.unk_14 = d;
-    p.unk_18 = *(f32*)&b;
-    p.unk_1c = *(f32*)&c;
-    p.unk_20 = -0.5f;
+    p.offset = NULL;
+    p.color = (const u8*)RE_ADDR(0x00532AAC);
+    p.unk_0c = NULL;
+    p.spread = (f32)((double)a * 0.5f);
+    p.length = d;
+    p.yaw = *(f32*)&b;
+    p.pitch = *(f32*)&c;
+    p.roll = -0.5f;
     p.rate = (f32)(1.0 / seconds);
-    p.unk_28 = e;
+    p.size = *(f32*)&e;
     p.unk_2c = 0.3f;
     p.owner = owner;
-    p.unk_34 = 0;
-    p.unk_38 = 0;
+    p.snap = 0.0f;
+    p.kind = 0;
     Obj_Create((void*)(uintptr_t)RE_CODE(0x00402964), &p, 4, 0xF);
 }
 RE_HOOK(0x004D94A0, Sfx_SpawnJet);
@@ -1389,7 +1387,8 @@ void __fastcall Sfx_SpawnWaterJet(u32 owner, const ObjBody* body, u32 a, u32 b, 
     (void)unused;
     if (!g_WaterLoaded || !(d > 0.0f) || !((double)hal_VecLength(&body->vel) > 0.0))
         return;
-    Sfx_Unk_4D9620(owner, body, 0, e, (f32)(1.0 / seconds), (const void*)RE_ADDR(0x0054CDC0), f);
+    Sfx_SpawnSprayEmitter(owner, body, NULL, *(f32*)&e, (f32)(1.0 / seconds), (const u32*)RE_ADDR(0x0054CDC0),
+                          *(f32*)&f);
 }
 RE_HOOK(0x004D9590, Sfx_SpawnWaterJet);
 

@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "re/hook.h"
+#include "main/sfx_bursts.h"
 #include "main/frame.h"
 #include "main/glows.h"
 #include "main/light_set.h"
@@ -19,13 +20,6 @@ RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (u8* shade, const HalVec3* p
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (ModelInst* inst, const u8* color));
 RE_FUNC(0x004684A0, void, __fastcall, Node_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
-RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0,
-        (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
-RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
-        (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
-         f32 life5, u32 e, u32 f, u32 g));
-RE_FUNC(0x004D9DA0, void, __fastcall, Sfx_Unk_4D9DA0,
-        (const u8* at, u32 kind, f32 a, f32 b, f32 c, f32 d, u32 sector, f32 e));
 
 // The level record: the head of a LevelActor, then from +68 the swing of the two joints.
 typedef struct SearchlightDef {
@@ -85,9 +79,9 @@ void __fastcall Searchlight_Explode(const HalVec3* pos, ModelInst* inst, u32 unu
     (void)unused1;
     (void)unused2;
     HalVec3 centre = *(const HalVec3*)Model_GetBoundingSphere(inst);
-    Sfx_Unk_4DA8E0(&centre, 7, 5.0f, 0xE, 0.1f, 0.2f);
+    Sfx_SpawnExplosionCluster(&centre, 7, 5.0f, 0xE, 0.1f, 0.2f);
     Sfx_SpawnSmokeEmitter(pos, 0xFFFF, 3.5f, 4.2f, 2.0f, 3.0f);
-    Sfx_Unk_4DAA00(pos, 6, 2.0f, 10, 10.0f, 5.0f, 2.0f, 1.0f, 5.0f, 2.0f, 20.0f, 8.0f, 0x14, 0x32, inst->unk_0e);
+    Sfx_SpawnDebrisCluster(pos, 6, 2.0f, 10, 10.0f, 5.0f, 2.0f, 1.0f, 5.0f, 2.0f, 20.0f, 8.0f, 0x14, 0x32, inst->unk_0e);
 }
 RE_HOOK(0x004F01B0, Searchlight_Explode);
 
@@ -96,7 +90,7 @@ void __fastcall Searchlight_Sparks(GameObj* obj, const u8* hit)
 {
     if (hit != NULL) {
         const ModelInst* inst = obj->inst;
-        Sfx_Unk_4D9DA0(hit + 4, 0, 0.8f, 1.0f, 2.0f, 0.5f, inst->unk_0e, 25.0f);
+        Sfx_SpawnBurstSphere((const HalVec3*)(hit + 4), NULL, 0.8f, 1.0f, 2.0f, 0.5f, inst->unk_0e, 25.0f);
     }
 }
 RE_HOOK(0x004F0290, Searchlight_Sparks);
