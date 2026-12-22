@@ -77,3 +77,11 @@
 0055e0e8	g_MouseDecay	f32[]	[3]
 0055e0f4	g_ToggleHeld	u8	
 00604d02	g_MaterialSlots	u16[]	texture slot of a material, stride 0x24 bytes
+005587ac	g_ShockModels	void*[]	[4] models of the shock wave types
+005587bc	g_ShockFrames	void*[]	[20]
+00532560	g_ShockSizes	f32[]	by type
+0054ce04	g_SmokeFrames	u16[]	[8]
+00559728	g_WaterLoaded	u8	
+00559870	g_DustForce	ParticleForce	
+005423f0	g_Gravity	f32	
+00559b90	g_TestForce	ParticleForce	
