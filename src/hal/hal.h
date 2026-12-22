@@ -161,6 +161,48 @@ typedef struct HalRectList {
     s16 *rects;                 /* x0, y0, x1, y1 */
 } HalRectList;
 
+/* HalBitmap.flags; bits 22-27 as in HalObject.flags. */
+enum {
+    HALBM_TRANS      = 0x0001,
+    HALBM_COLOUR     = 0x0002,      /* use rgba[0] */
+    HALBM_DEPTHTEST  = 0x0004,
+    HALBM_DEPTHWRITE = 0x0008,
+    HALBM_FREEPOS    = 0x0010,      /* a position and size per tile */
+    HALBM_POINT      = 0x0020,
+    HALBM_TILECOLOUR = 0x0040,
+    HALBM_DROPSHADOW = 0x0080,      /* translucent only */
+    HALBM_SHADOW     = 0x0100,      /* translucent only */
+    HALBM_SHADOWFADE = 0x0200,      /* rgba[3].a = shadowAlpha * rgba[0].a, written to the bitmap */
+    HALBM_TILEFADE   = 0x0800,      /* shadow alpha from the tile's colour */
+    HALBM_UNSORTED   = 0x1000,      /* translucent, listed with the opaque bitmaps */
+    HALBM_FLIPX      = 0x2000,
+    HALBM_FLIPY      = 0x4000
+};
+
+typedef struct HalBitmap {
+    struct HalBitmap *next;     /* +0x00 */
+    u16  cols;                  /* +0x04 */
+    u16  rows;                  /* +0x06 */
+    u16 *tiles;                 /* +0x08 material per tile, top 2 bits: colour */
+    s16 *positions;             /* +0x0c (x, y) per tile with HALBM_FREEPOS */
+    u32  flags;                 /* +0x10 */
+    f32  x;                     /* +0x14 from the view centre */
+    f32  y;                     /* +0x18 */
+    f32  depth;                 /* +0x1c */
+    f32  scaleX;                /* +0x20 */
+    f32  scaleY;                /* +0x24 */
+    u8   rgba[4][4];            /* +0x28 rgba[3] is the shadow colour */
+    s8   shadowDx;              /* +0x38 quarter pixels */
+    s8   shadowDy;              /* +0x39 */
+    u8   shadowAlpha;           /* +0x3a */
+} HalBitmap;
+
+/* A translucent bitmap's list in a depth bucket. */
+typedef struct HalBitmapNode {
+    struct HalBitmapNode *next;
+    u8 *dl;
+} HalBitmapNode;
+
 /* Opaque list entry. */
 typedef struct HalSolidEntry {
     u8 *dl;                     /* +0x00 */
@@ -407,3 +449,5 @@ void __cdecl hal_TerminateFrameDL(void);
 u8* __fastcall hal_EmitViewRectBars(u8* dl);
 void __cdecl hal_BackendEndScene(void);
 void __cdecl hal_EndFrame(void);
+
+void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view);

@@ -11,7 +11,6 @@ RE_FUNC(0x00419E20, u8, __cdecl, hal_IsRenderReady, (void));
 RE_FUNC(0x00419E40, void, __cdecl, d3d_Flip, (void));
 RE_FUNC(0x00419EB0, void, __fastcall, d3d_ExecuteDL, (u8* dl));
 RE_FUNC(0x0041DDA0, void, __cdecl, d3d_EndScene, (void));
-RE_FUNC(0x0040AC80, void, __fastcall, hal_EmitBitmap, (struct HalBitmap* bitmap, const HalView* view));
 RE_FUNC(0x00422670, u8*, __fastcall, hal_EmitDebugText, (u8* dl));
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)
@@ -208,7 +207,7 @@ void __fastcall hal_DrawBitmapList(struct HalBitmap* list, const HalView* view, 
         g_halViewRecords[g_halViewCount].bitmapFirst = (u16)g_halBitmapCount;
     do {
         hal_EmitBitmap(list, view);
-        list = *(struct HalBitmap**)list;
+        list = list->next;
     } while (list != NULL);
     if (overlay)
         g_halViewRecords[g_halViewCount].overlayEnd = (u16)g_halBitmapCount;

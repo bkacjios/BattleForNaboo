@@ -48,6 +48,7 @@
 005f52b0	g_halBigPool	u8*[]	
 005f52b8	g_halMatrixPoolCur	u8*	
 005f52bc	g_halUnk5F52BC	u32	
+005f52c0	g_halBitmapNodes	HalBitmapNode[]	
 005f54c0	g_halWidth	s16	
 005f54c2	g_halViewHeight	s16	
 005f54c4	g_halTopBorder	s16	
