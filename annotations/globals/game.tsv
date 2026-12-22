@@ -2,28 +2,86 @@
 00521590	g_AppDescriptor	AppDescriptor	
 005215dc	g_RegDetailLevel	u32	0-2
 005215e0	g_AppFirstPreInit	u8	
+005216bc	g_StartCraft	u8[20]	by level
+005216d0	g_LevelCutscenes	s8	[4] number + 1, -1 ends
+005233d8	g_TextSets	TextSet*[9]	
 00523490	g_ModelLodDist	f32[5]	default
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
 005423dc	g_TextBuffer	char*	
 005423e0	g_TextLineCount	s32	
+005423e8	g_TimersActive	u32	
+005423ec	g_Unk_5423EC	u8	
+005423f0	g_Gravity	f32	
 005423f4	g_AppUnk_5423f4	u8	
+005423f8	g_InputDevices	GsysInputDevices	
 00542a1e	g_MoreThan64MB	u8	
+00542a1f	g_Unk_542A1F	u8	
+00542d28	g_FrameCount	u32	
 00542d2c	g_ScreenWidth	u16	
 00542d2e	g_ScreenHeight	u16	
+00542d30	g_TimersExpired	u32	
 00542d34	g_StartLevel	u8	from the command line, 1-19; 0 = none
 00542d35	g_LevelHasRooms	u8	levels 1, 15, 18 and 21
+00542d50	g_StartDelay	f32	
+00542d54	g_LevelCounters	s32[0x80]	
 00542f68	g_AppDescCopy	AppDescriptor	for the options screens
 00542fb4	g_DetailLevel	u8	
+00542fb8	g_Timers	f32[32]	
+00543038	g_CutsceneDelay	f32	
 0054303c	g_TextTableLoaded	u8	
 0054303d	g_HighColorTextures	u8	
+00543040	g_Time	f32	
+00543074	g_Unk_543074	u32	
+0054307e	g_Unk_54307E	u8	
+005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
+005430a8	g_ObjLists	ObjId[21]	
+005430fc	g_InCutscene	u8	
+00543100	g_Unk_543100	f32	
+00543104	g_DelayedCutscene	u8	
 00543108	g_LevelResGroup	s32	
-0054310c	g_Unk_54310c	u8	
+0054310c	g_HasGround	u8	
+00543110	g_LevelFlags	u32[4]	
+00543140	g_LevelSky	HalNode	
 00543298	g_GameThreadId	u32	
-00543418	g_AppUnk_543418	u8	
+00543418	g_LowMemory	u8	
+00543419	g_Unk_543419	u8	
 0054341c	g_AppVideoDevices	VideoDeviceList*	
 00543420	g_RegDisplay	char[0x40]	
 00543460	g_RegScreen	char[0x40]	"640x480 (16 ..."
 005434a0	g_RegTexBppHi	u32	
+00543800	g_StartActor	u8*	
+00543808	g_Stats	LevelStats	
+00543820	g_BlankFrames	s32	
+00543824	g_EndFadeFrames	s16	
+00543828	g_Unk_543828	u32	
+0054382c	g_DrawBorder1	u8	
+0054382e	g_DrawBorder0	u8	
+00543830	g_SavedStats	LevelStats	of the hangar, for level 13
+00543848	g_BorderTo	u8[3]	level 20: the border colour fades
+0054384b	g_NoSky	u8	
+0054384c	g_BorderToTime	f32	
+00543850	g_LevelScript	u8*	
+00543854	g_LoopFlags	u32	LOOP_*
+00543858	g_LoopMode	u32	
+0054385c	g_FrameTimes	f32[25]	
+005438c9	g_Unk_5438C9	u8	
+005438ca	g_Unk_5438CA	u8	
+005438d8	g_DrawViews	DrawView[2]	
+00543b68	g_DrawDt	f32	behind the views, ends them for the handlers
+00543b6c	g_PauseSetUnk200	u8	
+00543b74	g_BorderFromTime	f32	
+00543b78	g_WorldObj	ObjId	
+00543b7c	g_EndFlags	u32	END_*
+00543b80	g_EndFadeTime	f32	
+00543b84	g_BorderFrom	u8[3]	
+00543b88	g_LoopRequests	u32	0x20 = go on after a pause
+00543b8c	g_HaveSavedStats	u8	
+00543b90	g_SavedTime	f32	
+00543b94	g_CutsceneIndex	s32	
+00543c50	g_TextWrapWidth	s16	
+00543c52	g_TextLayoutFlags	u16	TEXTSET_*
+00543c54	g_TextLeftEdgeFn	TextLeftEdgeFn	
+00543c58	g_TextAlignWidth	s16	
 00543c5c	g_NewObjs	u16*	nodes of the objects created in this frame
 00543c60	g_ObjFreeStack	GameObj**	
 00543c64	g_ObjPagesLarge	ObjMemPage*	
@@ -68,5 +126,15 @@
 00544666	g_ModelSphereNumFree	u16	
 0054468c	g_ModelSphereFree	u8	
 005448f0	g_StreamState	u16	what the thread is doing, for debugging
+0054698c	g_NumStreaming	u16	
+0054c4b8	g_LevelFile	u8*	
+0054c700	g_GameConfig	u8*	
+0054c708	g_PlayerObjIds	u32[2]	
+0054c710	g_PlayerLives	s32	
+00555f48	g_ScreenOverlay	HalBitmap*	
+0055b618	g_LightSet	u8*	
+0055b6fc	g_Unk_55B6FC	f32	
+0055b704	g_Unk_55B704	f32	
 0059e76c	g_MaxTextureWidth	u32	0 = no limit
 0059e770	g_MaxTextureHeight	u32	
+005f5288	g_BeforeFlipFn	void*	

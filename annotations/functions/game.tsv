@@ -8,10 +8,42 @@
 0042bc30	App_PreInit	void __stdcall App_PreInit(VideoDeviceList* list)	
 0042bef0	App_ParseCommandLine	AppDescriptor* __stdcall App_ParseCommandLine(char* cmdLine)	
 0042bfd0	App_GetScreenSize	f32 __fastcall App_GetScreenSize(u32 axis)	
-0042c490	GameLoop_Init		Rogue Squadron 00469fa0, main/GameLoop.c
-0042c960	GameLoop_Run		Rogue Squadron 0046a3e4, main/GameLoop.c
-0042df40	GameLoop_OnPause		Rogue Squadron 0046b1a4, main/GameLoop.c
-0042e020	GameLoop_OnUnpause		Rogue Squadron 0046b2c5, main/GameLoop.c
+0042c020	App_GetVideoSize	s32 __fastcall App_GetVideoSize(s32 which)	
+0042c050	Game_ThreadMain	void __stdcall Game_ThreadMain(GsysThread* thread)	
+0042c430	Nop_42C430	void __cdecl Nop_42C430(void)	
+0042c450	Array_Construct	void __stdcall Array_Construct(u8* array, s32 size, s32 count, CtorFn ctor)	
+0042c490	GameLoop_Init	void __cdecl GameLoop_Init(void)	Rogue Squadron 00469fa0, main/GameLoop.c
+0042c960	GameLoop_Run	void __cdecl GameLoop_Run(void)	Rogue Squadron 0046a3e4, main/GameLoop.c
+0042d980	GameLoop_DrawView	void __fastcall GameLoop_DrawView(DrawView* dv)	
+0042dde0	GameLoop_BeforeFlip	void __cdecl GameLoop_BeforeFlip(void)	
+0042de10	GameLoop_Shutdown	void __cdecl GameLoop_Shutdown(void)	
+0042def0	GameLoop_RequestEnd	void __fastcall GameLoop_RequestEnd(u8 complete)	
+0042df20	GameLoop_IsEnding	u32 __cdecl GameLoop_IsEnding(void)	
+0042df40	GameLoop_OnPause	void __cdecl GameLoop_OnPause(void)	Rogue Squadron 0046b1a4, main/GameLoop.c
+0042e020	GameLoop_OnUnpause	void __cdecl GameLoop_OnUnpause(void)	Rogue Squadron 0046b2c5, main/GameLoop.c
+0042e0b0	TextSet_ResetAll	void __cdecl TextSet_ResetAll(void)	
+0042e120	TextSet_Create	void __fastcall TextSet_Create(BitmapList* list, u16 set, u16 count, u16 maxChars)	
+0042e260	TextSet_SetCornerColour	void __fastcall TextSet_SetCornerColour(u16 set, u16 index, u8 corner, const u8* rgb)	
+0042e2e0	TextSet_SetAlpha	void __fastcall TextSet_SetAlpha(u16 set, u16 index, u8 alpha)	
+0042e370	TextSet_SetScale	x87_ret __fastcall TextSet_SetScale(u16 set, u16 index, f32 scale)	
+0042e570	TextSet_AddToList	void __fastcall TextSet_AddToList(u16 set, u8 priority)	
+0042e5e0	TextSet_SetShadow	void __fastcall TextSet_SetShadow(u16 set, u8 dx, u8 dy, const u32* rgba, u8 alpha)	
+0042e660	TextSet_SetText	HalBitmap* __fastcall TextSet_SetText(u16 set, char* text, u16 index, f32 x, f32 y)	
+0042e780	TextSet_Layout	void __fastcall TextSet_Layout(u16 set, HalBitmap* bm, u16 maxChars, char* text, f32 x, f32 y)	
+0042eb30	TextSet_SetLayout	void __fastcall TextSet_SetLayout(u8 flags, s16 alignWidth, s16 wrapWidth)	
+0042eb70	TextFade_Create	TextFade* __fastcall TextFade_Create(u16 set, char* text, u8 speed, u16 index, s16 x, s16 y)	
+0042ec80	TextFade_SetText	u8 __fastcall TextFade_SetText(TextFade* fade, char* text)	
+0042eda0	TextFade_Update	void __thiscall TextFade_Update(TextFade* fade, f32 alpha, f32 dt)	
+0042ee90	TextSet_SetLeftEdgeFn	void __fastcall TextSet_SetLeftEdgeFn(TextLeftEdgeFn fn)	
+0042eeb0	TextSet_GetHeight	s32 __fastcall TextSet_GetHeight(u16 set, u16 index)	
+0042ef20	BitmapList_Create	BitmapList* __fastcall BitmapList_Create(u16 max)	
+0042ef70	BitmapList_Free	void __fastcall BitmapList_Free(BitmapList* list)	
+0042efa0	BitmapList_Add	void __fastcall BitmapList_Add(BitmapList* list, HalBitmap* bm, u8 priority)	
+0042f0e0	BitmapList_Remove	void __fastcall BitmapList_Remove(BitmapList* list, HalBitmap* bm)	
+0042f1b0	BitmapList_SetVisible	void __fastcall BitmapList_SetVisible(BitmapList* list, HalBitmap* bm, u8 visible)	
+0042f230	BitmapList_IsVisible	u8 __fastcall BitmapList_IsVisible(BitmapList* list, HalBitmap* bm)	
+0042f2a0	BitmapList_SetPriority	void __fastcall BitmapList_SetPriority(BitmapList* list, HalBitmap* bm, u8 priority)	
+0042f340	BitmapList_Link	HalBitmap* __fastcall BitmapList_Link(BitmapList* list, s32 alpha)	
 0042f470	Node_InitPool	void __cdecl Node_InitPool(void)	
 0042f5b0	Node_ShutdownPool	void __cdecl Node_ShutdownPool(void)	
 0042f620	List_Create	ObjId __fastcall List_Create(GameObj* owner)	
