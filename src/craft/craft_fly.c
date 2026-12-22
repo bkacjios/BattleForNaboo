@@ -11,6 +11,8 @@
 #include "craft/players.h"
 #include "camera/camera_update.h"
 #include "craft/secondary.h"
+#include "craft/craft_parts.h"
+#include "camera/camera.h"
 #include "main/controller.h"
 #include "world/l3d.h"
 
@@ -27,7 +29,14 @@ RE_FUNC(0x004898E0, void, __thiscall, Players_Recharge, (Players* p, u32 n, f32 
 RE_FUNC(0x004899A0, void, __thiscall, Players_Reload, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x0048C4C0, void, __thiscall, Players_UpdateDead, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x0048EFC0, u8, __thiscall, Craft_IsStopped, (const u8* vars, f32 unused));
-RE_FUNC(0x0048F090, void, __thiscall, Players_Unk48F090, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x0048FA70, void, __fastcall, CraftPart_Reset, (const CraftNodeRef* node, const CraftNodeRef* rest));
+RE_FUNC(0x0048FAA0, void, __fastcall, CraftPart_Rotate,
+        (const CraftPart* part, CraftNodeRef* node, f32 angle, s32 axis));
+RE_FUNC(0x0048FD20, void, __fastcall, CraftPart_Slide, (u32 unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis));
+RE_FUNC(0x00491090, x87_ret, __thiscall, Craft_GetBrake, (const void* craft, f32 unused));
+RE_FUNC(0x0048FE80, void, __fastcall, Players_Unk48FE80, (CraftVars* c, u8* v));
+RE_FUNC(0x00490060, void, __fastcall, Players_Unk490060, (CraftVars* c));
+RE_FUNC(0x004906F0, void, __thiscall, Players_Unk4906F0, (CraftVars* c, f32 dt));
 RE_FUNC(0x00491E30, void, __thiscall, Players_Unk491E30, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004921C0, void, __thiscall, Players_Unk4921C0, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493370, u8, __thiscall, Players_Unk493370, (Players* p, u32 n, f32 dt));
@@ -47,8 +56,10 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 #define g_Joysticks      RE_ARRAY(0x005433A8, u8)             // GsysJoystickState[], 0x1c bytes each
 #define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
+#define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
 
 void __thiscall Players_Steer(Players* p, u32 n);
+void __thiscall Players_Animate(Players* p, u32 n, f32 dt);
 
 #define VF(off)  RE_AT(v + (off), f32)
 #define VU(off)  RE_AT(v + (off), u32)
@@ -276,6 +287,192 @@ void __thiscall Players_Steer(Players* p, u32 n)
 }
 RE_HOOK(0x0048E960, Players_Steer);
 
+// Turns the banking parts (the wings) of a craft to `angle`.
+static void Craft_BankParts(u8* v, u32 type, f32 angle)
+{
+    const CraftPart** part = (const CraftPart**)(v + 0x2d8);
+    CraftNodeRef** node = (CraftNodeRef**)(v + 0x2e8);
+    CraftPart_Rotate(part[0], node[0], angle, 0);
+    if (type == 2) {
+        CraftPart_Rotate(part[1], node[1], angle, 0);
+        CraftPart_Rotate(part[2], node[2], angle, 0);
+    } else if (type == 8) {
+        CraftPart_Rotate(part[1], node[1], angle, 0);
+    } else if (type == 5) {
+        CraftPart_Rotate(part[2], node[2], angle, 0);
+    }
+}
+
+// The wings follow the stick, or settle level.
+static void Players_Bank(u8* v, CraftVars* c, u32 n, f32 dt)
+{
+    f32 x = g_Analog[0];
+    u8 aiming = 0;
+    if (!(Players_Craft(&g_Players, n)->unk_120 & 0x10000)) {
+        u32 type = g_Players.craft[0]->type;
+        if (type == 8) {
+            const u8* w = Players_Vars((CraftVars*)Players_Get(&g_Players, n));
+            aiming = Craft_IsStopped(w, 1.0f) && Secondary_IsBusy(n);
+        } else if (type == 5) {
+            const u8* w = Players_Vars((CraftVars*)Players_Get(&g_Players, n));
+            aiming = Craft_IsStopped(w, 1.0f) && !Secondary_IsBusy(n);
+        }
+    }
+
+    if (!aiming && !(x < 0.0f || x > 0.0f)) {
+        if ((CU(0x120) & 0x200) && (VF(0x2cc) < 0.0f || VF(0x2cc) > 0.0f)) {
+            long double step = (long double)dt * CF(0xd8);
+            if (VF(0x2cc) > 0.0f)
+                step = -step;
+            if (!(__builtin_fabsl((long double)VF(0x2cc)) >= __builtin_fabsl(step)))
+                step = -(long double)VF(0x2cc);
+            SET(VF(0x2cc), step + VF(0x2cc));
+            if (__builtin_fabsl((long double)VF(0x2cc)) >= 9.999999747378752e-05)
+                Craft_BankParts(v, c->type, VF(0x2cc));
+        }
+        return;
+    }
+
+    long double goal = x > 0.0f ? (long double)x * CF(0xd0) : (long double)x * CF(0xd4) * -1.0f;
+    long double diff = goal - VF(0x2cc);
+    if (__builtin_fabsl(diff) > 0.10000000149011612) {
+        long double step = (long double)dt * CF(0xd8);
+        f32 stored = hal_Rounded(step);
+        if (__builtin_fabsl(diff) > step) {
+            if (diff > 0.0)
+                diff = stored;
+            else if (!(diff >= 0.0f))
+                diff = -(long double)stored;
+        }
+        long double next = diff + VF(0x2cc);
+        if (next > CF(0xd0))
+            VF(0x2cc) = CF(0xd0);
+        else if (!(next >= CF(0xd4)))
+            VF(0x2cc) = CF(0xd4);
+        else
+            VF(0x2cc) = (f32)next;
+    }
+    Craft_BankParts(v, c->type, VF(0x2cc));
+}
+
+// The turret of types 5 and 8: aimed with the stick in the cockpit view, else it swings back.
+static void Players_Turret(u8* v, CraftVars* c, u32 n, f32 dt)
+{
+    f32 y = g_Analog[1];
+    u8 cockpit = 0;
+    if (!(Players_Craft(&g_Players, n)->unk_120 & 0x10000)) {
+        u32 type = g_Players.craft[0]->type;
+        if (type == 5) {
+            const u8* w = Players_Vars((CraftVars*)Players_Get(&g_Players, n));
+            cockpit = Craft_IsStopped(w, 1.0f) && !Secondary_IsBusy(n);
+        } else if (type == 8) {
+            const u8* w = Players_Vars(Players_Craft(&g_Players, n));
+            f32 speed = hal_Rounded(__builtin_sqrtl((long double)RE_AT(w + 0x24, f32) * RE_AT(w + 0x24, f32) +
+                                                    (long double)RE_AT(w + 0x2c, f32) * RE_AT(w + 0x2c, f32)));
+            u8 slow = 1;
+            if (RE_AT(w + 0x7c, f32) >= 0.1f) {
+                u32 i = RE_AT(w + 0x140, u32);
+                if (!(Craft_GetBrake(&g_Players.control[i], 0.0f) != 0.0f) || speed > 1.0f)
+                    slow = 0;
+            }
+            cockpit = slow && Secondary_IsBusy(n);
+        }
+    }
+
+    if (cockpit) {
+        Camera_StartCockpit(VU(0x140), (ObjId)VU(0x2f8));
+        if (y < 0.0f || y > 0.0f) {
+            long double d = (long double)y * CF(0xe0) * dt + VF(0x2d0) - VF(0x2d0);
+            if (__builtin_fabsl(d) > 0.10000000149011612) {
+                d += VF(0x2d0);
+                if (!(d >= CF(0xdc)) && d > -(long double)CF(0xdc))
+                    VF(0x2d0) = (f32)d;
+            }
+        }
+    } else {
+        Camera_EndCockpit(VU(0x140));
+        if (VF(0x2d0) < 0.0f || VF(0x2d0) > 0.0f) {
+            long double step = (long double)dt * CF(0xe0);
+            if (VF(0x2d0) > 0.0f)
+                step *= -2.0f;
+            else
+                step += step;
+            if (!(__builtin_fabsl((long double)VF(0x2d0)) >= __builtin_fabsl(step)))
+                step = -(long double)VF(0x2d0);
+            VF(0x2d0) = (f32)(step + VF(0x2d0));
+        }
+    }
+
+    long double turn = __builtin_fmodl((long double)VF(0x2d0) + 180.0f, 360.0);
+    if (!(turn >= 0.0f))
+        turn += 180.0f;
+    else
+        turn -= 180.0f;
+    SET(VF(0x2d0), turn);
+    CraftPart_Rotate(*(const CraftPart**)(v + 0x2e4), *(CraftNodeRef**)(v + 0x2f4), VF(0x2d0), 1);
+}
+
+// The parts of the model, the guns and the view keys of one frame.
+void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
+{
+    CraftVars* c = p->craft[n];
+    if ((CU(0x120) & 0x100000) || (CU(0x120) & 0x80000))
+        return;
+    u8* v = Players_Vars(c);
+    Frame_ToMatrix((HalMatrix*)(RE_AT(RE_AT(v + 0x30, u8*) + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
+
+    u32 type = c->type;
+    if (type == 2 || type == 8 || type == 5 || type == 3 || type == 9) {
+        CraftNodeRef** node = (CraftNodeRef**)(v + 0x2e8);
+        for (s32 i = 0; i < 4; i++) {
+            if (node[i])
+                CraftPart_Reset(node[i], RE_AT(v + 0x2d8 + i * 4, const CraftNodeRef*));
+        }
+        Players_Bank(v, c, n, dt);
+        if (VF(0x398) > 0.0f) {
+            long double k = (long double)VF(0x398) * 3.3333333f;
+            f32 q = hal_Rounded(k * k * VF(0x39c));
+            if (c->type == 3)
+                CraftPart_Slide(RE_AT(v + 0x2d8, u32), *(CraftNodeRef**)(v + 0x2e8), -q, 2, 1);
+            else if (c->type == 8)
+                CraftPart_Slide(RE_AT(v + 0x2d8, u32), *(CraftNodeRef**)(v + 0x2e8), q, 1, 1);
+        }
+    }
+    if (c->type == 8 || c->type == 5)
+        Players_Turret(v, c, n, dt);
+
+    Players_Unk48FE80(c, v);
+    long double wait = (long double)VF(0x144) - dt;
+    VF(0x144) = (f32)wait;
+    if (!(wait > 0.0f)) {
+        if (Ctrl_IsActionPressed(0, 0xd)) {
+            long double rate = (p->unk_13c >> 9 & 1) ? p->unk_140[n][9] : 1.0f;
+            SET(VF(0x144), rate * CF(0xe4));
+            Players_Unk490060(c);
+        } else {
+            VF(0x144) = 0.0f;
+        }
+    }
+    Players_Unk4906F0(c, dt);
+    if ((s32)VU(0x150) < 0)
+        VU(0x150) = 0;
+
+    if (Ctrl_IsActionPressed(0, 1)) {
+        if (!g_ViewKeyHeld)
+            Camera_SwitchByMode(n);
+        g_ViewKeyHeld = 1;
+        return;
+    }
+    g_ViewKeyHeld = 0;
+    if (Ctrl_IsActionPressed(0, 4))
+        Camera_SwitchFirst(n, 6);
+    else if (Ctrl_IsActionPressed(0, 5))
+        Camera_SwitchFirst(n, 5);
+    else if (Ctrl_IsActionPressed(0, 6))
+        Camera_SwitchFirst(n, 1);
+}
+RE_HOOK(0x0048F090, Players_Animate);
+
 // One frame of a player craft.
 void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
 {
@@ -352,7 +549,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
             }
         }
     }
-    Players_Unk48F090(p, n, dt);
+    Players_Animate(p, n, dt);
     if (VB(0x118))
         Sound_ReverbOnCraft(n);
     if (CU(0x120) & 0x40000)
