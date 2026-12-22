@@ -1,9 +1,4 @@
 #addr	name	prototype	comment
-00484a80	Data_LoadResourceEx		main/hal_helper.c
-00484b00	Bitmap_Relocate		main/hal_helper.c
-00484b50	Texture_LoadResource		main/hal_helper.c
-00484bf0	Texture_LoadSet		Rogue Squadron 0046c416; extra callback per bitmap
-00484e20	Texture_LoadStrip		Rogue Squadron 0046c68d, main/hal_helper.c
 00481480	Spline_Get	void* __fastcall Spline_Get(const void* set, void* user, s32 index)	spline record; cache of 64 when the file is not in memory
 004815a0	Spline_LoadFile	void __fastcall Spline_LoadFile(const char* level)	
 004816b0	Spline_CloseFile	void __cdecl Spline_CloseFile(void)	
@@ -35,3 +30,37 @@
 00483fe0	Zone_UpdateList	void __fastcall Zone_UpdateList(void* obj, const HalVec3* pos)	trigger zones
 00484980	Zone_InVolume	u8 __fastcall Zone_InVolume(const u16* nodes, const f32* planes, const HalVec3* pos)	
 00484a50	Players_Get	void* __thiscall Players_Get(void* self, u32 index)	
+00484a80	Data_LoadResourceEx		main/hal_helper.c
+00484b00	Bitmap_Relocate		main/hal_helper.c
+00484b50	Texture_LoadResource		main/hal_helper.c
+00484bf0	Texture_LoadSet		Rogue Squadron 0046c416; extra callback per bitmap
+00484e20	Texture_LoadStrip		Rogue Squadron 0046c68d, main/hal_helper.c
+00485040	Image_LoadMaterial	u16 __fastcall Image_LoadMaterial(const char* resName, u8 flagA, u8 flagB)	frontend/fonts.c
+004851d0	Font_Load	Font* __fastcall Font_Load(const char* name, u8 size, u32 flags)	frontend/fonts.c
+00485440	Font_UpdateTextures	u32 __fastcall Font_UpdateTextures(Font* font, u32 previous)	frontend/fonts.c
+00485580	Font_AdjustAdvances	void __fastcall Font_AdjustAdvances(Font* font, const char* pairs)	frontend/fonts.c
+004855c0	Text_SetColour	void __fastcall Text_SetColour(TextBitmap* text, const u32* rgba)	frontend/fonts.c
+004855e0	Text_SetCornerColours	void __fastcall Text_SetCornerColours(TextBitmap* text, const u8* colours)	frontend/fonts.c
+004856f0	Font_SetSpacing	void __fastcall Font_SetSpacing(Font* font, u8 spacing, u8 lineSpacing)	frontend/fonts.c
+00485710	Text_Create	TextBitmap* __fastcall Text_Create(s32 maxChars, u8 shadow, u8 shadowDx, u8 shadowDy)	frontend/fonts.c
+004857d0	Text_SetScale	void __thiscall Text_SetScale(TextBitmap* text, f32 x, f32 y)	frontend/fonts.c
+00485820	Font_GetAdvance	s32 __fastcall Font_GetAdvance(Font* font, u8 c)	frontend/fonts.c
+00485860	Font_GetMaterialAdvance	s32 __fastcall Font_GetMaterialAdvance(Font* font, u16 material)	frontend/fonts.c
+004858d0	Font_GetMaterial	u16 __fastcall Font_GetMaterial(Font* font, u8 c)	frontend/fonts.c
+00485910	Font_HasChar	u8 __fastcall Font_HasChar(Font* font, u8 c)	frontend/fonts.c
+00485960	Text_Layout	float __fastcall Text_Layout(const char* s, Font* font, float x, float y, TextBitmap* text, byte flags)	frontend/fonts.c
+00485c60	Text_SetPosition	void __thiscall Text_SetPosition(TextBitmap* text, f32 x, f32 y)	frontend/fonts.c
+00485ca0	CraftTuning_Unused	void __fastcall CraftTuning_Unused(CraftVars* cv)	craft/craft_tuning.c
+00485e80	CraftTuning_Type1	void __fastcall CraftTuning_Type1(CraftVars* cv)	craft/craft_tuning.c
+004860b0	CraftTuning_Type5	void __fastcall CraftTuning_Type5(CraftVars* cv)	craft/craft_tuning.c
+004862e0	CraftTuning_Type8	void __fastcall CraftTuning_Type8(CraftVars* cv)	craft/craft_tuning.c
+00486510	CraftTuning_Type2B	void __fastcall CraftTuning_Type2B(CraftVars* cv)	craft/craft_tuning.c
+00486740	CraftTuning_Type2	void __fastcall CraftTuning_Type2(CraftVars* cv)	craft/craft_tuning.c
+00486970	CraftTuning_Type7	void __fastcall CraftTuning_Type7(CraftVars* cv)	craft/craft_tuning.c
+00486c60	CraftTuning_Type4	void __fastcall CraftTuning_Type4(CraftVars* cv)	craft/craft_tuning.c
+00486f20	CraftTuning_Type10	void __fastcall CraftTuning_Type10(CraftVars* cv)	craft/craft_tuning.c
+00487190	CraftTuning_Type11	void __fastcall CraftTuning_Type11(CraftVars* cv)	craft/craft_tuning.c
+00487460	CraftTuning_Type6	void __fastcall CraftTuning_Type6(CraftVars* cv)	craft/craft_tuning.c
+00487700	CraftTuning_Type3B	void __fastcall CraftTuning_Type3B(CraftVars* cv)	craft/craft_tuning.c
+00487920	CraftTuning_Type3	void __fastcall CraftTuning_Type3(CraftVars* cv)	craft/craft_tuning.c
+00487b50	CraftTuning_Type9	void __fastcall CraftTuning_Type9(CraftVars* cv)	craft/craft_tuning.c

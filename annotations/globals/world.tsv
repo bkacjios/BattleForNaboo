@@ -29,3 +29,8 @@
 0054bdd8	g_SplineData	uchar*	
 0054bddc	g_SplineTags	uint[64]	
 00528bf0	g_CraftModels	uint	
+0054c550	g_ImageNameCount	u16	
+00555fe4	g_HudFont	Font*	
+00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
+0052b670	g_CraftUnk_52b670	u8[]	per craft type
+0052b76c	g_CraftUnk_52b76c	u8[]	per craft type
