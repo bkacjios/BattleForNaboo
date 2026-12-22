@@ -204,12 +204,12 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
                         }
                         if (t2 < enter)
                             break;
-                        if (t2 < leave)
+                        if (!(t2 >= leave))                 // also when the ground gave 0 / 0
                             leave = hal_Rounded(t2);
                     } else {
                         if (t1 < enter)
                             break;
-                        if (t1 < leave)
+                        if (!(t1 >= leave))
                             leave = t1;
                         if (t2 > leave)
                             break;
