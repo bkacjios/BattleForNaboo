@@ -15,7 +15,7 @@
 004823a0	Actor_GetBlock4823A0	void* __fastcall Actor_GetBlock4823A0(LevelActor* actor)	
 00482440	Actor_GetBlock482440	void* __fastcall Actor_GetBlock482440(LevelActor* actor)	
 00482520	Actor_GetValue	s32 __fastcall Actor_GetValue(LevelActor* actor)	
-004825f0	Actor_GetHandler	ActorHandlerFn __fastcall Actor_GetHandler(const LevelActor* actor, u32* outFlags, u8* outPriority)	
+004825f0	Actor_GetHandler	void* __fastcall Actor_GetHandler(const LevelActor* actor, u32* outFlags, u8* outPriority)	
 00482890	Actor_CheckCondition	u8 __fastcall Actor_CheckCondition(LevelActor* actor)	
 004829a0	L3d_FindByName	LevelActor* __fastcall L3d_FindByName(const char* name)	
 004829c0	L3d_FindIn	LevelActor* __fastcall L3d_FindIn(const LevelFile* file, const char* name)	

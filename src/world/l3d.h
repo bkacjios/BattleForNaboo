@@ -121,4 +121,6 @@ void __cdecl L3d_Nop_483FC0(void);
 // l3d_zones.c
 void __fastcall Zone_UpdateList(void *obj, const HalVec3 *pos);
 u8 __fastcall Zone_InVolume(const u16 *nodes, const f32 *planes, const HalVec3 *pos);
+// ghidra: off
 void *__thiscall Players_Get(void *self, u32 index);
+// ghidra: on
