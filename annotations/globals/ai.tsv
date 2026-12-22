@@ -23,6 +23,8 @@
 005278a0	g_TreeSizes	f32[5]	half a node of a level, 1 = the whole tree
 005278c8	g_MachineJetName	char	"wkX"
 00527b58	g_GunMissileSize	HalVec3	
+00527c20	g_FlapperSize	HalVec3	of the shots
+00527c2c	g_FlapperNames	const char*	by kind
 00527e14	g_CalloutCounts	u32[6]	
 00527e84	g_CalloutLines	const u32*[6]	speech ids + 1
 00542d34	g_StartLevel	u8	
@@ -112,6 +114,7 @@
 005499a8	g_CellColumn0	s32	
 005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
 00549ae8	g_Type1AnimTime	f32	by player
+00549db4	g_FlapperObjects	HalObject*	two per kind
 00549e18	g_CalloutUsers	u8[6]	objects of each set
 00549e20	g_CalloutTime	f32	since the last line
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
