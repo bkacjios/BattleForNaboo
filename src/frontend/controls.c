@@ -61,7 +61,7 @@ enum {
 #define g_ControlRects      RE_ARRAY(0x0052F900, MenuRect)      // [6]
 #define g_ControlAnims      RE_ARRAY(0x0052F960, MenuAnim)      // [8]
 #define g_ControlLines      RE_ARRAY(0x0052FA40, MenuLine)      // [14]
-#define g_BlankText         RE_ARRAY(0x0052F214, char)          // one space
+#define g_BlankLine         RE_ARRAY(0x0052F214, char)          // one space
 #define g_Device            RE_GLOBAL(0x00555D60, u32)          // DEVICE_
 #define g_ControlsResult    RE_GLOBAL(0x00555D64, u8)
 #define g_ValueSlider       RE_GLOBAL(0x00555D68, Slider*)
@@ -487,7 +487,7 @@ const char* __fastcall Controls_ValueName(u32 column, u32 row)
     case ITEM_TOGGLE:
         return Text_Get(value ? 0x13c : 0x13d, 0);
     case ITEM_SLIDER:
-        crt_sprintf(g_ValueText, g_BlankText);
+        crt_sprintf(g_ValueText, g_BlankLine);
         break;
     }
     return g_ValueText;

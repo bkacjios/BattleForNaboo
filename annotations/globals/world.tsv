@@ -13,7 +13,7 @@
 0052bd38	g_RoomHitsDepth	s32	
 0052bd68	g_SliderFillColour	u8[3]	
 0052bd6c	g_TextColour1	u8[3]	
-0052f214	g_BlankText	char	one space
+0052f214	g_BlankLine	char	one space
 0052f888	g_ControlPictures	Picture[6]	
 0052f900	g_ControlRects	MenuRect[6]	
 0052f960	g_ControlAnims	MenuAnim[8]	
