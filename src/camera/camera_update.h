@@ -30,6 +30,7 @@ void __fastcall Camera_StartFlyby(u32 player, ObjId target, const ObjBody* at);
 void __fastcall Camera_EndFlyby(u32 player);
 u8 __fastcall Camera_IsFlybyDone(u32 player);
 void __fastcall Camera_StartBehind(u32 player);
+void __fastcall Camera_EndBehind(u32 player);
 
 // The modes' update functions (Camera.update).
 void __fastcall Camera_UpdateFree(Camera* cam, u8 first, f32 dt);

@@ -102,6 +102,7 @@ void __fastcall Camera_Reset(u32 player, u8 mode, ObjId target);
 void __fastcall Camera_BlendTo(u32 player, const Camera *src, f32 time);
 void __fastcall Camera_UpdateBlend(u32 player, u32 unused, f32 dt);
 void __fastcall Camera_Start(u32 player, u8 mode, ObjId target);
+Camera* __fastcall Camera_Get(u32 player);
 void __fastcall Camera_SwitchByMode(u32 player);
 void __fastcall Camera_SwitchFirst(u32 player, u32 mode);
 void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target);

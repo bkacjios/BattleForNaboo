@@ -162,3 +162,11 @@ void __fastcall Camera_StartBehind(u32 player)
     g_CamSaved[player] = g_Cameras[player * 2];
 }
 RE_HOOK(0x00454C80, Camera_StartBehind);
+
+// Leaves mode 9 at once, for the player's own mode.
+void __fastcall Camera_EndBehind(u32 player)
+{
+    if (Cam_InMode(player, 9))
+        Camera_Start(player, Cam_CraftOf(player)->unk_340, Cam_CraftOf(player)->unk_2f8);
+}
+RE_HOOK(0x00454D10, Camera_EndBehind);

@@ -14,11 +14,11 @@ Functions of the game with a C version in `src/`. Microsoft's C runtime library 
 | System layer and renderer | 514 | 514 | 0 | 100.0% |
 | Audio | 465 | 465 | 0 | 100.0% |
 | Main loop, objects, models | 231 | 231 | 0 | 100.0% |
-| AI and other code, mostly not identified yet | 229 | 521 | 292 | 34.4% |
+| AI and other code, mostly not identified yet | 279 | 521 | 242 | 37.5% |
 | World, textures, weapons, explosions | 227 | 278 | 51 | 57.5% |
 | Menus, speech, cutscenes, medals | 33 | 335 | 302 | 3.7% |
 | Effects, HUD, radar, controls | 294 | 376 | 82 | 70.6% |
-| **Total** | **1,993** | **2,720** | **727** | **59.5%** |
+| **Total** | **2,043** | **2,720** | **677** | **60.2%** |
 <!-- /progress -->
 
 ## Setup

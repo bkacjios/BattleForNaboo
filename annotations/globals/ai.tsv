@@ -1,15 +1,27 @@
 #addr	name	type	comment
+005220b4	g_LoopSounds	LoopSound	
+00522774	g_MoveSounds	MoveSound	
 0052360c	g_AiSkill	s32	index of the two tables below
 00523610	g_AiPlayerPickChance	s32[]	percent
 00523620	g_AiPlayerFirstChance	s32[]	percent
 00523638	g_AiSidePairs	u8[]	pairs of g_ObjLists indices, ended by 0xff
 00523648	g_DefaultBody	ObjBody	
 00523678	g_CamModeSwitch	u32[]	by mode: 0x45 no switch
+00527628	g_SongInfo	SongInfo	
+00527820	g_LevelReverb	const SAL_REVERB*	by level
+00542d34	g_StartLevel	u8	
+00542d35	g_LevelHasRooms	u8	
 00543074	g_Unk_543074	u32	
+005430fc	g_InCutscene	u8	
 00543100	g_Unk_543100	u32	
+00543108	g_LevelResGroup	s32	
+0054310c	g_HasGround	u8	
 005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
+00543298	g_GameThreadId	u32	
 005432a0	g_CamViews	CamView[]	
+00543418	g_LowMemory	u8	
 0054381d	g_StatsByte15	u8	
+00543854	g_LoopFlags	u32	
 005483d0	g_AiScripts	AiScriptCall[]	32
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548554	g_AiScriptCount	u8	
@@ -25,6 +37,25 @@
 00548918	g_CamBlend	CameraBlend[]	[2]
 00548928	g_Cameras	Camera[]	[player * 2 + slot]
 00548f48	g_Unk_548F48	u8	
+00549128	g_AmbientPlaying	u8	
+0054912c	g_SongGroupsLoaded	u16	0xffff ends it
+0054914c	g_Reverb	u8	
+00549150	g_AmbientVid	u32	
+00549158	g_Listener	HalVec3	its position
+00549168	g_SoundListener	SND_LISTENER	
+005491f0	g_SoundProject	u8*	
+005491f4	g_SoundPool	void*	
+005491f8	g_ListenerFwd	HalVec3	
+00549208	g_ListenerUp	HalVec3	
+00549214	g_SoundSampleDir	SDIR_ENTRY*	
+00549218	g_ListenerPrev	HalVec3	
+00549228	g_SongSlots	SongSlot[16]	
+005492a8	g_AmbientSound	u32	
+005492b0	g_ListenerVel	HalVec3	
+005492bc	g_SoundSamples	u8*	
+005492c0	g_ReverbLevel	f32	0 to 1
+00549318	g_MusicFlags	u32	
+0054931c	g_Music	MusicChannel[3]	: main, queued, jingle
 005499ac	g_StaticActorTable	const u8*	0x1c per entry, u16 room at +14
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
 00549e50	g_Unk_549E50	u32[]	[3]
@@ -33,7 +64,9 @@
 00549ea0	g_ScriptVecOld	u32[]	[3]
 00549f00	g_ScriptVecTime	f32	
 0054a1a0	g_Unk_54A1A0	u8	
+0054c4b8	g_Level	u8*	
 0054c6f8	g_Unk_54C6F8	LevelActor*	
+0054c700	g_GameConfig	u8*	
 00555ed8	g_BorderTime0	f32	
 00555ee0	g_BorderTime1	f32	
 0055b654	g_Unk_55B654	u8	
