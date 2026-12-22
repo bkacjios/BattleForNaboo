@@ -429,11 +429,56 @@
 004c2fe0	Scroller_StartFlyBy		Rogue Squadron 00440b40, frontend/scroller.c
 004c32f0	Hangar_ParseLabel		Rogue Squadron 00441360, frontend/select_craft.c
 004c33a0	Scroller_InitView		Rogue Squadron 0043f809, frontend/scroller.c
+004c5ac0	Save_Init	void __cdecl Save_Init(void)	
+004c5be0	Profile_Reset	void __fastcall Profile_Reset(u8 slot, const char* name)	
+004c5c70	Save_Load	void __fastcall Save_Load(u8 slot)	
+004c5d50	Save_Store	void __fastcall Save_Store(u8 slot)	
+004c5e20	Save_GetSlot	SaveSlot* __fastcall Save_GetSlot(u8 slot)	
+004c5e70	Save_SetSlot	void __fastcall Save_SetSlot(const SaveSlot* data, u8 slot)	
+004c5f10	Save_DeleteSlot	void __fastcall Save_DeleteSlot(u8 slot)	
+004c5f80	Save_GetUsedSlots	u8 __cdecl Save_GetUsedSlots(void)	
+004c5fb0	Save_GetLastSlot	u8 __cdecl Save_GetLastSlot(void)	
+004c5fd0	Name_Unpack	void __fastcall Name_Unpack(u16 packed, char* name)	
+004c6050	Name_Pack	void __fastcall Name_Pack(u16* packed, const char* name)	
+004c60d0	Medals_Unpack	void __fastcall Medals_Unpack(const u32* bits, u8* medals, u8* counts)	
+004c61b0	Medals_Pack	void __fastcall Medals_Pack(u32* bits, const u8* medals)	
+004c6280	Save_GetRanking	Ranking* __cdecl Save_GetRanking(void)	
+004c62a0	Save_FreePlayerNumber	u8 __cdecl Save_FreePlayerNumber(void)	
+004c6330	Ranking_Enter	void __fastcall Ranking_Enter(u8 level)	
+004c6540	Ranking_Key	s32 __fastcall Ranking_Key(u8 index)	
+004c65b0	Ranking_Set	void __fastcall Ranking_Set(u8 index, s32 score, u8 level)	
+004c6630	Ranking_Reset	void __fastcall Ranking_Reset(u8 write)	
+004c66c0	Save_Reset	void __cdecl Save_Reset(void)	
+004c6700	Video_ShowBlankFrames	void __fastcall Video_ShowBlankFrames(s32 frames)	
+004c6810	Save_Read	u8 __cdecl Save_Read(void)	
+004c6880	Save_Write	void __fastcall Save_Write(u8 now)	
+004c6920	Save_Callback	u32 __stdcall Save_Callback(u32 error)	
 004c6960	Menu_NopOpen	void __cdecl Menu_NopOpen(void)	
 004c6980	Menu_NopClose	void __cdecl Menu_NopClose(void)	
-004c7350	Medal_LoadRequirements		Rogue Squadron 0043e0f0, frontend/medals.c
-004c7410	Medal_CheckRequirements		Rogue Squadron 0043e29f, frontend/medals.c
-004c74a0	Medal_GetPercentDestroyed		Rogue Squadron 0043e1ed, frontend/medals.c
+004c69a0	Save_WriteLater	void __cdecl Save_WriteLater(void)	
+004c69e0	Save_ApplyOptions	void __cdecl Save_ApplyOptions(void)	
+004c6a60	Save_StoreOptions	void __cdecl Save_StoreOptions(void)	
+004c6b00	Options_PackVolumes	u16 __cdecl Options_PackVolumes(void)	
+004c6b50	Options_UnpackVolumes	void __fastcall Options_UnpackVolumes(u16 packed)	
+004c6bd0	Player_SetDefaults	void __cdecl Player_SetDefaults(void)	
+004c6c10	Save_IsSeen	u8 __fastcall Save_IsSeen(u8 item)	
+004c6cb0	Save_SetSeen	void __fastcall Save_SetSeen(u8 item)	
+004c6d70	Options_ApplyVolumes	void __cdecl Options_ApplyVolumes(void)	
+004c6dc0	Options_Clear	void __fastcall Options_Clear(void* player)	
+004c6df0	Options_SetDefaultFlags	void __cdecl Options_SetDefaultFlags(void)	
+004c6e10	Options_SetDefaultSound	void __cdecl Options_SetDefaultSound(void)	
+004c6e50	Cheat_Enter	u8 __fastcall Cheat_Enter(const char* code)	
+004c7240	Cheat_Find	s32 __fastcall Cheat_Find(const char* code)	
+004c72b0	Cheat_Crc	u32 __fastcall Cheat_Crc(const u32* table, const u8* code)	
+004c7300	Cheat_MakeCrcTable	u32* __cdecl Cheat_MakeCrcTable(void)	
+004c7350	Medal_LoadRequirements	void __cdecl Medal_LoadRequirements(void)	Rogue Squadron 0043e0f0, frontend/medals.c
+004c7380	Medal_GetRequirements	const MedalNeeds* __fastcall Medal_GetRequirements(u8 level, u8 medal)	
+004c7410	Medal_CheckRequirements	u8 __fastcall Medal_CheckRequirements(const MedalNeeds* needed, const LevelStats* stats)	Rogue Squadron 0043e29f, frontend/medals.c
+004c74a0	Medal_GetPercentDestroyed	u8 __fastcall Medal_GetPercentDestroyed(const LevelStats* stats)	Rogue Squadron 0043e1ed, frontend/medals.c
+004c74e0	Medal_GetEarned	u8 __fastcall Medal_GetEarned(u8 level, const LevelStats* stats)	
+004c7530	Medal_GetRank	u8 __fastcall Medal_GetRank(const u8* medals)	
+004c75d0	Medals_RankFromCounts	u8 __fastcall Medals_RankFromCounts(const u8* counts)	
+004c7650	Medals_AtLeast	u8 __fastcall Medals_AtLeast(u8 medal, u8 upTo, const u8* medals)	
 004ca280	Hud_Draw		Rogue Squadron 0047d455, main/score.c
 004cb8e0	Radar_Load		Rogue Squadron 00475533, main/radar.c
 004cc1c0	Radar_Update		Rogue Squadron 0047617b, main/radar.c

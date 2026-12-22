@@ -41,6 +41,8 @@
 00530f40	g_MenuModes	MenuMode	
 00531040	g_MenuMode	u32	~0: no menu is open
 00531048	g_MenuReverb	SAL_REVERB	
+005319d8	g_RankingNames	const char*[10]	of the ranking before anyone has played
+00531a3c	g_CheatCrcs	u32[27]	
 00532d6c	g_DrawCount	u8	
 00532d6d	g_LastDrawCount	u8	
 00533260	g_JoystickEnabled	u8	
@@ -72,15 +74,22 @@
 0054303c	g_TextTableLoaded	u8	
 0054303d	g_HighColorTextures	u8	
 00543040	g_Time	f32	
-00543048	g_Language	u8	
-00543074	g_Unk_543074	u32	
+00543048	g_Language	u8	first of the 0x60 bytes of the player's settings
+00543049	g_Keys	u8[42]	
+00543074	g_OptionFlags	u32	options and cheats
+00543078	g_OptionFlags2	u32	
+0054307c	g_Volumes	u8[3]	effects, music, speech
 0054307e	g_Unk_54307E	u8	
+0054307f	g_BigMemory	u8	
 00543080	g_InputLocked	u8	
+00543081	g_SaveFailed	u8	a write failed, or there is no save
 00543082	g_CheatBits	u16	
-00543088	g_Medals	u8	by level
+00543084	g_PlayerName	char[4]	
+00543088	g_Medals	u8[20]	by level
 0054309c	g_LastLevel	u8	the last one that is open
 005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
 005430a6	g_SaveSlot	u8	
+005430a7	g_PlayerNumber	u8	
 005430a8	g_ObjLists	ObjId	
 005430ec	g_HitList	ObjId	
 005430fc	g_InCutscene	u8	
@@ -320,6 +329,11 @@
 0055604c	g_MenuDelta	f32	
 00556050	g_Song	s32	
 00556058	g_Pictures	const Picture*	
+0055708c	g_SaveReset	u8	the callback asks for an empty saved game
+00557090	g_Save	SaveData*	
+00557094	g_SaveThread	u32	0: saves are written right away
+005570a0	g_MedalInfo	const MedalInfo*	
+005570a8	g_MedalNeeds	MedalNeeds	
 0055b618	g_LightSet	u8*	
 0055b6fc	g_Unk_55B6FC	f32	
 0055b704	g_BorderHeight	f32	of the black bars in cutscenes
