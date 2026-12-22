@@ -58,3 +58,10 @@ void __fastcall Sfx_SpawnImpactGlows(const ObjBody* body, const HalVec3* scale, 
                                      u16 room);
 u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u32 unused, u16 room,
                               const ObjBody* body);
+void __fastcall Sfx_GetTopFace(ObjId id, HalVec3* corner, HalVec3* edgeA, HalVec3* edgeB, f32 scale);
+void __fastcall Sfx_SurfaceBurst(const u8* hit);
+void __fastcall Sfx_SpawnJet(u32 owner, const ObjBody* body, f32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,
+                             u32 e);
+void __fastcall Sfx_SpawnWaterJet(u32 owner, const ObjBody* body, u32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,
+                                  u32 e, u32 f);
+ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 a, const char* name, u32 n, u32 b, u8 c);

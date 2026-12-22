@@ -38,6 +38,11 @@ RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (u16 * hit, f32 x, f32 z
 RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
 RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, f32 a, u32 b));
 
+RE_FUNC(0x004D7470, void, __fastcall, Sfx_GetObjectExtents, (ObjId id, HalVec3* half, HalVec3* center));
+RE_FUNC(0x004D9620, void, __fastcall, Sfx_Unk_4D9620,
+        (u32 a, const ObjBody* body, u32 b, u32 c, f32 rate, const void* d, u32 e));
+RE_FUNC(0x00433730, s32, __fastcall, Model_GetLocatorFrameEx,
+        (u8 * inst, const char* name, s32 n, u32* group, ObjFrame* out, void* mtx, s32 mtxValid));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004333D0, void, __fastcall, Model_SetRenderFlags, (void* inst, u32 unused, u32 flags, u32 a, u32 b, u32 c));
 RE_FUNC(0x004321B0, void, __fastcall, Model_SetAlphaColor, (void* inst, const u8* rgba));
@@ -1308,3 +1313,126 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
     return 1;
 }
 RE_HOOK(0x004D70D0, Sfx_SpawnImpact);
+
+// ---- spawns around objects and hit surfaces ----
+
+// The top face of an object's box, scaled: one corner and the edges from it to two others.
+void __fastcall Sfx_GetTopFace(ObjId id, HalVec3* corner, HalVec3* edgeA, HalVec3* edgeB, f32 scale)
+{
+    HalMatrix m;
+    HalVec3 size, center, p;
+    Frame_ToMatrix(&m, Obj_GetFrame(id), 1.0f);
+    Sfx_GetObjectExtents(id, &size, &center);
+    double half = (double)scale * 0.5f;
+    p.x = (f32)(center.x - (double)size.x * half);
+    p.y = (f32)((double)size.y * half + center.y);
+    p.z = (f32)(center.z - (double)size.z * half);
+    hal_MtxTransformPoint(&m, &p, corner);
+    p.x = (f32)((double)size.x * half + center.x);
+    p.y = (f32)((double)size.y * half + center.y);
+    p.z = (f32)(center.z - (double)size.z * half);
+    hal_MtxTransformPoint(&m, &p, &p);
+    edgeA->x = (f32)((double)p.x - corner->x);
+    edgeA->y = (f32)((double)p.y - corner->y);
+    edgeA->z = (f32)((double)p.z - corner->z);
+    p.x = (f32)(center.x - (double)size.x * half);
+    p.y = (f32)((double)size.y * half + center.y);
+    p.z = (f32)((double)size.z * half + center.z);
+    hal_MtxTransformPoint(&m, &p, &p);
+    edgeB->x = (f32)((double)p.x - corner->x);
+    edgeB->y = (f32)((double)p.y - corner->y);
+    edgeB->z = (f32)((double)p.z - corner->z);
+}
+RE_HOOK(0x004D8750, Sfx_GetTopFace);
+
+// Glow and marks where something hits a surface. hit +18 points to the record: position +04, direction +10.
+void __fastcall Sfx_SurfaceBurst(const u8* hit)
+{
+    const u8* rec = *(const u8* const*)(hit + 0x18);
+    if (rec == NULL)
+        return;
+    ObjBody body;
+    body.frame.pos = *(const HalVec3*)(rec + 4);
+    body.frame.fwd.x = -*(const f32*)(rec + 0x10);
+    body.frame.fwd.y = -*(const f32*)(rec + 0x14);
+    body.frame.fwd.z = -*(const f32*)(rec + 0x18);
+    Sfx_PerpendicularVector(&body.frame.up, &body.frame.fwd);
+    HalVec3 scale = {1.0f, 2.0f, 1.0f};
+    body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
+    Frame_Orthonormalize(&body.frame);
+    Sfx_SpawnGlow(&body, &scale, 1.0f, 2.0f, NULL, 0xFFFF);
+    World_Unk_4A1C40(&body.frame.pos, 1, 0.008f, 0, -1);
+}
+RE_HOOK(0x004D8C90, Sfx_SurfaceBurst);
+
+void __fastcall Sfx_SpawnJet(u32 owner, const ObjBody* body, f32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,
+                             u32 e)
+{
+    (void)unused;
+    if (!(d > 0.0f) || !((double)hal_VecLength(&body->vel) > 0.0))
+        return;
+    JetParams p;
+    p.body = body;
+    p.unk_04 = 0;
+    p.unk_08 = (const void*)RE_ADDR(0x00532AAC);
+    p.unk_0c = 0;
+    p.unk_10 = (f32)((double)a * 0.5f);
+    p.unk_14 = d;
+    p.unk_18 = *(f32*)&b;
+    p.unk_1c = *(f32*)&c;
+    p.unk_20 = -0.5f;
+    p.rate = (f32)(1.0 / seconds);
+    p.unk_28 = e;
+    p.unk_2c = 0.3f;
+    p.owner = owner;
+    p.unk_34 = 0;
+    p.unk_38 = 0;
+    Obj_Create((void*)(uintptr_t)RE_CODE(0x00402964), &p, 4, 0xF);
+}
+RE_HOOK(0x004D94A0, Sfx_SpawnJet);
+
+void __fastcall Sfx_SpawnWaterJet(u32 owner, const ObjBody* body, u32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,
+                                  u32 e, u32 f)
+{
+    (void)a;
+    (void)b;
+    (void)c;
+    (void)unused;
+    if (!g_WaterLoaded || !(d > 0.0f) || !((double)hal_VecLength(&body->vel) > 0.0))
+        return;
+    Sfx_Unk_4D9620(owner, body, 0, e, (f32)(1.0 / seconds), (const void*)RE_ADDR(0x0054CDC0), f);
+}
+RE_HOOK(0x004D9590, Sfx_SpawnWaterJet);
+
+typedef struct TrailSpawnParams {
+    ObjId obj;
+    s16 count;
+    u8 locator;             // +06
+    u32 group;              // +08
+    u32 unk_0c;             // +0c
+    u32 unk_10;             // 0
+    u32 unk_14;
+    u8 unk_18, unk_19;
+    ObjFrame frame;         // +1c the locator
+} TrailSpawnParams;         // 0x4c (with padding)
+
+// Starts the trail object at a locator of an object's model.
+ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 a, const char* name, u32 n, u32 b, u8 c)
+{
+    GameObj* obj = Obj_Get(id);
+    if (obj == NULL || obj->inst == NULL)
+        return 0xFFFF;
+    TrailSpawnParams p;
+    if (!Model_GetLocatorFrameEx((u8*)obj->inst, name, n & 0xFF, &p.group, &p.frame, NULL, 0))
+        return 0xFFFF;
+    p.locator = (u8)n;
+    p.obj = id;
+    p.unk_18 = c;
+    p.unk_19 = 0;
+    p.unk_10 = 0;
+    p.count = count < 1 ? 1 : count;
+    p.unk_0c = a;
+    p.unk_14 = b;
+    return Obj_Create((void*)(uintptr_t)RE_CODE(0x004D3560), &p, 4, (u8)(obj->priority + 1));
+}
+RE_HOOK(0x004D4430, Sfx_SpawnLocatorTrail);

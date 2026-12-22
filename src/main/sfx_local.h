@@ -202,3 +202,21 @@ typedef struct GlowFx {
     u8 light;               // +150
     u8 flags;               // +151 0x10: add a fading tint, 0x20: no gravity, 0x40: change the material when drawn
 } GlowFx;                   // 0x154
+
+// Creation data of the handler at 0x4d8e10.
+typedef struct JetParams {
+    const ObjBody* body;
+    u32 unk_04;             // 0
+    const void* unk_08;     // 0x532aac
+    u32 unk_0c;             // 0
+    f32 unk_10, unk_14;
+    f32 unk_18, unk_1c;
+    f32 unk_20;             // -0.5
+    f32 rate;               // +24 1 / seconds
+    u32 unk_28;
+    f32 unk_2c;             // 0.3
+    u32 owner;              // +30
+    u32 unk_34;             // 0
+    u8 unk_38;              // 0
+    u8 unk_39[3];
+} JetParams;                // 0x3c

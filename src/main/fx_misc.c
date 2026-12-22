@@ -14,6 +14,15 @@
 #define g_Unk55D27C        RE_GLOBAL(0x0055D27C, u8*)
 #define g_Unk55D284        RE_GLOBAL(0x0055D284, void*)
 
+#define g_AnnounceTimer    RE_GLOBAL(0x0055CDD4, f32)
+#define g_AnnouncePlayer   RE_GLOBAL(0x0055B988, u32)
+#define g_PlayerBlocks     RE_ARRAY(0x0055B9A8, u8)          // 0x4d4 bytes each
+#define g_AnnounceSounds   RE_ARRAY(0x00532E00, u16)
+
+RE_FUNC(0x004A9CC0, void, __fastcall, Sound_Unk_4A9CC0, (u16 sound, u8 volume, f32 a, u16 b));
+RE_FUNC(0x004A9E00, void, __stdcall, Speech_Update, (f32 seconds));
+RE_FUNC(0x004E54F0, u8, __fastcall, Unk_4E54F0, (void* a, u8* rgb, u32 b, u32 c, u32 d));
+RE_FUNC(0x004E5B30, u8, __fastcall, Unk_4E5B30, (void* a, u8 b));
 RE_FUNC(0x004EF6B0, void*, __cdecl, Unk_4EF6B0, (void));
 
 void __cdecl Unk_4E4200_Free(void)
@@ -153,3 +162,44 @@ void __cdecl Unk_4EF770_Destroy(void)
     g_Unk55D284 = NULL;
 }
 RE_HOOK(0x004EF770, Unk_4EF770_Destroy);
+
+void __fastcall Unk_4E62F0_Query(void* a, u8* rgbOut, u32 b, u32 c)
+{
+    union {
+        u32 all;
+        u8 rgb[4];
+    } buf;
+    buf.all = c;
+    Unk_4E54F0(a, buf.rgb, 0, b, c);
+    if (rgbOut != NULL) {
+        rgbOut[0] = buf.rgb[0];
+        rgbOut[1] = buf.rgb[1];
+        rgbOut[2] = buf.rgb[2];
+    }
+    Unk_4E5B30(a, 1);
+}
+RE_HOOK(0x004E62F0, Unk_4E62F0_Query);
+
+// The current player's block.
+void __thiscall Unk_4E8FD0_CopyPlayer(u32 index, void* out)
+{
+    __builtin_memcpy(out, g_PlayerBlocks + index * 0x4D4, 0x30);
+}
+RE_HOOK(0x004E8FD0, Unk_4E8FD0_CopyPlayer);
+
+// Says the line for the player's current entry every 30 seconds, and runs the speech.
+void __stdcall Unk_4E9920_Announce(f32 seconds)
+{
+    double left = (double)g_AnnounceTimer - seconds;
+    g_AnnounceTimer = (f32)left;
+    if (!(left >= 0.0)) {
+        const u8* block = g_PlayerBlocks + g_AnnouncePlayer * 0x4D4;
+        u32 n = *(const u32*)(block + 0x1F4);
+        u16 sound = g_AnnounceSounds[*(const u32*)(block + n * 36 + 0x40)];
+        if (sound != 0)
+            Sound_Unk_4A9CC0((u16)(sound - 1), 0x73, 0.0f, 0x81);
+        g_AnnounceTimer = 30.0f;
+    }
+    Speech_Update(seconds);
+}
+RE_HOOK(0x004E9920, Unk_4E9920_Announce);

@@ -18,3 +18,6 @@ void __cdecl Unk_4E8EA0_RestoreSettings(void);
 void __cdecl Unk_4EF480_SetFlag(void);
 void __cdecl Unk_4EF740_Create(void);
 void __cdecl Unk_4EF770_Destroy(void);
+void __fastcall Unk_4E62F0_Query(void* a, u8* rgbOut, u32 b, u32 c);
+void __thiscall Unk_4E8FD0_CopyPlayer(u32 index, void* out);
+void __stdcall Unk_4E9920_Announce(f32 seconds);
