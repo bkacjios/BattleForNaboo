@@ -1,4 +1,6 @@
 #addr	name	type	comment
+0051b3e8	g_JpegZigzag	const u8[64]	; a broken file reads up to 15 more
+0051b438	g_JpegScale	const double[8]	factors of the transform by row and column
 00521590	g_AppDescriptor	AppDescriptor	
 005215c4	g_BorderTop	u16	g_AppDescriptor +34
 005215c6	g_BorderBottom	u16	

@@ -294,15 +294,27 @@
 004aaba0	Subtitles_Draw	void __fastcall Subtitles_Draw(HalView* view)	
 004aac20	Subtitles_Update	void __stdcall Subtitles_Update(f32 dt)	
 004aad60	Frontend_GetFrameDelta		Rogue Squadron 0043d4fb, frontend/main_frontend.c
-004aaeb0	JpegDec_Create		Rogue Squadron 00436520, frontend/jpeg.c
-004ab160	JpegDec_Init		Rogue Squadron 004368ed, frontend/jpeg.c
-004ab430	JpegDec_FindJfif		Rogue Squadron 00436caa, frontend/jpeg.c
-004ab7d0	JpegDec_ParseDQT		Rogue Squadron 0043729f, frontend/jpeg.c
-004ab930	JpegDec_ParseDHT		Rogue Squadron 0043747e, frontend/jpeg.c
-004abd50	JpegDec_BuildRangeLimit		Rogue Squadron 00437aec, frontend/jpeg.c
-004ac1b0	JpegDec_BuildHuffLookup		Rogue Squadron 00438136, frontend/jpeg.c
-004ac280	JpegDec_InitIdctTables		Rogue Squadron 00438253, frontend/jpeg.c
-004ac4a0	JpegDec_DecodeStrip		Rogue Squadron 0043840b, frontend/jpeg.c
+004aaeb0	JpegDec_Create	JpegDec* __fastcall JpegDec_Create(const char* name, const JpegConfig* cfg, u8* err)	Rogue Squadron 00436520, frontend/jpeg.c
+004ab160	JpegDec_Init	u8 __fastcall JpegDec_Init(JpegDec* d, const JpegConfig* cfg)	Rogue Squadron 004368ed, frontend/jpeg.c
+004ab2f0	JpegDec_Free	void __fastcall JpegDec_Free(JpegDec* d)	
+004ab430	JpegDec_FindJfif	u8 __fastcall JpegDec_FindJfif(JpegDec* d)	Rogue Squadron 00436caa, frontend/jpeg.c
+004ab560	JpegDec_ParseSOF	u8 __fastcall JpegDec_ParseSOF(JpegDec* d)	
+004ab7d0	JpegDec_ParseDQT	u8 __fastcall JpegDec_ParseDQT(JpegDec* d)	Rogue Squadron 0043729f, frontend/jpeg.c
+004ab930	JpegDec_ParseDHT	u8 __fastcall JpegDec_ParseDHT(JpegDec* d)	Rogue Squadron 0043747e, frontend/jpeg.c
+004abaa0	JpegDec_ParseSOS	u8 __fastcall JpegDec_ParseSOS(JpegDec* d)	
+004abd10	JpegDec_AllocBlocks	void __fastcall JpegDec_AllocBlocks(JpegDec* d)	
+004abd50	JpegDec_BuildRangeLimit	void __fastcall JpegDec_BuildRangeLimit(JpegDec* d)	Rogue Squadron 00437aec, frontend/jpeg.c
+004abe30	JpegDec_ComputeMcus	u8 __fastcall JpegDec_ComputeMcus(JpegDec* d)	
+004abfb0	JpegDec_BuildHuffSizes	u8 __fastcall JpegDec_BuildHuffSizes(JpegDec* d, u8 table, const u8* counts)	
+004ac0a0	JpegDec_BuildHuffCodes	u8 __fastcall JpegDec_BuildHuffCodes(JpegDec* d, u8 table)	
+004ac1b0	JpegDec_BuildHuffLookup	u8 __fastcall JpegDec_BuildHuffLookup(JpegDec* d, u8 table)	Rogue Squadron 00438136, frontend/jpeg.c
+004ac280	JpegDec_InitIdctTables	void __fastcall JpegDec_InitIdctTables(JpegDec* d)	Rogue Squadron 00438253, frontend/jpeg.c
+004ac4a0	JpegDec_DecodeStrip	u8 __fastcall JpegDec_DecodeStrip(JpegDec* d, void* dest, u8 swapped)	Rogue Squadron 0043840b, frontend/jpeg.c
+004acee0	JpegDec_DecodeMcuRow	u32 __fastcall JpegDec_DecodeMcuRow(JpegDec* d)	
+004ad100	JpegDec_Idct8x8	void __fastcall JpegDec_Idct8x8(JpegDec* d, u8 comp, const s16* coeffs, s32 x, s32 row)	
+004ad680	JpegDec_DecodeBlock	void __fastcall JpegDec_DecodeBlock(JpegDec* d, u8 comp, s16* out)	
+004ad860	JpegDec_GetBit	s32 __fastcall JpegDec_GetBit(JpegDec* d)	
+004ad8e0	JpegDec_DecodeHuff	s32 __fastcall JpegDec_DecodeHuff(JpegDec* d, u8 table)	
 004ada00	Backdrop_Load		Rogue Squadron 00427070, frontend/backdrop.c
 004adde0	Backdrop_DecodeTiles		Rogue Squadron 00427766, frontend/backdrop.c
 004ae420	Shadow_CreateMaterials		Rogue Squadron 00428aa1, frontend/backdrop.c

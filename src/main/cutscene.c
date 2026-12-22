@@ -17,6 +17,8 @@
 #include "world/l3d.h"
 #include "world/spline.h"
 #include "main/speech.h"
+#include "camera/camera_update.h"
+#include "sound/sound.h"
 
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -94,10 +96,6 @@
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 RE_FUNC(0x0040D7B0, void, __fastcall, hal_SetTopBar, (s32 height));
 RE_FUNC(0x00489250, void, __fastcall, Mtx_GetAngles, (const HalMatrix* m, HalVec3* out));
-RE_FUNC(0x00453930, void, __fastcall, Stream_Play, (u32 a, u32 obj, u32 b, u32 c));
-RE_FUNC(0x00454C80, void, __fastcall, Sound_Unk_454C80, (u32 player));
-RE_FUNC(0x00454D10, void, __fastcall, Sound_Unk_454D10, (u32 player));
-RE_FUNC(0x00455610, void, __cdecl, Unk_455610, (void));
 RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_Ground, (void* craft, void* out));
 RE_FUNC(0x0048B4F0, void, __thiscall, Players_Unk_48B4F0, (void* players, u32 n));
 RE_FUNC(0x0048B5B0, void, __thiscall, Players_Unk_48B5B0, (void* players, u32 n));
@@ -151,7 +149,7 @@ void __fastcall Cutscene_StartIntro(u8* obj)
         return;
     u8* o = (u8*)Obj_Get(*(u32*)(obj + 0x38));
     g_Unk542A1F = 1;
-    Stream_Play(0, *(u32*)(o + 0x38), 0, 0);
+    Camera_StartWatch(0, *(u32*)(o + 0x38), 0, NULL);
     c_Intro = 4.0f;
     s32 h = Screen_GetHeight();
     s32 v = h * 170 / 224;
@@ -388,7 +386,7 @@ void __fastcall Cutscene_RunEvent(const CutsceneEvent* e, u8 force)
         *(u32*)&c_Unk660 = *(const u32*)&e->time;
         if (!g_LevelHasRooms)
             g_StartDelay = 0.3f;
-        Unk_455610();
+        Sound_SnapListener();
     }
     c_Unk670 = e->unk_1e == 0;
 }
@@ -684,7 +682,7 @@ void __cdecl Cutscene_Setup(void)
                 Bring(a);
         }
     }
-    Sound_Unk_454C80(0);
+    Camera_StartBehind(0);
     Camera_SetPos(0, 0, &c_Current->pos);
     Camera_SetForward(0, 0, &c_Current->fwd);
     Camera_SetUp(0, 0, &c_Current->up);
@@ -790,7 +788,7 @@ static void Respawn(void)
     memcpy(craft + 0x120, (const u8*)&t + 0x10, 12);
     Secondary_StopAll();
     Secondary_InitFromConfig(0, 0);
-    Unk_455610();
+    Sound_SnapListener();
     Unk_4D1680(0);
 }
 
@@ -939,12 +937,12 @@ void __cdecl Cutscene_End(void)
     Unk_4E6630_Set(0);
     g_StartDelay = g_LevelHasRooms ? 1.0f : 0.3f;
     Speech_FadeOut();
-    Unk_455610();
+    Sound_SnapListener();
     Ctrl_LatchInputs();
     if (!GameLoop_IsEnding() && !(g_LoopFlags & 0x10000)) {
         Players_Unk_48B5B0(g_Players, 0);
         Speech_Enable();
-        Sound_Unk_454D10(0);
+        Camera_EndBehind(0);
     } else {
         g_StartDelay = 10.0f;
     }

@@ -24,6 +24,7 @@
 #include "weapons/weapons.h"
 #include "world/l3d.h"
 #include "main/speech.h"
+#include "sound/sound.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -141,7 +142,6 @@ RE_FUNC(0x004A33D0, u32, __cdecl, Unk_4A33D0, (void));
 RE_FUNC(0x0047FEF0, void, __fastcall, Level_Change, (u32 level));
 RE_FUNC(0x00480140, void, __fastcall, Sky_Create, (HalNode* node));
 RE_FUNC(0x00480590, void, __cdecl, Level_RemoveSomeActors, (void));
-RE_FUNC(0x004A25C0, void, __cdecl, Explosion_LoadTextures, (void));
 RE_FUNC(0x004896F0, void, __fastcall, Players_Init, (void* p));
 RE_FUNC(0x0048A580, void*, __thiscall, Players_Create, (void* p, u32 n, u32 craft));
 RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* p, s32 n));
@@ -161,18 +161,6 @@ RE_FUNC(0x0044C020, void, __cdecl, Nop_44C020, (void));
 RE_FUNC(0x0044C450, void, __stdcall, Camera_Update, (f32 dt));
 RE_FUNC(0x0044C840, ModelCamera*, __fastcall, Camera_Get, (s32 player));
 RE_FUNC(0x0044C870, HalView*, __fastcall, Camera_SetupView, (s32 a, s32 b, u32 centerX, u32 centerY, u32 w, u32 h));
-RE_FUNC(0x00454D90, void, __cdecl, Unk_454D90, (void));
-RE_FUNC(0x00454ED0, void, __cdecl, Unk_454ED0, (void));
-RE_FUNC(0x00454F10, void, __cdecl, Audio_UpdateListener, (void));
-RE_FUNC(0x00455450, void, __stdcall, Unk_455450, (f32 dt));
-RE_FUNC(0x00455720, void, __stdcall, Unk_455720, (f32 dt));
-RE_FUNC(0x00455DB0, void, __cdecl, Unk_455DB0, (void));
-RE_FUNC(0x00455E30, void, __cdecl, Unk_455E30, (void));
-RE_FUNC(0x00455E60, void, __cdecl, Unk_455E60, (void));
-RE_FUNC(0x00455EB0, void, __cdecl, Unk_455EB0, (void));
-RE_FUNC(0x00455FE0, void, __cdecl, Unk_455FE0, (void));
-RE_FUNC(0x00456000, void, __stdcall, Unk_456000, (f32 dt));
-RE_FUNC(0x00456CA0, void, __fastcall, Unk_456CA0, (u16 a, u8 b, u8 c));
 RE_FUNC(0x00457EE0, void, __cdecl, Unk_457EE0, (void));
 RE_FUNC(0x00459730, void, __cdecl, Unk_459730, (void));
 RE_FUNC(0x004598D0, void, __fastcall, Unk_4598D0, (DrawView* views, f32 dt));
@@ -303,7 +291,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
         TextSet_ResetAll();
         g_Stats.lives = 3;
         Players_Init((void*)g_PlayersPtr);
-        Unk_454D90();
+        Sound_Init();
         Speech_Init(0, g_Unk_54307E);
         Subtitles_Init();
         Unk_4A33D0();
@@ -459,7 +447,7 @@ void __cdecl GameLoop_Init(void)
     if (g_HasGround)
         Ground_SetStart((const ObjFrame*)(g_StartActor + 0x10));
     Stream_StartThread();
-    Unk_455EB0();
+    Music_StartLevel();
     Unk_44BFB0();
     Ctrl_Init();
     Players_Init((void*)g_PlayersPtr);
@@ -468,7 +456,7 @@ void __cdecl GameLoop_Init(void)
     *(ObjId*)((u8*)L3d_FindByName("player_StartPosition") + 0x38) = player;
     Camera_Start(0, 1, player);
     Audio_UpdateListener();
-    Unk_455DB0();
+    Sound_AllowAmbient();
     TextFile_Load("txt_game", 0);
     g_LoopFlags &= ~0x100;
     Hud_Create();
@@ -487,7 +475,7 @@ void __cdecl GameLoop_Init(void)
     if ((g_LoopFlags & LOOP_CUTSCENES) == 0)
         return;
     if (g_StartLevel == 21) {
-        Unk_456CA0(0x44, 1, 0x7f);
+        Song_Play(0x44, 1, 0x7f);
         g_LoopFlags &= ~LOOP_CUTSCENES;
         Script_Run(g_LevelScript, 0, 0, 0);
         g_LoopFlags |= LOOP_CUTSCENES;
@@ -498,7 +486,7 @@ void __cdecl GameLoop_Init(void)
         Cutscene_Start(g_LevelCutscenes[g_StartLevel * 4] - 1);
         if (g_LevelCutscenes[g_CutsceneIndex + g_StartLevel * 4 + 1] == -1)
             GameLoop_RequestEnd(0);
-        Unk_456CA0(0x43, 1, 0x7f);
+        Song_Play(0x43, 1, 0x7f);
     }
 }
 RE_HOOK(0x0042C490, GameLoop_Init);
@@ -510,12 +498,12 @@ void __cdecl GameLoop_Shutdown(void)
         Players_Remove((void*)g_PlayersPtr, i);
     g_BeforeFlipFn = NULL;
     TextFile_FreeAll();
-    Unk_455FE0();
+    Music_Nop();
     Unk_459730();
     Weapons_Shutdown();
     Unk_4CF300();
     CollideMesh_FreeAll();
-    Unk_455E60();
+    Sound_StopAmbient();
     Unk_45ABB0();
     if (g_LevelHasRooms)
         Room_Free();
@@ -819,15 +807,15 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
     FxScroll_Update(msg->dt);
     if (g_StartLevel == 21)
         Unk_4DD2B0(msg);
-    Unk_455720(msg->dt);
-    Unk_455E30();
+    Sound_UpdateReverb(msg->dt);
+    Sound_KeepAmbient();
     Zone_UpdateList(g_StartActor, *(const HalVec3**)(g_GameConfig + 0x6c));
     if (!g_InCutscene)
         Spawn_Update();
     Camera_Update(dt);
     Obj_UpdateNew(&msg->dt);
-    Unk_455450(dt);
-    Unk_456000(dt);
+    Sound_UpdateListener(dt);
+    Music_Update(dt);
     Speech_Update(dt);
     return FRAME_GO_ON;
 }
@@ -945,7 +933,7 @@ void __cdecl GameLoop_Run(void)
     int firstFrame = 1;
     int started = (g_LoopFlags & LOOP_CUTSCENES) != 0;
     g_StartDelay = 0.5f;
-    Unk_454ED0();
+    Sound_Checksum();
 
     for (;;) {
         hal_GetFrameTiming(&timing);
@@ -1008,7 +996,7 @@ void __cdecl GameLoop_Run(void)
         if (g_LoopFlags & LOOP_UNK1000) {
             int notDrawn = (g_LoopFlags & LOOP_UNK2000) != 0;
             Unk_4EA9D0(&msg);
-            Unk_456000(dt);
+            Music_Update(dt);
             if ((g_LoopFlags & LOOP_UNK1000) == 0) {
                 if (notDrawn && GameLoop_IsEnding())
                     break;
