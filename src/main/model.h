@@ -237,6 +237,9 @@ void __cdecl Stream_Flush(void);
 void __fastcall Stream_AddModel(ModelDef* def, const char* resName, u32 base, u32 geomBase, const u16* materials);
 void __fastcall Stream_Request(ModelDef* def);
 
+// collide.c
+const HalMatrix* __fastcall Model_GetNodeMatrixTemp(const ModelInstNode* node, HalMatrix* scratch);
+
 // model_ray.c
 f32* __fastcall Model_GetBoundingSphere(ModelInst* inst);
 u8 __fastcall Ray_HitsSphere(const f32* sphere, const HalVec3* origin, const HalVec3* delta);

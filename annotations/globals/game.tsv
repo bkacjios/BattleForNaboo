@@ -7,6 +7,7 @@
 00522d14	g_ScriptSounds	u32[11]	[3]
 005233d8	g_TextSets	TextSet*[9]	
 00523490	g_ModelLodDist	f32[5]	default
+005234b8	g_ProjectionAxes	s32[3]	[2] by the largest axis of the normal
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
 005423dc	g_TextBuffer	char*	
 005423e0	g_TextLineCount	s32	
@@ -124,8 +125,15 @@
 00543e20	g_StreamBuffer	u8*	
 00543e40	g_ModelSpheres	HalVec4f[129]	centre and radius squared, by ModelInst.sphereSlot
 00544650	g_ModelTempSphere	HalVec4f	
+00544660	g_CollideMeshCount	u32	
+00544664	g_PolyBehind	u8	set when the sphere is behind the polygon
 00544666	g_ModelSphereNumFree	u16	
+00544668	g_PolyNumVerts	s32	the polygon that is tested
+0054466c	g_CollideMeshes	CollideMesh*	
+00544670	g_PolyVerts	const HalVec3*[4]	
+00544680	g_PolyNormal	HalVec3	
 0054468c	g_ModelSphereFree	u8	
+00544710	g_PolyHitPos	HalVec3	
 005448f0	g_StreamState	u16	what the thread is doing, for debugging
 0054698c	g_NumStreaming	u16	
 005483b8	g_SpeechChoices	u16[8]	for Script_SpeakOne

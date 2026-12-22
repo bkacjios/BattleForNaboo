@@ -11,9 +11,6 @@ typedef f32 HalVec4f[4];
 #define g_ModelSphereNumFree RE_GLOBAL(0x00544666, u16)
 #define g_ModelSphereFree    RE_ARRAY(0x0054468C, u8)
 
-// The matrix of a node in world space, made in the two at scratch if the node has a parent.
-RE_FUNC(0x00436B90, const HalMatrix*, __fastcall, Model_GetNodeMatrixTemp, (const ModelInstNode* node, HalMatrix* scratch));
-
 static long double ColumnLength2(const HalMatrix* m, s32 c)
 {
     return (long double)m->m[c] * m->m[c] + (long double)m->m[c + 3] * m->m[c + 3] + (long double)m->m[c + 6] * m->m[c + 6];

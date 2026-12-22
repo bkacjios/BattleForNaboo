@@ -6,6 +6,7 @@
 #include "main/controller.h"
 #include "main/fx_misc.h"
 #include "main/fx_scroll.h"
+#include "main/collide.h"
 #include "main/gameloop.h"
 #include "main/hal_helper.h"
 #include "main/lngm.h"
@@ -158,8 +159,6 @@ RE_FUNC(0x00439B60, void, __cdecl, Nop_439B60, (void));
 RE_FUNC(0x00439B80, void, __cdecl, Nop_439B80, (void));
 RE_FUNC(0x00439BA0, void, __cdecl, Nop_439BA0, (void));
 RE_FUNC(0x00439BC0, void, __cdecl, Nop_439BC0, (void));
-RE_FUNC(0x00438E30, void, __cdecl, Unk_438E30, (void));
-RE_FUNC(0x00438E50, void, __cdecl, Unk_438E50, (void));
 RE_FUNC(0x0043A9C0, void, __fastcall, Room_Load, (u32 level));
 RE_FUNC(0x0043AE90, void, __fastcall, Room_SetStart, (const ObjFrame* frame));
 RE_FUNC(0x0043AED0, void, __cdecl, Room_Free, (void));
@@ -421,7 +420,7 @@ void __cdecl GameLoop_Init(void)
     g_Unk_542A1F = 0;
     g_Unk_543100 = 0.0f;
     Unk_4E6600_Reset();
-    Unk_438E30();
+    CollideMesh_Reset();
     Unk_4E6340_ClearSet();
     memset(&g_Stats, 0, sizeof(g_Stats));
     g_Stats.lives = 3;
@@ -532,7 +531,7 @@ void __cdecl GameLoop_Shutdown(void)
     Unk_459730();
     Weapons_Shutdown();
     Unk_4CF300();
-    Unk_438E50();
+    CollideMesh_FreeAll();
     Unk_455E60();
     Unk_45ABB0();
     if (g_LevelHasRooms)
