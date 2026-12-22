@@ -105,7 +105,7 @@ u8 __fastcall Ai_Damage(AiRec* ai, const AiHitMsg* msg)
         return 1;
     }
     if ((ai->flags & AIF_UNK_10) && ai->alert != 0 && ai->moveMode == 1) {
-        AiMove_Hit_4451A0(ai, msg);
+        AiMove_Hit(ai, msg);
         return 0;
     }
     if (ai->alert == 2)

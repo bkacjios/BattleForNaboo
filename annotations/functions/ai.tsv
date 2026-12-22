@@ -58,9 +58,44 @@
 00444190	Ai_AimAtTarget	s32 __fastcall Ai_AimAtTarget(AiRec* ai, ObjFrame* frame, f32 maxAngle, f32 spread, f32 shotSpeed)	ai/ai.c
 00444450	Ai_GetTargetAngle	x87_ret __fastcall Ai_GetTargetAngle(AiRec* ai)	ai/ai.c
 00444490	Ai_SetAlert	void __fastcall Ai_SetAlert(AiRec* ai, u32 level)	ai/ai.c
+004444d0	AiMove_StartFromActor	u8 __fastcall AiMove_StartFromActor(AiRec* ai, LevelActor* actor)	ai/ai_move.c
+00444630	AiMove_StartPathById	u8 __fastcall AiMove_StartPathById(AiRec* ai, u32 pathId, f32 speed, f32 start, f32 radius, f32 angle, f32 bankArg)	ai/ai_move.c
+004446b0	AiMove_StartPath	u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start, f32 radius, f32 angle, f32 bankArg, u8 reset)	ai/ai_move.c
+00444aa0	AiMove_StartPathReset	u8 __fastcall AiMove_StartPathReset(AiRec* ai, AiPathDef* path, f32 speed, f32 start, f32 radius, f32 angle, f32 bankArg)	ai/ai_move.c
+00444ae0	AiMove_StartPathKeep	u8 __fastcall AiMove_StartPathKeep(AiRec* ai, AiPathDef* path, f32 speed, f32 start, f32 radius, f32 angle, f32 bankArg)	ai/ai_move.c
+00444b20	AiMove_SetBank	u8 __thiscall AiMove_SetBank(AiRec* ai, f32 target, f32 bobScale, f32 maxTurn)	ai/ai_move.c
+00444b70	AiPath_RunEvent	void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)	ai/ai_path.c
+00445070	AiMove_RandomOffset	void __fastcall AiMove_RandomOffset(AiRec* ai, const HalVec3* offset)	ai/ai_move.c
+004451a0	AiMove_Hit	void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg)	ai/ai_move.c
+00445470	AiMove_Update	void __thiscall AiMove_Update(AiRec* ai, f32 dt)	ai/ai_move.c
+00445630	AiMove_UpdatePath	u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)	ai/ai_path.c
+00446420	AiPath_ChooseNext	u8 __fastcall AiPath_ChooseNext(AiRec* ai, AiPathState* m)	ai/ai_path.c
+00446680	AiMove_PathSpline	void __fastcall AiMove_PathSpline(AiRec* ai, AiPathState* m, ObjFrame* frame, f32 dt)	ai/ai_path.c
+00446f20	AiMove_EaseCurve	x87_ret __stdcall AiMove_EaseCurve(f32 t, f32 width)	ai/ai_path.c
+00447000	AiMove_447000	u8 __fastcall AiMove_447000(AiRec* ai, u8 a, u32 b, u32 c, u32 d, u32 e)	ai/ai_move.c
+00447070	AiMove_ChangeFlags	void __fastcall AiMove_ChangeFlags(AiRec* ai, u16 set, u32 clear)	ai/ai_move.c
+004470a0	AiMove_FullRoll	void __fastcall AiMove_FullRoll(AiRec* ai)	ai/ai_move.c
+004470d0	AiMove_SetMode	u8 __fastcall AiMove_SetMode(AiRec* ai, u8 mode)	ai/ai_move.c
+00447150	AiMove_SetSpeed	void __fastcall AiMove_SetSpeed(AiRec* ai, u8 byDist, f32 speed, f32 arg)	ai/ai_move.c
+00447290	AiMove_GetSpeed	x87_ret __fastcall AiMove_GetSpeed(AiRec* ai)	ai/ai_move.c
+004472c0	AiMove_Stop	void __fastcall AiMove_Stop(AiRec* ai)	ai/ai_move.c
+004472e0	AiMove_SetHeight	x87_ret __thiscall AiMove_SetHeight(AiRec* ai, f32 height)	ai/ai_move.c
+004473a0	AiMove_SetSway	u8 __fastcall AiMove_SetSway(AiRec* ai, u32 kind, f32 amp, f32 period, f32 phase)	ai/ai_move.c
+00447430	AiMove_StartRoam	u8 __fastcall AiMove_StartRoam(AiRec* ai, AiRoamArea* area, f32 speed, f32 turnRate)	ai/ai_roam.c
+004474c0	AiMove_SetRoamTurns	u8 __fastcall AiMove_SetRoamTurns(AiRec* ai, u32 unused, f32 period, f32 periodVar, f32 angle, f32 angleVar, f32 rate)	ai/ai_roam.c
+00447510	AiMove_UpdateRoam	void __thiscall AiMove_UpdateRoam(AiRec* ai, f32 dt)	ai/ai_roam.c
+004479e0	AiMove_StartRoamBox	u8 __fastcall AiMove_StartRoamBox(AiRec* ai, AiRoamArea* area, f32 speed, f32 turnRate)	ai/ai_roam.c
+00447a70	AiMove_SetRoamBoxTurns	u8 __fastcall AiMove_SetRoamBoxTurns(AiRec* ai, u32 unused, f32 period, f32 periodVar, f32 angle, f32 angleVar, f32 rate)	ai/ai_roam.c
+00447ac0	AiMove_UpdateRoamBox	void __thiscall AiMove_UpdateRoamBox(AiRec* ai, f32 dt)	ai/ai_roam.c
 00448120	AiPath_InitUsers	void __cdecl AiPath_InitUsers(void)	ai/ai_sys.c
 004481f0	AiPath_AddUser	void __fastcall AiPath_AddUser(AiPathDef* path, AiRec* ai)	ai/ai_sys.c
 004482b0	AiPath_RemoveUser	void __fastcall AiPath_RemoveUser(AiPathDef* path, AiRec* ai)	ai/ai_sys.c
+004483d0	Ai_TrackRoom	void __fastcall Ai_TrackRoom(AiRec* ai, const HalVec3* prevPos)	ai/ai_crash.c
+004484a0	AiMove_StartCrash	void __fastcall AiMove_StartCrash(AiRec* ai, const ObjId* srcId, u32 spinMask)	ai/ai_crash.c
+004487a0	AiMove_CrashDone	u8 __fastcall AiMove_CrashDone(AiRec* ai)	ai/ai_crash.c
+004487d0	AiMove_UpdateCrash	void __thiscall AiMove_UpdateCrash(AiRec* ai, f32 dt)	ai/ai_crash.c
+00448d70	Frame_SetQuat	void __fastcall Frame_SetQuat(ObjFrame* f, const HalQuat* q)	ai/ai_crash.c
+00448db0	AiQuat_FromDirUp	void __fastcall AiQuat_FromDirUp(HalQuat* out, const HalVec3* a, const HalVec3* b)	ai/ai_crash.c
 00448e50	AiSys_Init	void __cdecl AiSys_Init(void)	ai/ai_sys.c
 00448e80	AiSys_Shutdown	void __cdecl AiSys_Shutdown(void)	ai/ai_sys.c
 00448ef0	Ai_UpdateThreat	void __cdecl Ai_UpdateThreat(void)	ai/ai_sys.c

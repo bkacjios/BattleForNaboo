@@ -24,14 +24,11 @@ _Static_assert(sizeof(AiPage) == AI_PAGE_SIZE, "AiPage");
 #define g_AiPathUsers       RE_GLOBAL(0x005485F4, AiPathUser*)
 #define g_AiPathFreeUser    RE_GLOBAL(0x005485F8, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_LevelCounters     RE_ARRAY(0x00542D54, s32)
 #define g_AiSidePairs       RE_ARRAY(0x00523638, u8)            // pairs of g_ObjLists indices, ended by 0xff
 #define g_LevelData         RE_GLOBAL(0x00544914, u8**)
 
 RE_FUNC(0x004E63E0, void, __fastcall, Unk_4E63E0, (const void* actor));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
-RE_FUNC(0x00447150, void, __fastcall, AiMove_447150, (AiRec* ai, u8 flag, f32 speed, u32 arg));
-RE_FUNC(0x004472E0, x87_ret, __fastcall, AiMove_4472E0, (AiRec* ai, f32 value));
 
 typedef void (__fastcall *AiInitFn)(GameObj* obj, void* vars, void* param);
 
@@ -536,7 +533,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
             f32 speed = *(const f32*)(msg + 4);
             if (msg[0xc] == 0)
                 speed = hal_Rounded((long double)speed * *(const f32*)((const u8*)ai + 0x80) * 0.01f);
-            AiMove_447150(ai, 0, speed, *(const u32*)(msg + 8));
+            AiMove_SetSpeed(ai, 0, speed, *(const f32*)(msg + 8));
         }
         return;
     case 16:
@@ -545,7 +542,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
             f32 value = *(const f32*)(msg + 4);
             if (!g_LevelHasRooms)
                 value = hal_Rounded((long double)value * 10.0f);
-            AiMove_4472E0(ai, value);
+            AiMove_SetHeight(ai, value);
         }
         return;
     case 15:
