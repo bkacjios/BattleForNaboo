@@ -586,3 +586,5 @@ u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject*
                                      const HalView* view);
 void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* geometry, HalObject* obj,
                                 const HalView* view, u8 queue);
+
+u32 __fastcall hal_Crc32(const void* data, u32 size);
