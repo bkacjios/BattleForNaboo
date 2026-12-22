@@ -1,7 +1,8 @@
 #addr	name	type	comment
+0051afd4	g_CalloutGap	f32	15
 00521bbc	g_ShadeScale	f32	
 005220b4	g_LoopSounds	LoopSound	
-00522774	g_MoveSounds	MoveSound	
+00522774	g_VehicleMoveSounds	MoveSound	
 0052360c	g_AiSkill	s32	index of the two tables below
 00523610	g_AiPlayerPickChance	s32[]	percent
 00523620	g_AiPlayerFirstChance	s32[]	percent
@@ -11,9 +12,12 @@
 00527628	g_SongInfo	SongInfo	
 00527820	g_LevelReverb	const SAL_REVERB*	by level
 005278a0	g_TreeSizes	f32[5]	half a node of a level, 1 = the whole tree
+00527e14	g_CalloutCounts	u32[6]	
+00527e84	g_CalloutLines	const u32*[6]	speech ids + 1
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00543074	g_Unk_543074	u32	
+005430ec	g_HitList	ObjId[4]	
 005430fc	g_InCutscene	u8	
 00543100	g_Unk_543100	u32	
 00543108	g_LevelResGroup	s32	
@@ -96,6 +100,8 @@
 005499a8	g_CellColumn0	s32	
 005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
 00549ae8	g_Type1AnimTime	f32	by player
+00549e18	g_CalloutUsers	u8[6]	objects of each set
+00549e20	g_CalloutTime	f32	since the last line
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
 00549e50	g_Unk_549E50	u32[]	[3]
 00549e7c	g_Unk_549E7C	u8	
