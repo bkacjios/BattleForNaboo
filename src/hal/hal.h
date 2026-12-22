@@ -384,18 +384,22 @@ typedef f32 x87_ret;
 #endif
 // ghidra: on
 
+// ghidra: off
 x87_ret __stdcall Math_Asin(f32 x);
 x87_ret __stdcall Math_Acos(f32 x);
 x87_ret __stdcall Math_Atan2(f32 y, f32 x);
+// ghidra: on
 void __fastcall Mtx44_Perspective(HalMatrix44* out, f32 fovDeg, f32 aspect, f32 zNear, f32 zFar);
 void __fastcall hal_MtxMul(const HalMatrix* a, const HalMatrix* b, HalMatrix* out);
 void __fastcall hal_Mtx44MulMtx(const HalMatrix44* proj, const HalMatrix* m, HalMatrix44* out);
 void __fastcall hal_MtxInverse(HalMatrix* out, const HalMatrix* in);
 void __fastcall hal_MtxIdentity(HalMatrix* m);
+// ghidra: off
 void __thiscall hal_MtxAddTranslation(HalMatrix* m, f32 x, f32 y, f32 z);
 void __thiscall hal_MtxSetTranslation(HalMatrix* m, f32 x, f32 y, f32 z);
 void __thiscall hal_MtxPreScale(HalMatrix* m, f32 sx, f32 sy, f32 sz);
 void __thiscall hal_MtxSetScale(HalMatrix* m, f32 sx, f32 sy, f32 sz);
+// ghidra: on
 void __fastcall hal_MtxRotateX(HalMatrix* m, f32 deg);
 void __fastcall hal_MtxSetRotX(HalMatrix* m, f32 deg);
 void __fastcall hal_MtxRotateY(HalMatrix* m, f32 deg);
@@ -404,12 +408,16 @@ void __fastcall hal_MtxRotateZ(HalMatrix* m, f32 deg);
 void __fastcall hal_MtxSetRotZ(HalMatrix* m, f32 deg);
 void __fastcall hal_MtxTransformPoint(const HalMatrix* m, const HalVec3* in, HalVec3* out);
 void __fastcall hal_MtxRotateVector(const HalMatrix* m, const HalVec3* in, HalVec3* out);
+// ghidra: off
 x87_ret __fastcall hal_VecLength(const HalVec3* v);
 x87_ret __fastcall hal_VecNormalize(HalVec3* v);
 x87_ret __fastcall hal_VecNormalizeTo(HalVec3* out, const HalVec3* in);
 x87_ret __fastcall hal_VecDot(const HalVec3* a, const HalVec3* b);
+// ghidra: on
 void __fastcall hal_VecCross(HalVec3* out, const HalVec3* a, const HalVec3* b);
+// ghidra: off
 x87_ret __fastcall hal_VecCross2D(const f32* a, const f32* b);
+// ghidra: on
 void __fastcall hal_QuatFromAxisIndex(HalQuat* q, u8 axis, f32 deg);
 void __fastcall hal_QuatFromAxisAngle(HalQuat* q, const HalVec3* axis, f32 deg);
 void __fastcall hal_QuatFromUnitAxisAngle(HalQuat* q, const HalVec3* axis, f32 deg);

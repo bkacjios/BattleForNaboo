@@ -57,7 +57,7 @@
 005f54c8	g_halAspect	f32	
 005f54cc	g_halColorDepth	u16	
 005f54d0	g_halDefaultRenderMode	u32	
-005f54d4	g_halHooks	HalHookFn[]	
+005f54d4	g_halHooks	void*[]	
 005f54f4	g_halFrameStamp	u32	
 005f54f8	g_halFrameParity	u8	
 005f54f9	g_halFogEnable	u8	
