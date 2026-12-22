@@ -56,11 +56,17 @@
 004f5320	hwDeleteCriticalSection	void __cdecl hwDeleteCriticalSection(void)	
 004f5330	hwDisableIrq	void __cdecl hwDisableIrq(void)	Rogue Squadron 00598530, musyx/hw.c
 004f5370	hwEnableIrq	void __cdecl hwEnableIrq(void)	Rogue Squadron 0059855b, musyx/hw.c
-004f5480	sndFXReverb		Rogue Squadron 0058f703, musyx/fx.c
-004f5560	sndFXPitchBend		Rogue Squadron 0058f4a0, musyx/fx.c
-004f5590	sndFXSurroundPanning		Rogue Squadron 0058f1d0, musyx/fx.c
-004f56a0	sndFXStart		Rogue Squadron 0058ee59, musyx/fx.c
-004f56e0	sndFXCheck		Rogue Squadron 0058ee9c, musyx/fx.c
+004f5480	sndFXReverb	u32 __fastcall sndFXReverb(u32 vid, u8 reverb)	Rogue Squadron 0058f703, musyx/fx.c
+004f5500	sndFXKeyOff	u32 __fastcall sndFXKeyOff(u32 vid)	
+004f5530	sndFXVolume	u32 __fastcall sndFXVolume(u32 vid, u8 vol)	
+004f5560	sndFXPitchBend	u32 __fastcall sndFXPitchBend(u32 vid, u16 pitchBend)	Rogue Squadron 0058f4a0, musyx/fx.c
+004f5590	sndFXSurroundPanning	u32 __fastcall sndFXSurroundPanning(u32 vid, u8 span)	Rogue Squadron 0058f1d0, musyx/fx.c
+004f55c0	sndFXDoppler	u32 __fastcall sndFXDoppler(u32 vid, u16 doppler)	
+004f55f0	sndFXPanning	u32 __fastcall sndFXPanning(u32 vid, u8 pan)	
+004f5620	sndFXPedal	u32 __fastcall sndFXPedal(u32 vid, u8 value)	
+004f56a0	sndFXStart	u32 __fastcall sndFXStart(u16 fxId, u8 vol, u8 pan, u8 studio)	Rogue Squadron 0058ee59, musyx/fx.c
+004f56e0	sndFXCheck	u32 __fastcall sndFXCheck(u32 vid)	Rogue Squadron 0058ee9c, musyx/fx.c
+004f57f0	sndFXAssignVolGroup2FX	void __fastcall sndFXAssignVolGroup2FX(u16 fxId, u8 vGroup)	
 004f5840	sndVolume2		Rogue Squadron 00593722, musyx/synth.c
 004f5f90	sndSeqPlayEx	u32 __fastcall sndSeqPlayEx(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 irqCall, u8 studio)	Rogue Squadron 0059710b, musyx/seq.c
 004f6070	sndSeqPlay	u32 __fastcall sndSeqPlay(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 studio)	Rogue Squadron 00597258, musyx/seq.c
@@ -148,11 +154,13 @@
 004f93d0	hwFreqToPitch	u32 __cdecl hwFreqToPitch(u32 freq)	
 004f98f0	synthStartSound		Rogue Squadron 0058ea44, musyx/start.c
 004f9b70	synthHandleVoices		Rogue Squadron 005914b1, musyx/mac.c
-004fa280	synthFXStart		Rogue Squadron 0058ed9e, musyx/fx.c
-004fa370	synthFXSetSurPanning		Rogue Squadron 0058f109, musyx/fx.c
-004fa3d0	synthFXSetDoppler		Rogue Squadron 0058f20d, musyx/fx.c
-004fa480	synthFXSetPitchBend		Rogue Squadron 0058f375, musyx/fx.c
-004fa5d0	synthFXKeyOff		Rogue Squadron 0058f7e9, musyx/fx.c
+004fa280	synthFXStart	u32 __fastcall synthFXStart(u16 fxId, u8 vol, u8 pan, u8 studio)	Rogue Squadron 0058ed9e, musyx/fx.c
+004fa310	synthFXSetPanning	u32 __fastcall synthFXSetPanning(u32 vid, u8 pan)	
+004fa370	synthFXSetSurPanning	u32 __fastcall synthFXSetSurPanning(u32 vid, u8 span)	Rogue Squadron 0058f109, musyx/fx.c
+004fa3d0	synthFXSetDoppler	u32 __fastcall synthFXSetDoppler(u32 vid, u16 doppler)	Rogue Squadron 0058f20d, musyx/fx.c
+004fa480	synthFXSetPitchBend	u32 __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend)	Rogue Squadron 0058f375, musyx/fx.c
+004fa570	synthFXSetVolume	u32 __fastcall synthFXSetVolume(u32 vid, u8 vol)	
+004fa5d0	synthFXKeyOff	u32 __fastcall synthFXKeyOff(u32 vid)	Rogue Squadron 0058f7e9, musyx/fx.c
 004fb970	vidGetInternalId		Rogue Squadron 0058da8c, musyx/voice.c
 004fc2c0	hwdMix	void __fastcall hwdMix(u32 numSamples, s16* out)	
 004fc2d0	hwdIsActive	u8 __fastcall hwdIsActive(u8 v)	

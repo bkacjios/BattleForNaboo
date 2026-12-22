@@ -360,3 +360,32 @@ typedef struct SEQ_INSTANCE {
     u8  studio;                  /* 0xff5 */
     u8  unk_ff6[2];
 } SEQ_INSTANCE;                  /* 0xff8 */
+
+// ---------------------------------------------------------------- synth voices (only the fields
+// that are understood so far; the synth layer is not ported)
+
+typedef struct SYNTH_VOICE {
+    u8  unk_00[0x18];
+    u32 flags;            /* 0x18 2 start pending, 8 key-off received */
+    u32 childVid;         /* 0x1c next voice of the chain, -1 none */
+    u8  unk_20[4];
+    u32 vid;              /* 0x24 internal voice id, low byte = voice index; -1 none */
+    u8  unk_28[8];
+    u8  midiSet;          /* 0x30 controller set in use */
+    u8  unk_31[0xb6];
+    u8  orgMidiSet;       /* 0xe7 controller set of a voice that has not started yet */
+    u8  unk_e8[0xc8];
+} SYNTH_VOICE;            /* 0x1b0 */
+
+// ---------------------------------------------------------------- effect table (data.c, fx.c)
+
+typedef struct FX_TAB {
+    u16 id;               /* 0x00 */
+    u16 macro;            /* 0x02 */
+    u8  maxVoices;        /* 0x04 */
+    u8  priority;         /* 0x05 */
+    u8  volume;           /* 0x06 */
+    u8  panning;          /* 0x07 */
+    u8  key;              /* 0x08 */
+    u8  vGroup;           /* 0x09 */
+} FX_TAB;

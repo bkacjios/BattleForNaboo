@@ -104,3 +104,4 @@
 00561b58	g_seqCur	SEQ_INSTANCE*	
 00561b60	g_seqInstance	SEQ_INSTANCE[8]	
 00621760	g_synthTrackVolume	u8[64]	
+006217e0	g_synthVoice	SYNTH_VOICE[64]	
