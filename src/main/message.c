@@ -4,6 +4,7 @@
 // per frame, so a walk over a list survives the deletion of its members. Deleting an object while a message is being
 // delivered to it only marks it; the last unlock deletes it.
 #include "re/hook.h"
+#include "re/junk.h"
 #include "gsys/gsys.h"
 #include "main/object.h"
 
@@ -318,6 +319,7 @@ void __fastcall Obj_AllocMem(GameObj* obj)
     obj->memSlot = (u8)slot;
     page->freeCount--;
     obj->mem = page->data + slot * BlockSize(obj);
+    re_JunkFill(obj->mem, BlockSize(obj), obj->handler);
 
     if (page->freeCount < 0) {
         if (page->prev != NULL)

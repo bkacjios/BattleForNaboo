@@ -6,6 +6,7 @@
 // temporary one, which gsys_FreeTempMemory empties in one go, and the permanent one (flags 0x20 and 0x80).
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "re/junk.h"
 
 #include <windows.h>
 #include <string.h>
@@ -171,6 +172,8 @@ void* __stdcall gsys_malloc(u32 size, u32 flags)
     // Quirk: no check for a failed allocation.
     if (flags & GSYS_MEM_FILL_FF)
         memset(p, 0xFF, size);
+    else
+        re_JunkFill(p, size, __builtin_return_address(0));
     LeaveCriticalSection(g_GsysCS);
     return p;
 }
@@ -232,6 +235,7 @@ void __stdcall gsys_free(void* ptr)
         gsys_ErrorPrintf("gsys_free(): Memory epilogue has been damaged at address 0x%08x!\n", ptr);
         return;
     }
+    re_JunkForget(ptr);
     EnterCriticalSection(g_GsysCS);
     gsys_FreeBlock(block);
     LeaveCriticalSection(g_GsysCS);

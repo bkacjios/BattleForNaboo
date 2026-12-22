@@ -129,6 +129,8 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         e->next = NULL;
         e->object = &e->obj;
         e->particles = NO_PARTICLE;
+        e->spawnAccum = 0.0f;
+        e->time = 0.0f;
         e->forces[0] = NULL;
         e->parent = 0xFFFF;
         e->offset = (HalVec3){0.0f, 0.0f, 0.0f};
