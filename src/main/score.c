@@ -1,5 +1,6 @@
 // HUD: the display object, the health and charge indicators and the pause menu.
 #include "re/hook.h"
+#include "frontend/queue.h"
 #include "main/score.h"
 #include "main/radar.h"
 #include "main/object.h"
@@ -58,8 +59,6 @@ RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
 RE_FUNC(0x00480550, u16, __cdecl, Screen_GetWidth, (void));
 RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* players, s32 n));
 RE_FUNC(0x004AA520, char*, __fastcall, Text_Get, (s32 id, u8 flag));
-RE_FUNC(0x004AEA80, void, __cdecl, Input_ClearQueue, (void));
-RE_FUNC(0x004AEB70, u32, __cdecl, Input_ReadDevices, (void));
 RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, HudLine* lines));
 RE_FUNC(0x004C0FE0, void, __cdecl, Text_FreeLines, (void));
 RE_FUNC(0x004C1020, void, __fastcall, Text_PrintLine, (s32 line, const char* text, f32 scale, s32 length));
@@ -303,7 +302,7 @@ u8 __fastcall Hud_Button(u32 player, u32 which)
 {
     static const u32 masks[7] = { 0x200800, 0x100400, 0x800200, 0x400100, 0x4000, 0x1000, 0x8000 };
     (void)player;
-    u32 buttons = Input_ReadDevices();
+    u32 buttons = Input_ReadDevices(0);
     return which < 7 && (buttons & masks[which]) != 0;
 }
 RE_HOOK(0x004C95F0, Hud_Button);

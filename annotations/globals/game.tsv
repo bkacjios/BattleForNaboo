@@ -10,14 +10,19 @@
 005216d0	g_LevelCutscenes	s8	[4] number + 1, -1 ends
 00521bc0	g_NoRoomColour	u8[3]	
 00522d14	g_ScriptSounds	u32[11]	[3]
-005233d8	g_TextSets	TextSet*[9]	
+005233d8	g_TextSets	TextSet*	
 00523490	g_ModelLodDist	f32[5]	default
 005234b8	g_ProjectionAxes	s32[3]	[2] by the largest axis of the normal
 005234d4	g_CheckerColours	u8[3]	[2][4]
 00523508	g_WholeScreen	RoomRect	
 0052bd3c	g_SpeechPackages	const char*	
+0052bd7c	g_CreditsColour	u8	
+0052bdcc	g_JoyMenuButtons	MenuButton[8]	
+0052be18	g_PictureNextId	u32	
+0052be24	g_CreditsScript	char*	
 00532d6c	g_DrawCount	u8	
 00532d6d	g_LastDrawCount	u8	
+00533260	g_JoystickEnabled	u8	
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
 005423dc	g_TextBuffer	char*	
 005423e0	g_TextLineCount	s32	
@@ -28,14 +33,17 @@
 005423f8	g_InputDevices	GsysInputDevices	
 00542a1e	g_MoreThan64MB	u8	
 00542a1f	g_Unk_542A1F	u8	
+00542a20	g_KeyState	GsysKeyboardState	
 00542d28	g_FrameCount	u32	
 00542d2c	g_ScreenWidth	u16	
 00542d2e	g_ScreenHeight	u16	
 00542d30	g_TimersExpired	u32	
 00542d34	g_StartLevel	u8	from the command line, 1-19; 0 = none
 00542d35	g_LevelHasRooms	u8	levels 1, 15, 18 and 21
+00542d38	g_PadInputs	PadInput[4]	
 00542d50	g_StartDelay	f32	
 00542d54	g_LevelCounters	s32[0x80]	
+00542f58	g_Mouse	GsysMouseState	
 00542f68	g_AppDescCopy	AppDescriptor	for the options screens
 00542fb4	g_DetailLevel	u8	
 00542fb8	g_Timers	f32[32]	
@@ -46,6 +54,7 @@
 00543048	g_Language	u8	
 00543074	g_Unk_543074	u32	
 0054307e	g_Unk_54307E	u8	
+00543080	g_InputLocked	u8	
 005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
 005430a8	g_ObjLists	ObjId[21]	
 005430fc	g_InCutscene	u8	
@@ -56,6 +65,7 @@
 00543110	g_LevelFlags	u32[4]	
 00543140	g_LevelSky	HalNode	
 00543298	g_GameThreadId	u32	
+005433a8	g_Joysticks	GsysJoystickState	
 00543418	g_LowMemory	u8	
 00543419	g_Unk_543419	u8	
 0054341c	g_AppVideoDevices	VideoDeviceList*	
@@ -215,11 +225,38 @@
 005556f0	g_BackdropHeights	const u16*	of the next raw picture's tiles, NULL = all the same
 005556f4	g_ShadowBottom	u16[1]	
 005556f6	g_BackdropLetter	u8	
+00555700	g_MenuPressed	u32[4]	players: since the last poll
+00555710	g_BindMouse	GsysMouseState	the devices when last looked at
+00555720	g_BindCancelHeld	u8	
+00555728	g_BindKeys	GsysKeyboardState	
+00555a2c	g_BindConfirmHeld	u8	
+00555a2d	g_BindClearHeld	u8	
+00555a30	g_MenuHeld	u32[4]	
+00555a40	g_BindJoysticks	GsysJoystickState[4]	
+00555ab0	g_MouseStepX	u32	time of the last step, 0 = may step
+00555ab4	g_MouseStepY	u32	
+00555ab8	g_BindMouseTime	u32[3]	axes: time of the last movement
+00555bbc	g_PictureKind	u32	of the job; nothing reads these three
+00555bc0	g_PictureId	u32	
+00555bc4	g_PictureWanted	const Picture*	
+00555c08	g_PictureLoadedId	u32	
+00555c28	g_CreditsOverlays	BitmapList*	
+00555c2c	g_CreditsShade	HalBitmap*	
+00555c30	g_CreditsDone	u8	
+00555c34	g_CreditsBackdrop	Backdrop*	
+00555f20	g_MenuBitmaps	BitmapList*	
+00555f30	g_MenuScaleX	f32	screen pixels per pixel of the 640 x 480 layout
+00555f34	g_MenuScaleY	f32	
+00555f3c	g_PictureBuffer	u8*	colours of a tile, at 0x800 its alpha
 00555f48	g_ScreenOverlay	HalBitmap*	
+00555f58	g_MenuView	HalView	
 00555fe0	g_SmallFont	Font*	
+00556044	g_PictureTiles	u16*	materials
+0055604c	g_MenuDelta	f32	
 0055b618	g_LightSet	u8*	
 0055b6fc	g_Unk_55B6FC	f32	
 0055b704	g_BorderHeight	f32	of the black bars in cutscenes
+0055e0c8	g_Joystick	u8	
 00594920	g_halTexRecords	const u16*	
 0059e76c	g_MaxTextureWidth	u32	0 = no limit
 0059e770	g_MaxTextureHeight	u32	

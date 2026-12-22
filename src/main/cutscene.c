@@ -5,6 +5,7 @@
 #include "ai/ai.h"
 #include "camera/camera.h"
 #include "craft/secondary.h"
+#include "frontend/queue.h"
 #include "main/controller.h"
 #include "main/cutscene.h"
 #include "main/frame.h"
@@ -102,9 +103,6 @@ RE_FUNC(0x0048B5B0, void, __thiscall, Players_Unk_48B5B0, (void* players, u32 n)
 RE_FUNC(0x0048B710, void, __thiscall, Players_Unk_48B710, (void* players, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const void* pos, const HalVec3* move, void* hit, u32 mask));
-RE_FUNC(0x004AEA80, void, __cdecl, Input_ClearQueue, (void));
-RE_FUNC(0x004AEB00, void, __cdecl, Input_Poll, (void));
-RE_FUNC(0x004AEB50, u32, __fastcall, Input_Buttons, (u32 device));
 RE_FUNC(0x004C6C10, u8, __fastcall, Voice_IsBusy, (u32 line));
 RE_FUNC(0x004C6CB0, void, __fastcall, Voice_Play, (u32 line));
 RE_FUNC(0x004D1680, void, __fastcall, Unk_4D1680, (u32 a));
