@@ -1,31 +1,6 @@
 // Camera setup, blending and collision (0x44A050-0x44C3E0). The modes themselves start at 0x44F490.
 #include "camera/camera_local.h"
 
-// The configuration block of a player; the original reads through a null pointer for any other number.
-static inline u8* Cam_Config(u32 player)
-{
-    return player < 2 ? g_GameConfig[player] : NULL;
-}
-
-static inline u8* Cam_ConfigData(u32 player)
-{
-    u8* p;
-    memcpy(&p, Cam_Config(player) + 0x6c, 4);
-    return p;
-}
-
-static inline void Cam_SetConfig32(u32 player, u32 off, u32 v)
-{
-    memcpy(Cam_ConfigData(player) + off, &v, 4);
-}
-
-static inline u32 Cam_Read32(const u8* p, u32 off)
-{
-    u32 v;
-    memcpy(&v, p + off, 4);
-    return v;
-}
-
 void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3* pos)
 {
     if (g_HasGround)
@@ -395,7 +370,7 @@ static void Cam_Corners(u32 player, const Camera* cam, long double reach, HalVec
     v.y = hal_Rounded((long double)-view->height * s * 0.5f);
     long double a = ((long double)view->fov + 2.0f) * 0.008726646f;
     v.z = hal_Rounded(120.0f / (Cam_Fsin(a) / Cam_Fcos(a)));
-    f32 far = hal_Rounded((long double)g_Gravity * view->far * reach);
+    f32 far = hal_Rounded((long double)g_Gravity * view->nearZ * reach);
     hal_VecNormalize(&v);
     v.x = hal_Rounded((long double)far * v.x);
     v.y = hal_Rounded((long double)far * v.y);
@@ -409,15 +384,6 @@ static void Cam_Corners(u32 player, const Camera* cam, long double reach, HalVec
     hal_MtxTransformPoint(&m, &v, &corner[2]);
     v.x = -v.x;
     hal_MtxTransformPoint(&m, &v, &corner[3]);
-}
-
-static inline HalVec3 Cam_Delta(const HalVec3* to, const HalVec3* from)
-{
-    HalVec3 d;
-    d.x = hal_Rounded((long double)to->x - from->x);
-    d.y = hal_Rounded((long double)to->y - from->y);
-    d.z = hal_Rounded((long double)to->z - from->z);
-    return d;
 }
 
 // Bounces off the ground a corner went through: the last step (time k) is redone with the velocity reflected

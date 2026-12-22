@@ -31,10 +31,10 @@ typedef struct Camera {
     u32 unk_128;
     f32 unk_12c;
     f32 unk_130;
-    f32 unk_134;
-    f32 unk_138;
-    f32 unk_13c;
-    u32 unk_140;
+    f32 unk_134;                /* +0x134 speed of the following moves */
+    f32 unk_138;                /* +0x138 its limit */
+    f32 unk_13c;                /* +0x13c its last change */
+    f32 unk_140;                /* +0x140 the last step's time */
     u8 unk_144[0xc];
     ObjId target;               /* +0x150 */
     u32 unk_154;

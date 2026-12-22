@@ -6,7 +6,9 @@
 #include "hal/hal.h"
 #include "main/frame.h"
 #include "main/object.h"
+#include "main/model.h"
 #include "camera/camera.h"
+#include "camera/camera_update.h"
 
 #define g_CamSaved          RE_ARRAY(0x00548608, Camera)           // [2] one per player
 #define g_Cameras           RE_ARRAY(0x00548928, Camera)           // [player * 2 + slot]
@@ -22,17 +24,21 @@
 #define g_Gravity           RE_GLOBAL(0x005423F0, f32)
 #define g_SkyUnk            RE_GLOBAL(0x005431E8, f32)             // field +0xa8 of the sky node
 #define g_LevelData         RE_GLOBAL(0x00544914, u8**)
+#define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_Players           RE_GLOBAL(0x0054C558, u8)
 
 // Per player, 0x84 bytes; only what the camera reads.
-typedef struct CamView {
+struct CamView {
     u8 unk_00[0x10];
     s16 width, height;          // +10
-    u8 unk_14[4];
+    s16 centerX, centerY;       // +14
     f32 fov;                    // +18
-    f32 far;                    // +1c
-    u8 unk_20[0x64];
-} CamView;
+    f32 nearZ;                  // +1c
+    f32 farZ;                   // +20
+    HalMatrix matrix;           // +24
+    u8 unk_54[0x30];
+};
+typedef struct CamView CamView;
 #define g_CamViews          RE_ARRAY(0x005432A0, CamView)
 
 typedef struct CamHit {
@@ -77,4 +83,39 @@ static inline long double Cam_Fsqrt(long double a)
     long double r;
     __asm__("fsqrt" : "=t"(r) : "0"(a));
     return r;
+}
+
+// The configuration block of a player; the original reads through a null pointer for any other number.
+static inline u8* Cam_Config(u32 player)
+{
+    return player < 2 ? g_GameConfig[player] : NULL;
+}
+
+static inline u8* Cam_ConfigData(u32 player)
+{
+    u8* p;
+    memcpy(&p, Cam_Config(player) + 0x6c, 4);
+    return p;
+}
+
+static inline void Cam_SetConfig32(u32 player, u32 off, u32 v)
+{
+    memcpy(Cam_ConfigData(player) + off, &v, 4);
+}
+
+static inline u32 Cam_Read32(const u8* p, u32 off)
+{
+    u32 v;
+    memcpy(&v, p + off, 4);
+    return v;
+}
+
+// to - from, stored as floats.
+static inline HalVec3 Cam_Delta(const HalVec3* to, const HalVec3* from)
+{
+    HalVec3 d;
+    d.x = hal_Rounded((long double)to->x - from->x);
+    d.y = hal_Rounded((long double)to->y - from->y);
+    d.z = hal_Rounded((long double)to->z - from->z);
+    return d;
 }
