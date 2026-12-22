@@ -4,10 +4,10 @@
 004cb750	Hud_Create	void __cdecl Hud_Create(void)	
 004cb7a0	Hud_Reset	void __cdecl Hud_Reset(void)	
 004cb7d0	Hud_SetValue	void __thiscall Hud_SetValue(const u32* value, u32 param)	
-004cb800	Hud_GetHealth	x87_ret __fastcall Hud_GetHealth(u32 player)	
+004cb800	Hud_GetHealth	float __fastcall Hud_GetHealth(u32 player)	
 004cb890	Hud_FindIcon	u16 __fastcall Hud_FindIcon(u32 key)	
 004cc0e0	Radar_GetFlag	u8 __fastcall Radar_GetFlag(const Radar* radar)	
-004cc100	Radar_GetAlignment	x87_ret __fastcall Radar_GetAlignment(const Radar* radar)	
+004cc100	Radar_GetAlignment	float __fastcall Radar_GetAlignment(const Radar* radar)	
 004cddf0	Radar_UpdateTimers	void __thiscall Radar_UpdateTimers(Radar* radar, f32 dt)	
 004cde80	Radar_Reset	void __cdecl Radar_Reset(void)	
 004cdf90	Radar_ClearList	void __cdecl Radar_ClearList(void)	
@@ -24,7 +24,7 @@
 004d2db0	Sfx_SpawnShockwave	u32 __fastcall Sfx_SpawnShockwave(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)	Rogue Squadron 0047f9b6, main/sfx_holger.c
 004d3470	Sfx_SpawnFlashDefault	u32 __fastcall Sfx_SpawnFlashDefault(u32 a, u32 b, u32 c, u32 d, u32 e)	Rogue Squadron 0047ff7d, main/sfx_holger.c
 004d4520	Sfx_SendMsg9	void __fastcall Sfx_SendMsg9(u32 id)	
-004d7080	Sfx_DistanceToView	x87_ret __fastcall Sfx_DistanceToView(const HalVec3* pos)	
+004d7080	Sfx_DistanceToView	float __fastcall Sfx_DistanceToView(const HalVec3* pos)	
 004d7620	Sfx_SpawnBurningWreck	void __fastcall Sfx_SpawnBurningWreck(u32 obj, const HalVec3* pos, f32 size, u8 smoke)	Rogue Squadron 004844ce, main/sfx_jens.c
 004d7dc0	Sfx_SpawnBigExplosion	void __thiscall Sfx_SpawnBigExplosion(const HalVec3* pos, f32 size)	Rogue Squadron 00484ea2, main/sfx_jens.c
 004d7eb0	Sfx_SpawnSprite	u32 __fastcall Sfx_SpawnSprite(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h, u32 i, f32 frames)	Rogue Squadron 00484fd5, main/sfx_jens.c
@@ -33,7 +33,7 @@
 004d83b0	Sfx_RandomSurfacePoint	u32 __fastcall Sfx_RandomSurfacePoint(u32 a, u32 b, u32 c)	Rogue Squadron 00485585, main/sfx_jens.c
 004d8720	Sfx_RandomSurfacePointLocal	u32 __fastcall Sfx_RandomSurfacePointLocal(u32 a, u32 b, u32 c)	Rogue Squadron 004858c4, main/sfx_jens.c
 004da360	Sfx_Spawn_4DA3A0	u32 __fastcall Sfx_Spawn_4DA3A0(u32 a, u16 b)	
-004dac60	Sfx_GroundHeight	x87_ret __thiscall Sfx_GroundHeight(u8 alternate, f32 x, f32 z)	
+004dac60	Sfx_GroundHeight	float __thiscall Sfx_GroundHeight(u8 alternate, f32 x, f32 z)	
 004daca0	Sfx_ClassOfKind	s32 __fastcall Sfx_ClassOfKind(u32 kind)	
 004db5c0	Sfx_Spawn_4DB630	u32 __fastcall Sfx_Spawn_4DB630(u32 a, u32 b, u32 c, u32 d, u32 e)	
 004db9a0	Sfx_Spawn_4DBA10	u32 __fastcall Sfx_Spawn_4DBA10(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)	
@@ -42,7 +42,7 @@
 004dc440	Fireworks_Spawn	u32 __fastcall Fireworks_Spawn(const HalVec3* pos, u32 a, u32 b, u32 c, u32 d)	
 004dca70	Fireworks_SendMsg2000	void __cdecl Fireworks_SendMsg2000(void)	
 004dca90	Random_SetSeed	void __fastcall Random_SetSeed(u32 seed)	
-004dcab0	Random_Float	x87_ret __cdecl Random_Float(void)	
+004dcab0	Random_Float	float __cdecl Random_Float(void)	
 004dcb40	Random_Next	u32 __cdecl Random_Next(void)	
 004dcbb0	Fireworks_Init	void __cdecl Fireworks_Init(void)	
 004dcce0	Fireworks_ClearSlots	void __cdecl Fireworks_ClearSlots(void)	
@@ -81,7 +81,7 @@
 004e1090	Secondary_InitPalette	void __cdecl Secondary_InitPalette(void)	
 004e1160	Secondary_SampleRamp	void __fastcall Secondary_SampleRamp(u8* out, const u8* palette, f32 index)	
 004e1280	Secondary_IsBusy	u8 __fastcall Secondary_IsBusy(u32 unit)	
-004e1300	Secondary_GetCharge	x87_ret __fastcall Secondary_GetCharge(u32 unit)	
+004e1300	Secondary_GetCharge	float __fastcall Secondary_GetCharge(u32 unit)	
 004e1370	Secondary_Init	u8 __fastcall Secondary_Init(u8 unit, u8 type, u8 ammo, u8 upgraded, u8 loadTextures)	
 004e1570	Secondary_Reset	void __fastcall Secondary_Reset(Secondary* s)	
 004e1630	Secondary_InitFromConfig	void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)	
