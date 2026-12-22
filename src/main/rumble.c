@@ -2,6 +2,9 @@
 #include "re/hook.h"
 #include "gsys/input.h"
 #include "main/rumble.h"
+#ifdef RE_SDL
+#include "sdl/input.h"
+#endif
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
@@ -42,6 +45,11 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
         return;
     if ((g_LoopFlags & 0x11000) || g_Unk_543858 || g_InCutscene)
         return;
+#ifdef RE_SDL
+    if (sdl_FFPlaying() <= effect)
+        sdl_FFPlay((u32)effect);
+    return;
+#endif
     if (*(const s32*)(v + 0x41C) > effect && gsys_FFIsEffectValid(n))
         return;
     int* id = (int*)(v + 0x418);
@@ -55,6 +63,9 @@ RE_HOOK(0x004EF910, Players_Rumble);
 
 void __thiscall Players_StopRumble(Players* players, u32 n)
 {
+#ifdef RE_SDL
+    sdl_FFStopAll();
+#endif
     u8* v = CraftOf(players, n);
     int* id = (int*)(v + 0x418);
     if (*id != -1) {

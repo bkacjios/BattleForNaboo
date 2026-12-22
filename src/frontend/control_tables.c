@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "gsys/input.h"
 #include "main/controller.h"
+#include "pc/pad.h"
 
 #include <string.h>
 
@@ -127,6 +128,10 @@ void __fastcall Keys_SetDefaults(u8* player)
     hal_MemCopy(player + 1, g_DefaultKeys, KEYS_PER_PLAYER);
     player[0x2a] = Keys_DefaultForceFeedback();
     player[0x26] = Keys_DefaultThrottle();
+#ifdef RE_ENHANCEMENTS
+    if (pad_IsSelected())
+        memcpy(player + 1 + 2 * ROW_KEYS, pad_DefaultKeys(), ROW_KEYS);
+#endif
 }
 RE_HOOK(0x004B92B0, Keys_SetDefaults);
 

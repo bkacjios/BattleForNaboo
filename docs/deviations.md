@@ -20,6 +20,16 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 | Program name | from the command line; cut at the first blank, which breaks folders with blanks | always `BFN` (`BFN.LOG`, `BFN_ENABLE_LOGFILE`) |
 | C library | MSVC 6 | MinGW's; `qsort` and `bsearch` are written like MSVC's, because the order of equal elements shows |
 
+## SDL3 (`RE_SDL`)
+
+| what | original | RE_SDL |
+|---|---|---|
+| Settings | in the registry, written by the launcher | `bfn_re.ini` in the game's folder, a text file. The first start copies what the registry has |
+| Where the game is | the current folder | the EXE's folder, or `data_pc` in it, from wherever it is started. No installation |
+| Joysticks and pads | DirectInput, only those there at the start | SDL: also pads that DirectInput does not see (Steam Input), each trigger by itself, plugged in at any time |
+| Force feedback | on DirectInput sticks, the same quarter of a second for everything | rumble on pads and sticks, by what happens: a hit, touching the ground (by angle), ramming, going down, exploding |
+| Sound | DirectSound, mixed 0.14 s ahead | SDL, mixed 0.045 s ahead; moves along when the default device changes |
+
 ## The modern renderer (`RE_MODERN_RENDERER`)
 
 Direct3D 7 stays the default. The choices are environment variables for now; without one, the value of the name in brackets
@@ -87,6 +97,8 @@ Oddities that do no harm, and those that belong to how the game plays, stay as t
 | Ground in view | lists for 100 rows of the map, written past their end by a very wide view | 1024 rows |
 | Focus | the game stops when it loses the focus | it goes on, with sound, and takes no input until it has the focus again |
 | Mouse | the game has it all the time | only in missions that are not paused |
+| Joystick without the launcher | off | the first one is used |
+| Controls of Xbox-style pads | defaults of a flight stick: no pause, no views, no throttle on the triggers | A thrust, X fire, B secondary weapon, Y view, left and right shoulder button sharp turn and roll, triggers brake and thrust, Start pause and on again, d-pad up, left and right the three views. The d-pad also moves in the menus. Players who never changed the joystick's controls get these; the others keep theirs, and "defaults" in the controls menu sets them |
 | Alt+F4 | a key of the game | ends the game, like the close button |
 | Screen saver | can start while playing with a joystick | not while the game has the focus |
 | Scaling of Windows | the picture is scaled up on monitors set to more than 100 % | real pixels |

@@ -7,6 +7,7 @@
 #include "frontend/save.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
+#include "pc/pad.h"
 
 #include <string.h>
 
@@ -582,6 +583,11 @@ void __fastcall Controls_UpdateYesNo(u32* state)
                 }
             g_ControlItems[ITEM_FORCE_FEEDBACK].value = Keys_DefaultForceFeedback();
             g_ControlItems[ITEM_THROTTLE].value = Keys_DefaultThrottle();
+#ifdef RE_ENHANCEMENTS
+            if (first == 2 * DEVICE_ITEMS && pad_IsSelected())
+                for (u32 i = 0; i < DEVICE_ITEMS; i++)
+                    g_ControlItems[first + i].value = pad_DefaultKeys()[i];
+#endif
             Controls_Print();
             SetAlpha(LINE_BOTTOM, 0);
             glow = 255.0f;

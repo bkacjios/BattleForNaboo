@@ -3,6 +3,7 @@
 #include "pc/pc_registry.h"
 
 #include <windows.h>
+#include "sdl/registry.h"   // RE_SDL: bfn_re.ini
 #include <string.h>
 
 RE_FUNC(0x00504C03, void*, __cdecl, crt_malloc, (u32 size));

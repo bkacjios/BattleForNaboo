@@ -3,6 +3,7 @@
 #include "re/hook.h"
 #include "frontend/queue.h"
 #include "main/controller.h"
+#include "pc/pad.h"
 
 #include <math.h>
 #include <string.h>
@@ -96,6 +97,9 @@ u32 __fastcall Input_ReadDevices(u8 player)
         if (joy->y > 512)
             buttons |= MENU_DOWN;
     }
+#ifdef RE_ENHANCEMENTS
+    buttons |= pad_MenuButtons();
+#endif
     if (g_KeyState.valid == 1) {
         const u8* keys = g_KeyState.keys;
         if (keys[DIK_ENTER] || keys[DIK_KEYPAD_ENTER])

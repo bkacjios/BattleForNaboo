@@ -81,6 +81,14 @@ typedef struct GsysMouseInfo {
     u8   nul;
 } GsysMouseInfo;        /* 0x103 */
 
+/* Buttons of an Xbox-style pad, as DirectInput shows it (pc/pad.c). */
+typedef enum GsysPadButton {
+    PAD_A = 0x1, PAD_B = 0x2, PAD_X = 0x4, PAD_Y = 0x8, PAD_LB = 0x10, PAD_RB = 0x20, PAD_BACK = 0x40, PAD_START = 0x80,
+    PAD_LSTICK = 0x100, PAD_RSTICK = 0x200,
+    PAD_LT = 0x400, PAD_RT = 0x800,          /* the triggers pulled half way (SDL only; they stay the z axis as well) */
+    PAD_UP = 0x1000, PAD_RIGHT = 0x2000, PAD_DOWN = 0x4000, PAD_LEFT = 0x8000   /* Ctrl_GetPovButtons */
+} GsysPadButton;
+
 /* Per-joystick DirectInput record, 4 (count g_JoystickCount). */
 typedef struct GsysJoystick {
     void *device;       /* +0x0000 IDirectInputDevice* */

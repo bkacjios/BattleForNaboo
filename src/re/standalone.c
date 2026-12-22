@@ -6,6 +6,7 @@
 #include "re/hook.h"
 
 #include <windows.h>
+#include <string.h>
 
 RE_FUNC(0x00405CA0, int, __stdcall, App_WinMain, (HINSTANCE inst, HINSTANCE prev, char* cmdLine, int show));
 // The C++ constructors of the original, in the order of its table at 0x51D104.
@@ -28,6 +29,18 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdLine, int show)
     BOOL(WINAPI * perMonitor)(HANDLE) = (void*)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
     if (!perMonitor || !perMonitor((HANDLE)-4))         // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
         SetProcessDPIAware();
+#endif
+#ifdef RE_SDL
+    // The game's folder is the EXE's, or its data_pc: no installer has to have set anything, whatever the current one is.
+    char folder[MAX_PATH];
+    const DWORD n = GetModuleFileNameA(NULL, folder, sizeof folder);
+    if (n && n < sizeof folder && strrchr(folder, '\\')) {
+        *strrchr(folder, '\\') = 0;
+        SetCurrentDirectoryA(folder);
+        if (GetFileAttributesA("data.hdr") == INVALID_FILE_ATTRIBUTES &&
+            GetFileAttributesA("data_pc\\data.hdr") != INVALID_FILE_ATTRIBUTES)
+            SetCurrentDirectoryA("data_pc");
+    }
 #endif
     re_Log("bfn_re: standalone EXE (pid %lu)", GetCurrentProcessId());
     FxScroll_StaticInit();

@@ -11,6 +11,7 @@
 #   --shot SEC     screenshots at these times, as work/logs/<run>.<SEC>s.png
 #   --record       with --headless: the sound goes to work/logs/<run>.wav
 #   --keys KEYS    with --headless: key presses SEC:SCANCODE[:MS],... (src/re/testkeys.c)
+#                  RE_PAD=SEC:NAME[:MS],... does the same with a pad that is not there (RE_SDL, src/sdl/testpad.c)
 #   LEVEL          1-19: straight into that level, without intro and menus. With --original this runs bfn_re.dll
 #                  with every function switched back, because the game itself has no such option.
 #

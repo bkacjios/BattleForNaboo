@@ -7,6 +7,9 @@
 #include "gsys/base.h"
 #include "gsys/input.h"
 #include "dx_glue/windowed.h"
+#ifdef RE_SDL
+#include "sdl/input.h"
+#endif
 
 #include <string.h>
 #include <windows.h>
@@ -294,7 +297,15 @@ void __cdecl gsys_InitJoysticks(void)
     g_JoystickCount = 0;
     g_JoystickStateBuf = 0;
     void* cb = (void*)RE_CODE(0x004254B0);   // gsys_EnumJoysticksCb
+#ifdef RE_SDL
+    // From SDL (sdl/input.c). The callback creates the devices through g_DirectInput, so it is SDL's for that time.
+    void* real = g_DirectInput;
+    g_DirectInput = sdl_JoystickInput();
     com4(g_DirectInput, DI_ENUMDEVICES, 4, ADDR(cb), 0, 1);
+    g_DirectInput = real;
+#else
+    com4(g_DirectInput, DI_ENUMDEVICES, 4, ADDR(cb), 0, 1);
+#endif
 }
 RE_HOOK(0x00425990, gsys_InitJoysticks);
 
@@ -308,9 +319,33 @@ void __cdecl gsys_ShutdownJoysticks(void)
 RE_HOOK(0x004259D0, gsys_ShutdownJoysticks);
 
 
+#ifdef RE_SDL
+#define g_InputDevices RE_GLOBAL(0x005423F8, GsysInputDevices)
+void __cdecl Ctrl_DetectPovs(void);
+void __cdecl Ctrl_SelectRegistryJoystick(void);
+
+// A joystick or pad plugged in or out while the game runs: what the game does at its start, again.
+static void RescanJoysticks(void)
+{
+    if (!sdl_JoysticksChanged())
+        return;
+    GsysJoystickState* buf = g_JoystickStateBuf;   // gsys_InitJoysticks clears it
+    gsys_ShutdownJoysticks();
+    gsys_InitJoysticks();
+    g_JoystickStateBuf = buf;
+    gsys_GetInputDeviceInfo(&g_InputDevices);
+    Ctrl_DetectPovs();
+    Ctrl_SelectRegistryJoystick();
+    gsys_LogPrintf("Joysticks changed: %d now.\n", (u32)g_JoystickCount);
+}
+#endif
+
 // DIJOYSTATE -> GsysJoystickState[4] (axes only where the device has them).
 u8 __cdecl gsys_PollJoysticks(void)
 {
+#ifdef RE_SDL
+    RescanJoysticks();
+#endif
     if (g_JoystickStateBuf == 0)
         return 0;
     for (s32 i = 0; i < 4; i++)

@@ -11,11 +11,11 @@ can be left out, so that the original's behaviour stays available.
 | Direct3D 11/12, OpenGL and Vulkan over bgfx | `RE_MODERN_RENDERER` | draws the game on all four; off by default |
 | Antialiasing, texture filters, per-pixel lighting | `RE_MODERN_RENDERER` | done |
 | Sun shadows, ambient occlusion | `RE_MODERN_RENDERER` | in progress |
-| SDL3 for settings, input, window and sound | `RE_SDL` | next |
+| SDL3 for settings, joysticks and sound | `RE_SDL` | works, not tested with a real pad. Keyboard, mouse and window stay with Windows |
 | Any resolution, window or borderless | `RE_ENHANCEMENTS` | done |
 | Wide screen | `RE_ENHANCEMENTS` | done |
 | Game speed independent of the frame rate | `RE_ENHANCEMENTS` | open |
-| Gamepad layout and rumble | `RE_SDL` | open |
+| Gamepad layout and rumble | `RE_ENHANCEMENTS`, `RE_SDL` | works with a simulated pad |
 | Native Linux, AppImage for the Steam Deck | `RE_SDL` | open |
 | Windows installer | | open |
 | Level editor | `RE_EDITOR` | open |

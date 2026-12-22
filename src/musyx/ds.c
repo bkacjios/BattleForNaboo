@@ -50,6 +50,13 @@
 // The exe's import thunks of DSOUND and import slots of WINMM.
 RE_FUNC(0x005111FA, HRESULT, __stdcall, game_DirectSoundCreate, (GUID* guid, IDirectSound** ds, void* outer));
 RE_FUNC(0x00511200, HRESULT, __stdcall, game_DirectSoundEnumerateA, (LPDSENUMCALLBACKA cb, void* ctx));
+#ifdef RE_SDL
+#include "sdl/sound.h"
+#undef game_DirectSoundCreate
+#undef game_DirectSoundEnumerateA
+#define game_DirectSoundCreate sdl_DirectSoundCreate
+#define game_DirectSoundEnumerateA sdl_DirectSoundEnumerateA
+#endif
 typedef u32(__stdcall* TimeFn1)(u32);
 typedef u32(__stdcall* TimeSetEventFn)(u32 delay, u32 resolution, void* proc, u32 user, u32 event);
 #define game_timeKillEvent   RE_GLOBAL(0x0062B834, TimeFn1)
@@ -364,6 +371,11 @@ u8 __fastcall ds_CreateBuffers(u32* rate, u8* stereo, u8* bits, u32* outBufferFr
         latencyMs = 340;
         periodMs = 40;
     }
+#ifdef RE_SDL
+    // A block of 1/60 s, the thread's sleep and some reserve. The original needs more for the devices of its time.
+    latencyMs = 45;
+    periodMs = 10;
+#endif
     g_dsWriteCursor = 0;
     g_dsWriteAheadBytes = (u32)(s64)((double)*rate * 0.001f * (s32)latencyMs) * g_dsWaveFormat.nBlockAlign;
     if (g_dsIsNT4)

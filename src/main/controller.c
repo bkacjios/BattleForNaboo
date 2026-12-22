@@ -6,6 +6,7 @@
 #include "re/hook.h"
 #include "main/controller.h"
 #include "pc/pc_registry.h"
+#include "pc/pad.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -244,6 +245,9 @@ RE_HOOK(0x004F0BA0, Ctrl_ApplyOptions);
 // Takes the bindings over from the game's options.
 void __cdecl Ctrl_LoadSettings(void)
 {
+#ifdef RE_ENHANCEMENTS
+    pad_UpdateUntouched();
+#endif
     for (u32 i = 0; i < CTRL_DEVICES; i++) {
         g_VirtualButtons[i] = 0;
         Ctrl_ResetDevice(i);
@@ -260,6 +264,9 @@ void __cdecl Ctrl_LoadSettings(void)
         Options_GetControlOptions(i, &s);
         Ctrl_ApplyOptions(i, s.bytes);
     }
+#ifdef RE_ENHANCEMENTS
+    pad_BindFixed(g_Binds[CTRL_JOYSTICK]);
+#endif
     Ctrl_SetFixedKeys();
     if (g_GameConfig != NULL && (*(u32*)(g_GameConfig + 0x120) & 8) == 8) {
         for (int i = 0; i < 3; i++)
@@ -727,7 +734,9 @@ void __cdecl Ctrl_SelectRegistryJoystick(void)
     OLECHAR wide[128];
     if (PcRegistry_ReadValue(wanted, "JoystickGUID", 0x100) == 1) {
         g_Joystick = 0;
+#ifndef RE_ENHANCEMENTS                     // else without the launcher the first one, and pads come first with RE_SDL
         g_JoystickEnabled = 0;
+#endif
         return;
     }
     for (u32 i = 0; i < 256 && wanted[i] != 0; i++) {
