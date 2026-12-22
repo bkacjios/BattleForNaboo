@@ -1,5 +1,6 @@
 #addr	name	type	comment
 0051c060	g_EntryInit	u32[]	[15]
+00532bf0	g_TextureNames	const char*[]	[10]
 00533260	g_JoystickEnabled	u8	
 00533261	g_MouseEnabled	u8	
 00533262	g_KeyboardEnabled	u8	
@@ -12,9 +13,11 @@
 005424fc	g_JoyInfo	GsysJoystickInfo[]	
 00542a20	g_KeyState	GsysKeyboardState	
 00542f58	g_Mouse	GsysMouseState	
+00543074	g_Unk_543074	u32	
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543858	g_Unk_543858	u32	
 005448ec	g_Unk_5448ec	u8*	records of 0x28 bytes
+0054c694	g_ConfigFlags	u8	
 0054c700	g_GameConfig	u8*	
 00559718	g_Unk_559718	u32	
 0055971c	g_RandomSeed	s32	
@@ -28,6 +31,10 @@
 00559b84	g_ParticleTex	void*	
 00559b88	g_ParticlePal	u8*	
 00559bb4	g_Particles	Particle*	[128]
+00559bc4	g_QupaColors	u8[]	8 ramps of 64 RGBA colours
+0055a3c4	g_QupaRampA	u16[]	[64][2]
+0055a4c4	g_QupaRampB	u16[]	[64][2]
+0055aef8	g_Secondaries	Secondary[]	[2]
 0055d830	g_Unk_55d830	u32[]	
 0055d83c	g_MousePrevButtons	u8	
 0055d840	g_Timers	CtrlTimerRow[]	
