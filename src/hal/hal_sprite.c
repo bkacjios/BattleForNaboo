@@ -187,8 +187,8 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
     f32 h = spr->height;
     u16 flags = spr->flags;
     if (flags & (HALSPR_ROTATE | HALSPR_ALIGN)) {
-        f32 pivotX = (f32)spr->pivotX * 0.00390625f;
-        f32 pivotY = (f32)spr->pivotY * 0.00390625f;
+        f32 pivotX = hal_Rounded((long double)spr->pivotX * 0.00390625f);
+        f32 pivotY = hal_Rounded((long double)spr->pivotY * 0.00390625f);
         f32 sine, cosine;
         if (flags & HALSPR_ALIGN) {
             HalVec3 dir, r;
@@ -202,35 +202,35 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
             hal_VecNormalize(&r);
             HalVec3 up = {0.0f, -1.0f, 0.0f};
             long double c = hal_VecDot(&up, &r);
-            cosine = (f32)c;
-            sine = (f32)sqrtl(1.0L - c * (long double)cosine);
+            cosine = hal_Rounded(c);
+            sine = hal_Rounded(sqrtl(1.0L - c * (long double)cosine));
             if (hal_VecCross2D(&up.x, &r.x) > 0.0f)
                 sine = -sine;
         } else {
             long double angle = (flags & HALSPR_ROTATE) ? (long double)spr->angle * 0.017453292f : 0.0L;
             if (flags & HALSPR_ROT90)
                 angle += 1.5707964f;
-            sine = (f32)sinl(angle);
-            cosine = (f32)cosl(angle);
+            sine = hal_Rounded(sinl(angle));
+            cosine = hal_Rounded(cosl(angle));
         }
 
         // corners relative to the pivot: left = w/2 + pivot, top = h/2 + pivot
         long double left = (long double)w * 0.5f + pivotX;
-        f32 top = (f32)((long double)h * 0.5f + pivotY);
-        f32 a = (f32)((long double)cosine * left);
-        f32 b = (f32)((long double)sine * top);
+        f32 top = hal_Rounded((long double)h * 0.5f + pivotY);
+        f32 a = hal_Rounded((long double)cosine * left);
+        f32 b = hal_Rounded((long double)sine * top);
         v[0] = (f32)((long double)p.x - a - b);
-        f32 c = (f32)((long double)sine * left);
-        f32 d = (f32)((long double)cosine * top);
+        f32 c = hal_Rounded((long double)sine * left);
+        f32 d = hal_Rounded((long double)cosine * top);
         v[1] = (f32)((long double)c + p.y - d);
         long double right = w - left;
         long double e = right * cosine;
-        f32 eStored = (f32)e;
+        f32 eStored = hal_Rounded(e);
         v[3] = (f32)(e + p.x - b);
         long double f = right * sine;
         v[4] = (f32)((long double)p.y - f - d);
         long double bottom = (long double)h - top;
-        f32 g = (f32)(bottom * sine);
+        f32 g = hal_Rounded(bottom * sine);
         v[6] = (f32)((long double)p.x - a + g);
         long double i = bottom * cosine;
         v[7] = (f32)(i + c + p.y);
@@ -238,8 +238,8 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
         v[10] = (f32)((long double)p.y - f + i);
     } else {
         long double x = (long double)p.x - (long double)w * 0.5f;
-        f32 xStored = (f32)x;
-        f32 y = (f32)((long double)p.y - (long double)h * 0.5f);
+        f32 xStored = hal_Rounded(x);
+        f32 y = hal_Rounded((long double)p.y - (long double)h * 0.5f);
         v[0] = (f32)x;
         v[1] = y;
         v[3] = xStored + w;
@@ -325,10 +325,10 @@ static inline u8* EmitRect(u8* dl, f32 x, f32 y, f32 w, f32 h, const f32* uv, u8
 // Texture coordinates of the tile's corners, swapped on a flipped axis. The far edge is 1 + 1/size.
 static inline void TileCoords(f32* uv, u32 flags, f32 w, f32 h)
 {
-    uv[0] = (flags & HALBM_FLIPX) ? (f32)(1.0f / w + 1.0f) : 0.0f;
-    uv[1] = (flags & HALBM_FLIPY) ? (f32)(1.0f / h + 1.0f) : 0.0f;
-    uv[2] = (flags & HALBM_FLIPX) ? 0.0f : (f32)(1.0f / w + 1.0f);
-    uv[3] = (flags & HALBM_FLIPY) ? 0.0f : (f32)(1.0f / h + 1.0f);
+    uv[0] = (flags & HALBM_FLIPX) ? hal_Rounded(1.0f / (long double)w + 1.0f) : 0.0f;
+    uv[1] = (flags & HALBM_FLIPY) ? hal_Rounded(1.0f / (long double)h + 1.0f) : 0.0f;
+    uv[2] = (flags & HALBM_FLIPX) ? 0.0f : hal_Rounded(1.0f / (long double)w + 1.0f);
+    uv[3] = (flags & HALBM_FLIPY) ? 0.0f : hal_Rounded(1.0f / (long double)h + 1.0f);
 }
 
 // Without free positions the tiles form a grid of the first tile's size; with them every tile has its own size and an
@@ -376,8 +376,8 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
     dl[1] = 0;
     dl += 4;
 
-    f32 x0 = (f32)((f32)view->centerX + bm->x);
-    f32 y0 = (f32)((f32)view->centerY + bm->y);
+    f32 x0 = hal_Rounded((long double)view->centerX + bm->x);
+    f32 y0 = hal_Rounded((long double)view->centerY + bm->y);
     u32 freePos = flags & HALBM_FREEPOS;
     const s16* positions = NULL;
     f32 uv[4] = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -393,12 +393,12 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
         hal_MaterialGetTexSize(bm->tiles[first], &w, &h);
         f32 fw = (f32)(s16)w, fh = (f32)(s16)h;
         TileCoords(uv, flags, fw, fh);
-        tileW = fw * bm->scaleX;
-        tileH = fh * bm->scaleY;
+        tileW = hal_Rounded((long double)fw * bm->scaleX);
+        tileH = hal_Rounded((long double)fh * bm->scaleY);
         if (flags & HALBM_FLIPX)
-            x0 = (f32)(bm->cols - 1) * tileW + x0;
+            x0 = hal_Rounded((long double)(bm->cols - 1) * tileW + x0);
         if (flags & HALBM_FLIPY)
-            y0 = (f32)(bm->rows - 1) * tileH + y0;
+            y0 = hal_Rounded((long double)(bm->rows - 1) * tileH + y0);
     }
 
     u16 last = 0xffff;
@@ -422,10 +422,10 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
                         hal_MaterialGetTexSize(mat, &w, &h);
                         f32 fw = (f32)(s16)w, fh = (f32)(s16)h;
                         TileCoords(uv, flags, fw, fh);
-                        tileW = fw * bm->scaleX;
-                        tileH = fh * bm->scaleY;
-                        x = (f32)pos[0] * bm->scaleX + x0;
-                        y = (f32)pos[1] * bm->scaleY + y0;
+                        tileW = hal_Rounded((long double)fw * bm->scaleX);
+                        tileH = hal_Rounded((long double)fh * bm->scaleY);
+                        x = hal_Rounded((long double)pos[0] * bm->scaleX + x0);
+                        y = hal_Rounded((long double)pos[1] * bm->scaleY + y0);
                     }
                     if (flags & HALBM_TILECOLOUR) {
                         const u8* c = bm->rgba[bm->tiles[idx] >> 14];
@@ -436,11 +436,11 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
                     }
                     dl = EmitRect(dl, x, y, tileW, tileH, uv, r, g, b, a);
                 }
-                x = ((flags & HALBM_FLIPX) ? -tileW : tileW) + x;
+                x = hal_Rounded((long double)((flags & HALBM_FLIPX) ? -tileW : tileW) + x);
                 idx++;
                 pos += 2;
             }
-            y = ((flags & HALBM_FLIPY) ? -tileH : tileH) + y;
+            y = hal_Rounded((long double)((flags & HALBM_FLIPY) ? -tileH : tileH) + y);
         }
         dl[0] = 0x00;
         return;
@@ -478,15 +478,15 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
                 }
                 if (freePos) {
                     hal_MaterialGetTexSize(mat, &w, &h);
-                    tileW = (f32)(s16)w * bm->scaleX;
+                    tileW = hal_Rounded((long double)(f32)(s16)w * bm->scaleX);
                     if (!(tileW != 0.0f))
                         tileW = 1.0f;
-                    tileH = (f32)(s16)h * bm->scaleY;
+                    tileH = hal_Rounded((long double)(f32)(s16)h * bm->scaleY);
                     if (!(tileH != 0.0f))
                         tileH = 1.0f;
                     TileCoords(uv, flags, tileW, tileH);    // of the scaled size here
-                    x = (f32)pos[0] * bm->scaleX + x0;
-                    y = (f32)pos[1] * bm->scaleY + y0;
+                    x = hal_Rounded((long double)pos[0] * bm->scaleX + x0);
+                    y = hal_Rounded((long double)pos[1] * bm->scaleY + y0);
                 }
                 if (flags & HALBM_TILECOLOUR) {
                     const u8* c = bm->rgba[bm->tiles[idx] >> 14];
@@ -499,8 +499,8 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
                     // the tile, then its shadow on top. Quirk: the colour index depends on HALBM_FREEPOS
                     const u8* c = bm->rgba[freePos ? bm->tiles[idx] >> 14 : 0];
                     dl = EmitRect(dl, x, y, tileW, tileH, uv, c[0], c[1], c[2], bm->rgba[0][3]);
-                    x = (f32)bm->shadowDx * 0.25f + x;
-                    y = (f32)bm->shadowDy * 0.25f + y;
+                    x = hal_Rounded((long double)bm->shadowDx * 0.25f + x);
+                    y = hal_Rounded((long double)bm->shadowDy * 0.25f + y);
                     dl = EmitRect(dl, x, y, tileW, tileH, uv, bm->rgba[3][0], bm->rgba[3][1], bm->rgba[3][2],
                                   bm->rgba[3][3]);
                 } else if (flags & HALBM_DROPSHADOW) {
@@ -510,23 +510,23 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
                         shadowA = (u8)(((u32)bm->rgba[freePos ? bm->tiles[idx] >> 14 : 0][3] * bm->shadowAlpha) >> 8);
                     else
                         shadowA = bm->rgba[3][3];
-                    x = (f32)bm->shadowDx * 0.25f + x;
-                    y = (f32)bm->shadowDy * 0.25f + y;
+                    x = hal_Rounded((long double)bm->shadowDx * 0.25f + x);
+                    y = hal_Rounded((long double)bm->shadowDy * 0.25f + y);
                     dl = EmitRect(dl, x, y, tileW, tileH, uv, bm->rgba[3][0], bm->rgba[3][1], bm->rgba[3][2], shadowA);
                     const u8* c = bm->rgba[freePos ? bm->tiles[idx] >> 14 : 0];
-                    x = x - (f32)bm->shadowDx * 0.25f;
-                    y = y - (f32)bm->shadowDy * 0.25f;
+                    x = hal_Rounded(x - (long double)bm->shadowDx * 0.25f);
+                    y = hal_Rounded(y - (long double)bm->shadowDy * 0.25f);
                     dl = EmitRect(dl, x, y, tileW, tileH, uv, c[0], c[1], c[2],
                                   (flags & HALBM_TILEFADE) ? c[3] : bm->rgba[0][3]);
                 } else {
                     dl = EmitRect(dl, x, y, tileW, tileH, uv, r, g, b, a);
                 }
             }
-            x = ((flags & HALBM_FLIPX) ? -tileW : tileW) + x;
+            x = hal_Rounded((long double)((flags & HALBM_FLIPX) ? -tileW : tileW) + x);
             idx++;
             pos += 2;
         }
-        y = ((flags & HALBM_FLIPY) ? -tileH : tileH) + y;
+        y = hal_Rounded((long double)((flags & HALBM_FLIPY) ? -tileH : tileH) + y);
     }
     dl[0] = 0x00;
 }

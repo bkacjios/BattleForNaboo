@@ -382,6 +382,17 @@ typedef x87 x87_ret;
 #else
 typedef f32 x87_ret;
 #endif
+
+#ifdef __i386__
+// A store to a float that the original reloads: keeps the compiler from using the unrounded register value.
+static inline f32 hal_Rounded(long double v)
+{
+    volatile f32 s = (f32)v;
+    return s;
+}
+#else
+static inline f32 hal_Rounded(double v) { return (f32)v; }
+#endif
 // ghidra: on
 
 // ghidra: off

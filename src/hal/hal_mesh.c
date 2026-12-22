@@ -77,9 +77,8 @@ void __fastcall hal_EmitPolygon(u8** dlp, const u32* poly, const u16* verts, con
 }
 RE_HOOK(0x00406C90, hal_EmitPolygon);
 
-// Emits a polygon record; a strip is split into quads. A change of HALPOLY_ONESIDED since prevFlags emits the culling
+// Emits a polygon record; a strip is split into quads, with a triangle at the end for an odd count. A change of HALPOLY_ONESIDED since prevFlags emits the culling
 // command first. Returns the record's flags.
-// Quirk: a strip with an odd vertex count ends with a quad whose last corner is left over from the quad before.
 u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject* geometry, u32 prevFlags,
                                      const HalView* view)
 {
@@ -157,7 +156,8 @@ u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject*
             uv[1] = *(const u32*)(uvs + extra * 2);
             uv[2] = *(const u32*)(uvs + (extra + 1) * 2);
         }
-        hal_EmitPolygon(&dl, quad, v, n, c, (const s16*)uv, geometry, view);
+        // the record's own flags: a triangle
+        hal_EmitPolygon(&dl, poly, v, n, c, (const s16*)uv, geometry, view);
     }
     *dlp = dl;
     return poly[0];
