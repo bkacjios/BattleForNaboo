@@ -92,12 +92,17 @@
 0040d8b0	hal_SetUnk59E858		
 0040d8e0	hal_MaterialClearFlag30		
 0040d920	hal_CaptureScreen		Rogue Squadron 0056f060, hal/hal_debug.c
+0040dc30	hal_AddHook		
+0040dc70	hal_RemoveHook		
+0040dcb0	hal_ClearHooks		
 0040dce0	hal_HookInit		Rogue Squadron 0057c780, hal/hal_hook.c
+0040dd60	hal_HookTimerProc		
 0040de00	hal_HookShutdown		Rogue Squadron 0057c890, hal/hal_hook.c
 0040de30	hal_TexInit		Rogue Squadron 005696a0, hal/hal_tex.c
 0040de60	hal_TexFreeAll		Rogue Squadron 005696c0, hal/hal_tex.c
 0040de90	hal_TexFree		Rogue Squadron 005696e0, hal/hal_tex.c
 0040dec0	hal_TexCreate		Rogue Squadron 00569700, hal/hal_tex.c
+0040df30	hal_PaletteCreate		
 0040df80	hal_TexGetSize		Rogue Squadron 00569780, hal/hal_tex.c
 0040dfb0	hal_TexCheckFlags		Rogue Squadron 005697b0, hal/hal_tex.c
 0040dfe0	hal_MaterialFree		Rogue Squadron 005697e0, hal/hal_tex.c
@@ -107,8 +112,21 @@
 0040e160	hal_MaterialCreate		Rogue Squadron 00569900, hal/hal_material.c
 0040e230	hal_MaterialReload		Rogue Squadron 00569a20, hal/hal_material.c
 0040e350	hal_MaterialFind		Rogue Squadron 00569b00, hal/hal_material.c
+0040e3c0	hal_PaletteCreateNew		
+0040e3f0	hal_PaletteReplace		
+0040e420	hal_PaletteSetColours		
+0040e460	hal_PaletteGetColours		
 0040e4a0	hal_TexRotatePalette		Rogue Squadron 00569b50, hal/hal_tex.c
+0040e4e0	hal_TexAnimBegin		
+0040e530	hal_TexAnimLockBuffer		
+0040e5b0	hal_TexAnimConvertFrame		
 0040e6e0	hal_TexAnimUpload		Rogue Squadron 00569d80, hal/hal_tex.c
+0040e750	hal_TexGetPalette		
+0040e7a0	hal_TexLockSurface		
+0040e810	hal_TexUnlockSurface		
+0040e850	hal_TexGetPixelFormat		
+0040e890	hal_PaletteGetData		
+0040e8c0	hal_PaletteUpload		
 0040e8f0	Math_Asin		Rogue Squadron 00568020, hal/hal_misc.c
 0040ea20	Math_Acos		Rogue Squadron 00568110, hal/hal_misc.c
 0040ea50	Math_Atan2		Rogue Squadron 00568130, hal/hal_misc.c

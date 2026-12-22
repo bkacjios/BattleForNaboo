@@ -1,2 +1,19 @@
 #addr	name	type	comment
 00534a84	g_gsmQLB	s16[4]	LTP gain quantizer levels
+0053d490	g_speechBankEntries	u32*	
+0053d494	g_speechBankBase	u8*	
+0053d498	g_speechBank	u8*	
+0053d49c	g_speechNextId	u32	
+0053d4a0	g_speechSlots	SPEECH_SLOT[1]	
+00541688	g_speechSem	HANDLE	
+0054168c	g_speechBankCount	u32	
+00541690	g_speechBuffers	s16*[1]	
+00541694	g_speechFlags	u32	
+00541698	g_speechActive	u8	
+00541699	g_speechPumpBoost	u8	
+0054169a	g_speechOwnsBank	u8	
+0054169c	g_speechLockDepth	s32	
+0057a8d0	g_speechTickEnd	LARGE_INTEGER	
+0057a8e8	g_speechTickStart	LARGE_INTEGER	
+0057a8f0	g_speechTickCost	u32	
+00628b38	g_halTimerHook	void*	

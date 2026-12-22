@@ -23,20 +23,11 @@ RE_FUNC(0x0041E9E0, void, __cdecl, d3d_Resume, (void));
 RE_FUNC(0x0041EA30, u8, __stdcall, d3d_SetGamma, (f32 gamma));
 RE_FUNC(0x0041EB40, u8, __fastcall, d3d_LockFrameBuffer, (u8 back, HalFrameBufferInfo* info));
 RE_FUNC(0x0041EC80, u8, __cdecl, d3d_UnlockFrameBuffer, (void));
-RE_FUNC(0x0041FCF0, u32, __fastcall, d3dtex_GetWord0, (u32 handle));
-RE_FUNC(0x0041FD70, void, __cdecl, d3dtex_Func_41fd70, (void));
 RE_FUNC(0x00421A10, u32, __fastcall, d3dtex_GetRecordFlags, (u32 handle));
 RE_FUNC(0x00421A30, u8, __cdecl, d3dtex_GetByte_59e836, (void));
 
 // Other HAL files.
 RE_FUNC(0x0040CD00, void, __cdecl, hal_EndScene_40cd00, (void));
-RE_FUNC(0x0040DCB0, void, __cdecl, hal_ClearHooks, (void));
-RE_FUNC(0x0040DCE0, void, __cdecl, hal_HookInit, (void));
-RE_FUNC(0x0040DE00, void, __cdecl, hal_HookShutdown, (void));
-RE_FUNC(0x0040DE30, void, __cdecl, hal_TexInit, (void));
-RE_FUNC(0x0040DE60, void, __cdecl, hal_TexFreeAll, (void));
-RE_FUNC(0x0040E070, void, __cdecl, hal_MaterialFreeAll, (void));
-RE_FUNC(0x0040E0F0, u16, __fastcall, hal_MaterialCreateAuto, (const HalMaterial* desc, u32 arg2, u32 arg3));
 
 u8 __cdecl hal_Unk_406c60(void);
 u8 __fastcall hal_SetUnk5394F8(u32 value);
@@ -623,7 +614,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
     HalMaterial desc;
     memcpy(desc.name, RE_ARRAY(0x0051E034, char), 12);  // "mat_default"
     desc.flags = 4;
-    if (hal_MaterialCreateAuto(&desc, 0, 1) == 0xFFFF)
+    if (hal_MaterialCreateAuto(&desc, NULL, 1) == 0xFFFF)
         return 0;
     g_halMatrixPool[0] = gsys_malloc(0xC000, 0);
     if (g_halMatrixPool[0] == NULL)

@@ -1,30 +1,48 @@
 #addr	name	prototype	comment
-0042a910	SpeechPlayer_Play		Rogue Squadron 0059d0b0, musyx/speech_player.c
-0042ab10	SpeechPlayer_Swap32		Rogue Squadron 0059d273, musyx/speech_player.c
-0042ab70	SpeechPlayer_Lock		Rogue Squadron 0059d2c1, musyx/speech_player.c
-0042abb0	SpeechPlayer_Unlock		Rogue Squadron 0059d2ee, musyx/speech_player.c
-0042abe0	SpeechPlayer_AssignId		Rogue Squadron 0059d320, musyx/speech_player.c
-0042acb0	SpeechPlayer_FindSlot		Rogue Squadron 0059d447, musyx/speech_player.c
-0042ad80	SpeechPlayer_IsPlaying		Rogue Squadron 0059d527, musyx/speech_player.c
-0042add0	SpeechPlayer_SetMix		Rogue Squadron 0059d56f, musyx/speech_player.c
-0042ae90	SpeechPlayer_TimerTick		Rogue Squadron 0059d622, musyx/speech_player.c
-0042b130	SpeechPlayer_LockRaw		Rogue Squadron 0059d97b, musyx/speech_player.c
-0042b150	SpeechPlayer_UnlockRaw		Rogue Squadron 0059d98e, musyx/speech_player.c
-0042b180	SpeechPlayer_GetProgress		Rogue Squadron 0059d9a3, musyx/speech_player.c
-0042b260	SpeechPlayer_SetBank		Rogue Squadron 0059da6a, musyx/speech_player.c
-0042b2a0	SpeechPlayer_Init		Rogue Squadron 0059daaf, musyx/speech_player.c
-0042b340	SpeechPlayer_CreateLock		Rogue Squadron 0059db25, musyx/speech_player.c
-004f4280	sndStreamAlloc		Rogue Squadron 0059a014, musyx/stream.c
-004f43f0	sndStreamAllocLength		Rogue Squadron 0059a162, musyx/stream.c
-004f4400	sndStreamMixParameter		Rogue Squadron 0059a174, musyx/stream.c
-004f4460	sndStreamFree		Rogue Squadron 0059a1db, musyx/stream.c
+0042a910	SpeechPlayer_Play	s32 __fastcall SpeechPlayer_Play(u32 index, u32 rate, u8 prio, u8 vol, u8 pan, u8 span, u8 auxA, u8 auxB)	Rogue Squadron 0059d0b0, musyx/speech_player.c
+0042ab10	SpeechPlayer_Swap32	u32 __fastcall SpeechPlayer_Swap32(u32 v)	Rogue Squadron 0059d273, musyx/speech_player.c
+0042ab50	SpeechPlayer_ApplyPumpBoost	void __fastcall SpeechPlayer_ApplyPumpBoost(GSM_DEC* d)	
+0042ab70	SpeechPlayer_Lock	u32 __cdecl SpeechPlayer_Lock(void)	Rogue Squadron 0059d2c1, musyx/speech_player.c
+0042abb0	SpeechPlayer_Unlock	void __fastcall SpeechPlayer_Unlock(u32 token)	Rogue Squadron 0059d2ee, musyx/speech_player.c
+0042abe0	SpeechPlayer_AssignId	u32 __fastcall SpeechPlayer_AssignId(u32 slot)	Rogue Squadron 0059d320, musyx/speech_player.c
+0042ac70	SpeechPlayer_Stop	u8 __fastcall SpeechPlayer_Stop(s32 id)	
+0042acb0	SpeechPlayer_FindSlot	s32 __fastcall SpeechPlayer_FindSlot(s32 id)	Rogue Squadron 0059d447, musyx/speech_player.c
+0042acf0	SpeechPlayer_StopSlot	void __fastcall SpeechPlayer_StopSlot(u32 slot)	
+0042ad80	SpeechPlayer_IsPlaying	u8 __fastcall SpeechPlayer_IsPlaying(s32 id)	Rogue Squadron 0059d527, musyx/speech_player.c
+0042add0	SpeechPlayer_SetMix	u8 __fastcall SpeechPlayer_SetMix(s32 id, u8 vol, u8 pan, u8 span, u8 auxA)	Rogue Squadron 0059d56f, musyx/speech_player.c
+0042ae90	SpeechPlayer_TimerTick	void __cdecl SpeechPlayer_TimerTick(void)	Rogue Squadron 0059d622, musyx/speech_player.c
+0042b0b0	SpeechPlayer_StreamCallback	u8 __fastcall SpeechPlayer_StreamCallback(s16* buf1, u32 len1, s16* buf2, u32 len2, u32 slot)	
+0042b130	SpeechPlayer_LockRaw	void __cdecl SpeechPlayer_LockRaw(void)	Rogue Squadron 0059d97b, musyx/speech_player.c
+0042b150	SpeechPlayer_UnlockRaw	void __cdecl SpeechPlayer_UnlockRaw(void)	Rogue Squadron 0059d98e, musyx/speech_player.c
+0042b180	SpeechPlayer_GetProgress	f32 __fastcall SpeechPlayer_GetProgress(s32 id, f32* durationSec)	Rogue Squadron 0059d9a3, musyx/speech_player.c
+0042b260	SpeechPlayer_SetBank	u8 __fastcall SpeechPlayer_SetBank(u8* bank)	Rogue Squadron 0059da6a, musyx/speech_player.c
+0042b2a0	SpeechPlayer_Init	void __fastcall SpeechPlayer_Init(u32 flags)	Rogue Squadron 0059daaf, musyx/speech_player.c
+0042b340	SpeechPlayer_CreateLock	void __cdecl SpeechPlayer_CreateLock(void)	Rogue Squadron 0059db25, musyx/speech_player.c
+0042b370	SpeechPlayer_WaitAllIdle	void __cdecl SpeechPlayer_WaitAllIdle(void)	
+0042b3a0	SpeechPlayer_Exit	void __cdecl SpeechPlayer_Exit(void)	
+0042b420	SpeechPlayer_DestroyLock	void __cdecl SpeechPlayer_DestroyLock(void)	
+004f3ff0	sndInit	s32 __fastcall sndInit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u32 unused, u16 auxEnable, u32 quality, void* hwnd)	
+004f4060	synthInitAll	s32 __fastcall synthInitAll(u32 rate)	
+004f40a0	sndReinit	s32 __fastcall sndReinit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u16 auxEnable, u32 quality)	
+004f4100	sndQuit	void __cdecl sndQuit(void)	
+004f4120	sndQuitKeepDevice	void __cdecl sndQuitKeepDevice(void)	
+004f4150	sndSetSuspended	void __fastcall sndSetSuspended(u8 suspended)	
+004f4170	streamInit	void __cdecl streamInit(void)	
+004f4190	streamHandle	void __cdecl streamHandle(void)	
+004f4240	streamFixGuards	void __cdecl streamFixGuards(void)	
+004f4280	sndStreamAlloc	s32 __fastcall sndStreamAlloc(u8 prio, s16* buffer, u32 numSamples, u32 freq, u8 vol, u8 pan, u8 span, u8 auxa, u8 auxb, SND_STREAM_CALLBACK cb, u32 user)	Rogue Squadron 0059a014, musyx/stream.c
+004f43f0	sndStreamAllocLength	u32 __fastcall sndStreamAllocLength(u32 numSamples)	Rogue Squadron 0059a162, musyx/stream.c
+004f4400	sndStreamMixParameter	void __fastcall sndStreamMixParameter(s32 stid, u8 vol, u8 pan, u8 span, u8 auxa)	Rogue Squadron 0059a174, musyx/stream.c
+004f4460	sndStreamFree	void __fastcall sndStreamFree(s32 stid)	Rogue Squadron 0059a1db, musyx/stream.c
 004f4a80	ds_StopNotifyThread		Rogue Squadron 00597b39, musyx/ds.c
 004f4ad0	ds_CreateBuffers		Rogue Squadron 00597bd2, musyx/ds.c
 004f4ee0	ds_InitDirectSound		Rogue Squadron 00597ede, musyx/ds.c
 004f51b0	ds_ReleaseBuffers		Rogue Squadron 005981ed, musyx/ds.c
 004f5230	ds_Shutdown		Rogue Squadron 0059824f, musyx/ds.c
-004f5330	hwDisableIrq		Rogue Squadron 00598530, musyx/hw.c
-004f5370	hwEnableIrq		Rogue Squadron 0059855b, musyx/hw.c
+004f5310	hwInitCriticalSection	void __cdecl hwInitCriticalSection(void)	
+004f5320	hwDeleteCriticalSection	void __cdecl hwDeleteCriticalSection(void)	
+004f5330	hwDisableIrq	void __cdecl hwDisableIrq(void)	Rogue Squadron 00598530, musyx/hw.c
+004f5370	hwEnableIrq	void __cdecl hwEnableIrq(void)	Rogue Squadron 0059855b, musyx/hw.c
 004f5480	sndFXReverb		Rogue Squadron 0058f703, musyx/fx.c
 004f5560	sndFXPitchBend		Rogue Squadron 0058f4a0, musyx/fx.c
 004f5590	sndFXSurroundPanning		Rogue Squadron 0058f1d0, musyx/fx.c
@@ -71,6 +89,31 @@
 004f8e30	seqHandleTempo		Rogue Squadron 00596845, musyx/seq.c
 004f8eb0	seqAdvanceTempoClock		Rogue Squadron 005968d4, musyx/seq.c
 004f8f00	seqRestartTempo		Rogue Squadron 0059693b, musyx/seq.c
+004f8fa0	hwTickReset	void __cdecl hwTickReset(void)	
+004f8fb0	sndTick	void __cdecl sndTick(void)	
+004f8fd0	hwInit	u8 __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 quality)	
+004f9050	hwSetup	u8 __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unused, u32 auxEnable, u32 quality)	
+004f9130	hwReinit	u8 __fastcall hwReinit(u32* rate, u16 voices, u32 auxEnable, u32 quality)	
+004f91a0	hwExit	void __cdecl hwExit(void)	
+004f91c0	hwSuspendExit	void __cdecl hwSuspendExit(void)	
+004f91d0	hwIsActive	u8 __fastcall hwIsActive(u8 v)	
+004f91f0	hwInitSamplePlayback	void __fastcall hwInitSamplePlayback(u8 v, u32 unused, const SND_SAMPLE_INFO* info, u8 resetADSR)	
+004f9210	hwFastRelease	void __fastcall hwFastRelease(u8 v, u8 keyOffNow)	
+004f9240	hwBreak	void __fastcall hwBreak(u8 v)	
+004f9250	hwSetADSR	void __fastcall hwSetADSR(u8 v, const u16* adsr)	
+004f9260	hwStart	void __fastcall hwStart(u8 v)	
+004f9270	hwKeyOff	void __fastcall hwKeyOff(u8 v)	
+004f9280	hwSetPitch	void __fastcall hwSetPitch(u8 v, u16 pitch)	
+004f9290	hwSetVolume	void __fastcall hwSetVolume(u8 v, u32 vol, u32 pan, u32 span, u32 auxVol)	
+004f92a0	hwStopIfActive	void __fastcall hwStopIfActive(u8 v)	
+004f92d0	hwOff	void __fastcall hwOff(u8 v)	
+004f92e0	hwSetReverb	void __fastcall hwSetReverb(u32 unused, const SAL_REVERB* reverb)	
+004f92f0	hwDisableReverb	void __cdecl hwDisableReverb(void)	
+004f9360	hwGetPos	u32 __fastcall hwGetPos(u8 v)	
+004f9370	hwFlushStream	void __fastcall hwFlushStream(s16* buf, u32 n)	
+004f9380	hwCopyLoopGuard	void __fastcall hwCopyLoopGuard(s16* buf, u32 numSamples)	
+004f93c0	hwSetSuspended	void __fastcall hwSetSuspended(u8 suspended)	
+004f93d0	hwFreqToPitch	u32 __cdecl hwFreqToPitch(u32 freq)	
 004f98f0	synthStartSound		Rogue Squadron 0058ea44, musyx/start.c
 004f9b70	synthHandleVoices		Rogue Squadron 005914b1, musyx/mac.c
 004fa280	synthFXStart		Rogue Squadron 0058ed9e, musyx/fx.c
@@ -79,8 +122,24 @@
 004fa480	synthFXSetPitchBend		Rogue Squadron 0058f375, musyx/fx.c
 004fa5d0	synthFXKeyOff		Rogue Squadron 0058f7e9, musyx/fx.c
 004fb970	vidGetInternalId		Rogue Squadron 0058da8c, musyx/voice.c
-004fc360	hwdSetVolume		Rogue Squadron 0059a66c, musyx/hw.c
-004fc3f0	salCalcVolume		Rogue Squadron 0059a748, musyx/hw.c
+004fc2c0	hwdMix	void __fastcall hwdMix(u32 numSamples, s16* out)	
+004fc2d0	hwdIsActive	u8 __fastcall hwdIsActive(u8 v)	
+004fc2e0	hwdSetADSR	void __fastcall hwdSetADSR(u8 v, const u16* adsr)	
+004fc2f0	hwdSetRelease	void __fastcall hwdSetRelease(u8 v, u16 releaseMs)	
+004fc300	hwdSetupSample	void __fastcall hwdSetupSample(u8 v, const SND_SAMPLE_INFO* info, u8 resetADSR)	
+004fc310	hwdSetPitch	void __fastcall hwdSetPitch(u8 v, u16 pitch)	
+004fc320	hwdStart	void __fastcall hwdStart(u8 v)	
+004fc330	hwdStop	void __fastcall hwdStop(u8 v)	
+004fc340	hwdKeyOff	void __fastcall hwdKeyOff(u8 v)	
+004fc350	hwdBreak	void __fastcall hwdBreak(u8 v)	
+004fc360	hwdSetVolume	void __fastcall hwdSetVolume(u8 v, u32 vol, u32 pan, u32 span, u32 auxVol)	Rogue Squadron 0059a66c, musyx/hw.c
+004fc3f0	salCalcVolume	void __fastcall salCalcVolume(f32* left, f32* right, f32* surround, f32* aux, u32 vol, u32 pan, u32 span, u32 auxVol)	Rogue Squadron 0059a748, musyx/hw.c
+004fc5c0	hwdOff	void __fastcall hwdOff(u8 v)	
+004fc5d0	hwdSetReverb	void __fastcall hwdSetReverb(const SAL_REVERB* reverb)	
+004fc5e0	hwdDisableReverb	void __cdecl hwdDisableReverb(void)	
+004fc5f0	hwdGetPos	u32 __fastcall hwdGetPos(u8 v)	
+004fc600	hwdInit	u8 __fastcall hwdInit(u32 voices, u32 rate, u32 format, u32 unused, u32 x, u32 auxEnable, u32 quality)	
+004fc620	hwdExit	void __cdecl hwdExit(void)	
 004fc630	inpSetMidiCtrl		Rogue Squadron 0058bb0f, musyx/inp.c
 004fc740	inpResetMidiCtrl		Rogue Squadron 0058bcd5, musyx/inp.c
 004fc860	inpGetMidiCtrl		Rogue Squadron 0058be30, musyx/inp.c
@@ -93,17 +152,41 @@
 004feb20	macCmd_RandomNote		Rogue Squadron 00590d7e, musyx/mac.c
 004ff280	sndRand		Rogue Squadron 0058b9be, musyx/inp.c
 004ff2a0	sndSin		Rogue Squadron 0058b9db, musyx/inp.c
-004ff700	salInit		Rogue Squadron 0059ab6c, musyx/sal.c
-004ff980	salOutFloat		Rogue Squadron 0059ae89, musyx/sal_mix.c
-004ffd80	salEnvUpdate		Rogue Squadron 0059af46, musyx/sal.c
-004ffe90	salMix		Rogue Squadron 0059b193, musyx/sal.c
-00500340	salMixVoiceMMX		Rogue Squadron 0059b9c9, musyx/sal_mix.c
-00500620	salBusInitMMX		Rogue Squadron 0059bca4, musyx/sal_mix.c
-00500830	salDeclickDecayMMX		Rogue Squadron 0059bf99, musyx/sal.c
-00500880	salDeclickDecayFloat		Rogue Squadron 0059bfec, musyx/sal.c
-00500980	salSetPitch		Rogue Squadron 0059c156, musyx/sal.c
-00500a00	salStop		Rogue Squadron 0059c21f, musyx/sal.c
-00500ac0	salSatAdd32		Rogue Squadron 0059c333, musyx/sal.c
+004ff6d0	salMemSet	void __fastcall salMemSet(void* dst, u8 value, u32 n)	
+004ff700	salInit	u8 __fastcall salInit(u32 numVoices, u32 rate, u32 auxEnable, u32 quality)	Rogue Squadron 0059ab6c, musyx/sal.c
+004ff930	salExit	void __cdecl salExit(void)	
+004ff950	salOutMMX	void __fastcall salOutMMX(s16* out, u32 n)	
+004ff980	salOutFloat	void __cdecl salOutFloat(s16* out, u32 n)	Rogue Squadron 0059ae89, musyx/sal_mix.c
+004ffa20	salReverbMMX	void __fastcall salReverbMMX(u32 n)	
+004ffc70	salSetReverb	void __fastcall salSetReverb(const SAL_REVERB* reverb)	
+004ffd00	salDisableReverb	void __cdecl salDisableReverb(void)	
+004ffd20	salEnvReset	void __fastcall salEnvReset(SAL_VOICE* v)	
+004ffd40	salVoiceBreak	void __fastcall salVoiceBreak(u8 voice)	
+004ffd80	salEnvUpdate	u8 __fastcall salEnvUpdate(u8 voice)	Rogue Squadron 0059af46, musyx/sal.c
+004ffe90	salMix	void __fastcall salMix(u32 numSamples, s16* out)	Rogue Squadron 0059b193, musyx/sal.c
+00500340	salMixVoiceMMX	void __cdecl salMixVoiceMMX(SalMixParams* p)	Rogue Squadron 0059b9c9, musyx/sal_mix.c
+00500620	salBusInitMMX	void __cdecl salBusInitMMX(u32 n)	Rogue Squadron 0059bca4, musyx/sal_mix.c
+00500780	salBusInitFloat	void __cdecl salBusInitFloat(u32 n)	
+00500830	salDeclickDecayMMX	void __cdecl salDeclickDecayMMX(void)	Rogue Squadron 0059bf99, musyx/sal.c
+00500880	salDeclickDecayFloat	void __cdecl salDeclickDecayFloat(void)	Rogue Squadron 0059bfec, musyx/sal.c
+005008d0	salIsActive	u8 __fastcall salIsActive(u8 voice)	
+005008f0	salSetupSample	void __fastcall salSetupSample(u8 voice, const SND_SAMPLE_INFO* info, u8 resetADSR)	
+00500980	salSetPitch	void __fastcall salSetPitch(u8 voice, u16 pitch)	Rogue Squadron 0059c156, musyx/sal.c
+005009c0	salStart	void __fastcall salStart(u8 voice)	
+00500a00	salStop	void __fastcall salStop(u8 voice)	Rogue Squadron 0059c21f, musyx/sal.c
+00500ac0	salSatAdd32	void __fastcall salSatAdd32(AliasS32* acc, s16 value)	Rogue Squadron 0059c333, musyx/sal.c
+00500b00	salOff	void __fastcall salOff(u8 voice)	
+00500b20	salSetGains	void __fastcall salSetGains(u8 voice, s16 left, s16 right, s16 surround, s16 aux)	
+00500b60	salSetADSR	void __fastcall salSetADSR(u8 voice, const u16* adsr)	
+00500bb0	salSetRelease	void __fastcall salSetRelease(u8 voice, u16 releaseMs)	
+00500bd0	salKeyOff	void __fastcall salKeyOff(u8 voice)	
+00500bf0	salGetPos	u32 __fastcall salGetPos(u8 voice)	
+00500c10	salMixVoiceQ0	void __cdecl salMixVoiceQ0(SalMixParams* p)	
+00500fe0	salMixVoiceQ2	void __cdecl salMixVoiceQ2(SalMixParams* p)	
+005012d0	salMixVoiceQ3	void __cdecl salMixVoiceQ3(SalMixParams* p)	
+005014c0	salMixVoiceQ1	void __cdecl salMixVoiceQ1(SalMixParams* p)	
+005017a0	salCpuHasCpuid	u8 __cdecl salCpuHasCpuid(void)	
+005017b5	salCpuHasMMX	u8 __cdecl salCpuHasMMX(void)	
 005017e0	Gsm_MemCpy	void __fastcall Gsm_MemCpy(u8* dst, u8* src, u32 n)	
 0050182d	Gsm_MemSet	void __fastcall Gsm_MemSet(u8* dst, u8 val, u32 n)	Rogue Squadron 005bc48d, musyx/gsm.c
 00501869	Gsm_Init	void __fastcall Gsm_Init(GSM_DEC* d, u8* src, s16* outRing, u32 outRingLen)	Rogue Squadron 005bc4c9, musyx/gsm.c

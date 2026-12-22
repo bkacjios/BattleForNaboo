@@ -97,6 +97,32 @@ typedef struct HalMaterial {
     char name[16];              /* +0x14 */
 } HalMaterial;                  /* 0x24 */
 
+/* Texture description given to hal_MaterialCreate. */
+typedef struct HalTexInfo {
+    u8  *mip[8];                /* +0x00 pixel data per level */
+    u8  *palette;               /* +0x20 RGB triplets for the paletted kinds */
+    char *name;                 /* +0x24 */
+    u16  width;                 /* +0x28 */
+    u16  height;                /* +0x2a */
+    u8   mipCount;              /* +0x2c */
+    u8   alphaPlaneShift;       /* +0x2d */
+    u16  unk_2e;
+    u32  flags;                 /* +0x30 bits 0-2 kind, 30 colour key, 31 alpha */
+    u32  colourKey;             /* +0x34 */
+} HalTexInfo;
+
+/* A texture being rewritten in place (hal_TexAnimBegin). */
+typedef struct HalTexLock {
+    u16 matIdx;                 /* +0x00 */
+    u8  ownsBuffer;             /* +0x02 hal allocated the shadow buffer */
+    u8  unk_03;
+    u16 texFlags;               /* +0x04 low 16 bits of the texture's flags */
+    u8  colourKey[4];           /* +0x06 */
+    u16 unk_0a;
+    u32 bufferSize;             /* +0x0c texels, then the palette */
+    u32 texIdx;                 /* +0x10 */
+} HalTexLock;                   /* 0x14 */
+
 // ghidra: off
 /* Angle and length functions return in st0 with the precision the FPU has; keep it in C. */
 #ifdef __i386__
@@ -186,3 +212,41 @@ void __cdecl hal_FBLockWait(void);
 void __cdecl hal_FBLockRelease(void);
 u8 __fastcall hal_LockFrameBuffer(u8 back, HalFrameBufferInfo* info);
 u8 __cdecl hal_UnlockFrameBuffer(void);
+
+// ---------------------------------------------------------------- hooks, textures, materials (hal_tex.c)
+
+u8 __fastcall hal_AddHook(HalHookFn fn);
+void __fastcall hal_RemoveHook(HalHookFn fn);
+void __cdecl hal_ClearHooks(void);
+void __cdecl hal_HookInit(void);
+void __cdecl hal_HookShutdown(void);
+void __cdecl hal_TexInit(void);
+void __cdecl hal_TexFreeAll(void);
+void __fastcall hal_TexFree(u16 texture);
+u16 __fastcall hal_TexCreate(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
+                             u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name);
+u16 __fastcall hal_PaletteCreate(u16 oldPalette, const u8* rgb, u32 kind, u32 unused);
+u16 __fastcall hal_PaletteCreateNew(const u8* rgb, u8 entries, u32 unused, u32 unused2);
+u16 __fastcall hal_PaletteReplace(u16 palette, const u8* rgb, u8 entries, u32 unused, u32 unused2);
+u8 __fastcall hal_PaletteSetColours(u16 palette, const u8* rgb, u32 first, u32 count, u32 hasAlpha, u32 mode);
+u8 __fastcall hal_PaletteGetColours(u16 palette, u8* rgb, u32 first, u32 count, u32 hasAlpha);
+u8 __fastcall hal_TexRotatePalette(u16 palette, u8 first, u16 count, s8 dir);
+void __fastcall hal_TexGetSize(u16 texture, u16* width, u16* height);
+u8 __fastcall hal_TexCheckFlags(u16 texture, u16 flags);
+u8 __fastcall hal_MaterialFree(u16 material);
+u8 __cdecl hal_MaterialFreeAll(void);
+u8 __fastcall hal_MaterialGetTexSize(u16 material, u16* width, u16* height);
+u16 __fastcall hal_MaterialCreateAuto(const HalMaterial* desc, const HalTexInfo* tex, u32 unused);
+u16 __fastcall hal_MaterialCreate(u32 index, HalMaterial* desc, const HalTexInfo* tex, u32 unused, u8 reuseTexture);
+u16 __fastcall hal_MaterialReload(u32 index, HalMaterial* desc, const HalTexInfo* tex, u32 unused);
+u16 __fastcall hal_MaterialFind(const char* name);
+u8 __fastcall hal_TexAnimBegin(u16 material, HalTexLock* lock);
+u8 __fastcall hal_TexAnimLockBuffer(u16 material, HalTexLock* lock, u8** buffer);
+u8 __fastcall hal_TexAnimConvertFrame(HalTexLock* lock, u8** buffer, u8** mip, const u8* palette);
+u8 __fastcall hal_TexAnimUpload(HalTexLock* lock, u8* frame);
+u16 __fastcall hal_TexGetPalette(u16 material);
+void* __fastcall hal_TexLockSurface(u16 material);
+u8 __fastcall hal_TexUnlockSurface(u16 material);
+void __fastcall hal_TexGetPixelFormat(u16 material, void* out);
+u32 __fastcall hal_PaletteGetData(u16 palette);
+u8 __fastcall hal_PaletteUpload(u16 palette);
