@@ -438,4 +438,8 @@
 0046f5a0	AiCallout_Release	void __fastcall AiCallout_Release(AiCallout* c)	
 0046f5c0	AiCallout_Init	void __fastcall AiCallout_Init(AiCallout* c, s32 kind)	
 0046f630	AiCallout_Speak	void __fastcall AiCallout_Speak(AiCallout* c)	
+0046f750	Ground_DrawView	void __fastcall Ground_DrawView(DrawView* views)	
+0046f890	Ground_ClipPyramid	void __fastcall Ground_ClipPyramid(const u8* camera, HalVec3* out)	
+0046fa50	Ground_Outline	void __fastcall Ground_Outline(HalVec3* points, s32* order, s32* spans)	
+0046fd90	Ground_Window	void __fastcall Ground_Window(u8* draw, const HalVec3* points, const s32* order, const s32* spans, f32 (*uv)[2], u32 pass)	
 004761c0	StaticActor_HitSegment	u8 __fastcall StaticActor_HitSegment(u32 index, const HalVec3* from, const HalVec3* step, f32 maxT, CollideHit* hit, u32 mask)	

@@ -36,7 +36,9 @@
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00542d54	g_LevelCounters	s32[0x80]	
+00543040	g_Time	f32	
 00543074	g_Unk_543074	u32	
+00543078	g_OptionFlags2	u32	
 005430d0	g_FadingList	ObjId	
 005430ec	g_HitList	ObjId[4]	
 005430fc	g_InCutscene	u8	
@@ -48,7 +50,9 @@
 00543128	g_MapScaleX	f32	
 00543130	g_MapScaleZ	f32	
 00543134	g_MapOriginX	f32	
+00543138	g_MapOriginY	f32	
 0054313c	g_MapOriginZ	f32	
+00543140	g_LevelSky	HalNode	the ground's node, its data and object follow
 005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
 00543298	g_GameThreadId	u32	
 005432a0	g_CamViews	CamView[]	
@@ -130,11 +134,23 @@
 00549dd0	g_CoreParts	CorePart[5]	
 00549e18	g_CalloutUsers	u8[6]	objects of each set
 00549e20	g_CalloutTime	f32	since the last line
+00549e30	g_Columns	DrawSpan[2]	columns the view covers in all
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
-00549e50	g_Unk_549E50	u32[]	[3]
+00549e48	g_EyeX	f32	the camera, in squares
+00549e4c	g_EyeZ	f32	
+00549e50	g_Unk_549E50	HalVec3	
+00549e70	g_WaterChain	HalDLChain	the water has a list of its own
 00549e7c	g_Unk_549E7C	u8	
-00549e88	g_ScriptVec	u32[]	[3]
-00549ea0	g_ScriptVecOld	u32[]	[3]
+00549e84	g_Pulse	f32	
+00549e88	g_ScriptVec	HalVec3	
+00549ea0	g_ScriptVecOld	HalVec3	
+00549eb0	g_MapOriginCopy	HalVec3	
+00549ecc	g_Unk_549ECC	u16	
+00549ed4	g_GroundDL	u8*	
+00549ed8	g_Unk_549ED8	u16	
+00549edc	g_GroundMem	u32	here a float, the frame of the water texture
+00549ef0	g_EyeCellX	s32	
+00549ef4	g_EyeCellZ	s32	
 00549f00	g_ScriptVecTime	f32	
 0054a1a0	g_Unk_54A1A0	u8	
 0054c4b8	g_Level	u8*	
