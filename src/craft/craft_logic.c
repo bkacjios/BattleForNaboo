@@ -13,6 +13,7 @@
 #include "musyx/lib.h"
 #include "world/l3d.h"
 #include "craft/players.h"
+#include "craft/craft_local.h"
 #include "ai/ai.h"
 #include "craft/secondary.h"
 #include "camera/camera.h"
@@ -40,12 +41,6 @@
 #define g_CraftModelName RE_ARRAY(0x0052B7C0, const char*)     // by craft type
 #define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, const char*)     // [2] with the cheat: any level, level 5
 
-#define VF(off)  RE_AT(v + (off), f32)
-#define VU(off)  RE_AT(v + (off), u32)
-#define VB(off)  RE_AT(v + (off), u8)
-#define CF(off)  RE_AT((u8*)c + (off), f32)
-#define CU(off)  RE_AT((u8*)c + (off), u32)
-
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x00455610, void, __cdecl, Sfx_UpdateListener, (void));
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, u32 sound));
@@ -55,7 +50,7 @@ RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32
 RE_FUNC(0x004AA2C0, void, __cdecl, Backdrop_Unk4AA2C0, (void));
 RE_FUNC(0x004AA300, void, __cdecl, Backdrop_Unk4AA300, (void));
 RE_FUNC(0x00459750, void, __fastcall, Model_SetAlpha, (void* inst, u8 alpha));
-RE_FUNC(0x00497090, void, __thiscall, Players_Unk497090, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x00497090, void, __thiscall, Players_Tint, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004D0CC0, void, __fastcall, Fx_Unk4D0CC0, (void* effect, const void* velocity, f32 dt));
 RE_FUNC(0x004D0910, u32, __fastcall, Fx_Unk4D0910, (void* inst, u32 unused));
 RE_FUNC(0x00496D90, void, __thiscall, Players_Unk496D90, (Players* p, u32 n));
@@ -83,48 +78,6 @@ static inline u32 FloatBits(f32 x)
 {
     union { f32 f; u32 u; } bits = { x };
     return bits.u;
-}
-
-static inline u8* Players_Vars(const CraftVars* c)
-{
-    return *(u8* const*)((const u8*)c + 0x6c);
-}
-
-// Keeps the quaternion at +68 from growing and takes the axes, the angles and the model from it.
-static inline long double Craft_QuatLengthSq(const u8* v)
-{
-    const f32* q = (const f32*)(v + 0x68);
-    return (long double)q[0] * q[0] + (long double)q[1] * q[1] + (long double)q[2] * q[2] + (long double)q[3] * q[3];
-}
-
-static void Craft_ApplyQuat(u8* v, HalMatrix* m, long double lengthSq)
-{
-    HalVec3* fwd = (HalVec3*)(v + 0xc);
-    HalVec3* up = (HalVec3*)(v + 0x18);
-    HalVec3* right = (HalVec3*)(v + 0x44);
-    f32* q = (f32*)(v + 0x68);
-    long double inv = 1.0f / __builtin_sqrtl(lengthSq);
-    if (!(inv >= 1.0f)) {
-        q[0] = (f32)(inv * q[0]);
-        q[1] = (f32)(inv * q[1]);
-        q[2] = (f32)(inv * q[2]);
-        q[3] = (f32)(inv * q[3]);
-    }
-    hal_QuatToMtx((const HalQuat*)q, m);
-    fwd->x = m->m[2];
-    fwd->y = m->m[5];
-    fwd->z = m->m[8];
-    hal_VecNormalize(fwd);
-    up->x = m->m[1];
-    up->y = m->m[4];
-    up->z = m->m[7];
-    hal_VecNormalize(up);
-    hal_VecCross(right, up, fwd);
-    hal_VecNormalize(right);
-    Mtx_GetAngles(m, (HalVec3*)(v + 0x50));
-    u8* inst = RE_AT(v + 0x30, u8*);
-    if (inst)
-        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
 }
 
 // Takes a node of the craft's model into `slot` and puts it back to its resting matrix.
@@ -497,7 +450,7 @@ void __thiscall Players_Draw(Players* p, u32 n, ModelView* view)
     f32 radius = (f32)((long double)VF(0x310) + VF(0x310));
     if (!Model_Draw(view, RE_AT(v + 0x30, ModelInst*), NULL, radius, 3))
         return;
-    Players_Unk497090(p, n, RE_AT((u8*)view + 0x290, f32));
+    Players_Tint(p, n, RE_AT((u8*)view + 0x290, f32));
     if (VU(0x84))
         Fx_Unk4D0CC0(RE_AT(v + 0x84, void*), v + 0x24, RE_AT((u8*)view + 0x290, f32));
     if (!VU(0x80) || !Camera_Unk44BED0(VU(0x140)))
