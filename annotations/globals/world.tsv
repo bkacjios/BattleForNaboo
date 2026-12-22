@@ -13,6 +13,10 @@
 0052bd38	g_RoomHitsDepth	s32	
 0052bd68	g_SliderFillColour	u8[3]	
 0052bd6c	g_TextColour1	u8[3]	
+0052eca8	g_RecordPictures	Picture[8]	
+0052ed50	g_RecordRects	MenuRect[8]	
+0052edd0	g_RecordAnims	MenuAnim[8]	
+0052eeb0	g_RecordLines	MenuLine[15]	
 0052f214	g_BlankLine	char	one space
 0052f888	g_ControlPictures	Picture[6]	
 0052f900	g_ControlRects	MenuRect[6]	
@@ -141,6 +145,17 @@
 0054cec8	g_RoomHits	RoomHitList	
 005536d4	g_VisitedRooms	VisitedList	
 00553ed4	g_NumRoomHits	u32	
+00555d10	g_IconTiles	u16*	
+00555d14	g_SheetShown	u32	the first row of the sheet on screen
+00555d18	g_RecordRows	RecordRow*	one for each record
+00555d1c	g_RecordsResult	u8	
+00555d20	g_SheetTime	f32	until the sheet turns by itself
+00555d24	g_Turn	f32	of the sheet: fades out to 0.5, in to 1
+00555d28	g_EraseAnswer	u32	0 yes
+00555d2c	g_Unused555D2C	u8	
+00555d30	g_IconPositions	s16*	x, y of each icon
+00555d34	g_BottomItem	u32	0 erase, 1 back
+00555d38	g_Sheet	u32	its first row: 0 or 5
 00555d60	g_Device	u32	DEVICE_
 00555d64	g_ControlsResult	u8	
 00555d68	g_ValueSlider	Slider*	
@@ -171,7 +186,7 @@
 00555ea8	g_HeadInst	ModelInst*	
 00555eac	g_LevelVoice	s32	
 00555eb0	g_Board	LevelBoard*	
-00555eb4	g_HeadLights	HalLight*[4]	
+00555eb4	g_HeadLights	HalLight*	four of them
 00555ebc	g_SlideTime	f32	
 00555ec0	g_StopVoice	u8	
 00555ec4	g_LevelCancelled	u32	

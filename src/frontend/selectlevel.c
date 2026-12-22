@@ -68,7 +68,7 @@ _Static_assert(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, pol
 #define g_HeadInst          RE_GLOBAL(0x00555EA8, ModelInst*)
 #define g_LevelVoice        RE_GLOBAL(0x00555EAC, s32)
 #define g_Board             RE_GLOBAL(0x00555EB0, LevelBoard*)
-#define g_HeadLights        RE_GLOBAL(0x00555EB4, HalLight*)    // [4]
+#define g_HeadLights        RE_GLOBAL(0x00555EB4, HalLight*)    // four of them
 #define g_SlideTime         RE_GLOBAL(0x00555EBC, f32)
 #define g_StopVoice         RE_GLOBAL(0x00555EC0, u8)
 #define g_LevelCancelled    RE_GLOBAL(0x00555EC4, u32)
