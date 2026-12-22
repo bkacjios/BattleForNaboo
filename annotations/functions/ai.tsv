@@ -156,3 +156,30 @@
 00449970	AiSpawner_Destroy	void __fastcall AiSpawner_Destroy(void* spawner)	ai/ai_sys.c
 00449a00	AiSpawner_Spawn	u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)	ai/ai_sys.c
 00449b70	Ai_HandleMessage	void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)	ai/ai_sys.c
+0044a050	Camera_SetPos	void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3* pos)	camera/camera.c
+0044a0c0	Camera_SetForward	void __fastcall Camera_SetForward(u32 player, u32 slot, const HalVec3* fwd)	camera/camera.c
+0044a100	Camera_SetUp	void __fastcall Camera_SetUp(u32 player, u32 slot, const HalVec3* up)	camera/camera.c
+0044a140	Camera_SetFov	void __fastcall Camera_SetFov(u32 player, u32 slot, f32 fov)	camera/camera.c
+0044a170	Camera_SetOffsetE8	void __fastcall Camera_SetOffsetE8(u32 player, u32 slot, const HalVec3* v)	camera/camera.c
+0044a1b0	Camera_LoadOffsets	void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)	camera/camera.c
+0044a560	Camera_StopBlend	void __fastcall Camera_StopBlend(u32 player)	camera/camera.c
+0044a5a0	Camera_FindRoom	void __fastcall Camera_FindRoom(Camera* cam)	camera/camera.c
+0044a630	Camera_Init	void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)	camera/camera.c
+0044a840	Camera_Reset	void __fastcall Camera_Reset(u32 player, u8 mode, ObjId target)	camera/camera.c
+0044a8b0	Camera_BlendTo	void __fastcall Camera_BlendTo(u32 player, const Camera* src, f32 time)	camera/camera.c
+0044aab0	Camera_UpdateBlend	void __fastcall Camera_UpdateBlend(u32 player, u32 unused, f32 dt)	camera/camera.c
+0044adb0	Camera_Start	void __fastcall Camera_Start(u32 player, u8 mode, ObjId target)	camera/camera.c
+0044ae80	Camera_SwitchByMode	void __fastcall Camera_SwitchByMode(u32 player)	camera/camera.c
+0044afc0	Camera_SwitchFirst	void __fastcall Camera_SwitchFirst(u32 player, u32 mode)	camera/camera.c
+0044b080	Camera_SetTarget	void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target)	camera/camera.c
+0044b150	Camera_Call	void __fastcall Camera_Call(u32 player, u32 slot, f32 dt, u8 first)	camera/camera.c
+0044b190	Camera_CollideCorners	void __fastcall Camera_CollideCorners(u32 player, Camera* cam, f32 k)	camera/camera.c
+0044b8f0	Camera_LiftCorners	void __fastcall Camera_LiftCorners(u32 player, Camera* cam)	camera/camera.c
+0044bc10	Camera_CanMove	u8 __fastcall Camera_CanMove(const Camera* cam, const HalVec3* move)	camera/camera.c
+0044bcd0	Camera_Move	u8 __fastcall Camera_Move(Camera* cam, const HalVec3* move, u8 apply)	camera/camera.c
+0044be10	Camera_SeesTarget	u8 __fastcall Camera_SeesTarget(Camera* cam)	camera/camera.c
+0044beb0	Camera_Get178	x87_ret __fastcall Camera_Get178(u32 player)	camera/camera.c
+0044bed0	Camera_Unk44BED0	u8 __fastcall Camera_Unk44BED0(u32 player)	camera/camera.c
+0044bfb0	Camera_ClearAll	void __cdecl Camera_ClearAll(void)	camera/camera.c
+0044c020	Camera_Nop	void __cdecl Camera_Nop(void)	camera/camera.c
+0044c040	Camera_UpdatePlanes	void __fastcall Camera_UpdatePlanes(Camera* cam, u32 unused, u32 unused2)	camera/camera.c

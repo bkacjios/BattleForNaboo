@@ -3,6 +3,9 @@
 00523610	g_AiPlayerPickChance	s32[]	percent
 00523620	g_AiPlayerFirstChance	s32[]	percent
 00523638	g_AiSidePairs	u8[]	pairs of g_ObjLists indices, ended by 0xff
+00523678	g_CamModeSwitch	u32[]	by mode: 0x45 no switch
+005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
+005432a0	g_CamViews	CamView[]	
 0054381d	g_StatsByte15	u8	
 005483d0	g_AiScripts	AiScriptCall[]	32
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
@@ -15,6 +18,10 @@
 005485f8	g_AiPathFreeUser	u16	
 005485fc	g_AiFreePages	AiPage*	pages with a free slot
 00548600	g_AiFullPages	AiPage*	
+00548608	g_CamSaved	Camera[]	[2] one per player
+00548918	g_CamBlend	CameraBlend[]	[2]
+00548928	g_Cameras	Camera[]	[player * 2 + slot]
+00548f48	g_Unk_548F48	u8	
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
 00549e50	g_Unk_549E50	u32[]	[3]
 00549e7c	g_Unk_549E7C	u8	

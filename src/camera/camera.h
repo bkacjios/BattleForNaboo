@@ -1,0 +1,98 @@
+// The cameras: two per player (the current one and the one blended from) and a saved result per player.
+// ghidra: 123
+#pragma once
+#include "main/object.h"
+
+typedef struct CamPlane {
+    HalVec3 n;
+    f32 d;
+} CamPlane;
+
+// +0x00 is an ObjBody: position, forward, up and velocity.
+typedef struct Camera {
+    ObjBody body;               /* +0x00 */
+    CamPlane side[4];           /* +0x30 the four sides of the view volume */
+    CamPlane near;              /* +0x70 */
+    HalVec3 eye;                /* +0x80 the position the planes are for */
+    HalVec3 corner[4];          /* +0x8c */
+    HalQuat quat;               /* +0xbc */
+    u32 flags;                  /* +0xcc 1: in use */
+    u8 mode;                    /* +0xd0 1-12 */
+    u8 unk_d1[3];
+    u32 unk_d4;
+    f32 fov;                    /* +0xd8 degrees */
+    HalVec3 unk_dc;             /* +0xdc offsets from the mode's table, +0xdc-+0x118 */
+    HalVec3 unk_e8;
+    HalVec3 unk_f4;
+    HalVec3 unk_100;
+    HalVec3 unk_10c;
+    HalVec3 unk_118;
+    f32 unk_124;
+    u8 unk_128[0xc];
+    f32 unk_134;
+    f32 unk_138;
+    f32 unk_13c;
+    u8 unk_140[0x10];
+    ObjId target;               /* +0x150 */
+    u8 unk_154[8];
+    f32 unk_15c;
+    f32 radius;                 /* +0x160 */
+    u32 unk_164;
+    f32 unk_168;
+    u8 unk_16c[8];
+    u16 room;                   /* +0x174 */
+    u16 unk_176;
+    f32 unk_178;
+    u32 unk_17c;
+    void *update;               /* +0x180 CameraUpdateFn */
+    void *init;                 /* +0x184 CameraInitFn, one per mode */
+} Camera;
+
+typedef void (__fastcall *CameraUpdateFn)(Camera *cam, u8 first, f32 dt);
+typedef void (__fastcall *CameraInitFn)(Camera *cam);
+
+// Time of a blend from cams[player][1] to cams[player][0].
+typedef struct CameraBlend {
+    f32 duration;
+    f32 time;
+} CameraBlend;
+
+// The mode's offsets, 0x50 bytes each.
+typedef struct CameraOffsets {
+    u32 unk_00;
+    HalVec3 unk_04;
+    HalVec3 unk_10;
+    HalVec3 unk_1c;
+    HalVec3 unk_28;
+    HalVec3 unk_34;
+    HalVec3 unk_40;
+    f32 unk_4c;
+} CameraOffsets;
+
+void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3 *pos);
+void __fastcall Camera_SetForward(u32 player, u32 slot, const HalVec3 *fwd);
+void __fastcall Camera_SetUp(u32 player, u32 slot, const HalVec3 *up);
+void __fastcall Camera_SetFov(u32 player, u32 slot, f32 fov);
+void __fastcall Camera_SetOffsetE8(u32 player, u32 slot, const HalVec3 *v);
+void __fastcall Camera_LoadOffsets(Camera *cam, u32 craft);
+void __fastcall Camera_StopBlend(u32 player);
+void __fastcall Camera_FindRoom(Camera *cam);
+void __fastcall Camera_Init(Camera *cam, u8 mode, ObjId target);
+void __fastcall Camera_Reset(u32 player, u8 mode, ObjId target);
+void __fastcall Camera_BlendTo(u32 player, const Camera *src, f32 time);
+void __fastcall Camera_UpdateBlend(u32 player, u32 unused, f32 dt);
+void __fastcall Camera_Start(u32 player, u8 mode, ObjId target);
+void __fastcall Camera_SwitchByMode(u32 player);
+void __fastcall Camera_SwitchFirst(u32 player, u32 mode);
+void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target);
+void __fastcall Camera_Call(u32 player, u32 slot, f32 dt, u8 first);
+void __fastcall Camera_CollideCorners(u32 player, Camera *cam, f32 k);
+void __fastcall Camera_LiftCorners(u32 player, Camera *cam);
+u8 __fastcall Camera_CanMove(const Camera *cam, const HalVec3 *move);
+u8 __fastcall Camera_Move(Camera *cam, const HalVec3 *move, u8 apply);
+u8 __fastcall Camera_SeesTarget(Camera *cam);
+x87_ret __fastcall Camera_Get178(u32 player);
+u8 __fastcall Camera_Unk44BED0(u32 player);
+void __cdecl Camera_ClearAll(void);
+void __cdecl Camera_Nop(void);
+void __fastcall Camera_UpdatePlanes(Camera *cam, u32 unused, u32 unused2);
