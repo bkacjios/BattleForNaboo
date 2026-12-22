@@ -25,6 +25,7 @@
 00527820	g_LevelReverb	const SAL_REVERB*	by level
 005278a0	g_TreeSizes	f32[5]	half a node of a level, 1 = the whole tree
 005278c8	g_MachineJetName	char	"wkX"
+00527b10	g_DroidekaGuns	u8[4]	the order of the locator groups
 00527b58	g_GunMissileSize	HalVec3	
 00527c20	g_FlapperSize	HalVec3	of the shots
 00527c2c	g_FlapperNames	const char*	by kind
@@ -134,6 +135,9 @@
 00549c68	g_BdroidSpan10Start	u16	
 00549c6a	g_BdroidSpan10End	u16	
 00549d28	g_BdroidFrame	u32	
+00549d78	g_DroidekaFired	u8	bursts begun, counted in this frame
+00549d79	g_DroidekaFiredLast	u8	in the frame before
+00549d7c	g_DroidekaFrame	u32	
 00549d84	g_WindmillAngle	f32[4]	degrees
 00549d94	g_WindmillFrame	u32[4]	the frame it was last turned
 00549da4	g_WindmillCounter	u8[4]	the level counter that is its speed
