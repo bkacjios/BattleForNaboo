@@ -358,6 +358,14 @@ typedef struct HalTexLock {
     u32 texIdx;                 /* +0x10 */
 } HalTexLock;                   /* 0x14 */
 
+// ---------------------------------------------------------------- debug text (hal_debug.c)
+
+typedef struct HalDebugChar {
+    s16  x, y;                  /* +0x00 pixels */
+    char c;                     /* +0x04 */
+    u8   pad_05;
+} HalDebugChar;                 /* 0x06 */
+
 // ---------------------------------------------------------------- lights (light.c)
 
 /* A light: 0 ambient, 1 directional, 2 point, 3 and 4 radial (inverse square falloff to a radius). */
@@ -525,6 +533,14 @@ void __fastcall hal_TexGetPixelFormat(u16 material, void* out);
 u32 __fastcall hal_PaletteGetData(u16 palette);
 u8 __fastcall hal_PaletteUpload(u16 palette);
 
+// ---------------------------------------------------------------- debug text (hal_debug.c)
+
+typedef struct HalDebugChar {
+    s16  x, y;                  /* +0x00 pixels */
+    char c;                     /* +0x04 */
+    u8   pad_05;
+} HalDebugChar;                 /* 0x06 */
+
 // ---------------------------------------------------------------- lights (light.c)
 
 void __fastcall light_SetVertexArrays(const void* verts, void* vertsExtra, u8 vertsFloat, const void* normals,
@@ -588,3 +604,9 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                                 const HalView* view, u8 queue);
 
 u32 __fastcall hal_Crc32(const void* data, u32 size);
+void __fastcall hal_DebugFontInit(u32 thread);
+void __fastcall hal_DebugPutChar(s16 x, s16 y, char c);
+void __fastcall hal_DebugSetCursor(s32 column, s32 row);
+void __fastcall hal_DebugPrint(const char* s);
+u8* __fastcall hal_EmitDebugText(u8* dl);
+u8 __fastcall hal_CaptureScreen(u8** outPixels, u16* outW, u16* outH, u8* outBpp);

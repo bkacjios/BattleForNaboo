@@ -279,6 +279,7 @@
 00422630	d3dtex_FreeAll		Rogue Squadron 00573ce0, dx_glue/d3d_texture.c
 00422670	hal_EmitDebugText		Rogue Squadron 0056f2d0, hal/hal_debug.c
 004229c0	hal_DebugPutChar		Rogue Squadron 0056f570, hal/hal.c
+00422a30	hal_DebugSetCursor		
 00422a60	hal_DebugPrint		Rogue Squadron 0056f5c0, hal/hal.c
 00422b20	hal_DebugFontInit		Rogue Squadron 0056f650, hal/hal_debug.c
 00422ca0	ddraw_Init		Rogue Squadron 005812c0, dx_glue/d3d_mode.c
