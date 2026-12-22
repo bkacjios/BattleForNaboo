@@ -185,9 +185,9 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
         hal_VecNormalizeTo(&dir, &delta);
         hal_VecCross(&axis, &f->fwd, &dir);
         if (hal_VecLength(&axis) > 1e-05f) {
-            f32 maxTurn = (f32)((long double)dt * m->turnRate * 30.0f);
+            f32 maxTurn = hal_Rounded((long double)dt * m->turnRate * 30.0f);
             long double a = Math_Acos((f32)hal_VecDot(&dir, &f->fwd)) * 57.29578f;
-            f32 angle = (f32)a;
+            f32 angle = hal_Rounded(a);
             if (!(a <= maxTurn))
                 angle = maxTurn;
             else if (!((long double)angle >= -(long double)maxTurn))
@@ -203,12 +203,12 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
             // Where it will be in four steps.
             long double k = m->body.vel.x == 0.0f ? 0.0L : 1.0L / m->body.vel.x;
             long double step = (long double)dt * 30.0f;
-            f32 stored = (f32)step;
+            f32 stored = hal_Rounded(step);
             f32 px = (f32)(step * k * 4.0f + f->pos.x);
             k = m->body.vel.z == 0.0f ? 0.0L : 1.0L / m->body.vel.z;
             f32 pz = (f32)((long double)stored * k * 4.0f + f->pos.z);
             if (!((long double)Terrain_Height(NULL, px, pz) - f->pos.y >= 0.1f)) {
-                f32 climb = (f32)(((long double)m->turnRate + 2.0f) * m->speed * stored);
+                f32 climb = hal_Rounded(((long double)m->turnRate + 2.0f) * m->speed * stored);
                 HalVec3 level = { f->fwd.x, 0.0f, f->fwd.z };
                 HalVec3 up = { 0.0f, 1.0f, 0.0f };
                 hal_VecNormalize(&level);
@@ -236,14 +236,14 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
 
     f32 k = g_LevelHasRooms || g_Unk_54310c ? 1.0f : 5.0f;
     long double a = (long double)k * 12.0f + m->accel;
-    m->accel = (f32)a;
+    m->accel = hal_Rounded(a);
     a += m->speed;
-    m->speed = (f32)a;
+    m->speed = hal_Rounded(a);
     if (!(a <= m->maxSpeed))
         m->speed = m->maxSpeed;
-    m->body.vel.x = (f32)((long double)f->fwd.x * m->speed);
-    m->body.vel.y = (f32)((long double)f->fwd.y * m->speed);
-    m->body.vel.z = (f32)((long double)f->fwd.z * m->speed);
+    m->body.vel.x = hal_Rounded((long double)f->fwd.x * m->speed);
+    m->body.vel.y = hal_Rounded((long double)f->fwd.y * m->speed);
+    m->body.vel.z = hal_Rounded((long double)f->fwd.z * m->speed);
     *move = m->body.vel;
     move->x = (f32)((long double)dt * move->x);
     move->y = (f32)((long double)dt * move->y);

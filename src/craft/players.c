@@ -43,9 +43,9 @@ void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)
     long double w = (long double)(s32)map[0], h = (long double)(s32)map[1];
     long double right = (w - g_Unk_543134) * 4.0f / g_Unk_543128 - 10.0f;
     long double left = -(long double)g_Unk_543134 * 4.0f / g_Unk_543128 + 10.0f;
-    f32 leftStored = (f32)left;
-    f32 far = (f32)((h - g_Unk_54313c) * 4.0f / g_Unk_543130 - 10.0f);
-    f32 near = (f32)(-(long double)g_Unk_54313c * 4.0f / g_Unk_543130 + 10.0f);
+    f32 leftStored = hal_Rounded(left);
+    f32 far = hal_Rounded((h - g_Unk_54313c) * 4.0f / g_Unk_543130 - 10.0f);
+    f32 near = hal_Rounded(-(long double)g_Unk_54313c * 4.0f / g_Unk_543130 + 10.0f);
 
     lo->x = (f32)left;
     lo->y = g_Unk_54c68c;
@@ -64,13 +64,13 @@ void __fastcall Mtx_GetAngles(const HalMatrix* m, HalVec3* out)
 {
     f32 pitch, yaw, roll;
     long double asinY = Math_Asin(m->m[5]);
-    pitch = (f32)asinY;
+    pitch = hal_Rounded(asinY);
     if (__builtin_cosl(asinY) == 0.0f) {
         yaw = 0.0f;
-        roll = (f32)Math_Atan2(m->m[1], m->m[0]);
+        roll = hal_Rounded(Math_Atan2(m->m[1], m->m[0]));
     } else {
-        yaw = (f32)Math_Atan2(-m->m[2], m->m[8]);
-        roll = (f32)Math_Atan2(-m->m[3], m->m[4]);
+        yaw = hal_Rounded(Math_Atan2(-m->m[2], m->m[8]));
+        roll = hal_Rounded(Math_Atan2(-m->m[3], m->m[4]));
     }
     out->x = (f32)WrapNeg((long double)57.29578f * pitch);
     out->y = (f32)WrapNeg((long double)57.29578f * yaw);
@@ -114,7 +114,7 @@ void __fastcall Frame_GetTilt(const ObjFrame* frame, const HalVec3* v, f32* alon
     hal_VecNormalize(&side);
     hal_VecCross(&up, &frame->fwd, &side);
     hal_VecNormalize(&up);
-    f32 d = (f32)hal_VecDot(v, &up);
+    f32 d = hal_Rounded(hal_VecDot(v, &up));
     *along = d;
     long double r = FMod((long double)Math_Asin(d) * 57.295776f + 180.0f, 360.0);
     long double a = r < 0.0f ? r + 180.0f : r - 180.0f;
@@ -126,7 +126,7 @@ void __fastcall Frame_GetTilt(const ObjFrame* frame, const HalVec3* v, f32* alon
     if (__builtin_fabsf(frame->fwd.y) < (double)0.99f) {
         HalVec3 level = { frame->fwd.x, 0.0f, frame->fwd.z };
         hal_VecNormalize(&level);
-        c = (f32)hal_VecDot(&level, &frame->fwd);
+        c = hal_Rounded(hal_VecDot(&level, &frame->fwd));
     }
     r = FMod((long double)Math_Acos(c) * 57.29578f + 180.0f, 360.0);
     a = r < 0.0f ? r + 180.0f : r - 180.0f;

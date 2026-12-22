@@ -159,14 +159,14 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
         visible = Room_GetVisible(room);
     }
     long double nearX = (long double)range * 0.1f;
-    f32 near = (f32)nearX;
+    f32 near = hal_Rounded(nearX);
     u32 best = 0xffff;
     f32 bestScore = 0.0f;
     HalVec3 origin;
-    origin.x = (f32)((long double)self->frame.pos.x - nearX * self->frame.fwd.x);
-    origin.y = (f32)((long double)self->frame.pos.y - (long double)near * self->frame.fwd.y);
-    origin.z = (f32)((long double)self->frame.pos.z - (long double)near * self->frame.fwd.z);
-    f32 maxDist = (f32)((long double)range * 1.1f);
+    origin.x = hal_Rounded((long double)self->frame.pos.x - nearX * self->frame.fwd.x);
+    origin.y = hal_Rounded((long double)self->frame.pos.y - (long double)near * self->frame.fwd.y);
+    origin.z = hal_Rounded((long double)self->frame.pos.z - (long double)near * self->frame.fwd.z);
+    f32 maxDist = hal_Rounded((long double)range * 1.1f);
 
     for (; *lists != 0xffff; lists++) {
         u32 next;
@@ -183,7 +183,7 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
             HalVec3 to = { center.x - origin.x, center.y - origin.y, center.z - origin.z };
             HalVec3 rel = { center.x - self->frame.pos.x, center.y - self->frame.pos.y, center.z - self->frame.pos.z };
             long double len = hal_VecLength(&to);
-            f32 dist = (f32)len;
+            f32 dist = hal_Rounded(len);
             if (len >= maxDist || !(dist > near) || !(hal_VecLength(&rel) > 5.0f))
                 continue;
             to.x = to.x / dist;
@@ -201,7 +201,7 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
                 to.z = aim.z - origin.z;
                 hal_VecNormalize(&to);
             }
-            f32 cosine = (f32)hal_VecDot(&to, &self->frame.fwd);
+            f32 cosine = hal_Rounded(hal_VecDot(&to, &self->frame.fwd));
             long double factor = 1.0f;
             if (mode == 3 && to.y < 0.0f)
                 factor = 1.0 - __builtin_fabsl((long double)to.y) * (double)0.01f;
@@ -221,7 +221,7 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
             long double score = ((1.0f - (long double)cosine) * 180.0f + 1.0f) * dist;
             if (best == 0xffff || bestScore >= score) {
                 best = obj->id;
-                bestScore = (f32)score;
+                bestScore = hal_Rounded(score);
                 *aimPos = aim;
             }
         }
@@ -239,7 +239,7 @@ void __fastcall Frame_TurnToward(ObjFrame* frame, const HalVec3* target, f32 fra
         return;
     hal_VecNormalize(&dir);
     long double angle = Math_Acos((f32)hal_VecDot(&dir, &frame->fwd)) * 57.29578f;
-    f32 stored = (f32)angle;
+    f32 stored = hal_Rounded(angle);
     if (!(__builtin_fabsl(angle) >= (double)0.1f))
         return;
     HalVec3 axis;

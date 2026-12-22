@@ -104,7 +104,7 @@ RE_HOOK(0x00491090, Craft_GetBrake);
 u8 __thiscall Craft_IsStopped(const u8* vars, f32 unused)
 {
     const HalVec3* vel = (const HalVec3*)(vars + 0x24);
-    f32 speed = (f32)__builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z);
+    f32 speed = hal_Rounded(__builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z));
     if (*(const f32*)(vars + 0x7c) < 0.1f)
         return 1;
     if (!Ctrl_IsActionPressed(0, 9)) {
