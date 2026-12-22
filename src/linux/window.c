@@ -348,11 +348,15 @@ static void CountDisplays(void)
     s_oneDisplay = n == 1;
 }
 
+static volatile int s_pointer;               // a menu page is used with it
 static void SDLCALL ApplyCapture(void* unused)
 {
     (void)unused;
     SDL_SetWindowRelativeMouseMode(s_window, s_focus && s_capture);
-    SDL_HideCursor();                        // over the window: the game draws its own
+    if (s_pointer && !s_capture)
+        SDL_ShowCursor();
+    else
+        SDL_HideCursor();
 }
 
 #ifdef RE_ENHANCEMENTS
@@ -363,6 +367,16 @@ void windowed_CaptureMouse(int on)
     if (!s_window || s_capture == on)
         return;
     s_capture = on;
+    if (on)
+        s_pointer = 0;
+    SDL_RunOnMainThread(ApplyCapture, NULL, false);
+}
+
+void windowed_ShowPointer(int on)
+{
+    if (!s_window || s_pointer == on)
+        return;
+    s_pointer = on;
     SDL_RunOnMainThread(ApplyCapture, NULL, false);
 }
 

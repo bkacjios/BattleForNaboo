@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "frontend/save.h"
 #include "main/random.h"
 #include "main/speech.h"
@@ -301,6 +302,13 @@ void __fastcall Options_UpdateMenu(u32* state)
     Menu_Animate(ANIM_GLOW, &glow, 1.0f);
     TEXT_GLOW(LINE_CHOSEN) = (u8)(s32)glow;
 
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_OptionsItem;
+    if (pointer_Choose(pointer_Row(LINE_ITEMS, g_NumItems, -100.0f, 200.0f), &pointed)) {
+        Menu_SoundMove();
+        g_OptionsItem = pointed;
+    }
+#endif
     if (Input_Buttons(0) & (MENU_CONFIRM | MENU_START)) {
         Menu_SoundConfirm();
         if (g_OptionsPage != PAGE_MAIN) {
@@ -558,6 +566,13 @@ void __fastcall Options_UpdateQuestion(u32* state)
         *state = OPTIONS_ASK_FADE;
         return;
     }
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_OptionsAnswer;
+    if (pointer_Choose(pointer_Text(LINE_YES, 2), &pointed)) {
+        Menu_SoundMove();
+        g_OptionsAnswer = pointed;
+    }
+#endif
     if (Input_Buttons(0) & (MENU_LEFT | KEY_LEFT)) {
         Menu_SoundMove();
         g_OptionsAnswer = (g_OptionsAnswer - 1) & 1;
@@ -676,6 +691,10 @@ void __fastcall Options_UpdateSlider(u32* state)
         g_HeardSpeech = g_Volumes[2];
     }
     u8* value = &g_Volumes[item & 0xff];
+#ifdef RE_ENHANCEMENTS
+    if (pointer_Slider(-41.0f, (f32)(s32)(item * 36) - 88.0f, value))
+        Options_SetVolumes();
+#endif
     if (Input_ReadDevices(0) & (MENU_LEFT | KEY_LEFT) && *value > 0) {
         (*value)--;
         Options_SetVolumes();

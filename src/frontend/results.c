@@ -356,7 +356,11 @@ void __fastcall Results_DrawChoice(ResultsState* state)
     f32 glow;
     Menu_Animate(ANIM_GLOW, &glow, 1.0f);
     const u8 next = g_ResultsItem == 0;
+#ifdef RE_ENHANCEMENTS
+    if (Input_Buttons(0) & (MENU_CONFIRM | 0x1000)) {       // Start too, as on the other pages
+#else
     if (Input_Buttons(0) & MENU_CONFIRM) {
+#endif
         Menu_SoundConfirm();
         if (next) {
             const u8 playable = g_LevelComplete ? g_StartLevel < LEVEL_LAST : g_StartLevel != LEVEL_LAST;

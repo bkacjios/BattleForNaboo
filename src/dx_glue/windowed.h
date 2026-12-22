@@ -25,6 +25,7 @@ int windowed_MouseCaptured(void);
 void windowed_CaptureMouse(int on);             // keep the system cursor in the window (missions)
 int windowed_CursorPos(s32* x, s32* y, s32* w, s32* h, int* inside); // system cursor in the client area of w x h; 0: no focus
 void windowed_MoveCursor(s32 x, s32 y);         // put it there, in the same units
+void windowed_ShowPointer(int on);              // the system cursor over the picture, until the mouse is captured
 #else
 static inline int windowed_ClientSize(u32* w, u32* h) { (void)w, (void)h; return 0; }
 static inline int windowed_Display(void) { return DISPLAY_WINDOW; }

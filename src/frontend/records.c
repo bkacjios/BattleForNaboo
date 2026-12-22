@@ -6,6 +6,7 @@
 #include "frontend/medal.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "frontend/save.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
@@ -254,6 +255,12 @@ void __fastcall Records_UpdateShow(u8 afterGame, u32* state, u32* bottom)
         for (i = 0; i < 2; i++)
             if ((Input_Buttons(0) & keys[i]) && *bottom != BOTTOM_ASK)
                 break;
+#ifdef RE_ENHANCEMENTS
+        if (i == 2 && *bottom == BOTTOM_MENU && pointer_Clicked() && pointer_In(-210.0f, -115.0f, 210.0f, 95.0f)) {
+            pointer_Press(0);
+            i = 1;                          // a click on the sheet turns it
+        }
+#endif
         if (i == 2)
             return;
         Menu_SoundMove();
@@ -278,6 +285,14 @@ RE_HOOK(0x004B6D60, Records_Leave);
 // "Erase" and "back" below the sheet.
 void __fastcall Records_UpdateMenu(u32* state, u32* bottom)
 {
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_BottomItem;
+    if (pointer_Choose(pointer_Text(LINE_ERASE, 2), &pointed)) {
+        Menu_SoundMove();
+        g_BottomItem = pointed;
+        g_RecordAnims[7].time = 0.0f;
+    }
+#endif
     if (Input_Buttons(0) & (0x200000 | KEY_UP)) {
         Menu_SoundMove();
         g_BottomItem = (g_BottomItem - 1) & 1;
@@ -368,6 +383,13 @@ void __fastcall Records_UpdateAsk(u32* state, u32* bottom)
         *bottom = BOTTOM_APPEAR;
         return;
     }
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_EraseAnswer;
+    if (pointer_Choose(pointer_Text(LINE_YES, 2), &pointed)) {
+        Menu_SoundMove();
+        g_EraseAnswer = pointed;
+    }
+#endif
     if (Input_Buttons(0) & (0x800000 | KEY_LEFT)) {
         Menu_SoundMove();
         g_EraseAnswer = (g_EraseAnswer - 1) & 1;

@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "frontend/save.h"
 #include "frontend/wheel.h"
 #include "main/speech.h"
@@ -226,6 +227,21 @@ RE_HOOK(0x004BB0E0, SelectGame_Run);
 // Turning the drum and choosing what to do with the card at the front.
 void __fastcall SelectGame_UpdateMenu(u32* state)
 {
+#ifdef RE_ENHANCEMENTS
+    // the two words, the card at the front, and the cards beside it, which a click turns to the front
+    s32 over = pointer_Text(LINE_DELETE, 1) == 0 ? CARD_DELETE : pointer_Text(LINE_BACK, 1) == 0 ? CARD_BACK : -1;
+    const int left = pointer_In(-210.0f, -110.0f, -70.0f, 95.0f), right = pointer_In(140.0f, -110.0f, 280.0f, 95.0f);
+    if (over < 0 && (left || right || pointer_In(-70.0f, -110.0f, 140.0f, 95.0f)))
+        over = CARD_START;
+    u32 pointed = g_Choice;
+    if (pointer_Choose(over, &pointed)) {
+        Menu_SoundMove();
+        g_SelectGameAnims[ANIM_GLOW].time = 0.0f;
+        g_Choice = pointed;
+    }
+    if ((left || right) && pointer_Clicked())
+        pointer_Press(left ? MENU_LEFT : MENU_RIGHT);
+#endif
     SelectGame_UpdateChoice(state);
     if (*state != SELECT_CHOOSE)
         return;
@@ -461,6 +477,13 @@ RE_HOOK(0x004BC050, SelectGame_UpdateName);
 // "Is this name right?" and "delete the game?".
 void __fastcall SelectGame_UpdateQuestion(u32* state)
 {
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_SelectAnswer;
+    if (pointer_Choose(pointer_Text(LINE_YES, 2), &pointed)) {
+        Menu_SoundMove();
+        g_SelectAnswer = pointed;
+    }
+#endif
     if (Input_Buttons(0) & (0x800000 | KEY_LEFT)) {
         Menu_SoundMove();
         g_SelectAnswer = (g_SelectAnswer - 1) & 1;

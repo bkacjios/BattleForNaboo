@@ -4,6 +4,7 @@
 #include "frontend/fonts.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "frontend/save.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
@@ -249,6 +250,24 @@ void __fastcall Controls_UpdateChoose(u32* state)
 {
     // the second column of the row, if there is one
     #define HAS_SECOND(row) (g_ControlItems[g_Device * DEVICE_ITEMS + COLUMN_ROWS + (row)].type != ITEM_EMPTY)
+#ifdef RE_ENHANCEMENTS
+    // items: the first column, the second, the rows at the bottom
+    s32 over = pointer_Row(LINE_NAMES_0, COLUMN_ROWS, -210.0f, -5.0f);
+    if (over < 0 && (over = pointer_Row(LINE_NAMES_1, COLUMN_ROWS, -5.0f, 210.0f)) >= 0)
+        over = HAS_SECOND(over) ? over + COLUMN_ROWS : -1;
+    if (over < 0 && (over = pointer_Row(LINE_BOTTOM, BOTTOM_ITEMS, -130.0f, 130.0f)) >= 0)
+        over += 2 * COLUMN_ROWS;
+    u32 item = g_Row < COLUMN_ROWS ? g_Column * COLUMN_ROWS + g_Row : g_Row + COLUMN_ROWS;
+    if (over >= 0 && over < COLUMN_ROWS && g_ControlItems[g_Device * DEVICE_ITEMS + over].type == ITEM_EMPTY)
+        over = -1;
+    if (pointer_Choose(over, &item)) {
+        Menu_SoundMove();
+        g_Column = item >= COLUMN_ROWS && item < 2 * COLUMN_ROWS;
+        g_Row = item < COLUMN_ROWS ? item : item - COLUMN_ROWS;
+    }
+    if (Input_Buttons(0) & MENU_START)
+        pointer_Press(MENU_CONFIRM);
+#endif
     if ((Input_Buttons(0) & (0x800000 | KEY_LEFT)) && g_Row < COLUMN_ROWS && HAS_SECOND(g_Row)) {
         Menu_SoundMove();
         g_Column = (g_Column - 1) & 1;
@@ -551,6 +570,13 @@ void __fastcall Controls_UpdateYesNo(u32* state)
         *state = CONTROLS_RESET_ASK;
         return;
     }
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_Answer;
+    if (pointer_Choose(pointer_Text(LINE_YES, 2), &pointed)) {
+        Menu_SoundMove();
+        g_Answer = pointed;
+    }
+#endif
     if (Input_Buttons(0) & (0x800000 | KEY_LEFT)) {
         Menu_SoundMove();
         g_Answer = (g_Answer - 1) & 1;
@@ -612,6 +638,9 @@ void __fastcall Controls_UpdateSlider(u32* state)
 {
     const f32 y = hal_Rounded((long double)g_MenuScaleY * 28.0f);
     u8 value = Selected()->value;
+#ifdef RE_ENHANCEMENTS
+    pointer_Slider(20.0f, 28.0f, &value);
+#endif
     if ((Input_ReadDevices(0) & (0x800000 | KEY_LEFT)) && value > 0)
         value--;
     if ((Input_ReadDevices(0) & (0x400000 | KEY_RIGHT)) && value < 127)

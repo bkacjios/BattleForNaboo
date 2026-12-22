@@ -57,6 +57,7 @@ static int s_clipped;
 #ifdef RE_ENHANCEMENTS
 enum { WM_CAPTURE = WM_APP + 1, WM_DISPLAY, WM_PLACECURSOR };
 static volatile int s_capture;           // a mission wants the mouse
+static volatile int s_pointer;          // a menu page is used with it
 #else
 enum { s_capture = 1 };
 #endif
@@ -466,7 +467,7 @@ static LRESULT CALLBACK WindowedProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
         if (!s_clipped && GetForegroundWindow() == hwnd)
             UpdateClip(1);
 #ifdef RE_ENHANCEMENTS
-        if (!s_capture && s_display == DISPLAY_WINDOW)
+        if (!s_capture && (s_display == DISPLAY_WINDOW || s_pointer))
             return DefWindowProcA(hwnd, msg, wParam, lParam);   // the menus have no cursor of their own
 #endif
         break;                                                  // original: SetCursor(NULL)
@@ -747,6 +748,8 @@ void windowed_CaptureMouse(int on)
 }
 
 int windowed_MouseCaptured(void) { return s_capture; }
+
+void windowed_ShowPointer(int on) { s_pointer = on; }          // Windows asks for the cursor whenever the mouse moves
 
 int windowed_CursorPos(s32* x, s32* y, s32* w, s32* h, int* inside)
 {

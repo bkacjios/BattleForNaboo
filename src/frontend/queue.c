@@ -2,6 +2,7 @@
 // Joystick axes are numbered as in the settings: 1 x, 2 y, 3 z, 4 rx, 5 ry, 6 rz, 7 the first hat.
 #include "re/hook.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "main/controller.h"
 #include "pc/pad.h"
 
@@ -63,6 +64,9 @@ void __cdecl Input_Poll(void)
         g_MenuHeld[i] = now;
         g_MenuPressed[i] = ~before & now;
     }
+#ifdef RE_ENHANCEMENTS
+    pointer_Poll(g_MenuHeld[0], &g_MenuPressed[0]);
+#endif
 }
 RE_HOOK(0x004AEB00, Input_Poll);
 
@@ -122,6 +126,10 @@ u32 __fastcall Input_ReadDevices(u8 player)
             buttons |= MENU_CONFIRM;
         if (g_Mouse.buttons & 2)
             buttons |= MENU_CANCEL;
+#ifdef RE_ENHANCEMENTS
+        if (pointer_Active())
+            return buttons;
+#endif
         ExpireStep(&g_MouseStepX);
         ExpireStep(&g_MouseStepY);
         if (fabsl((long double)g_Mouse.dx) > 30.0 && g_MouseStepX == 0) {
