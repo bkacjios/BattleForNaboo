@@ -254,10 +254,10 @@ u8 __fastcall AiDrone_Update(AiDrone* d, GameObj* obj, const FxUpdate* u)
     const f32* player = (const f32*)RE_AT((const u8*)g_PlayerCraft[0] + 0x6c, void*);
     ObjBody* body = (ObjBody*)obj->frame;
     HalVec3 to;
-    to.x = (f32)((long double)player[0] - body->frame.pos.x);
-    to.y = (f32)((long double)player[1] - body->frame.pos.y);
+    to.x = hal_Rounded((long double)player[0] - body->frame.pos.x);
+    to.y = hal_Rounded((long double)player[1] - body->frame.pos.y);
     long double z = (long double)player[2] - body->frame.pos.z;
-    to.z = (f32)z;
+    to.z = hal_Rounded(z);
     long double dist2 = z * to.z + (long double)to.y * to.y + (long double)to.x * to.x;
     if (dist2 > 0.0f)
         d->playerDist = (f32)__builtin_sqrtl(dist2);
