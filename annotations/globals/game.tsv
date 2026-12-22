@@ -10,6 +10,7 @@
 005216d0	g_LevelCutscenes	s8	[4] number + 1, -1 ends
 00521bbc	g_ShadeScale	f32	
 00521bc0	g_NoRoomColour	u8[3]	
+00522774	g_MoveSounds	MoveSound	
 00522d14	g_ScriptSounds	u32[11]	[3]
 005233d8	g_TextSets	TextSet*	
 00523490	g_ModelLodDist	f32[5]	default
@@ -23,6 +24,7 @@
 0052bd68	g_SliderFillColour	u32	
 0052bd74	g_TextColour	u8	
 0052bd7c	g_CreditsColour	u32	
+0052bd80	g_CrawlColour	u8	
 0052bdcc	g_JoyMenuButtons	MenuButton[8]	
 0052be18	g_PictureNextId	u32	
 0052be24	g_CreditsScript	char*	
@@ -58,6 +60,13 @@
 00530f40	g_MenuModes	MenuMode	
 00531040	g_MenuMode	u32	~0: no menu is open
 00531048	g_MenuReverb	SAL_REVERB	
+005310f8	g_CraftNames	const char*	
+00531124	g_PackageNames	const char*	
+00531130	g_CraftLodDist	f32	
+00531148	g_CraftOffset	HalVec3	
+00531154	g_GlyphWidths	u8	
+005311bc	g_GlyphChars	u8	
+00531228	g_CrawlReverb	SAL_REVERB	
 00531300	g_WheelLightDir	HalVec3	
 00531330	g_WheelLight	HalLight	
 00531374	g_Alphabet	const char*	
@@ -407,6 +416,16 @@
 0055604c	g_MenuDelta	f32	
 00556050	g_Song	s32	
 00556058	g_Pictures	const Picture*	
+005560a0	g_LabelName	char	
+005560c0	g_LastListenerPos	HalVec3	
+005560d0	g_CrawlMatrix	HalMatrix	
+00556100	g_Ships	CrawlShip	
+00556160	g_Craft	CrawlCraft	
+00556978	g_EngineLoops	AiLoopSlots	
+00556be8	g_Rows	u8*	
+00556bf0	g_Listener	SND_LISTENER	
+00556c78	g_GlyphMaterials	u16*	
+00556c7c	g_SoundRamp	f32	
 00556ee0	g_Wheel	Wheel*	
 00556ee8	g_GalleryMenu	GalleryMenu	
 00557000	g_GalleryBackdrop	Backdrop*	

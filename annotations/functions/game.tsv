@@ -491,14 +491,20 @@
 004c12f0	Menu_AnimateIn	void __cdecl Menu_AnimateIn(void)	
 004c1380	Menu_AnimateOut	void __cdecl Menu_AnimateOut(void)	
 004c13f0	Menu_Animate	u8 __fastcall Menu_Animate(u32 anim, f32* out, f32 scale)	
-004c15d0	Scroller_Run		Rogue Squadron 0043ec30, frontend/scroller.c
-004c2190	Scroller_SetMatrix		Rogue Squadron 0043f921, frontend/scroller.c
-004c2220	Scroller_BuildLetters		Rogue Squadron 0043f965, frontend/scroller.c
+004c15d0	Scroller_Run	void __cdecl Scroller_Run(void)	Rogue Squadron 0043ec30, frontend/scroller.c
+004c2190	Scroller_SetMatrix	HalMatrix* __stdcall Scroller_SetMatrix(f32 y)	Rogue Squadron 0043f921, frontend/scroller.c
+004c2220	Scroller_BuildLetters	f32 __fastcall Scroller_BuildLetters(HalNodeData* data)	Rogue Squadron 0043f965, frontend/scroller.c
 004c2800	Scroller_InitRow		Rogue Squadron 00440135, frontend/scroller.c
-004c29d0	Scroller_UpdateSound		Rogue Squadron 004403d6, frontend/scroller.c
-004c2fe0	Scroller_StartFlyBy		Rogue Squadron 00440b40, frontend/scroller.c
-004c32f0	Hangar_ParseLabel		Rogue Squadron 00441360, frontend/select_craft.c
-004c33a0	Scroller_InitView		Rogue Squadron 0043f809, frontend/scroller.c
+004c2930	Scroller_UncacheLetters	void __fastcall Scroller_UncacheLetters(HalNodeData* data)	
+004c2960	Scroller_AddRow	void __fastcall Scroller_AddRow(HalObject* object, HalMesh* row)	
+004c29a0	Scroller_AddObject	void __fastcall Scroller_AddObject(HalNodeData* data, HalObject* object)	
+004c29d0	Scroller_UpdateSound	void __cdecl Scroller_UpdateSound(void)	Rogue Squadron 004403d6, frontend/scroller.c
+004c2c70	Scroller_MoveSound	void __stdcall Scroller_MoveSound(f32 y)	
+004c2fe0	Scroller_StartFlyBy	void __cdecl Scroller_StartFlyBy(void)	Rogue Squadron 00440b40, frontend/scroller.c
+004c32f0	Hangar_ParseLabel	char* __fastcall Hangar_ParseLabel(const char* name)	Rogue Squadron 00441360, frontend/select_craft.c
+004c3340	Scroller_GetGlyphWidth	u8 __fastcall Scroller_GetGlyphWidth(u8 c)	
+004c3370	Scroller_GetGlyphMaterial	u16 __fastcall Scroller_GetGlyphMaterial(u8 c)	
+004c33a0	Scroller_InitView	void __cdecl Scroller_InitView(void)	Rogue Squadron 0043f809, frontend/scroller.c
 004c3570	Wheel_Create	void __stdcall Wheel_Create(f32 x, f32 y, f32 tilt, f32 scale)	
 004c3880	Wheel_Free	void __cdecl Wheel_Free(void)	
 004c38c0	Wheel_PlaceLetter	void __fastcall Wheel_PlaceLetter(u8 letter, f32 scale)	
