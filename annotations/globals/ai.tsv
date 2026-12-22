@@ -9,6 +9,9 @@
 0051af68	g_DroneDiveSound	u32	by AiDrone.kind
 0051af74	g_DroneDeathSound	u32	
 0051afd4	g_CalloutGap	f32	15
+0051afd8	g_PathVehicleLoop	u32	engine sound by kind
+0051b004	g_PathVehicleShot	u32	fire sound by kind
+005216bc	g_StartCraft	u8	
 00521bbc	g_ShadeScale	f32	
 005220b4	g_LoopSounds	LoopSound	
 00522774	g_MachineMoveSounds	MoveSound	
@@ -25,6 +28,8 @@
 00527b58	g_GunMissileSize	HalVec3	
 00527c20	g_FlapperSize	HalVec3	of the shots
 00527c2c	g_FlapperNames	const char*	by kind
+00527cb0	g_PathVehicleNames	const char*	by kind
+00527ce0	g_PathVehicleShadows	PathVehicleShadow	
 00527e14	g_CalloutCounts	u32[6]	
 00527e84	g_CalloutLines	const u32*[6]	speech ids + 1
 00542d34	g_StartLevel	u8	
