@@ -1,4 +1,6 @@
 #addr	name	prototype	comment
+0047c7d0	Ground_BeginDraw	void __fastcall Ground_BeginDraw(u8* draw, u8** dl, HalDLChain* chain, u32 pass)	world/ground_dl.c
+0047cb80	Ground_EndDraw	void __fastcall Ground_EndDraw(u8* view, u8** node, u8** dl, HalDLChain* chain)	world/ground_dl.c
 0047cbf0	Unk54a164_Alloc	void __cdecl Unk54a164_Alloc(void)	world/level_params.c
 0047cc20	Obstacle_Sweep	u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT, WorldHit* hit, u32 mask)	world/ground.c
 0047d2e0	Box_SweepEdges	u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face)	world/ground.c
