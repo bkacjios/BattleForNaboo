@@ -34,9 +34,9 @@ RE_FUNC(0x0048FAA0, void, __fastcall, CraftPart_Rotate,
         (const CraftPart* part, CraftNodeRef* node, f32 angle, s32 axis));
 RE_FUNC(0x0048FD20, void, __fastcall, CraftPart_Slide, (u32 unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis));
 RE_FUNC(0x00491090, x87_ret, __thiscall, Craft_GetBrake, (const void* craft, f32 unused));
-RE_FUNC(0x0048FE80, void, __fastcall, Players_Unk48FE80, (CraftVars* c, u8* v));
-RE_FUNC(0x00490060, void, __fastcall, Players_Unk490060, (CraftVars* c));
-RE_FUNC(0x004906F0, void, __thiscall, Players_Unk4906F0, (CraftVars* c, f32 dt));
+RE_FUNC(0x0048FE80, void, __fastcall, Players_FindAim, (CraftVars* c, u8* v));
+RE_FUNC(0x00490060, void, __fastcall, Players_FirePrimary, (CraftVars* c));
+RE_FUNC(0x004906F0, void, __thiscall, Players_FireSecondary, (CraftVars* c, f32 dt));
 RE_FUNC(0x00491E30, void, __thiscall, Players_Unk491E30, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004921C0, void, __thiscall, Players_Unk4921C0, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493370, u8, __thiscall, Players_Unk493370, (Players* p, u32 n, f32 dt));
@@ -441,19 +441,19 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
     if (c->type == 8 || c->type == 5)
         Players_Turret(v, c, n, dt);
 
-    Players_Unk48FE80(c, v);
+    Players_FindAim(c, v);
     long double wait = (long double)VF(0x144) - dt;
     VF(0x144) = (f32)wait;
     if (!(wait > 0.0f)) {
         if (Ctrl_IsActionPressed(0, 0xd)) {
             long double rate = (p->unk_13c >> 9 & 1) ? p->unk_140[n][9] : 1.0f;
             SET(VF(0x144), rate * CF(0xe4));
-            Players_Unk490060(c);
+            Players_FirePrimary(c);
         } else {
             VF(0x144) = 0.0f;
         }
     }
-    Players_Unk4906F0(c, dt);
+    Players_FireSecondary(c, dt);
     if ((s32)VU(0x150) < 0)
         VU(0x150) = 0;
 
