@@ -44,7 +44,7 @@
 005599ac	g_Unk_5599ac	u32	
 005599b0	g_Unk_5599b0	u32	
 00559b80	g_ParticleFree	u16	
-00559b84	g_ParticleTex	void*	
+00559b84	g_ParticleTex	u16*	
 00559b88	g_ParticlePal	u8*	
 00559bb4	g_Particles	Particle*	[128]
 00559bc4	g_QupaColors	u8[]	8 ramps of 64 RGBA colours

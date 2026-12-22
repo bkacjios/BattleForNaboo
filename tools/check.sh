@@ -137,6 +137,10 @@ if [ ${#CFILES[@]} -gt 0 ]; then
     else
         echo "audit: skipped (build failed)"
     fi
+    CALLS=$(python3 "$REPO/tools/audit_calls.py" "${CFILES[@]}" 2>&1)
+    echo "$CALLS" | tail -1
+    ne=$(echo -n "$CALLS" | grep -c '^  ERR\|Error')
+    [ "$ne" -gt 0 ] && { echo "$CALLS" | grep '^  ERR\|Error'; FAIL+=("calls ($ne)"); }
     MSK=$(python3 "$REPO/tools/check_masks.py" --src-root "$TREE" "${CFILES[@]}" 2>&1)
     nok=$(echo -n "$MSK" | grep -c '^ok'); nchk=$(echo -n "$MSK" | grep -c '^CHECK'); nw=$(echo -n "$MSK" | grep -c -v '^ok\|^CHECK')
     echo "masks: $nok ok, $nchk CHECK, $nw wrong"

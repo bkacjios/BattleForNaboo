@@ -1,18 +1,18 @@
 // Particles and their emitters. The emitter handler, spawning and the per-frame update are still the original ones.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "main/hal_helper.h"
 #include "main/particle.h"
 
 #define g_Particles      RE_GLOBAL(0x00559BB4, Particle*)     // [128]
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
-#define g_ParticleTex    RE_GLOBAL(0x00559B84, void*)
+#define g_ParticleTex    RE_GLOBAL(0x00559B84, u16*)
 #define g_ParticlePal    RE_GLOBAL(0x00559B88, u8*)
 
 RE_FUNC(0x0042FB70, s32, __fastcall, msg_SendToList, (u32 list, s32 msg, void* data));
 RE_FUNC(0x0042FE60, u32, __fastcall, Obj_Create, (void* handler, void* params, u16 flags, u8 priority));
 RE_FUNC(0x00430130, void, __fastcall, Obj_Delete, (u32 id));
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
-RE_FUNC(0x00484BF0, void*, __fastcall, Texture_LoadSet, (const char* name, u32 flags));
 
 enum { MSG_EMITTER_GET = 0x1000, PARTICLES = 128 };
 
@@ -85,7 +85,7 @@ void __cdecl Particle_InitPool(void)
         g_Particles[i].next = i < PARTICLES - 1 ? (u16)(i + 1) : 0xFFFF;
     }
     g_ParticleFree = 0;
-    g_ParticleTex = Texture_LoadSet("genrc/part", 0);
+    g_ParticleTex = Texture_LoadSet("genrc/part", NULL, NULL, 0, 0, NULL);
     g_ParticlePal = Data_LoadResourceEx("genrc/part_pal", 0);
     // The alpha of the first 128 colours is the red of the second 128.
     for (int i = 0; i < 0x200; i += 4)
