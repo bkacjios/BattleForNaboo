@@ -168,14 +168,25 @@
 0048fbb0	CraftPart_RotateSmooth	void __fastcall CraftPart_RotateSmooth(const CraftPart* part, CraftNodeRef* node, f32 angle, s32 axis)	craft/craft_parts.c
 0048fd20	CraftPart_Slide	void __fastcall CraftPart_Slide(u32 unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis)	craft/craft_parts.c
 00491090	Craft_GetBrake	float10 __thiscall Craft_GetBrake(const void* craft, f32 unused)	craft/craft_parts.c
+004921c0	Players_Level	void __thiscall Players_Level(Players* p, u32 n, f32 dt)	
 00492dc0	Players_IsNear	u8 __thiscall Players_IsNear(Players* p, u32 n, const HalVec3* pos)	craft/craft_misc.c
+00492e40	Players_Follow	void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)	
+00493370	Players_UpdateHangar	u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)	
 00493a70	Players_ClearFlags_493A70	void __thiscall Players_ClearFlags_493A70(Players* p, u32 n)	craft/craft_misc.c
 00493ab0	Craft_Nothing_493AB0	void __stdcall Craft_Nothing_493AB0(u32 unused)	craft/craft_misc.c
+00493ad0	Craft_ProbeGround	u8 __fastcall Craft_ProbeGround(const u8* v, const HalVec3* dir, HalVec3* out)	
+00494150	Players_Fall	void __thiscall Players_Fall(Players* p, u32 n, f32 dt)	
+00494af0	Players_Accelerate	void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)	
+004954e0	Players_Turn	void __thiscall Players_Turn(Players* p, u32 n, f32 dt)	
+004968b0	Players_ApplyKnocks	u8 __thiscall Players_ApplyKnocks(u8* v, f32 dt)	
 00496bd0	Parts_SetShared	void __fastcall Parts_SetShared(u8* node, u32 value)	craft/craft_misc.c
 00496c70	RoomRecord_AddColours	void __fastcall RoomRecord_AddColours(u32 room, u8* rgb)	craft/craft_misc.c
+00497090	Players_Tint	void __thiscall Players_Tint(Players* p, u32 n, f32 dt)	
 00497660	Vec_Deflect	u32 __thiscall Vec_Deflect(void* unused, HalVec3* v, const HalVec3* n, f32 k)	world/move.c
 004977e0	Craft_Nothing_4977E0	void __stdcall Craft_Nothing_4977E0(u32 unused)	craft/craft_misc.c
 00497800	World_QueryStep	u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask)	world/move.c
+00497840	Craft_Sweep	u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step, WorldHit* hit, u32 mask)	
+00497b10	Players_Collide	u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)	
 0049a2a0	Body_MoveColliding	u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce)	world/move.c
 0049ad80	Point_MoveColliding	u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, f32 bounce)	world/move.c
 0049b750	Weapon_GetDamage	u16 __fastcall Weapon_GetDamage(u32 type, u8 player)	weapons/weapons.c

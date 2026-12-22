@@ -1,4 +1,5 @@
 #addr	name	type	comment
+0051b198	g_LevelAngle	f32	a constant
 005220b4	g_LoopSounds	LoopSound[]	
 00528130	g_LevelParams	LevelParams[]	
 00528bf0	g_CraftModels	uint	
@@ -6,12 +7,13 @@
 0052b76c	g_CraftUnk_52b76c	u8[]	per craft type
 0052b7c0	g_CraftModelName	const char*	by craft type
 0052b7f0	g_CraftModelAlt	const char*[2]	with the cheat: any level, level 5
+0052bb00	g_BobPhase	f32	the first entry of the table of levels, which no level uses
 0052fed0	g_ControlPresets	ControlPreset[]	
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00542d50	g_StartDelay	f32	
 00542d54	g_LevelCounters	int[128]	
-00543074	g_Unk_543074	u32	cheats
+00543074	g_Cheats	u32	cheats
 00543082	g_CheatBits	u32	and more of them
 005430a8	g_ObjLists	ObjId	
 005430d4	g_LaserList	u32	
@@ -62,6 +64,9 @@
 0054c708	g_PlayerObjIds	u32	
 0054c778	g_CraftRecords	CraftVars	
 0054c9c0	g_Unk_54c9c0	u8	the falling craft has exploded
+0054ca44	g_HangarTimer	f32	
+0054ca48	g_SteepNormal	HalVec3	
+0054ca54	g_OnSteep	u8	
 0054ca58	g_WeaponModels	uint[14]	
 0054ca90	g_BombSpriteId	ushort	
 0054ca94	g_WeaponLightsPal	byte*	
@@ -81,3 +86,4 @@
 0054ce14	g_PuffFrame	u16	
 00555fe4	g_HudFont	Font*	
 00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
+0055d888	g_Analog	f32[9]	
