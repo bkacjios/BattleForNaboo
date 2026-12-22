@@ -28,6 +28,10 @@ among the launcher's settings counts.
 | what | original | RE_MODERN_RENDERER |
 |---|---|---|
 | Graphics API | Direct3D 7 | also Direct3D 11, Direct3D 12, OpenGL 4.3 and Vulkan: `-v d3d11`, `d3d12`, `opengl` or `vulkan` on the command line, or `RE_VIDEO` (`Renderer`) |
+| Antialiasing | none | `RE_AA` (`Antialiasing`): 2, 4 or 8 samples, also on the edges of see-through textures |
+| Texture filter | bilinear, smaller levels only for textures that bring them | `RE_FILTER` (`Filtering`): `mipmaps` or `anisotropic` for all textures |
+| See-through texture edges | coloured outline when smoothed (bluish around trees) | clean edges |
+| Lighting | on the CPU, per vertex | `RE_LIGHTING` (`Lighting`): `vertex` does the same on the GPU, `pixel` per pixel. The ground's light is worked out by the game per vertex and stays as it is |
 
 ## Enhancements (`RE_ENHANCEMENTS`)
 

@@ -8,9 +8,10 @@
 #include <bgfx_shader.sh>
 #include "lighting.sh"
 #include "raytrace.sh"
+#include "coverage.sh"
 
 SAMPLER2D(s_texture, 0);
-uniform vec4 u_env;      // x colour, y alpha: 0 vertex, 1 texture, 2 both multiplied; z 1 = drop alpha 0; w 1 = fog
+uniform vec4 u_env;      // x colour, y alpha: 0 vertex, 1 texture, 2 both multiplied; z 1 = drop alpha 0, 2 = coverage.sh; w 1 = fog
 uniform vec4 u_fogColor;
 uniform vec4 u_fogZ;     // z, w: fog "distance" (ModernDraw.fogZ): where it starts from the eye, 1 / its length; w 0: by
                          // the depth, as the vertex shader worked it out (v_fog)
@@ -73,6 +74,8 @@ void main()
 	vec4 texel = texture2D(s_texture, v_texcoord0);
 	vec3 color = u_env.x < 0.5 ? vertex.xyz : (u_env.x < 1.5 ? texel.xyz : texel.xyz * vertex.xyz);
 	float alpha = u_env.y < 0.5 ? vertex.w : (u_env.y < 1.5 ? texel.w : texel.w * vertex.w);
+	if (u_env.z > 1.5)
+		alpha = keyCoverage(texel.w);
 	if (u_env.z > 0.5 && alpha <= 0.0)
 		discard;
 #ifdef MODERN_MRT   // the 3D picture only: fs_game.sc draws it to the screen after

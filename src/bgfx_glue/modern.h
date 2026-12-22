@@ -61,8 +61,7 @@ enum { MODERN_LIGHT_ORIGINAL, MODERN_LIGHT_VERTEX, MODERN_LIGHT_PIXEL, MODERN_LI
 // Ambient occlusion in screen space (fs_post.sc), from the distances in the second picture: SSAO samples a half sphere,
 // HBAO looks for the horizon along 4 directions, GTAO integrates the visible arc of 2 slices of it.
 enum { MODERN_AO_OFF, MODERN_AO_SSAO, MODERN_AO_HBAO, MODERN_AO_GTAO, MODERN_AOS };
-enum { MODERN_FOG_ORIGINAL, MODERN_FOG_DISTANCE, MODERN_FOGS };     // original: by the depth; distance: from the eye
-typedef struct ModernOptions { u8 samples, filter, lighting, ao, fog; } ModernOptions;   // samples: 0 (off), 2, 4 or 8
+typedef struct ModernOptions { u8 samples, filter, lighting, ao; } ModernOptions;   // samples: 0 (off), 2, 4 or 8
 extern ModernOptions g_modernOptions;
 void modern_LoadOptions(void);
 int  modern_ChosenApi(void);                            // which renderer: an index for modern_Init; -1: Direct3D 7

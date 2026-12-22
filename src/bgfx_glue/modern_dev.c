@@ -653,6 +653,12 @@ static int DepthClear(const ModernDraw* d)
     return (d->state & BGFX_STATE_WRITE_Z) && (d->state & BGFX_STATE_DEPTH_TEST_MASK) == BGFX_STATE_DEPTH_TEST_ALWAYS;
 }
 
+// A solid polygon with a see-through texture: with antialiasing its edge is smoothed, too (coverage.sh).
+static u64 Coverage(const ModernDraw* d)
+{
+    return s_msaa && d->dropAlpha0 && !(d->state & BGFX_STATE_BLEND_MASK) ? BGFX_STATE_BLEND_ALPHA_TO_COVERAGE : 0;
+}
+
 // One draw of the job with a program and states of its own (the pre-pass).
 static void SubmitDraw(const ModernDraw* d, const bgfx_transient_vertex_buffer_t* vb, bgfx_program_handle_t program,
                        u64 state, u32 rt1Blend)
@@ -666,7 +672,7 @@ static void SubmitDraw(const ModernDraw* d, const bgfx_transient_vertex_buffer_t
             sampler = d->sampler;
         }
     }
-    const f32 env[4] = {d->colorSource, d->alphaSource, d->dropAlpha0, d->fog};
+    const f32 env[4] = {d->colorSource, d->alphaSource, Coverage(d) ? 2.0f : d->dropAlpha0, d->fog};
     bgfx_set_transient_vertex_buffer(0, vb, d->first, d->count);
     SetUniforms((f32)s_w, (f32)s_h, env, d->fogColor, d);
     bgfx_set_texture(0, s_uTexture, tex, sampler);
@@ -745,7 +751,7 @@ static void SubmitJobFn(void* arg)        // into the back picture; bgfx runs it
                 if (Prepassed(&j->draws[k]))
                     SubmitDraw(&j->draws[k], &vb, s_programDepth,
                                (j->draws[k].state & ~(u64)(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A)) |
-                                   (s_msaa ? BGFX_STATE_MSAA : 0),
+                                   (s_msaa ? BGFX_STATE_MSAA : 0) | Coverage(&j->draws[k]),
                                0);
         }
         bgfx_texture_handle_t tex = s_white;
@@ -757,14 +763,14 @@ static void SubmitJobFn(void* arg)        // into the back picture; bgfx runs it
                 sampler = d->sampler;
             }
         }
-        const f32 env[4] = {d->colorSource, d->alphaSource, d->dropAlpha0, d->fog};
+        const f32 env[4] = {d->colorSource, d->alphaSource, Coverage(d) ? 2.0f : d->dropAlpha0, d->fog};
         bgfx_set_transient_vertex_buffer(0, &vb, d->first, d->count);
         SetUniforms((f32)s_w, (f32)s_h, env, d->fogColor, d);
         bgfx_set_texture(0, s_uTexture, tex, sampler);
         bgfx_set_scissor(d->scissor[0], d->scissor[1], d->scissor[2], d->scissor[3]);
         // Blended, it takes its share of the shadows' darkness under it out (fs_scene.sc).
         const int blended = (d->state & BGFX_STATE_BLEND_MASK) != 0;
-        bgfx_set_state(d->state | (s_msaa ? BGFX_STATE_MSAA : 0) | (blended ? BGFX_STATE_BLEND_INDEPENDENT : 0),
+        bgfx_set_state(d->state | (s_msaa ? BGFX_STATE_MSAA : 0) | Coverage(d) | (blended ? BGFX_STATE_BLEND_INDEPENDENT : 0),
                        blended ? RT1_BLEND(BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_INV_SRC_ALPHA) : 0);
         bgfx_submit(VIEW_SCENE, s_programScene, 0, BGFX_DISCARD_ALL);
     }

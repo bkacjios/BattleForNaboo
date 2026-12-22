@@ -6,7 +6,6 @@
 //   RE_FILTER    Filtering         original, mipmaps, anisotropic
 //   RE_LIGHTING  Lighting          original, vertex, pixel, raytraced, dynamic
 //   RE_AO        AmbientOcclusion  off, ssao, hbao, gtao
-//   RE_FOG       Fog               original, distance
 #ifdef RE_MODERN_RENDERER
 #include <windows.h>
 #include <stdlib.h>
@@ -48,16 +47,14 @@ void modern_LoadOptions(void)
     static const char* const filters[] = {"original", "mipmaps", "anisotropic"};
     static const char* const lights[] = {"original", "vertex", "pixel", "raytraced", NULL, "dynamic"};
     static const char* const aos[] = {"off", "ssao", "hbao", "gtao"};
-    static const char* const fogs[] = {"original", "distance"};
     char v[32];
     const int samples = Read("RE_AA", "Antialiasing", v) ? atoi(v) : 0;
     g_modernOptions.samples = (u8)(samples >= 8 ? 8 : samples >= 4 ? 4 : samples >= 2 ? 2 : 0);
     g_modernOptions.filter = Choice("RE_FILTER", "Filtering", filters, MODERN_FILTERS, MODERN_FILTER_ORIGINAL);
     g_modernOptions.lighting = Choice("RE_LIGHTING", "Lighting", lights, MODERN_LIGHTS, MODERN_LIGHT_ORIGINAL);
     g_modernOptions.ao = Choice("RE_AO", "AmbientOcclusion", aos, MODERN_AOS, MODERN_AO_OFF);
-    g_modernOptions.fog = Choice("RE_FOG", "Fog", fogs, MODERN_FOGS, MODERN_FOG_ORIGINAL);
-    re_Log("modern: antialiasing %d, filter %d, lighting %d, ambient occlusion %d, fog %d\n", g_modernOptions.samples,
-           g_modernOptions.filter, g_modernOptions.lighting, g_modernOptions.ao, g_modernOptions.fog);
+    re_Log("modern: antialiasing %d, filter %d, lighting %d, ambient occlusion %d\n", g_modernOptions.samples,
+           g_modernOptions.filter, g_modernOptions.lighting, g_modernOptions.ao);
 }
 
 char* modern_ChooseApi(char* commandLine)

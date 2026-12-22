@@ -47,7 +47,7 @@ enum { OUT_FAR = 1, OUT_RIGHT = 2, OUT_LEFT = 4, OUT_TOP = 8, OUT_BOTTOM = 0x10,
 
 typedef struct Vert {
     f32 x, y, z, w;           // clip space
-    f32 view[3];              // view space, for ray-traced shadows, ambient occlusion and fog by distance (s_needView)
+    f32 view[3];              // view space, for ray-traced shadows, ambient occlusion (s_needView)
     f32 u, v;
     D3DTLVert tl;
     u8  code;                 // OUT_*
@@ -178,8 +178,8 @@ static u8 s_haveNextSun;
 static u8  s_viewHasCamera, s_noCast;   // s_noCast: the polygons drawn cast no shadow (terrain's skirts)
 static u32 s_object;                    // counts the matrices loaded: the object of the polygons, for the shadows
 // The polygons carry their places in view space (ModernVert.view): for ray-traced shadows, ambient occlusion in screen
-// space (the distance in the second picture, game_fs.sh) and fog by the distance from the eye. Options of the frame.
-static u8  s_rtView, s_needView, s_frameAo, s_frameFog;
+// space (the distance in the second picture, game_fs.sh). Options of the frame.
+static u8  s_rtView, s_needView, s_frameAo;
 static f32 s_groupCamera[MODERN_RT_GROUPS][12];   // world -> view of each group (s_viewLens), and if known
 static u8  s_groupHasCamera[MODERN_RT_GROUPS];
 static f32 s_lens[4];                     // ModernRt.lens
@@ -550,10 +550,6 @@ static void GpuPoly(const u16* idx, u32 count, u8 textured, u8 gouraud)
     if (g.fogOn) {
         key.fogZ[0] = g.fogStartZ;
         key.fogZ[1] = g.fogScale;
-        if (s_frameFog == MODERN_FOG_DISTANCE && g.fogEnd > g.fogStart && s_modelView) {
-            key.fogZ[2] = g.fogStart;
-            key.fogZ[3] = 1.0f / (g.fogEnd - g.fogStart);
-        }
     }
     // The lens of the largest view, for the ambient occlusion: Mtx44_Perspective's projection (x = m[0] x, w = m[14] z)
     // then pixel = x / w * pixel[0] + pixel[1].
@@ -830,7 +826,7 @@ static void BeginView(void)
     light_InitPool();
     LightsChanged();
     s_rtView = s_lightMode >= MODERN_LIGHT_RAYTRACED;
-    s_needView = s_rtView || s_frameAo || s_frameFog;
+    s_needView = s_rtView || s_frameAo;
     s_viewGroup = -1;
     s_viewHasSun = 0;
     s_viewReach = s_viewDark = 0.0f;
@@ -1056,11 +1052,10 @@ u8 modern_RenderFrame(u8* dl)
     s_polyRow = -1;
     s_rtView = 0;
     s_frameAo = g_modernOptions.ao < MODERN_AOS ? g_modernOptions.ao : 0;
-    s_frameFog = g_modernOptions.fog;
     g_d3dForceUnlit = 0;
     g_d3dNoViewLights = 0;
     u32 age = 0;
-    s_needView = s_frameAo || s_frameFog;
+    s_needView = s_frameAo;
     s_lensArea = 0;
     memset(s_lens, 0, sizeof s_lens);
     s_viewOrdinal = 0;

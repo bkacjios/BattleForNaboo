@@ -9,7 +9,8 @@ can be left out, so that the original's behaviour stays available.
 | No disc needed | `RE_NO_CD` | done |
 | Fixes for the original's bugs | `RE_FIXES` | started |
 | Direct3D 11/12, OpenGL and Vulkan over bgfx | `RE_MODERN_RENDERER` | draws the game on all four; off by default |
-| Antialiasing, texture filters, per-pixel lighting, shadows, ambient occlusion | `RE_MODERN_RENDERER` | after that |
+| Antialiasing, texture filters, per-pixel lighting | `RE_MODERN_RENDERER` | done |
+| Sun shadows, ambient occlusion | `RE_MODERN_RENDERER` | in progress |
 | SDL3 for settings, input, window and sound | `RE_SDL` | next |
 | Any resolution, window or borderless | `RE_ENHANCEMENTS` | done |
 | Wide screen | `RE_ENHANCEMENTS` | done |
