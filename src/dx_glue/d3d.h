@@ -319,7 +319,9 @@ void __fastcall d3dtex_ScoreFormat(s32* bestIndex, s32* bestSum, s32* bestMax, s
 void __fastcall d3d_ReportError(const char* what, s32 hr);
 
 // d3d_exec.c
+// ghidra: off
 s32 __thiscall d3d_SetProjection(struct IDirect3DDevice7* device, f32 nearV, f32 farV);
+// ghidra: on
 u8 d3d_IsRenderReady(void);
 void __fastcall d3d_DrawFrameDL(u8* dl);
 u8 __fastcall d3d_ExecuteDL(u8* dl);

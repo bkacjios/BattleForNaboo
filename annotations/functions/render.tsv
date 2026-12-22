@@ -321,9 +321,9 @@
 0041dd80	d3d_BeginFrame	void __cdecl d3d_BeginFrame(void)	empty
 0041dda0	d3d_EndScene	void __cdecl d3d_EndScene(void)	empty
 004188b0	d3d_ReportError	void __fastcall d3d_ReportError(const char* what, int hr)	
-0041de40	d3d_EnumDeviceCallback	int __stdcall d3d_EnumDeviceCallback(GUID* guid, char* desc, char* name, VideoDeviceList* list, void* monitor)	Ghidra has no function here
-0041e150	d3d_EnumModeCallback	int __stdcall d3d_EnumModeCallback(const DDSURFACEDESC2* desc, u8* count)	Ghidra has no function here
-00420ab0	d3dtex_ChooseFormat	DDPIXELFORMAT* __fastcall d3dtex_ChooseFormat(u16* width, u16* height, DDPIXELFORMAT* pfOut, f32* uScale, f32* vScale, f32* uOffset, f32* vOffset, u32* byteSize, D3DTexRecord* t)	
+0041de40	d3d_EnumDeviceCallback	int __stdcall d3d_EnumDeviceCallback(void* guid, char* desc, char* name, VideoDeviceList* list, void* monitor)	Ghidra has no function here
+0041e150	d3d_EnumModeCallback	int __stdcall d3d_EnumModeCallback(const void* desc, u8* count)	Ghidra has no function here
+00420ab0	d3dtex_ChooseFormat	void* __fastcall d3dtex_ChooseFormat(u16* width, u16* height, void* pfOut, f32* uScale, f32* vScale, f32* uOffset, f32* vOffset, u32* byteSize, D3DTexRecord* t)	
 0041ecc0	d3dtex_ConvertImage	u8 __fastcall d3dtex_ConvertImage(void* levels, u16 texture, u8** mip, u8* palette, u32 alphaShift, u8* colourKey)	
-004222b0	d3dtex_EnumFormatCallback	int __stdcall d3dtex_EnumFormatCallback(DDPIXELFORMAT* pf, void* context)	Ghidra has no function here
+004222b0	d3dtex_EnumFormatCallback	int __stdcall d3dtex_EnumFormatCallback(void* pf, void* context)	Ghidra has no function here
 00422500	d3dtex_ScoreFormat	void __fastcall d3dtex_ScoreFormat(int* bestIndex, int* bestSum, int* bestMax, int index, u8 r, u8 g, u8 b, u8 a)	
