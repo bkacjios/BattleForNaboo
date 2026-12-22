@@ -344,6 +344,14 @@ void __stdcall Ctrl_Update(f32 dt)
         joy->x = (s16)(s32)(joy->x * (g_JoyInvert[0] ? -1.0 : 1.0));
         joy->y = (s16)(s32)(joy->y * (g_JoyInvert[1] ? -1.0 : 1.0));
         joy->z = (s16)(s32)(joy->z * (g_JoyInvert[2] ? -1.0 : 1.0));
+#ifdef RE_FIXES
+        g_AxisCopy[0] = joy->x;
+        g_AxisCopy[1] = joy->y;
+        g_AxisCopy[2] = joy->z;
+        g_AxisCopy[3] = joy->rx;
+        g_AxisCopy[4] = joy->ry;
+        g_AxisCopy[5] = joy->rz;
+#else
         // Quirk: from the first joystick, whichever is selected.
         g_AxisCopy[0] = g_Joysticks[0].x;
         g_AxisCopy[1] = g_Joysticks[0].y;
@@ -351,6 +359,7 @@ void __stdcall Ctrl_Update(f32 dt)
         g_AxisCopy[3] = g_Joysticks[0].rx;
         g_AxisCopy[4] = g_Joysticks[0].ry;
         g_AxisCopy[5] = g_Joysticks[0].rz;
+#endif
         g_Analog[CTRL_JOYSTICK][1] = Ctrl_GetAxis(CTRL_JOYSTICK, 1) * 0.0009765625f;
         g_Analog[CTRL_JOYSTICK][0] = Ctrl_GetAxis(CTRL_JOYSTICK, 0) * 0.0009765625f;
         g_Analog[CTRL_JOYSTICK][2] = Ctrl_GetAxis(CTRL_JOYSTICK, 2) * 0.0009765625f;
@@ -626,7 +635,12 @@ s32 __fastcall Ctrl_IsJoyButtonPressed(u32 device, u32 mask)
 {
     if (g_Joysticks[g_Joystick].buttons & mask)
         return 1;
+#ifdef RE_FIXES
+    (void)device;
+    return (mask & Ctrl_GetPovButtons() & ~g_JoyPrevButtons[0]) != 0;
+#else
     return (mask & Ctrl_GetPovButtons() & ~g_JoyPrevButtons[device * 7]) != 0;
+#endif
 }
 RE_HOOK(0x004F2200, Ctrl_IsJoyButtonPressed);
 
@@ -634,7 +648,11 @@ RE_HOOK(0x004F2200, Ctrl_IsJoyButtonPressed);
 // Quirks: it is the first joystick that has to be there; an angle above 360.0 comes back as it is.
 u16 __cdecl Ctrl_GetPovButtons(void)
 {
+#ifdef RE_FIXES
+    if (g_JoystickEnabled == 0 || g_Joysticks[g_Joystick].valid != 1)
+#else
     if (g_JoystickEnabled == 0 || g_Joysticks[0].valid != 1)
+#endif
         return 0;
     u16 angle = (u16)g_Joysticks[g_Joystick].pov[0];
     if (angle == 0xFFFF)
@@ -647,7 +665,11 @@ u16 __cdecl Ctrl_GetPovButtons(void)
         return 0x4000;
     if (angle >= 2250 && angle < 3150)
         return 0x8000;
+#ifdef RE_FIXES
+    return 0;
+#else
     return angle;
+#endif
 }
 RE_HOOK(0x004F2280, Ctrl_GetPovButtons);
 

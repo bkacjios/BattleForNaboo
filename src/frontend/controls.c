@@ -263,7 +263,11 @@ void __fastcall Controls_UpdateChoose(u32* state)
         Menu_SoundMove();
         g_Row = (g_Row + 1) % NUM_ROWS;
         // Quirk: from row 8 on this looks at items of the next device, past the last one at the bottom's
+#ifdef RE_FIXES
+        if (g_Row >= COLUMN_ROWS || !HAS_SECOND(g_Row))
+#else
         if (g_Row == ROW_RESET || !HAS_SECOND(g_Row))
+#endif
             g_Column = 0;
     }
     #undef HAS_SECOND

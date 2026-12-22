@@ -30,8 +30,14 @@ u8 __fastcall PcRegistry_ReadValue(void* out, const char* name, u32 size)
             if (RegOpenKeyExA(company, "Battle For Naboo", 0, KEY_READ, &game) == 0) {
                 if (RegOpenKeyExA(game, "Retail", 0, KEY_READ, &retail) == 0) {
                     if (RegQueryValueExA(retail, name, NULL, NULL, data, &bytes) == 0 && bytes != 0) {
+#ifdef RE_FIXES
+                        data[bytes < REG_BUFFER ? bytes : REG_BUFFER - 1] = 0;
+                        strncpy(out, (const char*)data, size - 1);
+                        ((char*)out)[size - 1] = 0;
+#else
                         strncpy(out, (const char*)data, size - 1);
                         data[size - 1] = 0;
+#endif
                     } else {
                         result = REG_FAILED;
                     }
