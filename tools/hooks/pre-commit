@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keeps the progress table in README.md up to date. Turn on with: git config core.hooksPath tools/hooks
+exec python3 "$(git rev-parse --show-toplevel)/tools/progress.py" --staged

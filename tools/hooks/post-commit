@@ -1,0 +1,5 @@
+#!/bin/sh
+# After `git commit -- FILES` the index still has the README.md from before the pre-commit hook: take the committed one,
+# unless README.md has other changes.
+git diff --quiet HEAD -- README.md 2>/dev/null && git add README.md
+exit 0
