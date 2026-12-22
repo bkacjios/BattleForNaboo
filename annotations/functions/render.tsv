@@ -254,8 +254,8 @@
 0041dc90	d3d_ApplyFog		Rogue Squadron 0057b7d0, dx_glue/d3d.c
 0041dd50	d3d_NormalizeZ		Rogue Squadron 0057b860, dx_glue/d3d.c
 0041ddc0	d3d_GetVendorQuirk		Rogue Squadron 0057b880, dx_glue/d3d_texture.c
-0041de10	d3d_EnumerateDevices		Rogue Squadron 0057b8c0, dx_glue/d3d_mode.c
-0041e220	d3d_SetMode		Rogue Squadron 0057bbf0, dx_glue/d3d_mode.c
+0041de10	d3d_EnumerateDevices	int __fastcall d3d_EnumerateDevices(VideoDeviceList* list)	Rogue Squadron 0057b8c0, dx_glue/d3d_mode.c
+0041e220	d3d_SetMode	u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync)	Rogue Squadron 0057bbf0, dx_glue/d3d_mode.c
 0041e7f0	d3d_EnumZBufferCallback		
 0041e860	d3d_ReleaseDevice		Rogue Squadron 0057c170, dx_glue/d3d.c
 0041e8a0	d3d_Init		Rogue Squadron 0057c1a0, dx_glue/d3d.c
@@ -321,3 +321,5 @@
 0041dd80	d3d_BeginFrame	void __cdecl d3d_BeginFrame(void)	empty
 0041dda0	d3d_EndScene	void __cdecl d3d_EndScene(void)	empty
 004188b0	d3d_ReportError	void __fastcall d3d_ReportError(const char* what, int hr)	
+0041de40	d3d_EnumDeviceCallback	int __stdcall d3d_EnumDeviceCallback(GUID* guid, char* desc, char* name, VideoDeviceList* list, void* monitor)	Ghidra has no function here
+0041e150	d3d_EnumModeCallback	int __stdcall d3d_EnumModeCallback(const DDSURFACEDESC2* desc, u8* count)	Ghidra has no function here

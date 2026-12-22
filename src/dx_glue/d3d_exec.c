@@ -15,7 +15,6 @@ RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
 
 #define g_d3dProjection     RE_GLOBAL(0x0053A4FC, const HalMatrix44*)   // DL opcode 6
 #define g_d3dClipMatrix     RE_ARRAY(0x0053A888, f32)
-#define g_d3dTrilinear   RE_GLOBAL(0x0059E838, u8)
 #define g_d3dModulate    RE_GLOBAL(0x0059E83B, u32)                  // R, G, B, A
 #define g_d3dRespawnBox  RE_GLOBAL(0x0059E840, const s16*)           // DL opcode 0x63: x, y, z masks, then offsets
 #define g_d3dWrapBox     RE_GLOBAL(0x0059E844, const s16*)           // DL opcode 0x69: x, y, z minima, then sizes
@@ -225,7 +224,7 @@ static inline void SetTexture(const u8* p)
     if (((const u8*)tex)[0x40] == 1)
         SetTSS(D3DTSS_MIPFILTER, 1);
     else
-        SetTSS(D3DTSS_MIPFILTER, (g_d3dTrilinear != 0) + 2);
+        SetTSS(D3DTSS_MIPFILTER, (g_d3d.trilinear != 0) + 2);
     tex = g_d3d.texture;
     const u32* t = (const u32*)tex;
     int v = (g_d3d.flags & 0x40) ? 1 : 0;       // the second set of scales and offsets for linear filtering

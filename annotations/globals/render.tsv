@@ -144,3 +144,7 @@
 0059e858	g_d3dEnvCentre	HalVec3*	
 0059e85c	g_d3dEnvScale	f32	
 0059e860	g_d3dBlendAlways	u8	DL opcode 0x70
+0053a4f8	g_d3dEnumCaps	void*	DDCAPS of the device being listed
+0053a580	g_d3dEnumModes	D3DDisplayMode*	
+0053a588	g_d3dModeLists	D3DDisplayMode[128]	32 per device
+0053aab8	g_d3dEnumDevices	u8	

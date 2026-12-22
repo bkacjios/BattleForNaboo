@@ -2,12 +2,15 @@
 // ghidra: 21
 #pragma once
 #include "hal/hal.h"
+#include "gsys/gsys.h"
 
 struct IDirectDraw7;
 struct IDirectDrawSurface7;
 struct IDirect3D7;
 struct IDirect3DDevice7;
 struct IDirectDrawPalette;
+struct _GUID;
+struct _DDSURFACEDESC2;
 struct _DDPIXELFORMAT;
 
 // Per texture record, one allocation for each entry of g_d3dTextures.
@@ -87,10 +90,20 @@ typedef struct D3DState {
     u8  invertAlpha;            // +0x174
     u8  noAdditive;             // +0x175
     u8  useAlphaTest;           // +0x176
-    u8  unk_177;                // +0x177
-    u8  unk_178;                // +0x178
+    u8  mipFilter;              // +0x177 the device can filter between mip levels
+    u8  trilinear;              // +0x178 and linearly
     u8  vertexFog;              // +0x179 fog factor in the specular alpha
 } D3DState;
+
+// Entry of the mode lists of a VideoDeviceList.
+typedef struct D3DDisplayMode {
+    u16 width;                  // +0x00
+    u16 height;                 // +0x02
+    u8  bpp;                    // +0x04
+    u8  pad_05;
+} D3DDisplayMode;               // 0x06
+
+enum { D3D_MAX_MODES = 32 };
 
 // DirectDraw state at 0x005906A0.
 typedef struct DDrawState {
@@ -204,6 +217,14 @@ void d3d_BeginFrame(void);
 void d3d_EndScene(void);
 u32 d3d_GetVendorQuirk(void);
 
+// d3d_mode.c
+// ghidra: off
+s32 __fastcall d3d_EnumerateDevices(VideoDeviceList* list);
+s32 __stdcall d3d_EnumDeviceCallback(struct _GUID* guid, char* desc, char* name, VideoDeviceList* list, void* monitor);
+// ghidra: on
+s32 __stdcall d3d_EnumModeCallback(const struct _DDSURFACEDESC2* desc, u8* count);
+u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync);
+
 // d3d_error.c
 void __fastcall d3d_ReportError(const char* what, s32 hr);
 
@@ -220,7 +241,6 @@ void __fastcall d3d_Clear(const u8* cmd);
 u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);
 
-RE_FUNC(0x0041E220, u8, __fastcall, d3d_SetMode, (s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync));
 
 _Static_assert(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
 _Static_assert(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
