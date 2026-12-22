@@ -8,7 +8,7 @@ can be left out, so that the original's behaviour stays available.
 | Standalone EXE without the original program | `RE_STANDALONE` | plays |
 | No disc needed | `RE_NO_CD` | done |
 | Fixes for the original's bugs | `RE_FIXES` | started |
-| Direct3D 11/12, OpenGL and Vulkan over bgfx | `RE_MODERN_RENDERER` | next |
+| Direct3D 11/12, OpenGL and Vulkan over bgfx | `RE_MODERN_RENDERER` | draws the game on all four; off by default |
 | Antialiasing, texture filters, per-pixel lighting, shadows, ambient occlusion | `RE_MODERN_RENDERER` | after that |
 | SDL3 for settings, input, window and sound | `RE_SDL` | next |
 | Any resolution, window or borderless | `RE_ENHANCEMENTS` | done |

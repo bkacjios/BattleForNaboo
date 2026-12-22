@@ -2,6 +2,9 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "gsys/input.h"
+#ifdef RE_MODERN_RENDERER
+#include "bgfx_glue/modern.h"
+#endif
 
 #include <windows.h>
 #include <stdio.h>
@@ -159,6 +162,11 @@ static void RunApp(MSG* msg)
 
     gsys_ShowMainWindow();
     u8 driver = hal_SelectDriverType();
+#ifdef RE_MODERN_RENDERER
+    if (driver == HAL_DRIVER_MODERN)
+        modern_SetupWindow();
+    else
+#endif
     if (!ddraw_Init(driver, (u8)(g_AppDesc->hal.flags >> 31), DDrawDevice())) {
         gsys_FatalError("Could not initialize DirectDraw.");
         goto shutdownInput;     // Quirk: without snd_Quit.

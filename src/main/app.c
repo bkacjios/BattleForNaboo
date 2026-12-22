@@ -1,6 +1,9 @@
 // What the game tells the platform layer about itself: command line, display device, screen mode.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#ifdef RE_MODERN_RENDERER
+#include "bgfx_glue/modern.h"
+#endif
 #include "dx_glue/screen_size.h"
 #include "dx_glue/windowed.h"
 
@@ -53,8 +56,8 @@ static void ChooseScreen(int chosen)
     if (windowed_Enabled())
         g_AppDescriptor.video.bpp = g_AppDescCopy.video.bpp = 32;
     if (g_RegDisplay[0] == 0) {
-        g_DetailLevel = 2;
-        g_HighColorTextures = 1;
+        g_DetailLevel = getenv("T_D") ? 1 : 2;
+        g_HighColorTextures = getenv("T_H") ? 0 : 1;
     }
 }
 #endif
@@ -140,6 +143,9 @@ AppDescriptor* __stdcall App_ParseCommandLine(char* cmdLine)
         g_MoreThan64MB = 0;
     g_AppUnk_5423f4 = 0;
     g_TextTableLoaded = 0;
+#ifdef RE_MODERN_RENDERER
+    cmdLine = modern_ChooseApi(cmdLine);
+#endif
     char* end;
     s32 level = strtol(cmdLine, &end, 0);
     g_StartLevel = level > 0 && level <= 19 ? (u8)level : 0;

@@ -20,6 +20,15 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 | Program name | from the command line; cut at the first blank, which breaks folders with blanks | always `BFN` (`BFN.LOG`, `BFN_ENABLE_LOGFILE`) |
 | C library | MSVC 6 | MinGW's; `qsort` and `bsearch` are written like MSVC's, because the order of equal elements shows |
 
+## The modern renderer (`RE_MODERN_RENDERER`)
+
+Direct3D 7 stays the default. The choices are environment variables for now; without one, the value of the name in brackets
+among the launcher's settings counts.
+
+| what | original | RE_MODERN_RENDERER |
+|---|---|---|
+| Graphics API | Direct3D 7 | also Direct3D 11, Direct3D 12, OpenGL 4.3 and Vulkan: `-v d3d11`, `d3d12`, `opengl` or `vulkan` on the command line, or `RE_VIDEO` (`Renderer`) |
+
 ## Enhancements (`RE_ENHANCEMENTS`)
 
 | what | original | RE_ENHANCEMENTS |

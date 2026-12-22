@@ -7,6 +7,9 @@
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
 #include "dx_glue/d3d.h"
+#ifdef RE_MODERN_RENDERER
+#include "bgfx_glue/modern.h"
+#endif
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
@@ -400,6 +403,17 @@ void __cdecl hal_EndFrame(void)
         g_halFrameParity ^= 1;
         d3d_ExecuteDL(g_halFrameDL);
     }
+#ifdef RE_MODERN_RENDERER
+    else if (g_halDriverType == HAL_DRIVER_MODERN) {
+        modern_Flip();
+        hal_TimerStopFlip();
+        hal_TimerStartFlip();
+        hal_TimerStartFrame();
+        hal_FreeUncached();
+        g_halFrameParity ^= 1;
+        modern_RenderFrame(g_halFrameDL);
+    }
+#endif
     ReleaseSemaphore(g_halRenderSemaphore, 1, NULL);
 }
 RE_HOOK(0x0040CD30, hal_EndFrame);

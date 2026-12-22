@@ -339,7 +339,12 @@ static inline void HeightmapSprites(const u8* p)
 // (flags 0x4000 clear). flags: 0x2000 no ageing, 0x40 and 0x20 age into the two bytes, 0x380 and 0x1c00 the two
 // velocity tables (indexed by state byte, age or vertex), 8 wrap around the box. *age keeps the last computed age, which
 // particles without ageing use.
+#ifdef RE_MODERN_RENDERER
+#define UpdateParticles d3d_UpdateParticles     // bgfx_glue/modern_exec.c calls it, too
+void UpdateParticles(const u8* p, u32* age)
+#else
 static void UpdateParticles(const u8* p, u32* age)
+#endif
 {
     u8* pos = PTR(4);
     u8* state = PTR(8);

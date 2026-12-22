@@ -5,6 +5,8 @@
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
 #include "dx_glue/d3d.h"
+#include "bgfx_glue/modern_hal.h"
+#include "dx_glue/screen_size.h"
 
 #include <windows.h>
 #include <string.h>
@@ -103,6 +105,10 @@ u8 __cdecl hal_ClearViewRect(void);
 // device's, or the video mode's preference when no device was chosen.
 u8 __cdecl hal_SelectDriverType(void)
 {
+#ifdef RE_MODERN_RENDERER
+    if (modern_ChosenApi() >= 0)
+        return HAL_DRIVER_MODERN;
+#endif
     u8 type = g_AppDesc->hal.videoDevice;
     if (type == 0xFF)
         type = g_AppDesc->video.driverPref;
@@ -406,7 +412,7 @@ RE_HOOK(0x00406AE0, hal_EmitRenderMode);
 
 u8 __fastcall hal_MaterialHasFlag30(u16 handle)
 {
-    if (g_halDriverType == 1)
+    if (HAL_HAS_TEXTURES)
         return (d3dtex_GetFlags(handle) >> 30) & 1;
     return 0;
 }
@@ -416,6 +422,7 @@ u8 __cdecl hal_Unk_406c60(void)
 {
     if (g_halDriverType == 0)
         return 1;
+    MODERN(return 1);
     if (g_halDriverType == 1)
         return d3d_IsAlphaTestSupported();
     return 0;
@@ -487,6 +494,7 @@ RE_HOOK(0x0040CFA0, hal_Stub_40cfa0);           // 3 bytes, padding follows
 
 void __fastcall hal_SetFog(u32 r, u32 g, u32 b, f32 start, f32 end)
 {
+    MODERN(modern_SetFogColor(r, g, b); modern_SetFogRange(start, end));
     if (g_halDriverType == 1) {
         d3d_SetFogColor(r, g, b);
         d3d_SetFogRange(start, end);
@@ -496,6 +504,7 @@ RE_HOOK(0x0040CFC0, hal_SetFog);
 
 void __fastcall hal_SetFogColor(u32 r, u32 g, u32 b)
 {
+    MODERN(modern_SetFogColor(r, g, b));
     if (g_halDriverType == 1)
         d3d_SetFogColor(r, g, b);
 }
@@ -543,6 +552,7 @@ RE_HOOK(0x0040D0E0, hal_TakeModeChanged);
 
 u8 __stdcall hal_SetGamma(f32 gamma)
 {
+    MODERN(return modern_SetGamma(gamma));
     if (g_halDriverType == 1)
         return d3d_SetGamma(gamma);
     return 0;
@@ -557,6 +567,10 @@ u8 __fastcall hal_Init(u32 width, u32 height, u32 colorDepth, u32 topBorder, u32
     u8 ok;
     if ((u8)driverType == 1)
         ok = d3d_Init(width, height, colorDepth, topBorder, bottomBorder, a9, a10);
+#ifdef RE_MODERN_RENDERER
+    else if ((u8)driverType == HAL_DRIVER_MODERN)
+        ok = modern_Init(width, height, colorDepth, topBorder, bottomBorder, a9, modern_ChosenApi());
+#endif
     else
         ok = (u8)driverType;
     if (!ok) {
@@ -586,7 +600,11 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
     g_halColorDepth = (u16)colorDepth;
     g_halWidth = width;
     g_halModeHeight = (s16)(height + topBorder + bottomBorder);
+#ifdef RE_ENHANCEMENTS
+    g_halAspect = screen_Aspect(width, g_halModeHeight);
+#else
     g_halAspect = 1.33333337f;
+#endif
     g_halDriverType = (u8)driverType;
     g_halFrameParity = 0;
     g_halModeChanged = 0;
@@ -646,6 +664,10 @@ u8 __fastcall hal_SetMode(u32 width, u32 height, u32 colorDepth, u32 topBorder, 
     u8 ok;
     if ((u8)driverType == 1)
         ok = d3d_SetMode(width, height, colorDepth, topBorder, bottomBorder, a9);
+#ifdef RE_MODERN_RENDERER
+    else if ((u8)driverType == HAL_DRIVER_MODERN)
+        ok = modern_SetMode(width, height, colorDepth, topBorder, bottomBorder, a9);
+#endif
     else
         ok = (u8)driverType;
     if (!ok)
@@ -666,6 +688,7 @@ u8 __cdecl hal_Shutdown(void)
     if (g_halMatrixPool[1] != NULL)
         gsys_free(g_halMatrixPool[1]);
     hal_TexFreeAll();
+    MODERN(modern_Shutdown());
     if (g_halDriverType == 1)
         d3d_Shutdown();
     hal_CloseRenderSemaphore();
@@ -730,6 +753,7 @@ u8 __fastcall hal_LockFrameBuffer(u8 back, HalFrameBufferInfo* info)
 {
     hal_RenderLock();
     hal_FBLockWait();
+    MODERN(return modern_LockFrameBuffer(back, info));
     if (g_halDriverType == 1)
         return d3d_LockFrameBuffer(back, info);
     return 0;
@@ -745,6 +769,7 @@ RE_HOOK(0x0040D6F0, hal_FBLockWait);
 u8 __cdecl hal_UnlockFrameBuffer(void)
 {
     u8 ok = 0;
+    MODERN(ok = modern_UnlockFrameBuffer());
     if (g_halDriverType == 1)
         ok = d3d_UnlockFrameBuffer();
     hal_FBLockRelease();

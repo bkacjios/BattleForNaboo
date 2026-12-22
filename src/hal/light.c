@@ -264,3 +264,36 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
     }
 }
 RE_HOOK(0x00410A80, light_ShadeVertices);
+
+#ifdef RE_MODERN_RENDERER
+#include <string.h>
+#include "bgfx_glue/modern.h"
+
+// The lights as light_ShadeVertices would use them now, for shaders/lighting.sh: a row of LIGHT_GPU_TEXELS texels.
+int light_PackForGpu(f32* out)
+{
+    u32 count = 0;
+    memset(out, 0, 2 * 4 * sizeof *out);
+    for (int pass = g_d3dNoViewLights ? 1 : 0; pass < 2; pass++) {
+        for (const HalLight* l = pass ? g_lightObjLights : g_lightViewLights; l != NULL && count < LIGHT_GPU_MAX; l = l->next) {
+            f32* t = out + (2 + 4 * count++) * 4;
+            memset(t, 0, 4 * 4 * sizeof *t);
+            t[0] = (f32)l->type;
+            t[1] = l->rangeXf;
+            t[3] = l->range != 0.0f ? 1.0f : 0.0f;
+            memcpy(t + 4, &l->xf, sizeof l->xf);
+            memcpy(t + 12, &l->color, sizeof l->color);
+        }
+    }
+    out[4] = (f32)count;
+    return 1;
+}
+
+void light_GpuArrays(const void** verts, u8* vertsFloat, const void** normals, u8* normalsFloat)
+{
+    *verts = g_lightVerts;
+    *vertsFloat = g_lightVertsFloat;
+    *normals = g_lightNormals;
+    *normalsFloat = g_lightNormalsFloat;
+}
+#endif
