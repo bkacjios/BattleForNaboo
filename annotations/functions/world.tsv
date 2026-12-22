@@ -231,6 +231,7 @@
 004a25c0	Explosion_LoadTextures	void __cdecl Explosion_LoadTextures(void)	weapons/explosions.c
 004a29c0	Explosion_SpawnCluster	void __fastcall Explosion_SpawnCluster(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base)	weapons/explosions.c
 004a2b40	Explosion_SpawnSeries	void __fastcall Explosion_SpawnSeries(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base, f32 step, u32 sound)	weapons/explosions.c
+004a2cf0	Fx_Explode	void __fastcall Fx_Explode(const HalVec3* pos, u8 type, f32 size, u32 room, u8 near, u8 big)	
 004a33d0	Anim_Zero_4A33D0	u32 __cdecl Anim_Zero_4A33D0(void)	world/anim_keys.c
 004a33f0	Anim_Nothing_4A33F0	void __cdecl Anim_Nothing_4A33F0(void)	world/anim_keys.c
 004a3410	Anim_KeyAt	AnimKey* __fastcall Anim_KeyAt(AnimKey* keys, u32 count, f32 time)	
@@ -252,4 +253,21 @@
 004a4800	Anim_Apply	void __fastcall Anim_Apply(AnimState* s, ModelInst* inst)	
 004a4870	Anim_Play	void __fastcall Anim_Play(AnimState* s, u32 span, u8 loop, f32 rate, f32 offset, f32 blendTime)	
 004a4960	Anim_SpanLength	s32 __fastcall Anim_SpanLength(const u32* state, u32 n)	world/anim_keys.c
+004a4990	RoomPoly_TouchEdges	u32 __fastcall RoomPoly_TouchEdges(const HalVec3* pos, u32 mask, f32 radius, HalVec3* out)	
+004a4ce0	RoomPlane_Reach	u8 __fastcall RoomPlane_Reach(const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, const HalVec3* normal, const HalVec3* point, f32* tOut, u32 flags)	
+004a4e50	RoomPoly_Touch	u32 __fastcall RoomPoly_Touch(const HalVec3* pos, HalVec3* out, f32 radius)	
+004a4ec0	Sphere_CastSphere	u8 __fastcall Sphere_CastSphere(const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, const HalVec3* centre, f32 centreRadius, f32* tOut, u8 behind, u32 flags)	
+004a50c0	RoomPoly_Contains	u8 __fastcall RoomPoly_Contains(const HalVec3* pos, u32* mask, f32 radius)	
+004a5390	RoomSurface_Sweep	u32 __fastcall RoomSurface_Sweep(const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, f32* tOut, HalVec3* normalOut, u32 flags)	
+004a5820	RoomPortal_Sweep	u32 __fastcall RoomPortal_Sweep(const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, u32 entry, f32* tOut, u32 flags)	
+004a5aa0	RoomPoly_SweepEdges	u32 __fastcall RoomPoly_SweepEdges(const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, u32 mask, f32* tOut, HalVec3* normalOut)	
 004a6220	Anim_Nothing_4A6220	void __cdecl Anim_Nothing_4A6220(void)	world/anim_keys.c
+004a6240	RoomHits_Begin	x87_ret __fastcall RoomHits_Begin(const RoomDef* room, const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, u32 flags)	
+004a6420	RoomHits_Scan	void __fastcall RoomHits_Scan(const RoomDef* room, const HalVec3* pos, const HalVec3* dir, f32 length, f32 radius, u32 flags)	
+004a6950	RoomHits_AddSurface	void __fastcall RoomHits_AddSurface(const RoomSurface* surface, u32 flags, f32 dist, const HalVec3* normal, const RoomDef* room)	
+004a6a10	RoomHits_AddPortal	void __fastcall RoomHits_AddPortal(u32 link, u32 flags, f32 dist, const HalVec3* normal)	
+004a6aa0	RoomHits_Next	RoomHit* __cdecl RoomHits_Next(void)	
+004a6b60	RoomHits_Move	const RoomDef* __fastcall RoomHits_Move(const RoomDef* room, const HalVec3* from, HalVec3* to, f32 radius)	
+004a6d90	Sphere_FillHit	void __fastcall Sphere_FillHit(const HalVec3* pos, const HalVec3* end, f32 radius, f32 dist, CollideHit* hit)	
+004a6f00	Sphere_SweepSphere	u8 __fastcall Sphere_SweepSphere(const HalVec3* pos, HalVec3* delta, f32 radius, const HalVec3* centre, f32 centreRadius, CollideHit* hit)	
+004a7440	World_RamObjects	u8 __thiscall World_RamObjects(RamBody* self, f32 radius, f32 dt)	
