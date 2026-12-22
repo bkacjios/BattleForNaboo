@@ -9,11 +9,23 @@ ROOT = os.environ.get('BFN_ROOT', os.path.dirname(REPO))
 EXE = ROOT + '/work/bin/bfn_game.exe'
 DLL = os.environ.get('BFN_DLL', REPO + '/build/bfn_re.dll')
 FT = ROOT + '/analysis/ghidra/export/game/functions.tsv'
-sizes = {}
-for l in open(FT):
-    p = l.split('\t')
-    try: sizes[int(p[0], 16)] = int(p[2])
-    except (ValueError, IndexError): pass
+def load_sizes(path):
+    r = {}
+    for l in open(path):
+        p = l.split('\t')
+        try: r[int(p[0], 16)] = int(p[2])
+        except (ValueError, IndexError): pass
+    return r
+# tools/apply.sh writes the table anew and takes a while: until it is complete, the last complete copy counts.
+sizes = load_sizes(FT) if os.path.exists(FT) else {}
+KEEP = FT + '.last'
+kept = load_sizes(KEEP) if os.path.exists(KEEP) else {}
+if len(sizes) >= max(len(kept) - 50, 4000):
+    if sizes != kept:
+        tmp = '%s.%d' % (KEEP, os.getpid())
+        with open(tmp, 'w') as f: f.write(open(FT).read())
+        os.replace(tmp, KEEP)
+elif kept: sizes = kept
 syms = {}; addrs = []
 for l in subprocess.check_output(['nm', '-n', DLL]).decode().split('\n'):
     p = l.split()
@@ -57,10 +69,12 @@ def unlisted_size(a):
     out = subprocess.check_output(['objdump', '-d', '-M', 'intel', '--start-address=%#x' % a, '--stop-address=%#x' % (a + 0x3000), EXE]).decode().split('\n')
     ins = [(int(m.group(1), 16), m.group(2)) for m in (re.match(r'\s*([0-9a-f]+):\t(?:[0-9a-f]{2} )+\s*\t?(\S+)', t) for t in out) if m]
     for (x, op), (y, nxt) in zip(ins, ins[1:]):
-        if op.startswith('ret') and nxt in ('nop', 'int3'): return y - a
+        if op.startswith('ret') and (nxt in ('nop', 'int3') or y % 16 == 0): return y - a
     return 16
 def orig(a):
     sz = sizes.get(a, 0) or unlisted_size(a)
+    if sz == 1 and stats(subprocess.check_output(['objdump', '-d', '-M', 'intel', '--start-address=%#x' % a, '--stop-address=%#x' % (a + 1), EXE]).decode().split('\n'))[0] == []:
+        sz = unlisted_size(a)   # an entry that Ghidra made without disassembling it
     # per function: a linear disassembly of the whole EXE loses sync after data in .text
     out = subprocess.check_output(['objdump', '-d', '-M', 'intel', '--start-address=%#x' % a, '--stop-address=%#x' % (a + sz), EXE]).decode().split('\n')
     st = stats(out)
