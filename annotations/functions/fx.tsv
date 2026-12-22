@@ -319,6 +319,7 @@
 004ede50	Wreck_Handler	s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)	
 004edfd0	Wreck_Explode	void __fastcall Wreck_Explode(GameObj* obj, void* mem)	
 004ee450	Wreck_Sound	void __fastcall Wreck_Sound(const HalVec3* pos)	
+004ee490	Wreck_PlayAt	void __fastcall Wreck_PlayAt(const HalVec3* pos, u32 sound)	
 004ee4b0	Wreck_Cluster	void __fastcall Wreck_Cluster(const HalVec3* pos, s32 min, f32 radius, s32 max, f32 size, f32 size2)	
 004ee5d0	Ruin_Handler	s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)	
 004ee7a0	Ruin_Effects	void __fastcall Ruin_Effects(GameObj* obj, void* mem)	

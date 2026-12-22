@@ -43,6 +43,13 @@ void __fastcall Wreck_Sound(const HalVec3* pos)
 }
 RE_HOOK(0x004EE450, Wreck_Sound);
 
+// A jump to Sfx_PlayAt that the wreck states call.
+void __fastcall Wreck_PlayAt(const HalVec3* pos, u32 sound)
+{
+    Sfx_PlayAt(pos, sound);
+}
+RE_HOOK(0x004EE490, Wreck_PlayAt);
+
 // Several explosions about a point.
 void __fastcall Wreck_Cluster(const HalVec3* pos, s32 min, f32 radius, s32 max, f32 size, f32 size2)
 {

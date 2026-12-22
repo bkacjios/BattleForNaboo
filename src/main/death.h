@@ -66,6 +66,7 @@ typedef struct VapourParams {
 } VapourParams;                       // 0x1c
 
 void __fastcall Wreck_Sound(const HalVec3* pos);
+void __fastcall Wreck_PlayAt(const HalVec3* pos, u32 sound);
 void __fastcall Wreck_Cluster(const HalVec3* pos, s32 min, f32 radius, s32 max, f32 size, f32 size2);
 void __fastcall Wreck_Explode(GameObj* obj, void* mem);
 s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data);
