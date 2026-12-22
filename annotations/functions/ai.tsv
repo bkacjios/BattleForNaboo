@@ -1,4 +1,50 @@
 #addr	name	prototype	comment
+004400f0	Script_If_Heading	u8 __fastcall Script_If_Heading(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440200	Script_If_Health	u8 __fastcall Script_If_Health(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+004402d0	Script_If_Config118	u8 __fastcall Script_If_Config118(const u8* cmd)	ai/ai_script.c
+004403e0	Script_If_InGroup	u8 __fastcall Script_If_InGroup(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440450	Script_CollectActors	s32 __fastcall Script_CollectActors(LevelActor** out, s32 max, u32 id, LevelActor* actor)	ai/ai_script.c
+00440600	Script_SetMode48	u8 __fastcall Script_SetMode48(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+004406d0	Script_SetRadius	u8 __fastcall Script_SetRadius(const u8* cmd)	ai/ai_script.c
+004406f0	Script_Damage	u8 __fastcall Script_Damage(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+004408a0	Script_Spawn	u8 __fastcall Script_Spawn(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440920	Script_Send_440920	u8 __fastcall Script_Send_440920(const u8* cmd, u32 a, LevelActor* actor)	ai/ai_script.c
+00440950	Script_SendToObjects	u8 __fastcall Script_SendToObjects(const u8* cmd, u16 id, u32 unused, LevelActor* actor)	ai/ai_script.c
+004409c0	Script_CollectObjects	s32 __fastcall Script_CollectObjects(ObjId* out, s32 max, u32 id, LevelActor* actor)	ai/ai_script.c
+00440b70	Script_Despawn	u8 __fastcall Script_Despawn(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440c40	Script_Requeue	u8 __fastcall Script_Requeue(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440d10	Script_SetCondition18	u8 __fastcall Script_SetCondition18(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440db0	Script_SetByte48	u8 __fastcall Script_SetByte48(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00440e40	Script_Send_440E40	u8 __fastcall Script_Send_440E40(const u8* cmd, u32 a, LevelActor* actor)	ai/ai_script.c
+00440e70	Script_Send_440E70	u8 __fastcall Script_Send_440E70(const u8* cmd, u32 a, LevelActor* actor)	ai/ai_script.c
+00440ea0	Script_Send_440EA0	u8 __fastcall Script_Send_440EA0(const u8* cmd, u32 a, LevelActor* actor)	ai/ai_script.c
+00440ed0	Script_Send_440ED0	u8 __fastcall Script_Send_440ED0(const u8* cmd, u32 a, LevelActor* actor)	ai/ai_script.c
+00440f00	Script_Send_440F00	u8 __fastcall Script_Send_440F00(const u8* cmd, u32 a, LevelActor* actor)	ai/ai_script.c
+00440f30	Script_EndLevel	u8 __fastcall Script_EndLevel(const u8* cmd)	ai/ai_script.c
+00440f60	Script_SetStats15	u8 __fastcall Script_SetStats15(const u8* cmd)	ai/ai_script.c
+00440f90	Script_RadarAlert	u8 __fastcall Script_RadarAlert(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00441000	Script_SetActorFlag1000	u8 __fastcall Script_SetActorFlag1000(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00441070	Script_If_Random	u8 __fastcall Script_If_Random(const u8* cmd)	ai/ai_script.c
+004410b0	Script_Call_4410B0	u8 __fastcall Script_Call_4410B0(const u8* cmd)	ai/ai_script.c
+004410d0	Script_Cutscene	u8 __fastcall Script_Cutscene(const u8* cmd)	ai/ai_script.c
+00441100	Script_CutsceneDelayed	u8 __fastcall Script_CutsceneDelayed(const u8* cmd)	ai/ai_script.c
+00441130	Script_Call_441130	u8 __fastcall Script_Call_441130(const u8* cmd)	ai/ai_script.c
+00441150	Script_Call_441150	u8 __fastcall Script_Call_441150(const u8* cmd)	ai/ai_script.c
+00441170	Script_SetVector	u8 __fastcall Script_SetVector(const u8* cmd)	ai/ai_script.c
+004411f0	Script_FadeBorder	u8 __fastcall Script_FadeBorder(const u8* cmd)	ai/ai_script.c
+00441270	Script_ClearVector	u8 __fastcall Script_ClearVector(const u8* cmd)	ai/ai_script.c
+00441310	Script_Explosion	u8 __fastcall Script_Explosion(const u8* cmd)	ai/ai_script.c
+00441450	Script_Set_55B654	u8 __fastcall Script_Set_55B654(const u8* cmd)	ai/ai_script.c
+00441470	Script_NoSky	u8 __fastcall Script_NoSky(const u8* cmd)	ai/ai_script.c
+00441490	Script_ShowBorder	u8 __fastcall Script_ShowBorder(const u8* cmd)	ai/ai_script.c
+004414e0	Script_HideBorder	u8 __fastcall Script_HideBorder(const u8* cmd)	ai/ai_script.c
+00441510	Script_Call_48D9C0	u8 __fastcall Script_Call_48D9C0(const u8* cmd, u32 unused, LevelActor* actor)	ai/ai_script.c
+00441550	Script_SetMode120	u8 __fastcall Script_SetMode120(const u8* cmd)	ai/ai_script.c
+004415e0	Script_Set_54C6F8	u8 __fastcall Script_Set_54C6F8(const u8* cmd)	ai/ai_script.c
+00441610	Script_If_Lives	u8 __fastcall Script_If_Lives(const u8* cmd)	ai/ai_script.c
+00441660	Script_SetBits5438C9	u8 __fastcall Script_SetBits5438C9(const u8* cmd)	ai/ai_script.c
+004416f0	Script_AddToSet	u8 __fastcall Script_AddToSet(const u8* cmd)	ai/ai_script.c
+00441730	Script_Clear_54A1A0	u8 __fastcall Script_Clear_54A1A0(const u8* cmd)	ai/ai_script.c
 00441760	Ai_QueueScript	u8 __fastcall Ai_QueueScript(const void* script, u8 flag, void* zone)	ai/ai.c
 004417d0	Ai_RunScripts	void __cdecl Ai_RunScripts(void)	ai/ai.c
 00441820	Ai_ClearScripts	void __cdecl Ai_ClearScripts(void)	ai/ai.c

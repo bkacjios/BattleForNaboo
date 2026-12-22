@@ -3,7 +3,9 @@
 00523610	g_AiPlayerPickChance	s32[]	percent
 00523620	g_AiPlayerFirstChance	s32[]	percent
 00523638	g_AiSidePairs	u8[]	pairs of g_ObjLists indices, ended by 0xff
+0054381d	g_StatsByte15	u8	
 005483d0	g_AiScripts	AiScriptCall[]	32
+00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548554	g_AiScriptCount	u8	
 00548558	g_AiGroupDepth	s32	
 005485b0	g_AiStaticBody	ObjBody	frame of a static actor as a target
@@ -13,3 +15,14 @@
 005485f8	g_AiPathFreeUser	u16	
 005485fc	g_AiFreePages	AiPage*	pages with a free slot
 00548600	g_AiFullPages	AiPage*	
+00549e3c	g_Unk_549E3C	f32	the time the vector below is for
+00549e50	g_Unk_549E50	u32[]	[3]
+00549e7c	g_Unk_549E7C	u8	
+00549e88	g_ScriptVec	u32[]	[3]
+00549ea0	g_ScriptVecOld	u32[]	[3]
+00549f00	g_ScriptVecTime	f32	
+0054a1a0	g_Unk_54A1A0	u8	
+0054c6f8	g_Unk_54C6F8	LevelActor*	
+00555ed8	g_BorderTime0	f32	
+00555ee0	g_BorderTime1	f32	
+0055b654	g_Unk_55B654	u8	
