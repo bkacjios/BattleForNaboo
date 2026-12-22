@@ -95,3 +95,8 @@
 005570f0	g_MapColumns	u32	
 005570f8	g_MarkerNear	f32	
 005570fc	g_MarkerFar	f32	
+005571b8	g_ShadowProbes	u16
+005571c0	g_ShadowTransform	ObjFrame*
+00557e4c	g_ShadowMask	u16
+00557e50	g_ShadowFrame	u32
+00532168	g_ShadowQuads	u8[160]

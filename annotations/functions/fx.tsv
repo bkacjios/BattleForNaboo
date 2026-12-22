@@ -204,3 +204,7 @@
 004ccf70	Radar_CollectBlips	void __fastcall Radar_CollectBlips(Radar* radar, const ObjFrame* frame)	
 004cd300	Radar_UpdateMarker	void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const HalVec3* forward, f32 alpha)	
 004cd8c0	Radar_DrawPointer	void __thiscall Radar_DrawPointer(Radar* radar, f32 dirX, f32 dirZ)	
+004ce250	Shadow_InitGeometry	void __fastcall Shadow_InitGeometry(Shadow* shadow, u16 material)	
+004ce3d0	Shadow_Project	void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shadow* shadow, u32 mask, u32 flat)	
+004ce870	Shadow_SetCorners	void __fastcall Shadow_SetCorners(const HalVec3* pos, Shadow* shadow, const ObjFrame* transform, u8 flat)	
+004ced40	Shadow_SetAlpha	void __fastcall Shadow_SetAlpha(HalMesh* mesh, u8 alpha)	
