@@ -1,0 +1,6 @@
+#addr	name	prototype	comment
+00484a80	Data_LoadResourceEx		main/hal_helper.c
+00484b00	Bitmap_Relocate		main/hal_helper.c
+00484b50	Texture_LoadResource		main/hal_helper.c
+00484bf0	Texture_LoadSet		Rogue Squadron 0046c416; extra callback per bitmap
+00484e20	Texture_LoadStrip		Rogue Squadron 0046c68d, main/hal_helper.c
