@@ -75,6 +75,7 @@
 004899a0	Players_Reload	void __thiscall Players_Reload(Players* p, u32 n, f32 dt)	craft/players.c
 0048a4c0	Players_ApplyCheats	void __thiscall Players_ApplyCheats(Players* p, s32 n)	craft/players.c
 0048acd0	Players_Remove	void __thiscall Players_Remove(Players* p, s32 n)	craft/players.c
+0048d900	Craft_FreeVars	void __fastcall Craft_FreeVars(u32 unused, u32 unused2, u8* vars)	craft/craft_parts.c
 0048dcd0	Callouts_Init	void __fastcall Callouts_Init(Callouts* c)	craft/callouts.c
 0048dd00	Callouts_Say	void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg)	craft/callouts.c
 0048dd50	Callouts_SayOnce	u8 __thiscall Callouts_SayOnce(Callouts* c, u32 id, u32 arg)	craft/callouts.c
@@ -91,6 +92,12 @@
 0048e6c0	ControlParams_SetCraft	void __fastcall ControlParams_SetCraft(ControlParams* p)	craft/control.c
 0048e780	ControlParams_SetPreset	void __thiscall ControlParams_SetPreset(ControlParams* p, s32 index)	craft/control.c
 0048e8a0	ControlParams_InitForCraft	void __thiscall ControlParams_InitForCraft(ControlParams* p, u32 unused)	craft/control.c
+0048efc0	Craft_IsStopped	u8 __fastcall Craft_IsStopped(const u8* vars, u32 unused)	craft/craft_parts.c
+0048fa70	CraftPart_Reset	void __fastcall CraftPart_Reset(const CraftNodeRef* node, const CraftNodeRef* rest)	craft/craft_parts.c
+0048faa0	CraftPart_Rotate	void __fastcall CraftPart_Rotate(const CraftPart* part, CraftNodeRef* node, f32 angle, s32 axis)	craft/craft_parts.c
+0048fbb0	CraftPart_RotateSmooth	void __fastcall CraftPart_RotateSmooth(const CraftPart* part, CraftNodeRef* node, f32 angle, s32 axis)	craft/craft_parts.c
+0048fd20	CraftPart_Slide	void __fastcall CraftPart_Slide(u32 unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis)	craft/craft_parts.c
+00491090	Craft_GetBrake	x87_ret __fastcall Craft_GetBrake(u32 unused)	craft/craft_parts.c
 0049b750	Weapon_GetDamage	u16 __fastcall Weapon_GetDamage(u32 type, u8 player)	weapons/weapons.c
 0049b7e0	Bomb_LoadSprite	void __cdecl Bomb_LoadSprite(void)	weapons/weapons.c
 0049b810	Weapons_Init	void __cdecl Weapons_Init(void)	weapons/weapons.c
