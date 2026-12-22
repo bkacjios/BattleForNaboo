@@ -1,0 +1,35 @@
+// Projectiles: the weapons package, firing, and aiming.
+// ghidra: 95
+#pragma once
+#include "hal/hal.h"
+#include "main/object.h"
+
+// Creation record of a projectile object (MSG_CREATE data).
+typedef struct ProjectileParams {
+    HalVec3 size;               /* +0x00 */
+    const ObjFrame* frame;      /* +0x0c launch frame */
+    f32 speed;                  /* +0x10 */
+    s32 type;                   /* +0x14 0 to 13 */
+    s32 ownerId;                /* +0x18 object id, 0xffff = none */
+    u16 flags;                  /* +0x1c */
+    u16 damage;                 /* +0x1e */
+} ProjectileParams;             /* 0x20 */
+
+// A record of the resource "weapon_info".
+typedef struct WeaponInfo {
+    u16 damage;                 /* +0x00 */
+    u8 unk_02[6];
+} WeaponInfo;
+
+u16 __fastcall Weapon_GetDamage(u32 type, u8 player);
+void __cdecl Bomb_LoadSprite(void);
+void __cdecl Weapons_Init(void);
+void __cdecl Weapons_Shutdown(void);
+u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const HalVec3* size, u16 flags, f32 speed,
+                           f32 damageScale);
+u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPos, u32 preferId, f32 range,
+                                   f32 minCos, f32 shotSpeed, const u32* lists, u8 mode);
+void __fastcall Frame_TurnToward(ObjFrame* frame, const HalVec3* target, f32 fraction);
+s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, u32 queryA, u32 queryB, u32* out);
+void __cdecl Laser_ResetSoundSlots(void);
+void __cdecl Weapons_ClearUnk54ccc0(void);

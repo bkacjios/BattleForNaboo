@@ -64,3 +64,14 @@
 00487700	CraftTuning_Type3B	void __fastcall CraftTuning_Type3B(CraftVars* cv)	craft/craft_tuning.c
 00487920	CraftTuning_Type3	void __fastcall CraftTuning_Type3(CraftVars* cv)	craft/craft_tuning.c
 00487b50	CraftTuning_Type9	void __fastcall CraftTuning_Type9(CraftVars* cv)	craft/craft_tuning.c
+0049b750	Weapon_GetDamage	u16 __fastcall Weapon_GetDamage(u32 type, u8 player)	weapons/weapons.c
+0049b7e0	Bomb_LoadSprite	void __cdecl Bomb_LoadSprite(void)	weapons/weapons.c
+0049b810	Weapons_Init	void __cdecl Weapons_Init(void)	weapons/weapons.c
+0049b900	Weapons_Shutdown	void __cdecl Weapons_Shutdown(void)	weapons/weapons.c
+0049b940	Weapon_Fire	u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const HalVec3* size, u16 flags, f32 speed, f32 damageScale)	weapons/weapons.c
+0049bcd0	Craft_FindAimTarget	u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPos, u32 preferId, f32 range, f32 minCos, f32 shotSpeed, const u32* lists, u8 mode)	weapons/weapons.c
+0049c1c0	Frame_TurnToward	void __fastcall Frame_TurnToward(ObjFrame* frame, const HalVec3* target, f32 fraction)	weapons/weapons.c
+0049f940	Missile_UpdateWarning	void __thiscall Missile_UpdateWarning(MissileSoundVars* m, f32 dist, f32 dt)	weapons/wpn_missile.c
+0049fc80	Missile_PickTarget	s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, u32 queryA, u32 queryB, u32* out)	weapons/wpn_missile.c
+0049fda0	Laser_ResetSoundSlots	void __cdecl Laser_ResetSoundSlots(void)	weapons/weapons.c
+0049fdd0	Weapons_ClearUnk54ccc0	void __cdecl Weapons_ClearUnk54ccc0(void)	weapons/weapons.c

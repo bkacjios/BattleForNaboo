@@ -34,3 +34,10 @@
 00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
 0052b670	g_CraftUnk_52b670	u8[]	per craft type
 0052b76c	g_CraftUnk_52b76c	u8[]	per craft type
+005430a8	g_ObjLists	uint[]	
+00543810	g_PlayerShots	uint	
+0054c708	g_PlayerObjIds	uint[2]	
+0054ca58	g_WeaponModels	uint[14]	
+0054ca90	g_BombSpriteId	ushort	
+0054ca94	g_WeaponLightsPal	byte*	
+0054ca98	g_WeaponInfo	WeaponInfo*	
