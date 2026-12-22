@@ -14,3 +14,20 @@ x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z);
 void __thiscall Terrain_GetColour(u8* rgb, f32 x, f32 z);
 // ghidra: on
 void __stdcall Water_Scroll(f32 dt);
+
+// What Ground_HitSegment looks for and fills.
+enum {
+    HITF_POS       = 0x001,
+    HITF_NORMAL    = 0x002,
+    HITF_UNIT      = 0x004,     // normal of length 1
+    HITF_DIST      = 0x008,
+    HITF_VOLUME    = 0x010,     // of the box that was hit
+    HITF_NO_GROUND = 0x040,     // in a level without ground: test the static actors
+    HITF_WATER     = 0x400
+};
+
+u8 __fastcall Ground_HitSegment(const HalVec3* pos, const HalVec3* move, WorldHit* hit, u32 flags);
+u8 __fastcall Terrain_HitSquare(const HalVec3* pos, const HalVec3* dir, f32 t, f32 y, s32 ix, s32 iz, u32 enter, u32 leave,
+                                WorldHit* hit, u32 flags);
+u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 count, const u16* lists, const u16* dirs,
+                                  u8 hitGround, WorldHit* hit, u32 flags);

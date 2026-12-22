@@ -120,9 +120,12 @@
 0054310c	g_HasGround	u8	
 00543110	g_LevelFlags	u32[4]	
 00543120	g_Map	GroundMap*	
+00543124	g_CellLists	const u16*	
 00543128	g_MapScaleX	f32	
+0054312c	g_MapScaleY	f32	
 00543130	g_MapScaleZ	f32	
 00543134	g_MapOriginX	f32	
+00543138	g_MapOriginY	f32	
 0054313c	g_MapOriginZ	f32	
 00543140	g_LevelSky	HalNode	
 00543298	g_GameThreadId	u32	
@@ -256,6 +259,7 @@
 005483b8	g_SpeechChoices	u16[8]	for Script_SpeakOne
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548556	g_NumSpeechChoices	u16	
+005499ac	g_Obstacles	const Obstacle*	
 00549f30	g_QueryHeights	const s8*	left by the last query
 00549f34	g_QueryStride	s32	
 00549f4c	g_VertexStride	s32	

@@ -246,6 +246,9 @@
 00455250	Audio_LoadSong		Rogue Squadron 0045d4b4, main/audio.c
 00472fa0	Terrain_Height	x87_ret __thiscall Terrain_Height(WorldHit* hit, f32 x, f32 z)	
 00473270	Terrain_SurfaceHeight	x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)	
+004739c0	Ground_HitSegment	u8 __fastcall Ground_HitSegment(const HalVec3* pos, const HalVec3* move, WorldHit* hit, u32 flags)	
+00474e40	Ground_HitObstacles	u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 count, const u16* lists, const u16* dirs, u8 hitGround, WorldHit* hit, u32 flags)	
+00475790	Terrain_HitSquare	u8 __fastcall Terrain_HitSquare(const HalVec3* pos, const HalVec3* dir, f32 t, f32 y, s32 ix, s32 iz, u32 enter, u32 leave, WorldHit* hit, u32 flags)	
 00479f70	Terrain_GetColour	void __thiscall Terrain_GetColour(u8* rgb, f32 x, f32 z)	
 0047a490	Water_Scroll	void __stdcall Water_Scroll(f32 dt)	
 004816e0	L3d_Load		Rogue Squadron 004cab56, world/l3d.c
