@@ -165,16 +165,16 @@
 00428ff0	gsys_GetResourceUnused	u32 __cdecl gsys_GetResourceUnused(void)	
 00429030	gsys_PrintResource	void __stdcall gsys_PrintResource(u32 group)	
 004290f0	gsys_SaveStub_4290f0	u8 __stdcall gsys_SaveStub_4290f0(u32 a, u32 b)	
-00429110	gsys_InitSaves	u8 __stdcall gsys_InitSaves(const GsysSaveDesc* desc, GsysSaveFn callback)	
+00429110	gsys_InitSaves	u8 __stdcall gsys_InitSaves(const GsysSaveDesc* desc, void* callback)	
 004291f0	gsys_ShutdownSaves	u8 __cdecl gsys_ShutdownSaves(void)	
-00429210	gsys_SetSaveCallback	void __stdcall gsys_SetSaveCallback(GsysSaveFn callback)	
+00429210	gsys_SetSaveCallback	void __stdcall gsys_SetSaveCallback(void* callback)	
 00429230	gsys_WriteSave	u32 __stdcall gsys_WriteSave(u32 unused0, u32 unused1, u32 slot, const char* name, const void* data, u32 size)	
 00429260	save_Write	u32 __fastcall save_Write(u32 slot, const char* name, const void* data, u32 size)	
 00429440	save_Callback	u32 __fastcall save_Callback(u32 error)	
 00429460	gsys_ReadSave	u32 __stdcall gsys_ReadSave(u32 unused0, u32 unused1, u32 slot, void* data, u32 size)	
 00429490	save_Read	u32 __fastcall save_Read(u32 slot, void* data, u32 size)	
-004295c0	gsys_ListSaves	void __stdcall gsys_ListSaves(u32 unused0, u32 unused1, char (*names)[16])	
-004295e0	save_List	void __fastcall save_List(char (*names)[16])	
+004295c0	gsys_ListSaves	void __stdcall gsys_ListSaves(u32 unused0, u32 unused1, char* names)	
+004295e0	save_List	void __fastcall save_List(char* names)	
 00429710	gsys_InitThreads	u8 __cdecl gsys_InitThreads(void)	Rogue Squadron 00588760, gsys/gsys_arena.c
 00429750	gsys_ShutdownThreads	u8 __cdecl gsys_ShutdownThreads(void)	Rogue Squadron 005887a0, gsys/gsys_arena.c
 00429780	gsys_CreateThread	u32 __stdcall gsys_CreateThread(u16 msgSlots, u32 stackSize, u8 priority, void* proc)	Rogue Squadron 005887d0, gsys/gsys_thread.c

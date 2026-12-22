@@ -28,7 +28,7 @@
 0053b990	g_DataDir	char[0x108]	
 0053ba98	g_Files	GsysFile[8]	
 0053c318	g_FileSysInitialized	u8	
-0053c508	g_KeyCharCS	CRITICAL_SECTION	
+0053c508	g_KeyCharCS	u8[0x18]	
 0053c520	g_FFEffectSerial	s32	
 0053c528	g_InputTable	u32	128 entries of 8 bytes, first word -1 = free
 0053c928	g_EnumJoystickObjects	u8*	
@@ -45,7 +45,7 @@
 0053ce58	g_ResJobs	GsysResJob	8
 0053d018	g_ResRootDir	GsysResEntry*	
 0053d01c	g_ResCache	void*	
-0053d020	g_ResCS	CRITICAL_SECTION	
+0053d020	g_ResCS	u8[0x18]	
 0053d038	g_ResFreeJobs	u32	
 0053d03c	g_ResDataFile	GsysFile*	
 0053d040	g_ResCacheSize	u32	
@@ -64,7 +64,7 @@
 0053d41c	g_SaveFileSize	u32	header and data
 0053d420	g_SaveBuffer	GsysSaveHeader*	a whole file
 0053d428	g_SaveDesc	GsysSaveDesc	
-0053d448	g_SaveCallback	GsysSaveFn	
+0053d448	g_SaveCallback	void*	
 0053d458	g_MsgSerial	u16	
 0053d45c	g_LastThreadId	u32	
 0053d460	g_ThreadList	GsysThread*	
@@ -86,7 +86,7 @@
 00590669	g_MouseLost	u8	
 0059066c	g_MouseCaps	u8	
 00590ac0	g_D3DVendorId	u32	
-0059e880	g_LogWindows	LogWindow	
+0059e880	g_LogWindows	u8[0x8050]	
 005f5260	g_LogWndClass	WNDCLASSA	
 005f52a4	g_AppDesc	AppDescriptor*	
 005f5510	g_halDriverType	u8	
