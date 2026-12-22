@@ -47,6 +47,11 @@
 0052ea70	g_OptionsFramePos	s16[6]	[2]
 0052ea90	g_SliderSounds	u16[4]	
 0052ea98	g_SliderSpeech	u16[3]	
+0052fc70	g_DefaultKeys	u8[42]	
+0052fca4	g_ControlRows	ControlRow[3]	[ROW_KEYS]
+0052fe50	g_ActionIds	u32[24]	
+0052feb0	g_AxisIds	u32[3]	
+0052febc	g_OptionIds	u32[5]	
 00530f40	g_MenuModes	MenuMode	
 00531040	g_MenuMode	u32	~0: no menu is open
 00531048	g_MenuReverb	SAL_REVERB	
@@ -66,6 +71,7 @@
 005423f0	g_Gravity	f32	
 005423f4	g_SubtitlesOn	u8	
 005423f8	g_InputDevices	GsysInputDevices	
+005424fc	g_JoyInfo	GsysJoystickInfo	
 00542a1e	g_MoreThan64MB	u8	
 00542a1f	g_Unk_542A1F	u8	
 00542a20	g_KeyState	GsysKeyboardState	
@@ -87,7 +93,7 @@
 0054303d	g_HighColorTextures	u8	
 00543040	g_Time	f32	
 00543048	g_Language	u8	first of the 0x60 bytes of the player's settings
-00543049	g_Keys	u8[42]	
+00543049	g_Keys	u8[3]	[ROW_KEYS]: rows in the order of devices 2, 1, 0
 00543074	g_OptionFlags	u32	options and cheats
 00543078	g_OptionFlags2	u32	
 0054307c	g_Volumes	u8[3]	effects, music, speech
