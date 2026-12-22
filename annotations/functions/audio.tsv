@@ -68,6 +68,7 @@
 004f56e0	sndFXCheck	u32 __fastcall sndFXCheck(u32 vid)	Rogue Squadron 0058ee9c, musyx/fx.c
 004f57f0	sndFXAssignVolGroup2FX	void __fastcall sndFXAssignVolGroup2FX(u16 fxId, u8 vGroup)	
 004f5840	sndVolume2		Rogue Squadron 00593722, musyx/synth.c
+004f5ab0	sndGroupStackReset	void __cdecl sndGroupStackReset(void)	
 004f5f90	sndSeqPlayEx	u32 __fastcall sndSeqPlayEx(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 irqCall, u8 studio)	Rogue Squadron 0059710b, musyx/seq.c
 004f6070	sndSeqPlay	u32 __fastcall sndSeqPlay(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 studio)	Rogue Squadron 00597258, musyx/seq.c
 004f6440	s3dAddEmitter		Rogue Squadron 0058a73b, musyx/snd3d.c
@@ -152,7 +153,14 @@
 004f9380	hwCopyLoopGuard	void __fastcall hwCopyLoopGuard(s16* buf, u32 numSamples)	
 004f93c0	hwSetSuspended	void __fastcall hwSetSuspended(u8 suspended)	
 004f93d0	hwFreqToPitch	u32 __cdecl hwFreqToPitch(u32 freq)	
-004f98f0	synthStartSound		Rogue Squadron 0058ea44, musyx/start.c
+004f93f0	hwSyncSampleMemory	void __cdecl hwSyncSampleMemory(void)	
+004f9400	hwSaveSample	void __fastcall hwSaveSample(void** header, void** addr)	
+004f9410	hwRemoveSample	void __fastcall hwRemoveSample(void* header, void* addr)	
+004f9420	hwFrameDone	void __cdecl hwFrameDone(void)	
+004f9510	synthTryLegato	u32 __fastcall synthTryLegato(u8 key, u8 midi, u8 midiSet)	
+004f9550	synthLegatoRetune	u32 __fastcall synthLegatoRetune(u8 key, u8 midi, u8 midiSet)	
+004f96c0	synthStartLayer	u32 __fastcall synthStartLayer(u32 idPrioMax, u16 allocId, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u8 trackId, u8 vGroup, u8 studio)	
+004f98f0	synthStartSound	u32 __fastcall synthStartSound(u32 idPrioMax, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u16 trackId, u8 vGroup, s16 prioOffset, u8 studio)	Rogue Squadron 0058ea44, musyx/start.c
 004f9b70	synthHandleVoices		Rogue Squadron 005914b1, musyx/mac.c
 004fa280	synthFXStart	u32 __fastcall synthFXStart(u16 fxId, u8 vol, u8 pan, u8 studio)	Rogue Squadron 0058ed9e, musyx/fx.c
 004fa310	synthFXSetPanning	u32 __fastcall synthFXSetPanning(u32 vid, u8 pan)	
@@ -161,7 +169,50 @@
 004fa480	synthFXSetPitchBend	u32 __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend)	Rogue Squadron 0058f375, musyx/fx.c
 004fa570	synthFXSetVolume	u32 __fastcall synthFXSetVolume(u32 vid, u8 vol)	
 004fa5d0	synthFXKeyOff	u32 __fastcall synthFXKeyOff(u32 vid)	Rogue Squadron 0058f7e9, musyx/fx.c
-004fb970	vidGetInternalId		Rogue Squadron 0058da8c, musyx/voice.c
+004fab50	dataInsertKeymap	u8 __fastcall dataInsertKeymap(u16 id, void* keymap)	
+004fac10	dataRemoveKeymap	u8 __fastcall dataRemoveKeymap(u16 id)	
+004fac90	dataInsertLayer	u8 __fastcall dataInsertLayer(u16 id, void* layer, u16 count)	
+004fad80	dataRemoveLayer	u8 __fastcall dataRemoveLayer(u16 id)	
+004fae10	dataInsertCurve	u8 __fastcall dataInsertCurve(u16 id, void* curve)	
+004faed0	dataRemoveCurve	u8 __fastcall dataRemoveCurve(u16 id)	
+004faf50	dataInsertSDir	u8 __fastcall dataInsertSDir(SDIR_ENTRY* sdir, void* samples)	
+004faff0	dataRemoveSDir	u8 __fastcall dataRemoveSDir(SDIR_ENTRY* sdir)	
+004fb060	dataAddSampleReference	u8 __fastcall dataAddSampleReference(u16 id, SDIR_ENTRY* sdir)	
+004fb0e0	dataRemoveSampleReference	u8 __fastcall dataRemoveSampleReference(u16 id)	
+004fb180	dataInsertFXGroup	u8 __fastcall dataInsertFXGroup(u16 id, FX_TAB* table, u16 count)	
+004fb210	dataRemoveFXGroup	u8 __fastcall dataRemoveFXGroup(u16 id)	
+004fb270	dataInsertMacro	u8 __fastcall dataInsertMacro(u16 id, void* macro)	
+004fb3a0	dataRemoveMacro	u8 __fastcall dataRemoveMacro(u16 id)	
+004fb470	dataGetMacro	void* __fastcall dataGetMacro(u16 id)	
+004fb4e0	dataMacroCmp	s32 __cdecl dataMacroCmp(const void* a, const void* b)	
+004fb500	dataGetSample	s32 __fastcall dataGetSample(u16 id, SND_SAMPLE_INFO* out)	
+004fb5b0	dataSampleCmp	s32 __cdecl dataSampleCmp(const void* a, const void* b)	
+004fb5d0	dataGetCurve	void* __fastcall dataGetCurve(u16 id)	
+004fb610	dataCurveCmp	s32 __cdecl dataCurveCmp(const void* a, const void* b)	
+004fb630	dataGetKeymap	void* __fastcall dataGetKeymap(u16 id)	
+004fb670	dataGetLayer	void* __fastcall dataGetLayer(u16 id, u16* count)	
+004fb6c0	dataLayerCmp	s32 __cdecl dataLayerCmp(const void* a, const void* b)	
+004fb6e0	dataGetFX	FX_TAB* __fastcall dataGetFX(u16 fxId)	
+004fb730	dataFxCmp	s32 __cdecl dataFxCmp(const void* a, const void* b)	
+004fb750	dataInit	void __cdecl dataInit(void)	
+004fb7a0	vidInit	void __cdecl vidInit(void)	
+004fb7e0	vidRemoveVoiceReferences	void __fastcall vidRemoveVoiceReferences(SYNTH_VOICE* sv)	
+004fb8d0	vidMakeRoot	u32 __fastcall vidMakeRoot(SYNTH_VOICE* sv)	
+004fb950	vidGetNext	u32 __cdecl vidGetNext(void)	
+004fb970	vidGetInternalId	u32 __fastcall vidGetInternalId(u32 vid)	Rogue Squadron 0058da8c, musyx/voice.c
+004fb990	vidFind	VID_LIST* __fastcall vidFind(u32 vid)	
+004fb9b0	voiceSetPriority	void __fastcall voiceSetPriority(SYNTH_VOICE* sv, u8 prio)	
+004fbb10	voiceRemovePriority	void __fastcall voiceRemovePriority(SYNTH_VOICE* sv)	
+004fbbe0	voiceAllocate	u32 __fastcall voiceAllocate(u8 prio, u8 maxVoices, u16 allocId, u8 isFX)	
+004fbfb0	voiceFree	void __fastcall voiceFree(SYNTH_VOICE* sv)	
+004fc050	voiceInit	void __cdecl voiceInit(void)	
+004fc070	voiceInitPriorities	void __cdecl voiceInitPriorities(void)	
+004fc0b0	voiceInitFreeList	void __cdecl voiceInitFreeList(void)	
+004fc110	voiceBlock	u32 __fastcall voiceBlock(u8 prio)	
+004fc190	voiceUnblock	void __fastcall voiceUnblock(u32 v)	
+004fc1d0	synthKillVoicesByVid	u32 __fastcall synthKillVoicesByVid(u32 vid)	
+004fc240	voiceKill	void __fastcall voiceKill(SYNTH_VOICE* sv)	
+004fc260	synthKillAllVoices	void __fastcall synthKillAllVoices(u8 musicOnly)	
 004fc2c0	hwdMix	void __fastcall hwdMix(u32 numSamples, s16* out)	
 004fc2d0	hwdIsActive	u8 __fastcall hwdIsActive(u8 v)	
 004fc2e0	hwdSetADSR	void __fastcall hwdSetADSR(u8 v, const u16* adsr)	
@@ -186,12 +237,20 @@
 004fcd50	inpGetVolume		Rogue Squadron 0058c316, musyx/inp.c
 004fcd60	inpGetExCtrlValue		Rogue Squadron 0058c332, musyx/inp.c
 004fcf60	mac_AddModSource		Rogue Squadron 00590f6d, musyx/mac.c
+004fd2b0	voiceIsLastStarted	u8 __fastcall voiceIsLastStarted(SYNTH_VOICE* sv)	
+004fd310	voiceSetLastStarted	void __fastcall voiceSetLastStarted(SYNTH_VOICE* sv)	
+004fd360	voiceResetLastStarted	void __fastcall voiceResetLastStarted(SYNTH_VOICE* sv)	
+004fd3b0	voiceInitLastStarted	void __cdecl voiceInitLastStarted(void)	
 004fd3e0	macHandle		Rogue Squadron 0059257c, musyx/mac.c
 004fdbf0	mcmdWait		Rogue Squadron 0058f8fc, musyx/synth.c
 004fdd30	mcmdWaitMs		Rogue Squadron 0058fa54, musyx/synth.c
 004feb20	macCmd_RandomNote		Rogue Squadron 00590d7e, musyx/mac.c
+004ff0b0	macStart	u32 __fastcall macStart(u32 idPrioMax, u16 allocId, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u8 trackId, u8 newVid, u8 vGroup, u8 studio)	
+004ff260	sndMalloc	void* __fastcall sndMalloc(u32 size)	
+004ff270	sndFree	void __fastcall sndFree(void* ptr)	
 004ff280	sndRand		Rogue Squadron 0058b9be, musyx/inp.c
 004ff2a0	sndSin		Rogue Squadron 0058b9db, musyx/inp.c
+004ff310	sndBSearch	void* __fastcall sndBSearch(const void* key, const void* base, s32 num, u32 size, SND_COMPARE cmp)	
 004ff6d0	salMemSet	void __fastcall salMemSet(void* dst, u8 value, u32 n)	
 004ff700	salInit	u8 __fastcall salInit(u32 numVoices, u32 rate, u32 auxEnable, u32 quality)	Rogue Squadron 0059ab6c, musyx/sal.c
 004ff930	salExit	void __cdecl salExit(void)	

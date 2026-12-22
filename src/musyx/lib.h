@@ -161,26 +161,90 @@ u32  __fastcall synthFXSetDoppler(u32 vid, u16 doppler);
 u32  __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend);
 
 // Not ported yet (synth, 3D sound).
-RE_FUNC(0x004F5AB0, void, __cdecl, dataInit, (void));
 RE_FUNC(0x004F6D40, void, __cdecl, s3dHandle, (void));
 RE_FUNC(0x004F7450, void, __cdecl, s3dInit, (void));
 RE_FUNC(0x004F7480, void, __cdecl, s3dExit, (void));
 RE_FUNC(0x004F9B70, void, __cdecl, synthHandleVoices, (void));
 RE_FUNC(0x004FAA20, void, __fastcall, synthInit, (u32 rate));
-RE_FUNC(0x004FB750, void, __cdecl, sndResetState, (void));
-RE_FUNC(0x004FC110, s32, __fastcall, voiceBlock, (u8 prio));
-RE_FUNC(0x004FC190, void, __fastcall, voiceUnblock, (s32 voice));
-
-// Called by the sequencer, not ported yet.
 RE_FUNC(0x004F9430, void, __fastcall, synthSetBpm, (u32 bpm, u8 set));
-RE_FUNC(0x004F98F0, u32, __fastcall, synthStartSound,
-        (u32 idPrioMax, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u16 trackId, u8 vGroup,
-         s16 prioOffset, u8 studio));
 RE_FUNC(0x004FA670, void, __fastcall, synthVolume, (u8 vol, u16 timeMs, u8 group, u8 endAction, u32 seqId));
 RE_FUNC(0x004FA840, u8, __fastcall, synthIsFadeOutActive, (u8 group));
 RE_FUNC(0x004FAA00, void, __fastcall, synthSetVolGroupType, (u8 group, u8 type));
-RE_FUNC(0x004FC1D0, void, __fastcall, synthKillVoicesByVid, (u32 vid));
 RE_FUNC(0x004FC630, void, __fastcall, inpSetMidiCtrl, (u8 ctrl, u8 channel, u8 set, u8 value));
 RE_FUNC(0x004FC740, void, __fastcall, inpResetMidiCtrl, (u8 channel, u8 set));
-RE_FUNC(0x004FB6E0, FX_TAB*, __fastcall, dataGetFX, (u16 fxId));
-RE_FUNC(0x004FB970, u32, __fastcall, vidGetInternalId, (u32 vid));
+RE_FUNC(0x004FCB70, void, __fastcall, inpSetMidiLastNote, (u8 channel, u8 set, u8 note));
+RE_FUNC(0x004FCC20, u8, __fastcall, inpGetMidiPortaFlag, (u8 channel, u8 set));
+
+#define g_synthVoice       RE_ARRAY(0x006217E0, SYNTH_VOICE)    // [64]
+
+// hw.c: sample memory hooks, empty on PC
+void __fastcall hwSaveSample(void** header, void** addr);
+void __fastcall hwRemoveSample(void* header, void* addr);
+void __cdecl    hwSyncSampleMemory(void);
+void __cdecl    hwFrameDone(void);
+
+// group.c
+void __cdecl sndGroupStackReset(void);
+
+// data.c
+u8      __fastcall dataInsertKeymap(u16 id, void* keymap);
+u8      __fastcall dataRemoveKeymap(u16 id);
+u8      __fastcall dataInsertLayer(u16 id, void* layer, u16 count);
+u8      __fastcall dataRemoveLayer(u16 id);
+u8      __fastcall dataInsertCurve(u16 id, void* curve);
+u8      __fastcall dataRemoveCurve(u16 id);
+u8      __fastcall dataInsertSDir(SDIR_ENTRY* sdir, void* samples);
+u8      __fastcall dataRemoveSDir(SDIR_ENTRY* sdir);
+u8      __fastcall dataAddSampleReference(u16 id, SDIR_ENTRY* sdir);
+u8      __fastcall dataRemoveSampleReference(u16 id);
+u8      __fastcall dataInsertFXGroup(u16 id, FX_TAB* table, u16 count);
+u8      __fastcall dataRemoveFXGroup(u16 id);
+u8      __fastcall dataInsertMacro(u16 id, void* macro);
+u8      __fastcall dataRemoveMacro(u16 id);
+void*   __fastcall dataGetMacro(u16 id);
+s32     __fastcall dataGetSample(u16 id, SND_SAMPLE_INFO* out);
+void*   __fastcall dataGetCurve(u16 id);
+void*   __fastcall dataGetKeymap(u16 id);
+void*   __fastcall dataGetLayer(u16 id, u16* count);
+FX_TAB* __fastcall dataGetFX(u16 fxId);
+void    __cdecl    dataInit(void);
+
+// util.c
+typedef s32(__cdecl* SND_COMPARE)(const void* a, const void* b);
+void* __fastcall sndMalloc(u32 size);
+void  __fastcall sndFree(void* ptr);
+void* __fastcall sndBSearch(const void* key, const void* base, s32 num, u32 size, SND_COMPARE cmp);
+
+// voice.c
+void      __cdecl    vidInit(void);
+u32       __cdecl    vidGetNext(void);
+VID_LIST* __fastcall vidFind(u32 vid);
+u32       __fastcall vidGetInternalId(u32 vid);
+void      __fastcall vidRemoveVoiceReferences(SYNTH_VOICE* sv);
+u32       __fastcall vidMakeRoot(SYNTH_VOICE* sv);
+u8        __fastcall voiceIsLastStarted(SYNTH_VOICE* sv);
+void      __fastcall voiceSetLastStarted(SYNTH_VOICE* sv);
+void      __fastcall voiceResetLastStarted(SYNTH_VOICE* sv);
+void      __cdecl    voiceInitLastStarted(void);
+void      __fastcall voiceSetPriority(SYNTH_VOICE* sv, u8 prio);
+void      __fastcall voiceRemovePriority(SYNTH_VOICE* sv);
+u32       __fastcall voiceAllocate(u8 prio, u8 maxVoices, u16 allocId, u8 isFX);
+void      __fastcall voiceFree(SYNTH_VOICE* sv);
+void      __cdecl    voiceInitPriorities(void);
+void      __cdecl    voiceInitFreeList(void);
+void      __cdecl    voiceInit(void);
+u32       __fastcall voiceBlock(u8 prio);
+void      __fastcall voiceUnblock(u32 v);
+void      __fastcall voiceKill(SYNTH_VOICE* sv);
+u32       __fastcall synthKillVoicesByVid(u32 vid);
+void      __fastcall synthKillAllVoices(u8 musicOnly);
+u32       __fastcall synthLegatoRetune(u8 key, u8 midi, u8 midiSet);
+u32       __fastcall synthTryLegato(u8 key, u8 midi, u8 midiSet);
+
+// start.c
+u32 __fastcall macStart(u32 idPrioMax, u16 allocId, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step,
+                        u8 trackId, u8 newVid, u8 vGroup, u8 studio);
+u32 __fastcall synthStartLayer(u32 idPrioMax, u16 allocId, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet,
+                               u16 step, u8 trackId, u8 vGroup, u8 studio);
+u32 __fastcall synthStartSound(u32 idPrioMax, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u16 trackId,
+                               u8 vGroup, s16 prioOffset, u8 studio);

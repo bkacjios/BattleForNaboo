@@ -5,7 +5,6 @@
 // orgMidiSet, else midiSet. The setters return 0 if a voice was set, -1 otherwise.
 #include "musyx/lib.h"
 
-#define g_synthVoice RE_ARRAY(0x006217E0, SYNTH_VOICE)
 
 #define VOICE_SET(v) ((v)->flags & 2 ? (v)->orgMidiSet : (v)->midiSet)
 

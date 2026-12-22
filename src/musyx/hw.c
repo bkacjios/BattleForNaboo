@@ -253,3 +253,29 @@ u32 __cdecl hwFreqToPitch(u32 freq)
     return (q + 1) >> 1;
 }
 RE_HOOK(0x004F93D0, hwFreqToPitch);
+
+// Sample memory transfers of other platforms; on PC samples are played from where they are.
+void __cdecl hwSyncSampleMemory(void)
+{
+}
+RE_HOOK(0x004F93F0, hwSyncSampleMemory);
+
+void __fastcall hwSaveSample(void** header, void** addr)
+{
+    (void)header;
+    (void)addr;
+}
+RE_HOOK(0x004F9400, hwSaveSample);
+
+void __fastcall hwRemoveSample(void* header, void* addr)
+{
+    (void)header;
+    (void)addr;
+}
+RE_HOOK(0x004F9410, hwRemoveSample);
+
+// Called after all voices were updated.
+void __cdecl hwFrameDone(void)
+{
+}
+RE_HOOK(0x004F9420, hwFrameDone);

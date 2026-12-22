@@ -361,21 +361,250 @@ typedef struct SEQ_INSTANCE {
     u8  unk_ff6[2];
 } SEQ_INSTANCE;                  /* 0xff8 */
 
-// ---------------------------------------------------------------- synth voices (only the fields
-// that are understood so far; the synth layer is not ported)
+// ---------------------------------------------------------------- controller routing
+
+typedef struct CTRL_SOURCE {
+    u8  midiCtrl;         /* MIDI controller, 0x80 pitch wheel, 0x83 surround pan, 0x84 doppler, 0xa0/0xa1 LFO */
+    u8  combine;          /* 0 set, 1 add, 2 multiply */
+    s16 scale;            /* 8.8 */
+} CTRL_SOURCE;
+
+typedef struct CTRL_DEST {
+    CTRL_SOURCE source[4];
+    u8  numSource;        /* 0x10 */
+    u8  unk_11;
+} CTRL_DEST;              /* 0x12 */
+
+enum { CTRL_DEST_VOLUME, CTRL_DEST_PAN, CTRL_DEST_SURPAN, CTRL_DEST_PITCHBEND, CTRL_DEST_DOPPLER,
+       CTRL_DEST_MODULATION, CTRL_DEST_PEDAL, CTRL_DEST_PORTAMENTO, CTRL_DEST_REVERB, CTRL_DEST_COUNT };
+
+typedef struct SYNTH_LFO {
+    u32 time;
+    u32 period;           /* 0 = off */
+    s16 value;            /* controller 0xa0 / 0xa1 */
+    u16 unk_0a;
+} SYNTH_LFO;              /* 0x0c */
+
+/* A sound macro command; the opcode is w0 & 0x7f. */
+typedef struct MAC_CMD {
+    u32 w0;
+    u32 w1;
+} MAC_CMD;
+
+// ---------------------------------------------------------------- synth voices
+
+typedef enum SynthVoiceFlags {
+    VOICE_HW_BUSY     = 0x1,       /* the mixer voice still plays the previous sound */
+    VOICE_START       = 0x2,       /* the macro has not started yet */
+    VOICE_WAIT_KEYOFF = 0x4,
+    VOICE_KEYOFF      = 0x8,
+    VOICE_PLAYING     = 0x10,
+    VOICE_START_HW    = 0x20,      /* a sample was set up and waits for hwStart */
+    VOICE_KILL        = 0x40,
+    VOICE_SEND_KEYOFF = 0x80,
+    VOICE_FIXED_PITCH = 0x100,     /* SETPITCH */
+    VOICE_OWN_ADSR    = 0x200,     /* SETADSR */
+    VOICE_PORTAMENTO  = 0x800,
+    VOICE_PORTA_OFF   = 0x1000,
+    VOICE_FLAG_2000   = 0x2000,
+    VOICE_VIBRATO     = 0x4000,
+    VOICE_VIB_MODW    = 0x8000,    /* vibrato depth follows the modulation wheel */
+    VOICE_ENVELOPE    = 0x10000,
+    VOICE_FLAG_20000  = 0x20000,   /* opcode 0x35 */
+    VOICE_LEGATO      = 0x40000,   /* retuned to a new note */
+    VOICE_WAIT_SAMPLE = 0x80000,
+    VOICE_SUSTAINED   = 0x20000000 /* sustain pedal down: key-off is held back */
+} SynthVoiceFlags;
+
+typedef struct VID_LIST VID_LIST;
 
 typedef struct SYNTH_VOICE {
-    u8  unk_00[0x18];
-    u32 flags;            /* 0x18 2 start pending, 8 key-off received */
-    u32 childVid;         /* 0x1c next voice of the chain, -1 none */
-    u8  unk_20[4];
-    u32 vid;              /* 0x24 internal voice id, low byte = voice index; -1 none */
-    u8  unk_28[8];
-    u8  midiSet;          /* 0x30 controller set in use */
-    u8  unk_31[0xb6];
-    u8  orgMidiSet;       /* 0xe7 controller set of a voice that has not started yet */
-    u8  unk_e8[0xc8];
+    MAC_CMD *macStart;    /* 0x000 running macro, NULL = idle */
+    MAC_CMD *macPC;       /* 0x004 */
+    MAC_CMD *retMacStart; /* 0x008 return address of the last GOTO */
+    MAC_CMD *retMacPC;    /* 0x00c */
+    MAC_CMD *trapMacStart;/* 0x010 TRAP_KEYOFF target */
+    MAC_CMD *trapMacPC;   /* 0x014 */
+    u32 flags;            /* 0x018 SynthVoiceFlags */
+    u32 childVid;         /* 0x01c next voice of the chain, -1 none */
+    u32 parentVid;        /* 0x020 */
+    u32 vid;              /* 0x024 internal id: macro << 16 | key << 8 | voice index; -1 none */
+    VID_LIST *vidList;    /* 0x028 public id node of the root voice */
+    u8  blocked;          /* 0x02c reserved by voiceBlock */
+    u8  vGroup;           /* 0x02d volume group */
+    u8  studio;           /* 0x02e */
+    u8  midi;             /* 0x02f MIDI channel, 0xff none */
+    u8  midiSet;          /* 0x030 controller set, 0xff = per-voice effect controllers */
+    u8  isFX;             /* 0x031 */
+    u8  trackId;          /* 0x032 0xff none */
+    u8  prio;             /* 0x033 */
+    u16 ageSpeed;         /* 0x034 */
+    u16 unk_36;
+    u32 age;              /* 0x038 17.15, the lowest is stolen first */
+    void *sampleAddr;     /* 0x03c */
+    u32 sampleInfo;       /* 0x040 rate | base key << 24 */
+    u16 allocId;          /* 0x044 sound id for the maxVoices limit */
+    u16 macroId;          /* 0x046 */
+    u16 unk_48;
+    u16 curNote;          /* 0x04a */
+    u16 orgNote;          /* 0x04c */
+    s8  detune;           /* 0x04e cents */
+    u8  lastNote;         /* 0x04f */
+    u32 volume;           /* 0x050 16.16 */
+    u32 orgVolume;        /* 0x054 */
+    s32 envStep;          /* 0x058 per ms */
+    u32 envTarget;        /* 0x05c */
+    u32 envTime;          /* 0x060 */
+    u32 pan[2];           /* 0x064 16.16: pan, surround pan */
+    s32 panStep[2];       /* 0x06c */
+    u32 panTime[2];       /* 0x074 */
+    u32 panTarget[2];     /* 0x07c */
+    s32 sweepCur[2];      /* 0x084 */
+    s32 sweepAdd[2];      /* 0x08c */
+    u8  sweepNum[2];      /* 0x094 0 = off */
+    u8  sweepCnt[2];      /* 0x096 */
+    SYNTH_LFO lfo[2];     /* 0x098 */
+    u8  vibKeyRange;      /* 0x0b0 */
+    u8  vibCentRange;     /* 0x0b1 */
+    u16 unk_b2;
+    u32 vibTime;          /* 0x0b4 */
+    u32 vibPeriod;        /* 0x0b8 */
+    s32 vibOffset;        /* 0x0bc */
+    u32 portTime;         /* 0x0c0 */
+    u32 portDuration;     /* 0x0c4 */
+    u32 portCurPitch;     /* 0x0c8 */
+    u8  portType;         /* 0x0cc */
+    u8  pbDownRange;      /* 0x0cd semitones */
+    u8  pbUpRange;        /* 0x0ce */
+    u8  unk_cf;
+    u16 curPitchWheel;    /* 0x0d0 0x2000 = centre */
+    u8  revVolScale;      /* 0x0d2 0x80 = 1.0 */
+    u8  revVolOffset;     /* 0x0d3 */
+    u16 loopCnt;          /* 0x0d4 */
+    u16 unk_d6;
+    u32 waitTime;         /* 0x0d8 voice time the wait ends at, 0 none, -1 forever */
+    u32 macTime;          /* 0x0dc start of the current wait */
+    u32 time;             /* 0x0e0 voice clock, 1/256 ms */
+    u8  orgVol;           /* 0x0e4 the values the voice takes over when it starts */
+    u8  orgPan;           /* 0x0e5 */
+    u8  orgMidi;          /* 0x0e6 */
+    u8  orgMidiSet;       /* 0x0e7 */
+    u8  orgTrackId;       /* 0x0e8 */
+    u8  orgVGroup;        /* 0x0e9 */
+    u8  orgStudio;        /* 0x0ea */
+    u8  unk_eb;
+    CTRL_DEST ctrlDest[9];/* 0x0ec */
+    s16 vars[16];         /* 0x18e macro variables 0..15 */
+    u16 outVolume;        /* 0x1ae */
 } SYNTH_VOICE;            /* 0x1b0 */
+
+struct VID_LIST {
+    VID_LIST *next;
+    VID_LIST *prev;
+    u32 vid;              /* public id */
+    u32 root;             /* internal id of the first voice of the chain */
+};                        /* 0x10 */
+
+/* Position of a voice in the list of its priority. */
+typedef struct VOICE_PRIO_NODE {
+    u8  prev;             /* voice index, 0xff none */
+    u8  next;
+    u16 used;             /* 1 = in a priority list */
+} VOICE_PRIO_NODE;
+
+/* Position of a used priority in the ascending list of used priorities. */
+typedef struct PRIO_LINK {
+    u16 next;             /* 0xffff none */
+    u16 prev;
+} PRIO_LINK;
+
+/* Position of a voice in the free list. */
+typedef struct VOICE_FREE_NODE {
+    u8  prev;             /* 0xff none */
+    u8  next;
+    u16 free;
+} VOICE_FREE_NODE;
+
+typedef struct SYNTH_VOLGROUP {
+    s32 volume;           /* 0x00 16.16 */
+    s32 target;
+    s32 step;             /* per ms */
+    s32 time;             /* 1/256 ms left of the fade */
+    u32 seqId;            /* 0x10 for endAction */
+    u8  type;             /* 0x14 0..3, 4 unused */
+    u8  endAction;        /* 1 stop, 2 pause, 3 mute the sequence */
+    u8  unk_16[2];
+    s32 volume2;          /* 0x18 second factor */
+    s32 target2;
+    s32 step2;
+    s32 time2;
+} SYNTH_VOLGROUP;         /* 0x28 */
+
+// ---------------------------------------------------------------- data tables (data.c)
+
+/* Macro, keymap and curve tables, sorted by id. */
+typedef struct DATA_REF {
+    void *ptr;
+    u16 id;
+    u16 refCount;
+} DATA_REF;               /* 8 */
+
+typedef struct DATA_LAYER_REF {
+    void *ptr;
+    u16 id;
+    u16 count;            /* layer entries */
+    u16 refCount;
+    u16 unk_0a;
+} DATA_LAYER_REF;         /* 12 */
+
+typedef struct MACRO_BUCKET {
+    u16 num;              /* macros with id >> 6 == index */
+    u16 start;            /* first of them in the macro table */
+} MACRO_BUCKET;
+
+/* Entry of a sample directory; id 0xFFFF ends the list. */
+typedef struct SDIR_ENTRY {
+    u16 id;
+    u16 refCount;
+    u32 offset;           /* into the sample data */
+    void *addr;           /* set while loaded */
+    u32 info;             /* 0x0c rate | base key << 24 */
+    u32 length;           /* 0x10 samples | compression type << 24 */
+    u32 loop;             /* 0x14 */
+    u32 loopLength;       /* 0x18 */
+} SDIR_ENTRY;             /* 0x1c */
+
+typedef struct DATA_SDIR {
+    SDIR_ENTRY *entries;
+    u8  *samples;
+    u16 count;
+    u16 unk_0a;
+} DATA_SDIR;              /* 12 */
+
+typedef struct KEYMAP_ENTRY {
+    u16 id;               /* macro or 0x8xxx layer, 0xffff none */
+    s8  transpose;
+    u8  pan;              /* 0x40 = no change, bit 7 = surround */
+    s16 prioOffset;
+    u8  unk_06[2];
+} KEYMAP_ENTRY;           /* 8, 128 per keymap */
+
+typedef struct LAYER_ENTRY {
+    u16 id;               /* 0xffff none */
+    u8  keyLow;
+    u8  keyHigh;
+    s8  transpose;
+    u8  volume;           /* 0x7f = 1.0 */
+    s16 prioOffset;
+    u8  pan;
+    u8  unk_09[3];
+} LAYER_ENTRY;            /* 12 */
+
+typedef struct FX_GROUP {
+    u16 id;
+    u16 count;
+    struct FX_TAB *table;
+} FX_GROUP;               /* 8 */
 
 // ---------------------------------------------------------------- effect table (data.c, fx.c)
 

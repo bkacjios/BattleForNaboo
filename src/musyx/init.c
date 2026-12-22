@@ -9,8 +9,8 @@
 // Resets every module and marks the library active.
 s32 __fastcall synthInitAll(u32 rate)
 {
+    sndGroupStackReset();
     dataInit();
-    sndResetState();
     seqInit();
     g_voiceAllocDisabled = 0;
     synthInit(rate);
