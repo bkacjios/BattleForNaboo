@@ -261,6 +261,7 @@
 0041e9e0	d3d_Resume		Rogue Squadron 0057c2a0, dx_glue/d3d.c
 0041ea30	d3d_SetGamma		Rogue Squadron 0057c2e0, dx_glue/d3d.c
 0041eb40	d3d_LockFrameBuffer		Rogue Squadron 0057c3b0, dx_glue/d3d.c
+0041ec80	d3d_UnlockFrameBuffer		
 0041fd20	d3dtex_FreePalette		Rogue Squadron 00571f70, dx_glue/d3d_texture.c
 0041fda0	d3dtex_UploadPaletteEntries		Rogue Squadron 00571fb0, dx_glue/d3d_texture.c
 0041ff20	d3dtex_CreatePalette		Rogue Squadron 00572080, dx_glue/d3d_texture.c
@@ -281,6 +282,8 @@
 00422a60	hal_DebugPrint		Rogue Squadron 0056f5c0, hal/hal.c
 00422b20	hal_DebugFontInit		Rogue Squadron 0056f650, hal/hal_debug.c
 00422ca0	ddraw_Init		Rogue Squadron 005812c0, dx_glue/d3d_mode.c
+00422db0	ddraw_EnumCallback		
+00422f10	ddraw_Shutdown		
 00427350	hal_GetUnk53CCC0Ms		
 00427380	hal_MemCopy		Rogue Squadron 00584550, hal/hal.c
 0042bb80	hal_TimerStart		Rogue Squadron 00573d10, hal/hal.c
