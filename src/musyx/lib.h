@@ -161,9 +161,6 @@ u32  __fastcall synthFXSetDoppler(u32 vid, u16 doppler);
 u32  __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend);
 
 // Not ported yet (synth, 3D sound).
-RE_FUNC(0x004F6D40, void, __cdecl, s3dHandle, (void));
-RE_FUNC(0x004F7450, void, __cdecl, s3dInit, (void));
-RE_FUNC(0x004F7480, void, __cdecl, s3dExit, (void));
 #define g_synthTrackVolume RE_ARRAY(0x00621760, u8)             // [64]
 #define g_synthDeltaTime   RE_GLOBAL(0x006288E0, u32)            // voice time per frame
 #define g_synthMono        RE_GLOBAL(0x006217A0, u8)
@@ -296,3 +293,76 @@ void __fastcall synthInit(u32 rate);
 // mac.c
 void __fastcall macHandle(SYNTH_VOICE* sv);
 s32  __fastcall synthKeyOffVoice(u32 vid);
+
+// hw.c: studios
+u8    __cdecl    hwIsBusy(void);
+void  __fastcall hwActivateStudio(u8 studio, u8 isMaster);
+void  __fastcall hwSetStudioVolume(u8 studio, u8 vol);
+void  __fastcall hwDeactivateStudio(u8 studio);
+void  __fastcall hwSetVoiceStudio(u8 v, u8 studio);
+u8    __fastcall hwAddStudioInput(u8 studio, SND_STUDIO_INPUT* input);
+u8    __fastcall hwRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input);
+void* __fastcall hwTransAddr(void* samples);
+
+// seq.c
+void __cdecl    seqStopAll(void);
+#define g_voiceAllocDisabled  RE_GLOBAL(0x00628B08, u8)
+
+// fx.c
+u32  __fastcall sndFXStart(u16 fxId, u8 vol, u8 pan, u8 studio);
+
+// group.c
+u8   __fastcall sndPushGroup(u8* project, u16 groupId, void* samples, SDIR_ENTRY* sdir, const void* pool);
+u8   __cdecl    sndPopGroup(void);
+
+// api.c
+u16  __fastcall sndGetGlobalVar(u32 num);
+u16  __fastcall sndSetGlobalVar(u8 num, u16 value);
+void __cdecl    sndSilence(void);
+u8   __cdecl    sndIsIdle(void);
+void __fastcall sndVolume2(u8 vol, u16 timeMs, u8 group);
+void __fastcall sndVolume(u8 vol, u16 timeMs, u8 group);
+void __fastcall sndMasterVolume(u8 vol, u16 timeMs, u8 music, u8 fx);
+void __fastcall sndOutputMode(u8 mono);
+void __fastcall synthSetReverb(u32 unused, const SAL_REVERB* reverb);
+void __fastcall sndSetReverb(u32 unused, const SAL_REVERB* reverb);
+void __cdecl    synthDisableReverb(void);
+void __fastcall sndDisableReverb(u8 studio);
+void __fastcall synthActivateStudio(u8 studio, u8 isMaster);
+void __fastcall sndActivateStudio(u8 studio, u8 isMaster);
+void __fastcall synthDeactivateStudio(u8 studio);
+void __fastcall sndDeactivateStudio(u8 studio);
+void __fastcall synthSetStudioVolume(u8 studio, u8 vol);
+void __fastcall sndSetStudioVolume(u8 studio, u8 vol);
+u8   __fastcall synthAddStudioInput(u8 studio, SND_STUDIO_INPUT* input);
+u8   __fastcall sndAddStudioInput(u8 studio, SND_STUDIO_INPUT* input);
+u8   __fastcall synthRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input);
+u8   __fastcall sndRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input);
+
+// snd3d.c
+void __cdecl    s3dInit(void);
+void __cdecl    s3dExit(void);
+void __cdecl    s3dHandle(void);
+void __cdecl    s3dRemoveAllEmitters(void);
+u8 __fastcall sndAddRoom(SND_ROOM* room, const SAL_REVERB* reverb, u8 inputStudio, SND_STUDIO_INPUT* input);
+u8 __fastcall sndRemoveRoom(SND_ROOM* room);
+u32 __fastcall sndRoomIsActive(const SND_ROOM* room);
+u32 __fastcall sndRoomIsFading(const SND_ROOM* room);
+void __fastcall sndDoorToStudioInput(SND_STUDIO_INPUT* out, const SND_DOOR* door);
+u32 __fastcall sndAddEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, f32 maxDis,
+                             f32 comp, u32 flags, u16 fxId, u8 maxVol, u8 minVol, SND_ROOM* room);
+u32 __fastcall sndAddEmitterEx(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, f32 maxDis,
+                               f32 comp, u32 flags, u16 fxId, u16 groupId, u8 maxVol, u8 minVol,
+                               SND_ROOM* room);
+u8 __fastcall sndUpdateEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, u8 maxVol,
+                               SND_ROOM* room);
+u8 __fastcall sndEmitterIsPlaying(const SND_EMITTER* em);
+u8 __fastcall sndRemoveEmitter(SND_EMITTER* em);
+u32 __fastcall sndCheckEmitter(const SND_EMITTER* em);
+u8 __fastcall sndUpdateListener(SND_LISTENER* li, const SND_FVECTOR* pos, const SND_FVECTOR* dir,
+                                const SND_FVECTOR* heading, const SND_FVECTOR* up, u8 vol);
+u8 __fastcall sndAddListener(SND_LISTENER* li, const SND_FVECTOR* pos, const SND_FVECTOR* dir,
+                             const SND_FVECTOR* heading, const SND_FVECTOR* up, f32 frontSurDis, f32 backSurDis,
+                             f32 soundSpeed, u32 flags, u8 vol);
+u8 __fastcall sndRemoveListener(SND_LISTENER* li);
+void __fastcall s3dSetStudios(u8 first, u8 num);

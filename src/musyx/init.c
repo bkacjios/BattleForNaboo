@@ -4,7 +4,6 @@
 
 #define g_synthMaxMusicVoices RE_GLOBAL(0x00628B10, u8)
 #define g_synthMaxSfxVoices   RE_GLOBAL(0x00620022, u8)
-#define g_voiceAllocDisabled  RE_GLOBAL(0x00628B08, u8)
 
 // Resets every module and marks the library active.
 s32 __fastcall synthInitAll(u32 rate)

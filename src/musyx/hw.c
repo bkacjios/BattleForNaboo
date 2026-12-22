@@ -279,3 +279,29 @@ void __cdecl hwFrameDone(void)
 {
 }
 RE_HOOK(0x004F9420, hwFrameDone);
+
+// ---------------------------------------------------------------- studios (nothing to do on the PC)
+
+u8 __cdecl hwIsBusy(void) { return 0; }
+RE_HOOK(0x004F91E0, hwIsBusy);
+
+void __fastcall hwActivateStudio(u8 studio, u8 isMaster) { (void)studio; (void)isMaster; }
+RE_HOOK(0x004F9300, hwActivateStudio);
+
+void __fastcall hwSetStudioVolume(u8 studio, u8 vol) { (void)studio; (void)vol; }
+RE_HOOK(0x004F9310, hwSetStudioVolume);
+
+void __fastcall hwDeactivateStudio(u8 studio) { (void)studio; }
+RE_HOOK(0x004F9320, hwDeactivateStudio);
+
+void __fastcall hwSetVoiceStudio(u8 v, u8 studio) { (void)v; (void)studio; }
+RE_HOOK(0x004F9330, hwSetVoiceStudio);
+
+u8 __fastcall hwAddStudioInput(u8 studio, SND_STUDIO_INPUT* input) { (void)studio; (void)input; return 1; }
+RE_HOOK(0x004F9340, hwAddStudioInput);
+
+u8 __fastcall hwRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input) { (void)studio; (void)input; return 1; }
+RE_HOOK(0x004F9350, hwRemoveStudioInput);
+
+void* __fastcall hwTransAddr(void* samples) { return samples; }
+RE_HOOK(0x004F93B0, hwTransAddr);

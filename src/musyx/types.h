@@ -618,3 +618,105 @@ typedef struct FX_TAB {
     u8  key;              /* 0x08 */
     u8  vGroup;           /* 0x09 */
 } FX_TAB;
+
+// ---------------------------------------------------------------- 3D sound (snd3d.c)
+
+typedef struct SND_FVECTOR {
+    f32 x, y, z;
+} SND_FVECTOR;
+
+/* out = m * in + t */
+typedef struct SND_FMATRIX {
+    f32 m[9];             /* rows */
+    f32 t[3];
+} SND_FMATRIX;            /* 0x30 */
+
+/* Input of a studio from another studio (a door between two rooms). */
+typedef struct SND_STUDIO_INPUT {
+    u8  vol;              /* 0x00 */
+    u8  volAux;           /* 0x01 */
+    u8  srcStudio;        /* 0x02 */
+    u8  unk_03;
+    s16 filter[4];        /* 0x04 */
+} SND_STUDIO_INPUT;       /* 0x0c */
+
+typedef struct SND_ROOM {
+    struct SND_ROOM *next;    /* 0x00 */
+    struct SND_ROOM *prev;    /* 0x04 */
+    u32 flags;                /* 0x08 0x80000000 fading in, 0x40000000 fading out */
+    const SAL_REVERB *reverb; /* 0x0c may be NULL */
+    u8  studio;               /* 0x10 0xff none */
+    u8  inputStudio;          /* 0x11 studio fed into this one, 0xff none */
+    u8  inputVol;             /* 0x12 full volumes of the input */
+    u8  inputVolAux;          /* 0x13 */
+    SND_STUDIO_INPUT *input;  /* 0x14 */
+    u32 fade;                 /* 0x18 16.16 */
+} SND_ROOM;                   /* 0x1c */
+
+/* How a door's opening sets the studio input behind it. */
+typedef struct SND_DOOR {
+    u8  unk_00[0x0c];
+    f32 open;             /* 0x0c 0..1 */
+    f32 filterScale;      /* 0x10 */
+    u8  vol;              /* 0x14 volume when closed, 0..127 */
+    u8  volAux;           /* 0x15 volume when open */
+    u8  filtered;         /* 0x16 */
+    u8  unk_17;
+    s16 filter[4];        /* 0x18 filter of the closed door */
+} SND_DOOR;               /* 0x20 */
+
+typedef struct SND_EMITTER {
+    struct SND_EMITTER *next;  /* 0x00 */
+    struct SND_EMITTER *prev;  /* 0x04 */
+    SND_ROOM *room;            /* 0x08 may be NULL */
+    u32 flags;                 /* 0x0c low word from the caller, high word state */
+    SND_FVECTOR pos;           /* 0x10 */
+    SND_FVECTOR dir;           /* 0x1c velocity per second */
+    f32 maxDis;                /* 0x28 */
+    f32 maxVol;                /* 0x2c 0..1 */
+    f32 minVol;                /* 0x30 */
+    f32 comp;                  /* 0x34 shape of the distance curve */
+    u32 vid;                   /* 0x38 */
+    u32 groupId;               /* 0x3c emitters of a group compete for voices */
+    u16 fxId;                  /* 0x40 */
+    u16 restartCnt;            /* 0x42 */
+    f32 fadeIn;                /* 0x44 */
+} SND_EMITTER;                 /* 0x48 */
+
+typedef struct SND_LISTENER {
+    struct SND_LISTENER *next; /* 0x00 */
+    struct SND_LISTENER *prev; /* 0x04 */
+    u32 flags;                 /* 0x08 1 = doppler for all emitters */
+    SND_FVECTOR pos;           /* 0x0c */
+    SND_FVECTOR dir;           /* 0x18 */
+    SND_FVECTOR heading;       /* 0x24 */
+    SND_FVECTOR right;         /* 0x30 */
+    SND_FVECTOR up;            /* 0x3c negated */
+    SND_FMATRIX mat;           /* 0x48 world to listener */
+    f32 surroundDisFront;      /* 0x78 */
+    f32 surroundDisBack;       /* 0x7c */
+    f32 soundSpeed;            /* 0x80 */
+    f32 vol;                   /* 0x84 0..1 */
+} SND_LISTENER;                /* 0x88 */
+
+typedef struct S3D_START_NODE {
+    struct S3D_START_NODE *next;
+    f32 vol;
+    f32 pan;
+    f32 unused;
+    f32 span;
+    f32 doppler;
+    SND_EMITTER *em;
+} S3D_START_NODE;              /* 0x1c */
+
+typedef struct S3D_RUN_NODE {
+    struct S3D_RUN_NODE *next;
+    f32 vol;
+    SND_EMITTER *em;
+} S3D_RUN_NODE;                /* 0x0c */
+
+typedef struct S3D_EMITTER_GROUP {
+    u32 groupId;
+    S3D_START_NODE *startList;
+    S3D_RUN_NODE *runList;
+} S3D_EMITTER_GROUP;           /* 0x0c */

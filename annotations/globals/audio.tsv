@@ -1,4 +1,13 @@
 #addr	name	type	comment
+00533588	g_dsLatencyTable	u8[8]	ms, indexed by flags >> 28
+00533604	g_hwVersionText	char[32]	library version string
+00533628	g_volTab	f32[129]	
+0053382c	g_panTab	f32[3]	
+00533838	g_gainScale	f32	32767.0
+00534678	g_salInterpTabQ15	s16[512]	
+00534a78	g_salQualityMap	u8[4]	
+00534a7c	g_salClipBits	s32	32767.0f, compared as an integer bit pattern
+00534a80	g_salDeclickDecayF	f32	0.97
 00534a84	g_gsmQLB	s16[4]	LTP gain quantizer levels
 0053d490	g_speechBankEntries	u32*	
 0053d494	g_speechBankBase	u8*	
@@ -13,10 +22,6 @@
 00541699	g_speechPumpBoost	u8	
 0054169a	g_speechOwnsBank	u8	
 0054169c	g_speechLockDepth	s32	
-0057a8d0	g_speechTickEnd	LARGE_INTEGER	
-0057a8e8	g_speechTickStart	LARGE_INTEGER	
-0057a8f0	g_speechTickCost	u32	
-00628b38	g_halTimerHook	void*	
 0055e400	g_dsLockPtr1	void*	
 0055e404	g_dsLockPtr2	void*	
 0055e408	g_dsDevices	DS_DEVICE_ENTRY[8]	
@@ -35,6 +40,7 @@
 0055f800	g_dsSecondary	void*	
 0055f804	g_dsMixBuffer	u8*	
 0055f808	g_dsSecondaryCaps	u8[20]	
+0055f81c	g_hwCritSec	u8[24]	
 0055f834	g_dsUsePrimary	u8	
 0055f836	g_dsSelectedDevice	u16	
 0055f838	g_dsTimerId	u32	
@@ -45,29 +51,33 @@
 0055f848	g_dsThread	void*	
 0055f84c	g_dsThreadId	u32	
 0055f854	g_dsWriteAheadBytes	u32	
-00621744	g_salChunkInit	u32	
-00628b3c	g_dsSuspended	u8	
-00533588	g_dsLatencyTable	u8[8]	ms, indexed by flags >> 28
-0055f81c	g_hwCritSec	u8[24]	
 0055f858	g_hwLockDepth	u32	
+0055f860	g_groupStack	GROUP_STACK_ENTRY[128]	
+0055fc60	g_groupStackDepth	s16	
+0055fc68	g_s3dGroups	S3D_EMITTER_GROUP[32]	
+0055fde8	g_s3dRunNodes	S3D_RUN_NODE[32]	
+0055ff68	g_s3dNumGroups	u8	
+0055ff70	g_s3dTempEmitter	SND_EMITTER	one-shot sounds
+0055ffb8	g_s3dRoomMask	u32	rooms that have a studio
+0055ffc0	g_s3dStartNodes	S3D_START_NODE[32]	
+00560340	g_s3dStudioBase	u8	first studio of the rooms
+00560341	g_s3dNumRunNodes	u8	
+00560342	g_s3dNumStudios	u8	
+00560343	g_s3dNumStartNodes	u8	
+00560348	g_seqNoteFreeList	SEQ_NOTE*	
 0056034c	g_seqNextId	u32	
-00628900	g_hwRate	u32	
-00628904	g_hwStereo	u8	
-00628905	g_hwBits	u8	
-00628906	g_hwDeviceName	char[256]	
-00628a06	g_hwVersion	char[32]	
-00533604	g_hwVersionText	char[32]	library version string
-00533628	g_volTab	f32[129]	
-0053382c	g_panTab	f32[3]	
-00533838	g_gainScale	f32	32767.0
-00628b10	g_synthMaxMusicVoices	u8	
-00620022	g_synthMaxSfxVoices	u8	
-00628b08	g_voiceAllocDisabled	u8	
-0061c860	g_salVoices	SAL_VOICE[64]	
+00560350	g_seqCurFadingOut	u8	
+00560354	g_seqCurSlot	u32	
+00560358	g_seqNotePool	SEQ_NOTE[256]	
+00561b58	g_seqCur	SEQ_INSTANCE*	
+00561b60	g_seqInstance	SEQ_INSTANCE[8]	
 00569b44	g_sndActive	u8	
-006288e4	g_synthNumVoices	u8	
-00628b0c	g_synthOutputRate	u32	
-00628b2c	g_hwActive	u8	
+0057a66c	g_salReverbCopy	SAL_REVERB	
+0057a8d0	g_speechTickEnd	LARGE_INTEGER	
+0057a8e8	g_speechTickStart	LARGE_INTEGER	
+0057a8f0	g_speechTickCost	u32	
+0061bea0	g_salInterpTabF	f32[512]	
+0061c860	g_salVoices	SAL_VOICE[64]	
 0061ee20	g_salRate	u32	
 0061ee24	g_salNumVoices	u32	
 0061ee28	g_salChunk	u32	
@@ -88,20 +98,23 @@
 0061f660	g_salEnvStep	u32	ms per tick, 16.16
 0061f670	g_salDeclick	s32[4]	; s32 in MMX mode
 0061f680	g_salRate2	u32	
-0061bea0	g_salInterpTabF	f32[512]	
-00534678	g_salInterpTabQ15	s16[512]	
-00534a78	g_salQualityMap	u8[4]	
-00534a80	g_salDeclickDecayF	f32	0.97
-0057a66c	g_salReverbCopy	SAL_REVERB	
-00534a7c	g_salClipBits	s32	32767.0f, compared as an integer bit pattern
-00628b40	g_sndStreams	SND_STREAM[64]	one per voice
-0055f860	g_groupStack	GROUP_STACK_ENTRY[128]	
-0055fc60	g_groupStackDepth	s16	
-00560348	g_seqNoteFreeList	SEQ_NOTE*	
-00560350	g_seqCurFadingOut	u8	
-00560354	g_seqCurSlot	u32	
-00560358	g_seqNotePool	SEQ_NOTE[256]	
-00561b58	g_seqCur	SEQ_INSTANCE*	
-00561b60	g_seqInstance	SEQ_INSTANCE[8]	
+00620022	g_synthMaxSfxVoices	u8	
+00621744	g_salChunkInit	u32	
 00621760	g_synthTrackVolume	u8[64]	
 006217e0	g_synthVoice	SYNTH_VOICE[64]	
+006288e4	g_synthNumVoices	u8	
+00628900	g_hwRate	u32	
+00628904	g_hwStereo	u8	
+00628905	g_hwBits	u8	
+00628906	g_hwDeviceName	char[256]	
+00628a06	g_hwVersion	char[32]	
+00628b08	g_voiceAllocDisabled	u8	
+00628b0c	g_synthOutputRate	u32	
+00628b10	g_synthMaxMusicVoices	u8	
+00628b14	g_s3dListenerRoot	SND_LISTENER*	
+00628b24	g_s3dEmitterRoot	SND_EMITTER*	
+00628b28	g_s3dRoomRoot	SND_ROOM*	
+00628b2c	g_hwActive	u8	
+00628b38	g_halTimerHook	void*	
+00628b3c	g_dsSuspended	u8	
+00628b40	g_sndStreams	SND_STREAM[64]	one per voice

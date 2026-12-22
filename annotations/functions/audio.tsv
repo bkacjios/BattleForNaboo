@@ -66,25 +66,87 @@
 004f5620	sndFXPedal	u32 __fastcall sndFXPedal(u32 vid, u8 value)	
 004f56a0	sndFXStart	u32 __fastcall sndFXStart(u16 fxId, u8 vol, u8 pan, u8 studio)	Rogue Squadron 0058ee59, musyx/fx.c
 004f56e0	sndFXCheck	u32 __fastcall sndFXCheck(u32 vid)	Rogue Squadron 0058ee9c, musyx/fx.c
+004f5700	sndGetGlobalVar	u16 __fastcall sndGetGlobalVar(u32 num)	
+004f5710	sndSetGlobalVar	u16 __fastcall sndSetGlobalVar(u8 num, u16 value)	
+004f5750	sndSilence	void __cdecl sndSilence(void)	
+004f5780	sndIsIdle	u8 __cdecl sndIsIdle(void)	
 004f57f0	sndFXAssignVolGroup2FX	void __fastcall sndFXAssignVolGroup2FX(u16 fxId, u8 vGroup)	
-004f5840	sndVolume2		Rogue Squadron 00593722, musyx/synth.c
+004f5840	sndVolume2	void __fastcall sndVolume2(u8 vol, u16 timeMs, u8 group)	Rogue Squadron 00593722, musyx/synth.c
+004f5870	sndVolume	void __fastcall sndVolume(u8 vol, u16 timeMs, u8 group)	
+004f58a0	sndMasterVolume	void __fastcall sndMasterVolume(u8 vol, u16 timeMs, u8 music, u8 fx)	
+004f58f0	sndOutputMode	void __fastcall sndOutputMode(u8 mono)	
+004f5900	synthSetReverb	void __fastcall synthSetReverb(u32 unused, const SAL_REVERB* reverb)	
+004f5910	sndSetReverb	void __fastcall sndSetReverb(u32 unused, const SAL_REVERB* reverb)	
+004f5920	synthDisableReverb	void __cdecl synthDisableReverb(void)	
+004f5930	sndDisableReverb	void __fastcall sndDisableReverb(u8 studio)	
+004f5950	synthActivateStudio	void __fastcall synthActivateStudio(u8 studio, u8 isMaster)	
+004f5960	sndActivateStudio	void __fastcall sndActivateStudio(u8 studio, u8 isMaster)	
+004f5990	synthDeactivateStudio	void __fastcall synthDeactivateStudio(u8 studio)	
+004f59f0	sndDeactivateStudio	void __fastcall sndDeactivateStudio(u8 studio)	
+004f5a10	synthSetStudioVolume	void __fastcall synthSetStudioVolume(u8 studio, u8 vol)	
+004f5a20	sndSetStudioVolume	void __fastcall sndSetStudioVolume(u8 studio, u8 vol)	
+004f5a50	synthAddStudioInput	u8 __fastcall synthAddStudioInput(u8 studio, SND_STUDIO_INPUT* input)	
+004f5a60	sndAddStudioInput	u8 __fastcall sndAddStudioInput(u8 studio, SND_STUDIO_INPUT* input)	
+004f5a80	synthRemoveStudioInput	u8 __fastcall synthRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input)	
+004f5a90	sndRemoveStudioInput	u8 __fastcall sndRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input)	
 004f5ab0	sndGroupStackReset	void __cdecl sndGroupStackReset(void)	
+004f5ac0	sndPushGroup	u8 __fastcall sndPushGroup(u8* project, u16 groupId, void* samples, SDIR_ENTRY* sdir, const void* pool)	
+004f5b80	grpLoadMacros	void __fastcall grpLoadMacros(const u16* list, const void* pool)	
+004f5b90	grpList	void __fastcall grpList(const u16* list, const void* pool, u8 type, u8 remove)	
+004f5c00	grpObject	void __fastcall grpObject(u32 id, const void* pool, u8 type, u8 remove)	
+004f5d10	grpFindMacro	POOL_OBJECT* __fastcall grpFindMacro(u16 id, const void* pool)	
+004f5d20	grpFindObject	POOL_OBJECT* __fastcall grpFindObject(u16 id, POOL_OBJECT* obj)	
+004f5d40	grpFindCurve	POOL_OBJECT* __fastcall grpFindCurve(u16 id, const void* pool)	
+004f5d50	grpFindKeymap	POOL_OBJECT* __fastcall grpFindKeymap(u16 id, const void* pool)	
+004f5d60	grpFindLayer	POOL_OBJECT* __fastcall grpFindLayer(u16 id, const void* pool)	
+004f5d70	grpLoadCurves	void __fastcall grpLoadCurves(const u16* list, const void* pool)	
+004f5d80	grpLoadKeymaps	void __fastcall grpLoadKeymaps(const u16* list, const void* pool)	
+004f5d90	grpLoadLayers	void __fastcall grpLoadLayers(const u16* list, const void* pool)	
+004f5da0	grpLoadSamples	void __fastcall grpLoadSamples(const u16* list, void* samples, SDIR_ENTRY* sdir)	
+004f5dd0	grpLoadFX	void __fastcall grpLoadFX(u16 groupId, const u16* table)	
+004f5de0	sndPopGroup	u8 __cdecl sndPopGroup(void)	
+004f5e60	grpUnloadMacros	void __fastcall grpUnloadMacros(const u16* list)	
+004f5e70	grpUnloadCurves	void __fastcall grpUnloadCurves(const u16* list)	
+004f5e80	grpUnloadKeymaps	void __fastcall grpUnloadKeymaps(const u16* list)	
+004f5e90	grpUnloadLayers	void __fastcall grpUnloadLayers(const u16* list)	
+004f5ea0	grpUnloadSamples	void __fastcall grpUnloadSamples(const u16* list)	
+004f5eb0	grpListReverse	void __fastcall grpListReverse(const u16* list, const void* pool, u8 type, u8 remove)	
+004f5f80	grpUnloadFX	void __fastcall grpUnloadFX(u16 groupId)	
 004f5f90	sndSeqPlayEx	u32 __fastcall sndSeqPlayEx(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 irqCall, u8 studio)	Rogue Squadron 0059710b, musyx/seq.c
 004f6070	sndSeqPlay	u32 __fastcall sndSeqPlay(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 studio)	Rogue Squadron 00597258, musyx/seq.c
-004f6440	s3dAddEmitter		Rogue Squadron 0058a73b, musyx/snd3d.c
-004f65e0	s3dCalcEmitter		Rogue Squadron 0058a8f8, musyx/snd3d.c
-004f68f0	s3dSetFXParams		Rogue Squadron 0058ac42, musyx/snd3d.c
-004f6990	s3dClamp127		Rogue Squadron 0058ad18, musyx/snd3d.c
-004f69a0	s3dClamp3FFF		Rogue Squadron 0058ad37, musyx/snd3d.c
-004f6a00	sndRemoveEmitter		Rogue Squadron 0058ada8, musyx/snd3d.c
-004f6a30	s3dRemoveEmitter		Rogue Squadron 0058add6, musyx/snd3d.c
-004f6a70	sndCheckEmitter		Rogue Squadron 0058ae40, musyx/snd3d.c
-004f6aa0	s3dRemoveAllEmitters		Rogue Squadron 0058ae85, musyx/snd3d.c
-004f6ac0	sndUpdateListener		Rogue Squadron 0058aeb7, musyx/snd3d.c
-004f6b70	s3dCalcListenerMatrix		Rogue Squadron 0058af82, musyx/snd3d.c
-004f6c00	sndAddListener		Rogue Squadron 0058b021, musyx/snd3d.c
-004f6d40	s3dHandle		Rogue Squadron 0058b1a1, musyx/snd3d.c
-004f7300	s3dStartPending		Rogue Squadron 0058b7b6, musyx/snd3d.c
+004f6090	sndAddRoom	u8 __fastcall sndAddRoom(SND_ROOM* room, const SAL_REVERB* reverb, u8 inputStudio, SND_STUDIO_INPUT* input)	
+004f61a0	sndRemoveRoom	u8 __fastcall sndRemoveRoom(SND_ROOM* room)	
+004f61d0	sndRoomIsActive	u32 __fastcall sndRoomIsActive(const SND_ROOM* room)	
+004f61e0	sndRoomIsFading	u32 __fastcall sndRoomIsFading(const SND_ROOM* room)	
+004f61f0	sndDoorToStudioInput	void __fastcall sndDoorToStudioInput(SND_STUDIO_INPUT* out, const SND_DOOR* door)	
+004f62f0	sndUpdateEmitter	u8 __fastcall sndUpdateEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, u8 maxVol, SND_ROOM* room)	
+004f63d0	sndEmitterIsPlaying	u8 __fastcall sndEmitterIsPlaying(const SND_EMITTER* em)	
+004f63e0	sndEmitterStub	u8 __cdecl sndEmitterStub(void)	
+004f63f0	sndAddEmitter	u32 __fastcall sndAddEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, f32 maxDis, f32 comp, u32 flags, u16 fxId, u8 maxVol, u8 minVol, SND_ROOM* room)	
+004f6440	s3dAddEmitter	u32 __fastcall s3dAddEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, f32 maxDis, f32 comp, u32 flags, u16 fxId, u32 groupId, u8 maxVol, u8 minVol, SND_ROOM* room)	Rogue Squadron 0058a73b, musyx/snd3d.c
+004f65e0	s3dCalcEmitter	void __fastcall s3dCalcEmitter(SND_EMITTER* em, f32* vol, f32* doppler, f32* pan, f32* y, f32* span)	Rogue Squadron 0058a8f8, musyx/snd3d.c
+004f68f0	s3dSetFXParams	void __fastcall s3dSetFXParams(SND_EMITTER* em, f32 vol, f32 pan, f32 y, f32 span, f32 doppler)	Rogue Squadron 0058ac42, musyx/snd3d.c
+004f6990	s3dClamp127	u8 __fastcall s3dClamp127(u8 v)	Rogue Squadron 0058ad18, musyx/snd3d.c
+004f69a0	s3dClamp3FFF	u16 __fastcall s3dClamp3FFF(u32 v)	Rogue Squadron 0058ad37, musyx/snd3d.c
+004f69b0	sndAddEmitterEx	u32 __fastcall sndAddEmitterEx(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_FVECTOR* dir, f32 maxDis, f32 comp, u32 flags, u16 fxId, u16 groupId, u8 maxVol, u8 minVol, SND_ROOM* room)	
+004f6a00	sndRemoveEmitter	u8 __fastcall sndRemoveEmitter(SND_EMITTER* em)	Rogue Squadron 0058ada8, musyx/snd3d.c
+004f6a30	s3dRemoveEmitter	void __fastcall s3dRemoveEmitter(SND_EMITTER* em)	Rogue Squadron 0058add6, musyx/snd3d.c
+004f6a70	sndCheckEmitter	u32 __fastcall sndCheckEmitter(const SND_EMITTER* em)	Rogue Squadron 0058ae40, musyx/snd3d.c
+004f6aa0	s3dRemoveAllEmitters	void __cdecl s3dRemoveAllEmitters(void)	Rogue Squadron 0058ae85, musyx/snd3d.c
+004f6ac0	sndUpdateListener	u8 __fastcall sndUpdateListener(SND_LISTENER* li, const SND_FVECTOR* pos, const SND_FVECTOR* dir, const SND_FVECTOR* heading, const SND_FVECTOR* up, u8 vol)	Rogue Squadron 0058aeb7, musyx/snd3d.c
+004f6b70	s3dCalcListenerMatrix	void __fastcall s3dCalcListenerMatrix(SND_LISTENER* li)	Rogue Squadron 0058af82, musyx/snd3d.c
+004f6c00	sndAddListener	u8 __fastcall sndAddListener(SND_LISTENER* li, const SND_FVECTOR* pos, const SND_FVECTOR* dir, const SND_FVECTOR* heading, const SND_FVECTOR* up, f32 frontSurDis, f32 backSurDis, f32 soundSpeed, u32 flags, u8 vol)	Rogue Squadron 0058b021, musyx/snd3d.c
+004f6cf0	sndRemoveListener	u8 __fastcall sndRemoveListener(SND_LISTENER* li)	
+004f6d40	s3dHandle	void __cdecl s3dHandle(void)	Rogue Squadron 0058b1a1, musyx/snd3d.c
+004f6f70	s3dHandleRooms	void __cdecl s3dHandleRooms(void)	
+004f7060	s3dSetRoomVolume	void __fastcall s3dSetRoomVolume(SND_ROOM* room)	
+004f70a0	s3dClearGroupLists	void __cdecl s3dClearGroupLists(void)	
+004f70c0	s3dAddRunning	void __fastcall s3dAddRunning(SND_EMITTER* em, f32 vol)	
+004f71b0	s3dAddStartRequest	u8 __fastcall s3dAddStartRequest(SND_EMITTER* em, f32 vol, f32 pan, f32 y, f32 span, f32 doppler)	
+004f7300	s3dStartPending	void __cdecl s3dStartPending(void)	Rogue Squadron 0058b7b6, musyx/snd3d.c
+004f7440	s3dSetStudios	void __fastcall s3dSetStudios(u8 first, u8 num)	
+004f7450	s3dInit	void __cdecl s3dInit(void)	
+004f7480	s3dExit	void __cdecl s3dExit(void)	
 004f7490	seqStartPlay	u32 __fastcall seqStartPlay(MUSYX_PAGE_ENTRY* normPage, MUSYX_PAGE_ENTRY* drumPage, MUSYX_MIDISETUP* setup, SNG_HEADER* song, SND_PLAYPARA* para, u8 studio)	Rogue Squadron 00593de0, musyx/seq.c
 004f77d0	seqAllocId	u32 __fastcall seqAllocId(u32 slot)	Rogue Squadron 0059441f, musyx/seq.c
 004f7820	seqSetProgram	void __fastcall seqSetProgram(SEQ_INSTANCE* seq, u8 prog, u8 channel)	Rogue Squadron 005944bc, musyx/seq.c
@@ -136,6 +198,7 @@
 004f91a0	hwExit	void __cdecl hwExit(void)	
 004f91c0	hwSuspendExit	void __cdecl hwSuspendExit(void)	
 004f91d0	hwIsActive	u8 __fastcall hwIsActive(u8 v)	
+004f91e0	hwIsBusy	u8 __cdecl hwIsBusy(void)	
 004f91f0	hwInitSamplePlayback	void __fastcall hwInitSamplePlayback(u8 v, u32 unused, const SND_SAMPLE_INFO* info, u8 resetADSR)	
 004f9210	hwFastRelease	void __fastcall hwFastRelease(u8 v, u8 keyOffNow)	
 004f9240	hwBreak	void __fastcall hwBreak(u8 v)	
@@ -148,9 +211,16 @@
 004f92d0	hwOff	void __fastcall hwOff(u8 v)	
 004f92e0	hwSetReverb	void __fastcall hwSetReverb(u32 unused, const SAL_REVERB* reverb)	
 004f92f0	hwDisableReverb	void __cdecl hwDisableReverb(void)	
+004f9300	hwActivateStudio	void __fastcall hwActivateStudio(u8 studio, u8 isMaster)	
+004f9310	hwSetStudioVolume	void __fastcall hwSetStudioVolume(u8 studio, u8 vol)	
+004f9320	hwDeactivateStudio	void __fastcall hwDeactivateStudio(u8 studio)	
+004f9330	hwSetVoiceStudio	void __fastcall hwSetVoiceStudio(u8 v, u8 studio)	
+004f9340	hwAddStudioInput	u8 __fastcall hwAddStudioInput(u8 studio, SND_STUDIO_INPUT* input)	
+004f9350	hwRemoveStudioInput	u8 __fastcall hwRemoveStudioInput(u8 studio, SND_STUDIO_INPUT* input)	
 004f9360	hwGetPos	u32 __fastcall hwGetPos(u8 v)	
 004f9370	hwFlushStream	void __fastcall hwFlushStream(s16* buf, u32 n)	
 004f9380	hwCopyLoopGuard	void __fastcall hwCopyLoopGuard(s16* buf, u32 numSamples)	
+004f93b0	hwTransAddr	void* __fastcall hwTransAddr(void* samples)	
 004f93c0	hwSetSuspended	void __fastcall hwSetSuspended(u8 suspended)	
 004f93d0	hwFreqToPitch	u32 __cdecl hwFreqToPitch(u32 freq)	
 004f93f0	hwSyncSampleMemory	void __cdecl hwSyncSampleMemory(void)	
@@ -265,6 +335,11 @@
 004fcf60	macTranslateCtrl	u8 __fastcall macTranslateCtrl(u8 ctrl)	
 004fcfb0	macGetCtrlValue	u32 __fastcall macGetCtrlValue(SYNTH_VOICE* sv, u8 ctrl)	
 004fd010	macSetCtrl	void __fastcall macSetCtrl(SYNTH_VOICE* sv, u8 ctrl, s16 value)	
+004fd060	sndApplyMatrix	void __fastcall sndApplyMatrix(const SND_FMATRIX* a, const SND_FVECTOR* v, SND_FVECTOR* out)	
+004fd0c0	sndNormalize	double __fastcall sndNormalize(SND_FVECTOR* v)	
+004fd110	sndCrossProduct	void __fastcall sndCrossProduct(SND_FVECTOR* out, const SND_FVECTOR* a, const SND_FVECTOR* b)	
+004fd150	sndInvertMatrix	void __fastcall sndInvertMatrix(SND_FMATRIX* out, const SND_FMATRIX* in)	
+004fd290	sndSqrt	f32 __cdecl sndSqrt(f32 x)	
 004fd2b0	voiceIsLastStarted	u8 __fastcall voiceIsLastStarted(SYNTH_VOICE* sv)	
 004fd310	voiceSetLastStarted	void __fastcall voiceSetLastStarted(SYNTH_VOICE* sv)	
 004fd360	voiceResetLastStarted	void __fastcall voiceResetLastStarted(SYNTH_VOICE* sv)	
@@ -341,7 +416,7 @@
 004ff390	sndMsToTime	void __fastcall sndMsToTime(u32* t)	
 004ff3a0	sndTicksToTime	void __fastcall sndTicksToTime(u32* t, SYNTH_VOICE* sv)	
 004ff3d0	sndTimeToMs	u32 __fastcall sndTimeToMs(u32 t)	
-004ff3e0	sndVolumeCurve	f32 __fastcall sndVolumeCurve(u32 vol)	
+004ff3e0	sndVolumeCurve	double __fastcall sndVolumeCurve(u32 vol)	
 004ff430	sndCalcGains	void __fastcall sndCalcGains(s16* left, s16* right, u32 vol, u32 pan, u32 span, s16* surround, u32 auxVol, s16* aux)	
 004ff5f0	sndSemitoneUp	u32 __fastcall sndSemitoneUp(u16 v)	
 004ff610	sndKeyToPitch	u32 __fastcall sndKeyToPitch(u8 key, u32 sampleInfo)	
