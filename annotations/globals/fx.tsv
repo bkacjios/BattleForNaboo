@@ -16,6 +16,8 @@
 00542a20	g_KeyState	GsysKeyboardState	
 00542f58	g_Mouse	GsysMouseState	
 00543074	g_Unk_543074	u32	
+005430d0	g_FadingList	u32	
+005430e0	g_ShadowList	u32	
 0054310c	g_Unk_54310c	u8	
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543858	g_Unk_543858	u32	
@@ -32,6 +34,7 @@
 00557100	g_HudIcons	u16[]	one per pair
 00557110	g_Radar	Radar*	
 00557114	g_List	u32[]	[32]
+00557e28	g_ShadowTextures	u16[]	[16] material per kind, 0xffff = not loaded
 00559718	g_Unk_559718	u32	
 0055971c	g_RandomSeed	s32	
 00559740	g_Fireworks	FireworkState	
