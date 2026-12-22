@@ -18,6 +18,11 @@
 0052edd0	g_RecordAnims	MenuAnim[8]	
 0052eeb0	g_RecordLines	MenuLine[15]	
 0052f214	g_BlankLine	char	one space
+0052f230	g_CodePictures	Picture[18]	
+0052f398	g_CodeRects	MenuRect[18]	
+0052f4b8	g_CodeAnims	MenuAnim[9]	
+0052f5b8	g_CodeLines	MenuLine[7]	
+0052f878	g_NoCode	char	eight dashes
 0052f888	g_ControlPictures	Picture[6]	
 0052f900	g_ControlRects	MenuRect[6]	
 0052f960	g_ControlAnims	MenuAnim[8]	
@@ -156,6 +161,11 @@
 00555d30	g_IconPositions	s16*	x, y of each icon
 00555d34	g_BottomItem	u32	0 erase, 1 back
 00555d38	g_Sheet	u32	its first row: 0 or 5
+00555d44	g_CodesResult	u8	
+00555d48	g_Code	char	[CODE_LENGTH + 1]
+00555d51	g_CodeLength	u8	
+00555d54	g_HintFade	f32	of the text about the wheel
+00555d58	g_CodeItem	u32	
 00555d60	g_Device	u32	DEVICE_
 00555d64	g_ControlsResult	u8	
 00555d68	g_ValueSlider	Slider*	
