@@ -293,7 +293,8 @@
 004aab50	Subtitles_Shutdown	void __cdecl Subtitles_Shutdown(void)	
 004aaba0	Subtitles_Draw	void __fastcall Subtitles_Draw(HalView* view)	
 004aac20	Subtitles_Update	void __stdcall Subtitles_Update(f32 dt)	
-004aad60	Frontend_GetFrameDelta		Rogue Squadron 0043d4fb, frontend/main_frontend.c
+004aad60	Frontend_GetFrameDelta	x87_ret __cdecl Frontend_GetFrameDelta(void)	Rogue Squadron 0043d4fb, frontend/main_frontend.c
+004aae20	Math_EaseInOut	x87_ret __stdcall Math_EaseInOut(f32 t)	
 004aaeb0	JpegDec_Create	JpegDec* __fastcall JpegDec_Create(const char* name, const JpegConfig* cfg, u8* err)	Rogue Squadron 00436520, frontend/jpeg.c
 004ab160	JpegDec_Init	u8 __fastcall JpegDec_Init(JpegDec* d, const JpegConfig* cfg)	Rogue Squadron 004368ed, frontend/jpeg.c
 004ab2f0	JpegDec_Free	void __fastcall JpegDec_Free(JpegDec* d)	
@@ -315,9 +316,19 @@
 004ad680	JpegDec_DecodeBlock	void __fastcall JpegDec_DecodeBlock(JpegDec* d, u8 comp, s16* out)	
 004ad860	JpegDec_GetBit	s32 __fastcall JpegDec_GetBit(JpegDec* d)	
 004ad8e0	JpegDec_DecodeHuff	s32 __fastcall JpegDec_DecodeHuff(JpegDec* d, u8 table)	
-004ada00	Backdrop_Load		Rogue Squadron 00427070, frontend/backdrop.c
-004adde0	Backdrop_DecodeTiles		Rogue Squadron 00427766, frontend/backdrop.c
-004ae420	Shadow_CreateMaterials		Rogue Squadron 00428aa1, frontend/backdrop.c
+004ad9c0	Backdrop_ClearHeights	void __cdecl Backdrop_ClearHeights(void)	
+004ad9e0	Backdrop_SetHeights	void __fastcall Backdrop_SetHeights(const u16* heights)	
+004ada00	Backdrop_Load	Backdrop* __fastcall Backdrop_Load(const char* name, u32 flags, u32 tileW, u32 tileH, u32 width, u32 height)	Rogue Squadron 00427070, frontend/backdrop.c
+004adaf0	Backdrop_Open	void __fastcall Backdrop_Open(Backdrop* b, BackdropLoader* loader, const char* name)	
+004adde0	Backdrop_DecodeTiles	void __fastcall Backdrop_DecodeTiles(Backdrop* b, BackdropLoader* loader, u32 count)	Rogue Squadron 00427766, frontend/backdrop.c
+004ade70	Backdrop_Close	void __fastcall Backdrop_Close(BackdropLoader* loader)	
+004adea0	Backdrop_Alloc	Backdrop* __fastcall Backdrop_Alloc(u32 flags, u16 tileW, u32 tileH)	
+004adf30	Backdrop_LoadRaw	Backdrop* __fastcall Backdrop_LoadRaw(const char* name, u16 tileW, u32 tileH, u32 flag29)	
+004ae420	Shadow_CreateMaterials	void __stdcall Shadow_CreateMaterials(f32 darkest)	Rogue Squadron 00428aa1, frontend/backdrop.c
+004ae7d0	Backdrop_AddShadow	void __fastcall Backdrop_AddShadow(BitmapList* list, Backdrop* b, f32 size, u32 priority)	
+004ae810	Shadow_Create	void __fastcall Shadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority)	
+004ae8f0	Backdrop_UpdateShadow	void __fastcall Backdrop_UpdateShadow(BitmapList* ownerList, BitmapList* list, Backdrop* b, f32 offset)	
+004ae920	Shadow_Update	void __fastcall Shadow_Update(BitmapList* ownerList, BitmapList* list, DropShadow* s, f32 offset)	
 004aeb70	Input_ReadDevices		Rogue Squadron 0043e5a7, frontend/queue.c
 004afd80	Credits_Run		Rogue Squadron 00459483, frontend/title.c
 004c15d0	Scroller_Run		Rogue Squadron 0043ec30, frontend/scroller.c

@@ -211,6 +211,10 @@
 005556b0	g_TextFileHeader	TextFileHeader	
 005556d4	g_TextFiles	u8*[2]	
 005556e8	g_Subtitles	Subtitles*	
+005556ec	g_ShadowRight	u16[1]	tiles of the strips
+005556f0	g_BackdropHeights	const u16*	of the next raw picture's tiles, NULL = all the same
+005556f4	g_ShadowBottom	u16[1]	
+005556f6	g_BackdropLetter	u8	
 00555f48	g_ScreenOverlay	HalBitmap*	
 00555fe0	g_SmallFont	Font*	
 0055b618	g_LightSet	u8*	
