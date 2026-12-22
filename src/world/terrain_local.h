@@ -1,6 +1,7 @@
 // What the files of the ground share. The window (g_Ring*) is only used with little memory.
 // ghidra: 115
 #pragma once
+#include "main/light_set.h"
 #include "re/hook.h"
 #include "main/gameloop.h"
 #include "world/terrain.h"
@@ -39,14 +40,34 @@
 #define g_WaterVertices     RE_ARRAY(0x0054A080, u32*)
 #define g_NumLit            RE_GLOBAL(0x0054A0D4, s32)          // cells with lights, at most 50
 #define g_NumLitBefore      RE_GLOBAL(0x0054A0D8, s32)
-#define g_LitMapBefore      RE_GLOBAL(0x0054A0DC, u8*)          // by cell: number in the list
+#define g_LitMap            RE_GLOBAL(0x0054A0DC, u8*)          // by cell: number in the list
 #define g_LitCellsBefore    RE_GLOBAL(0x0054A0E0, u16*)         // x + z * 256
 #define g_LitVertices       RE_GLOBAL(0x0054A0E4, u32*)
-#define g_LitMap            RE_GLOBAL(0x0054A0E8, u8*)
+#define g_LitMapBefore      RE_GLOBAL(0x0054A0E8, u8*)
 #define g_LitCells          RE_GLOBAL(0x0054A0EC, u16*)
 #define g_LitVerticesBefore RE_GLOBAL(0x0054A0F0, u32*)
 
-RE_FUNC(0x004792C0, void, __fastcall, Terrain_LightCell, (u32* out, u8 single, s32 stride, s32 cx, s32 cz,
-                                                          const HalVec3* normals));
+// Fog of a level, and of a script command that changes it: near and far colour, where it starts and ends.
+typedef struct FogSettings {
+    u8  unk_00[2];
+    u8  red, green;             /* +0x02 near; blue at +0x10 */
+    f32 start, end;             /* +0x04 */
+    f32 time;                   /* +0x0c seconds to change to this, 0 = at once */
+    u8  blue;                   /* +0x10 */
+    u8  amount;                 /* +0x11 percent of the near colour */
+    u8  farRgb[3];              /* +0x12 */
+    u8  farAmount;              /* +0x15 */
+    u8  smooth;                 /* +0x16 slow at both ends */
+} FogSettings;
+
+#define g_FogBlend          RE_GLOBAL(0x0054A0C4, f32)          // 0..1 from one to the other
+#define g_FogFrom           RE_GLOBAL(0x0054A0C8, const FogSettings*)
+#define g_Fog               RE_GLOBAL(0x0054A0CC, const FogSettings*)
+
+void __fastcall Fog_Set(FogSettings* fog);
+void __fastcall Fog_Update(u8* rgb, u8* farRgb, f32* start, f32* end, s32* amount, s32* farAmount, f32 dt);
+void __fastcall Terrain_LightCell(u32* out, u8 single, s32 stride, s32 cx, s32 cz, const HalVec3* normals);
+void __fastcall Terrain_AddLight(const GroundLight* light);
+void __fastcall Terrain_AddLightToCell(const GroundLight* light, s32 cx, s32 cz);
 void __fastcall Terrain_MoveWindow(DrawView* views);
 void __fastcall Ground_SetStart(const ObjFrame* frame);

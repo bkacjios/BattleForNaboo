@@ -47,25 +47,37 @@ typedef struct TileColours {
     u8 corner[4][3];            /* (0,0) (1,0) (0,1) (1,1) */
 } TileColours;
 
+// A light that is part of the ground's colours.
+typedef struct MapLight {
+    HalVec3 pos;                /* without the map's origin */
+    f32 radius;                 /* +0x0c */
+    u8 rgb[3];                  /* +0x10 */
+    u8 flags;                   /* +0x13 1 = takes light away, 2 = square, on all slopes alike */
+} MapLight;                     /* 0x14 */
+
 // The ground map at *0x543120: a level's "hmp" file. Its offsets are made into pointers when it is loaded.
 typedef struct GroundMap {
     u16 cols, rows;             /* +0x00 squares */
     u16 width, height;          /* +0x04 cells */
     u16 numTextures;            /* +0x08 */
     u16 numWater;               /* +0x0a */
-    u32 unk_0c;
+    u16 numLights;              /* +0x0c */
+    u16 unk_0e;
     HalVec3 origin;             /* +0x10 */
     HalVec3 scale;              /* +0x1c quarter of a square, and a height step */
-    u8 unk_28[0xc];
+    HalVec3 ambient;            /* +0x28 */
     HalVec3 lightDir;           /* +0x34 */
-    u8 unk_40[0x10];
+    HalVec3 light;              /* +0x40 its colour */
+    u8 unk_4c[4];
     s8* heights;                /* +0x50 (cols + 1) per row */
     MapCell* cells;             /* +0x54 */
     u32 unk_58;
     u16* materials;             /* +0x5c filled at run time */
     WaterDef* water;            /* +0x60 */
     TileColours* colours;       /* +0x64 */
-    u32 unk_68, unk_6c, unk_70; /* offsets as well */
+    MapLight* lights;           /* +0x68 */
+    u16* lightCells;            /* +0x6c by cell: its place in the next */
+    u16* lightLists;            /* +0x70 a count, then numbers of lights */
 } GroundMap;
 
 u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face);

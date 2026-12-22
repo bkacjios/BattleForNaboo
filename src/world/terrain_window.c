@@ -82,7 +82,7 @@ RE_HOOK(0x004768A0, Terrain_FillCell);
 // Forgets the lit cells.
 void __cdecl Terrain_ClearLitCells(void)
 {
-    memset(g_LitMap, 0, g_Map->height * g_Map->width);
+    memset(g_LitMapBefore, 0, g_Map->height * g_Map->width);
     g_NumLitBefore = 0;
 }
 RE_HOOK(0x00479270, Terrain_ClearLitCells);
@@ -367,7 +367,7 @@ void __cdecl Terrain_SwapLitCells(void)
         for (s32 x = 0; x < 4; x++)
             for (s32 z = 0; z < 4; z++)
                 v[g_VertexStride[0] * z + x] = saved[z * 4 + x];
-        g_LitMap[g_Map->width * (cell >> 8) + (cell & 0xff)] = 0;
+        g_LitMapBefore[g_Map->width * (cell >> 8) + (cell & 0xff)] = 0;
     }
     for (s32 i = 0; i < g_NumLit; i++) {
         u32* lit = &g_LitVertices[i * 16];
@@ -381,9 +381,9 @@ void __cdecl Terrain_SwapLitCells(void)
             }
         }
     }
-    u8* map = g_LitMapBefore;
-    g_LitMapBefore = g_LitMap;
-    g_LitMap = map;
+    u8* map = g_LitMap;
+    g_LitMap = g_LitMapBefore;
+    g_LitMapBefore = map;
     u32* vertices = g_LitVertices;
     g_LitVertices = g_LitVerticesBefore;
     g_LitVerticesBefore = vertices;
@@ -404,8 +404,8 @@ void __cdecl Terrain_AllocLitCells(void)
     g_LitVerticesBefore = (u32*)(p + 0xc80);
     g_LitCells = (u16*)(p + 0x1900);
     g_LitCellsBefore = (u16*)(p + 0x1964);
-    g_LitMapBefore = p + 0x19c8;
-    g_LitMap = p + 0x19c8 + cells;
+    g_LitMap = p + 0x19c8;
+    g_LitMapBefore = p + 0x19c8 + cells;
     g_NumLitBefore = 0;
     g_NumLit = 0;
 }

@@ -116,9 +116,9 @@ void __cdecl Terrain_LoadMap(void)
     Relocate(&map->heights, base);
     Relocate(&map->cells, base);
     Relocate(&map->colours, base);
-    Relocate(&map->unk_68, base);
-    Relocate(&map->unk_6c, base);
-    Relocate(&map->unk_70, base);
+    Relocate(&map->lights, base);
+    Relocate(&map->lightCells, base);
+    Relocate(&map->lightLists, base);
     g_SecondPass = map->numWater > 0;
     if (map->scale.x > 10.0f)
         g_SecondPass = 0;
@@ -141,13 +141,11 @@ void __cdecl Terrain_MakeEmptyMap(void)
     g_MapOriginX = g_MapOriginY = g_MapOriginZ = 0.0f;
     g_SecondPass = 0;
     map->scale = (HalVec3){ 1.5f, 1.0f, 1.5f };
-    for (s32 i = 0; i < 3; i++) {
-        RE_AT((u8*)map + 0x28 + i * 4, f32) = 255.0f;
-        RE_AT((u8*)map + 0x40 + i * 4, f32) = 255.0f;
+    for (s32 i = 0; i < 3; i++)
         g_NoRoomColour[i] = 0xff;
-    }
+    map->ambient = map->light = (HalVec3){ 255.0f, 255.0f, 255.0f };
     map->lightDir.y = 1.0f;
-    memset((u8*)map + 0x4c, 0xff, 4);
+    memset(map->unk_4c, 0xff, 4);
     map->heights = (s8*)g_NoGroundCell;
     map->cells = (MapCell*)g_NoGroundCell;
     g_MapScaleX = g_MapScaleY = g_MapScaleZ = 1.0f;

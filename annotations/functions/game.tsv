@@ -271,9 +271,14 @@
 004779c0	Terrain_FreeMap		
 004779e0	Ground_SetStart	void __fastcall Ground_SetStart(const ObjFrame* frame)	
 00477c00	Terrain_FillMap	void __fastcall Terrain_FillMap(s32 lod)	
+00478010	Fog_Set	void __fastcall Fog_Set(FogSettings* fog)	
+00478440	Fog_Update	void __fastcall Fog_Update(u8* rgb, u8* farRgb, f32* start, f32* end, s32* amount, s32* farAmount, f32 dt)	
+00478820	Terrain_AddLight	void __fastcall Terrain_AddLight(const GroundLight* light)	
+00478a50	Terrain_AddLightToCell	void __fastcall Terrain_AddLightToCell(const GroundLight* light, s32 cx, s32 cz)	
 00478e90	Terrain_WindowCell	u32* __fastcall Terrain_WindowCell(s32 cx, s32 cz, s32 before)	
 00478f70	Terrain_SwapLitCells	void __cdecl Terrain_SwapLitCells(void)	
 00479270	Terrain_ClearLitCells	void __cdecl Terrain_ClearLitCells(void)	
+004792c0	Terrain_LightCell	void __fastcall Terrain_LightCell(u32* out, u8 single, s32 stride, s32 cx, s32 cz, const HalVec3* normals)	
 00479e90	Terrain_AllocLitCells	void __cdecl Terrain_AllocLitCells(void)	
 00479f50	Terrain_FreeLitCells		
 00479f70	Terrain_GetColour	void __thiscall Terrain_GetColour(u8* rgb, f32 x, f32 z)	

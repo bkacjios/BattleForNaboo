@@ -22,7 +22,7 @@
 #define g_ShadeScale        RE_GLOBAL(0x00521BBC, f32)
 #define g_ShadeBase         RE_ARRAY(0x00521BC0, u8)          // [3]
 
-RE_FUNC(0x00478820, void, __fastcall, Terrain_AddLight, (const GroundLight* light));
+void __fastcall Terrain_AddLight(const GroundLight* light);
 // ghidra: off
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Probe, (void* hit, f32 x, f32 z));
 // ghidra: on
