@@ -293,20 +293,20 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
         f32 scale = Stored((double)r * e->p.speedVar * 0.01f + 1.0 - (double)e->p.speedVar * 0.5f);
         HalVec3 v;
         hal_QuatRotateVector(&turn, &e->p.vel, &v);
-        p->vel.x = (f32)((double)scale * v.x);
-        p->vel.y = (f32)((double)scale * v.y);
-        p->vel.z = (f32)((double)scale * v.z);
+        p->vel.x = hal_Rounded((double)scale * v.x);
+        p->vel.y = hal_Rounded((double)scale * v.y);
+        p->vel.z = hal_Rounded((double)scale * v.z);
     } else {
         hal_QuatRotateVector(&turn, &e->p.vel, &p->vel);
     }
     if (vel != NULL)
-        p->vel.x = (f32)((double)p->vel.x + vel->x);
+        p->vel.x = hal_Rounded((double)p->vel.x + vel->x);
     p->vel.y = (f32)((double)vel->y + p->vel.y);
     p->vel.z = (f32)((double)vel->z + p->vel.z);
 
     s32 r = (s16)Random_Next() % 100;
     double life = (double)r * e->p.lifeVar * 0.01f + e->p.life;
-    p->life = (f32)life;
+    p->life = hal_Rounded(life);
 
     if (e->p.flags & PF_CHILD_OBJECT) {
         *(f32*)&p->childLife = (f32)life;
@@ -352,7 +352,7 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
     p->sprite.height = e->p.sizeStart;
     p->sprite.width = e->p.sizeStart;
     if ((e->p.sizeEnd > 0.0f || e->p.sizeEnd < 0.0f) && (e->p.sizeEnd > e->p.sizeStart || e->p.sizeEnd < e->p.sizeStart))
-        p->sizeSpeed = (f32)(((double)e->p.sizeEnd - e->p.sizeStart) / p->life);
+        p->sizeSpeed = hal_Rounded(((double)e->p.sizeEnd - e->p.sizeStart) / p->life);
     else
         p->sizeSpeed = 0.0f;
     if (g_LevelHasRooms) {

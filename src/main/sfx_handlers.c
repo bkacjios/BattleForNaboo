@@ -870,11 +870,11 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
         f32 dt = *(const f32*)data;
         if (d->type >= 1 && d->type <= 3) {
             double time = (double)dt * d->rate + d->time;
+            d->time = (f32)time;
             if (time >= 1.0f) {
                 Obj_Delete(obj->id);
                 break;
             }
-            d->time = (f32)time;
             double grown = (double)d->grow * d->rate * dt;
             d->scale.x = (f32)(grown + d->scale.x);
             d->scale.z = (f32)(grown + d->scale.z);
