@@ -1,3 +1,31 @@
 #addr	name	type	comment
 00543108	g_LevelResGroup	s32	resource group of the current level
 00543298	g_GameThreadId	u32	
+0054c4b8	g_Level	LevelFile*	
+0054c4bc	g_LevelMinX	float	
+0054c4c0	g_LevelMinZ	float	
+0054c4c4	g_LevelMaxX	float	
+0054c4c8	g_LevelMaxZ	float	
+0054c4cc	g_LevelCellsX	int	
+0054c4d0	g_LevelCellsZ	int	
+0054c4e0	g_SpawnCenter	HalVec3	
+0054c4d8	g_SpawnWaiting	ushort	
+0054c4f8	g_SpawnFreeHead	ushort	
+0054c500	g_NumStaticActors	uint	
+0054c504	g_SpawnGrid	SpawnGrid*	
+0054c51c	g_SpawnFarSq	float	
+0054c520	g_SpawnWatchHead	ushort	
+0054c522	g_SpawnedCount	ushort	
+0054c524	g_SpawnRange	float	
+0054c528	g_SpawnNodes	SpawnNode*	
+0054c52c	g_StaticActors	LevelActor**	
+0054c530	g_GroupDepth	int	
+00542d54	g_LevelCounters	int[128]	
+00543110	g_LevelFlags	uint[4]	
+0054a1c8	g_SplineSlot	int	
+0054a1cc	g_SplineNext	ushort	
+0054a1d0	g_SplineLength	uint	
+0054a1d8	g_SplineCache	SplineRecord[64]	
+0054bdd8	g_SplineData	uchar*	
+0054bddc	g_SplineTags	uint[64]	
+00528bf0	g_CraftModels	uint	
