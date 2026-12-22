@@ -324,7 +324,7 @@
 004f0dd0	Ctrl_Update	void __stdcall Ctrl_Update(f32 dt)	Rogue Squadron 00466ae7, main/controller.c
 004f1ad0	Ctrl_DecayMouseAxis	void __fastcall Ctrl_DecayMouseAxis(s16 delta, f32* accum, f32 dt, f32* timer)	Rogue Squadron 0046811f, main/controller.c
 004f1bf0	Ctrl_ButtonBitIndex	s32 __fastcall Ctrl_ButtonBitIndex(u32 mask)	
-004f1c40	Ctrl_IsActionPressed	u8 __fastcall Ctrl_IsActionPressed(s32 device, u32 action)	
+004f1c40	Ctrl_IsActionPressed	u32 __fastcall Ctrl_IsActionPressed(s32 device, u32 action)	
 004f1d10	Ctrl_GetHeldTime	f32 __fastcall Ctrl_GetHeldTime(u32 unused, u32 action)	
 004f1e40	Ctrl_SetHeldTime	void __fastcall Ctrl_SetHeldTime(u32 unused, u32 action, s32 value)	
 004f1f00	Ctrl_PressAction	void __fastcall Ctrl_PressAction(u32 unused, u32 action)	

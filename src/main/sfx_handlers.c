@@ -43,7 +43,7 @@ RE_FUNC(0x004D9620, void, __fastcall, Sfx_Unk_4D9620,
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
-RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom,
+RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));

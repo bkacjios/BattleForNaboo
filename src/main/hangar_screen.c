@@ -597,7 +597,7 @@ void __fastcall Hangar_Draw(ModelView* views)
             h_BlinkTime = 0.0f;
             h_Unk55CDE8 = 0;
         } else {
-            h_BlinkTime = h_BlinkTime + dt;
+            h_BlinkTime = hal_Rounded((long double)h_BlinkTime + dt);
             long double blink = cosl((long double)3.1415927f * h_BlinkTime);
             if (blink < 0.0f)
                 blink = -blink;
@@ -742,19 +742,19 @@ void __cdecl Hangar_StartDeparture(void)
                    ((long double)k_ForwardAccel * k_Duration * 0.5f + k_InitialForward) * k_Duration);
     ModelInst* inst = h->crafts[0].inst;
     h_Craft = inst;
-    f32 scale = (f32)((long double)*(const f32*)&inst->def->unk_3c * 0.008f);
+    f32 scale = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * 0.008f);
     if (h->crafts[0].craft == 0xB)
-        scale = (f32)((long double)scale * 0.4f);
+        scale = hal_Rounded((long double)scale * 0.4f);
     h_CraftScale = scale;
-    ObjFrame frame;
-    memcpy(&frame, &h->frame, sizeof frame);
-    frame.pos.x = (f32)((long double)frame.fwd.x * k_EndDistance + frame.pos.x);
-    frame.pos.y = (f32)((long double)k_EndDistance * frame.fwd.y + frame.pos.y);
-    frame.pos.z = (f32)((long double)frame.fwd.z * k_EndDistance + frame.pos.z);
-    h_CraftPos.x = frame.pos.x;
-    h_CraftPos.z = frame.pos.z;
-    frame.pos.y = frame.pos.y - h_CraftHeights[h->crafts[0].craft];
-    h_CraftPos.y = frame.pos.y;
+    union { ObjFrame frame; u8 body[0x30]; } copy;      // copied as a body, as HangarEngines_Create reads it
+    memcpy(copy.body, &h->frame, sizeof copy.body);
+    copy.frame.pos.x = hal_Rounded((long double)copy.frame.fwd.x * k_EndDistance + copy.frame.pos.x);
+    copy.frame.pos.y = hal_Rounded((long double)k_EndDistance * copy.frame.fwd.y + copy.frame.pos.y);
+    copy.frame.pos.z = hal_Rounded((long double)copy.frame.fwd.z * k_EndDistance + copy.frame.pos.z);
+    h_CraftPos.x = copy.frame.pos.x;
+    h_CraftPos.z = copy.frame.pos.z;
+    copy.frame.pos.y = hal_Rounded((long double)copy.frame.pos.y - h_CraftHeights[h->crafts[0].craft]);
+    h_CraftPos.y = copy.frame.pos.y;
     f32 k = (f32)((long double)scale / h->crafts[0].scale);
 
     // the eye: the offset from the craft, turned like the craft on the carousel
@@ -769,7 +769,7 @@ void __cdecl Hangar_StartDeparture(void)
     hal_MtxSetTranslation(&offset, -v.x, -v.y, -v.z);
     hal_MtxMul(&m, &offset, &out);
     m = out;
-    Frame_ToMatrix(&at, &frame, 1.0f);
+    Frame_ToMatrix(&at, &copy.frame, 1.0f);
     hal_MtxMul(&at, &m, &out);
     m = out;
     Frame_FromMatrix(&h_Eye, &m);
@@ -781,21 +781,21 @@ void __cdecl Hangar_StartDeparture(void)
     Frame_ToMatrix(&m, &h_Eye, 1.0f);
     m.t = (HalVec3){ 0.0f, 0.0f, 0.0f };
     hal_MtxTransformPoint(&m, &c, &moved);
-    h_Eye.pos.x = h_Eye.pos.x + moved.x;
-    h_Eye.pos.y = h_Eye.pos.y + moved.y;
-    h_Eye.pos.z = h_Eye.pos.z + moved.z;
+    h_Eye.pos.x = hal_Rounded((long double)h_Eye.pos.x + moved.x);
+    h_Eye.pos.y = hal_Rounded((long double)h_Eye.pos.y + moved.y);
+    h_Eye.pos.z = hal_Rounded((long double)h_Eye.pos.z + moved.z);
     g_Camera = h_Eye;
     h_EyeStart = h_Eye;
-    h_EyeOffset.x = h_Eye.pos.x - frame.pos.x;
-    h_EyeOffset.y = h_Eye.pos.y - frame.pos.y;
-    h_EyeOffset.z = h_Eye.pos.z - frame.pos.z;
+    h_EyeOffset.x = h_Eye.pos.x - copy.frame.pos.x;
+    h_EyeOffset.y = h_Eye.pos.y - copy.frame.pos.y;
+    h_EyeOffset.z = h_Eye.pos.z - copy.frame.pos.z;
     h_DropSpeed = k_InitialDrop;
     long double drop = ((long double)k_DropAccel * duration * 0.5f + k_InitialDrop) * duration;
     h_Eye.pos.z = (f32)((long double)h_Eye.pos.z - drop);
-    frame.pos.z = (f32)((long double)h_EndZ + h->frame.pos.z);
-    h_CraftPos = frame.pos;
+    copy.frame.pos.z = (f32)((long double)h_EndZ + h->frame.pos.z);
+    h_CraftPos = copy.frame.pos;
     h_Trail = EngineGlow_Create(h_Craft, 0);
-    HangarEngines_Create(h_Craft, &frame, h->crafts[0].craft);
+    HangarEngines_Create(h_Craft, &copy.frame, h->crafts[0].craft);
 }
 RE_HOOK(0x004EC990, Hangar_StartDeparture);
 

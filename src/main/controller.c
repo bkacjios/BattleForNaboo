@@ -504,7 +504,7 @@ s32 __fastcall Ctrl_ButtonBitIndex(u32 mask)
 RE_HOOK(0x004F1BF0, Ctrl_ButtonBitIndex);
 
 // device: 0 and up = all devices, -1 = mouse and keyboard, -2 = keyboard.
-u8 __fastcall Ctrl_IsActionPressed(s32 device, u32 action)
+u32 __fastcall Ctrl_IsActionPressed(s32 device, u32 action)
 {
     if (device >= 0 && g_JoystickEnabled != 0 && Ctrl_IsJoyButtonPressed(device, g_Binds[0][action]))
         return 1;

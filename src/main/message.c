@@ -22,7 +22,7 @@
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)          // levels 1, 15, 18 and 21
 
 // Moves *room along the way between two points.
-RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom, (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom, (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 
 enum { NODE_INDEX = 0x7ff };
 

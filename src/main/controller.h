@@ -40,7 +40,7 @@ void __cdecl Ctrl_Init(void);
 void __stdcall Ctrl_Update(f32 dt);
 void __fastcall Ctrl_DecayMouseAxis(s16 delta, f32* accum, f32 dt, f32* timer);
 s32 __fastcall Ctrl_ButtonBitIndex(u32 mask);
-u8 __fastcall Ctrl_IsActionPressed(s32 device, u32 action);
+u32 __fastcall Ctrl_IsActionPressed(s32 device, u32 action);
 f32 __fastcall Ctrl_GetHeldTime(u32 unused, u32 action);
 void __fastcall Ctrl_SetHeldTime(u32 unused, u32 action, s32 value);
 void __fastcall Ctrl_PressAction(u32 unused, u32 action);
