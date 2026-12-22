@@ -51,3 +51,8 @@ s32 __fastcall LoopSound_Start(SND_EMITTER* em, const SND_FVECTOR* pos, u32 soun
 s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data);
 s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data);
 s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data);
+void __cdecl Explosions_Init(void);
+void __cdecl Explosion_LoadTextures(void);
+void __fastcall Explosion_SpawnCluster(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base);
+void __fastcall Explosion_SpawnSeries(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base, f32 step,
+                                      u32 sound);

@@ -55,5 +55,9 @@ typedef struct Callouts {
 } Callouts;
 
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
+// ghidra: off
 void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg);
+// ghidra: on
+// ghidra: off
 u8 __thiscall Callouts_SayOnce(Callouts* c, u32 id, u32 arg);
+// ghidra: on

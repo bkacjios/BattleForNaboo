@@ -150,6 +150,7 @@
 004a1470	Explosion_StopLoop	void __fastcall Explosion_StopLoop(u8 slot)	weapons/explosions.c
 004a14f0	Explosion_MoveLoop	void __fastcall Explosion_MoveLoop(u8 slot, const SND_FVECTOR* pos)	weapons/explosions.c
 004a1560	Debris_DrawPending	void __cdecl Debris_DrawPending(void)	weapons/explosions.c
+004a15f0	Explosions_Init	void __cdecl Explosions_Init(void)	weapons/explosions.c
 004a1930	Explosion_Handler	s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)	weapons/explosions.c
 004a1bf0	Explosion_SpawnSmall	void __fastcall Explosion_SpawnSmall(const HalVec3* pos)	weapons/explosions.c
 004a1c40	Explosion_Spawn	void __fastcall Explosion_Spawn(const HalVec3* pos, u8 flash, f32 size, u32 a, u32 b)	weapons/explosions.c
@@ -159,3 +160,6 @@
 004a2250	Explosion_SpawnPair	void __fastcall Explosion_SpawnPair(const HalVec3* pos, u32 unk, f32 size, f32 size2)	weapons/explosions.c
 004a22a0	Explosion_SpawnOther	void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c)	weapons/explosions.c
 004a22f0	Puff_Handler	s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)	weapons/explosions.c
+004a25c0	Explosion_LoadTextures	void __cdecl Explosion_LoadTextures(void)	weapons/explosions.c
+004a29c0	Explosion_SpawnCluster	void __fastcall Explosion_SpawnCluster(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base)	weapons/explosions.c
+004a2b40	Explosion_SpawnSeries	void __fastcall Explosion_SpawnSeries(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base, f32 step, u32 sound)	weapons/explosions.c

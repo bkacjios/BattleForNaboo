@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
 #include "craft/craft_vars.h"
+#include "weapons/explosions.h"
 #include "weapons/weapons.h"
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
@@ -27,7 +28,6 @@ RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,
 RE_FUNC(0x00432660, u32, __fastcall, Model_FindByName, (const char* name));
 RE_FUNC(0x004356F0, const HalVec3*, __fastcall, Model_GetCenter, (void* inst));
 RE_FUNC(0x0043B070, const u8*, __fastcall, Room_GetVisible, (u32 room));
-RE_FUNC(0x004A15F0, void, __cdecl, Explosions_Init, (void));
 RE_FUNC(0x004E4BC0, void, __fastcall, Fx_MuzzleFlashA,
         (const HalVec3* pos, u32 type, f32 length, f32 unk, u32 objId, u32 flags, f32 scale));
 RE_FUNC(0x004E4CB0, void, __fastcall, Fx_MuzzleFlashB,

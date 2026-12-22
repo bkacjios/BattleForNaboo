@@ -50,3 +50,18 @@
 0054ccb8	g_Debris	DebrisState*	
 0054ccc0	g_LoopSoundBits	byte	
 0054ce00	g_ExplosionCount	uint	
+005430d4	g_LaserList	u32	
+005430d8	g_BombList	u32	
+005430ec	g_HitList	u32	
+00543814	g_PlayerHits	u32	
+00549158	g_Listener	HalVec3	
+0054cab0	g_FlySlotCount	u8	
+0054cab8	g_FlyEmitters	u8[]	[288]
+0054cbd8	g_FlySlots	u8[]	[4]
+0054ccb0	g_LaserTextures	u16[]	[4]
+0054cce4	g_GlowColor2	u8[]	[64]
+0054cd24	g_IonFrames	u16[]	[6]
+0054cd70	g_ExploFrames	u16[]	[20]
+0054cd98	g_ExploHiFrames	u16[]	[19]
+0054cdc0	g_GlowRamp	u8[]	[64]
+0054ce14	g_PuffFrame	u16	

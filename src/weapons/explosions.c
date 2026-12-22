@@ -2,6 +2,8 @@
 #include "re/hook.h"
 #include "main/model.h"
 #include "main/random.h"
+#include "gsys/gsys.h"
+#include "main/hal_helper.h"
 #include "musyx/lib.h"
 #include "weapons/explosions.h"
 #include "weapons/laser.h"
@@ -22,6 +24,10 @@
 #define g_ExploHiFrames    RE_ARRAY(0x0054CD98, u16)     // 19
 #define g_SmokeFrames      RE_ARRAY(0x0054CE04, u16)     // 8
 #define g_PuffFrame        RE_GLOBAL(0x0054CE14, u16)
+#define g_LaserTextures    RE_ARRAY(0x0054CCB0, u16)     // 4: two per range of slots
+#define g_GlowColor        RE_ARRAY(0x0054CD30, u8)      // 16 of 4 bytes
+#define g_GlowColor2       RE_ARRAY(0x0054CCE4, u8)      // 16 of 4 bytes
+#define g_GlowRamp         RE_ARRAY(0x0054CDC0, u8)      // 16 of 4 bytes
 
 RE_FUNC(0x004556A0, x87_ret, __cdecl, Sfx_GetDistanceUnit, (void));
 RE_FUNC(0x0044C840, void*, __fastcall, View_Get, (u32 n));
@@ -437,3 +443,160 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
     return 1;
 }
 RE_HOOK(0x004A22F0, Puff_Handler);
+
+// One quad of a bolt as the renderer draws it.
+typedef struct BoltQuad {
+    u32 flags;
+    u32 mode;
+    u32 texture;                /* in the upper half */
+    u16 vertex[4];
+    u16 unk_14[3];
+    u16 uv[4];
+    u16 unk_22;
+    u8 rgba[4];
+} BoltQuad;                     /* 0x28 */
+
+typedef struct BoltRecord {
+    HalNode node;
+    HalNodeData data;           /* +0x10 */
+    HalObject object;           /* +0x44 */
+    struct { u8 unk_00[8]; BoltQuad* quads; u32 count; } mesh;  /* +0x94 */
+    BoltQuad quad[2];           /* +0xa4 */
+    s16 vertex[6][4];           /* +0xf4 */
+} BoltRecord;                   /* 0x124 */
+_Static_assert(sizeof(BoltRecord) == 0x124, "BoltRecord");
+
+// Loads the textures of the laser bolts and sets up the 32 records they are drawn with.
+void __cdecl Explosions_Init(void)
+{
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BC6C), NULL, g_LaserTextures, 0, 0, NULL);
+    g_Debris = gsys_malloc(0x2528, 0);
+    __builtin_memset(g_Debris, 0, 0x2528);
+    BoltRecord* r = (BoltRecord*)g_Debris;
+    for (s32 i = 0; i < 32; i++, r++) {
+        r->node.data = &r->data;
+        r->data.objects = &r->object;
+        r->object.flags = 0x100108;
+        r->object.renderFlags = 0x11;
+        r->object.unk_14 = 0xffffffff;
+        r->object.prims = &r->mesh;
+        r->object.verts = r->vertex;
+        r->object.numVerts = 6;
+        r->mesh.quads = r->quad;
+        r->mesh.count = 2;
+        for (s32 k = 0; k < 2; k++) {
+            BoltQuad* q = &r->quad[k];
+            q->flags = 0x8e;
+            q->mode = 0x0a0c9005;
+            q->texture = 0;
+            q->vertex[0] = k * 2;
+            q->vertex[1] = k * 2 + 1;
+            q->vertex[2] = k * 2 + 3;
+            q->vertex[3] = k * 2 + 2;
+            q->unk_14[0] = q->unk_14[1] = q->unk_14[2] = 0;
+            q->uv[0] = q->uv[1] = q->uv[2] = q->uv[3] = 0x1000;
+            q->unk_22 = 0;
+            q->rgba[0] = q->rgba[1] = q->rgba[2] = 0xff;
+            q->rgba[3] = 0x7f;
+        }
+        const u16* texture = i < 16 ? g_LaserTextures : g_LaserTextures + 2;
+        r->quad[0].texture = (u32)texture[0] << 16;
+        r->quad[1].texture = (u32)texture[1] << 16;
+        if (i < 16)
+            g_Debris->ringA[i] = (u8)i;
+        else
+            g_Debris->ringB[i - 16] = (u8)i;
+    }
+    g_Debris->aRead = 0;
+    g_Debris->aWrite = 15;
+    g_Debris->bRead = 0;
+    g_Debris->bWrite = 15;
+    g_Debris->numPending = 0;
+}
+RE_HOOK(0x004A15F0, Explosions_Init);
+
+static inline u8 Ramp(u8 from, u8 to, s32 i)
+{
+    long double v = (long double)(to - from) * (f32)i * 0.0625f + from;
+    if (!(v < 255.0f))
+        return 255;
+    return v > 0.0f ? (u8)(s32)v : 0;
+}
+
+// The pictures of the explosions and three colour tables of the level, taken from the dust palette.
+void __cdecl Explosion_LoadTextures(void)
+{
+    g_ExplosionCount = 0;
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BCF8), (const char*)RE_ADDR(0x0052BD08), g_ExploFrames, 0, 0, NULL);
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BCDC), (const char*)RE_ADDR(0x0052BCEC), g_ExploHiFrames, 0, 0, NULL);
+    s32 share = g_LowMemory && (g_LevelHasRooms || g_StartLevel == 0x14) ? 8 : 0;
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BCC0), (const char*)RE_ADDR(0x0052BCD0), g_IonFrames, 0, share, NULL);
+    share = g_LowMemory && (g_LevelHasRooms || g_StartLevel == 0x14) ? 8 : 0;
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BCA4), (const char*)RE_ADDR(0x0052BCB4), g_SmokeFrames, 0, share, NULL);
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BC88), (const char*)RE_ADDR(0x0052BC98), &g_PuffFrame, 0, 0, NULL);
+
+    u8* palette = Data_LoadResourceEx((const char*)RE_ADDR(0x0052BC7C), 0);
+    for (s32 i = 0; i < 16; i++) {
+        const u8* level = palette + g_StartLevel * 4;
+        u8 alpha = (u8)(0xff - (i << 4));
+        for (s32 k = 0; k < 3; k++) {
+            g_GlowColor[i * 4 + k] = level[k - 4];
+            g_GlowColor2[i * 4 + k] = level[0x7c + k];
+        }
+        g_GlowColor[i * 4 + 3] = alpha;
+        g_GlowColor2[i * 4 + 3] = alpha;
+        g_GlowRamp[i * 4] = Ramp(level[0xfc], level[0x1fc], i);
+        g_GlowRamp[i * 4 + 1] = Ramp(level[0xfd], level[0x1fd], i);
+        g_GlowRamp[i * 4 + 2] = Ramp(level[0xfe], level[0x1fe], i);
+        g_GlowRamp[i * 4 + 3] = Ramp(level[0x17c], level[0x27c], i);
+    }
+    gsys_free(palette);
+}
+RE_HOOK(0x004A25C0, Explosion_LoadTextures);
+
+static inline s32 RandomByte(void)
+{
+    return (s16)(Random_Next() & 0xff);
+}
+
+static inline f32 ClusterSize(f32 range, f32 base)
+{
+    return hal_Rounded(((long double)RandomByte() * range * 0.00390625f + base) * 0.5f);
+}
+
+static inline f32 Scattered(f32 at, f32 spread)
+{
+    s32 r = RandomByte();
+    return hal_Rounded(((long double)spread - (long double)r * spread * 0.0078125f) + at);
+}
+
+// Several explosions at once about a point.
+void __fastcall Explosion_SpawnCluster(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base)
+{
+    for (u32 i = 0; i < count; i++) {
+        f32 size = ClusterSize(range, base);
+        HalVec3 at;
+        at.x = Scattered(pos->x, spread);
+        at.y = Scattered(pos->y, spread);
+        at.z = Scattered(pos->z, spread);
+        Explosion_Spawn(&at, i == 0, size, 0, 0xffffffff);
+    }
+}
+RE_HOOK(0x004A29C0, Explosion_SpawnCluster);
+
+// The same one after another, each with a sound.
+void __fastcall Explosion_SpawnSeries(const HalVec3* pos, u32 count, f32 spread, f32 range, f32 base, f32 step,
+                                      u32 sound)
+{
+    f32 wait = 0.0f;
+    for (u32 i = 0; i < count; i++) {
+        f32 size = ClusterSize(range, base);
+        HalVec3 at;
+        at.x = Scattered(pos->x, spread);
+        at.y = Scattered(pos->y, spread);
+        at.z = Scattered(pos->z, spread);
+        Explosion_Spawn(&at, i == 0, size, RE_AT(&wait, u32), sound);
+        wait = hal_Rounded((long double)wait + step);
+    }
+}
+RE_HOOK(0x004A2B40, Explosion_SpawnSeries);

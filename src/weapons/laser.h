@@ -69,6 +69,8 @@ typedef struct LaserMesh {
 } LaserMesh;                    /* 0x124 */
 
 void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt);
+// ghidra: off
 void __thiscall Laser_Home(LaserVars* v, f32 dt);
+// ghidra: on
 void __fastcall Debris_Draw(ModelView* view, LaserVars* v, u8 link);
 s32 __fastcall Laser_Handler(GameObj* obj, s32 msg, void* data);
