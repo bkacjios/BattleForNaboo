@@ -97,10 +97,14 @@ u8 __cdecl gsys_AcquireKeyboard(void);
 
 #ifdef RE_ENHANCEMENTS
 // The game runs on without the focus (dx_glue/windowed.c). The devices report nothing then, so that a key held while switching
-// away does not stay down. The mouse is the game's only in a mission; elsewhere it can be used to move the window.
+// away does not stay down. In a mission the mouse is the game's; elsewhere only over the
+// picture, so that it can be used to move the window.
 static int Unfocused(int mouse)
 {
-    return windowed_Enabled() && (GetForegroundWindow() != (HWND)g_hMainWnd || (mouse && !windowed_MouseCaptured()));
+    s32 x, y, w, h;
+    int inside;
+    return windowed_Enabled() && (GetForegroundWindow() != (HWND)g_hMainWnd || (mouse && !windowed_MouseCaptured() &&
+                                       (!windowed_CursorPos(&x, &y, &w, &h, &inside) || !inside)));
 }
 #endif
 
