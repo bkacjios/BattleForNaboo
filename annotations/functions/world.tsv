@@ -134,7 +134,12 @@
 0048c2b0	Players_Kill	void __thiscall Players_Kill(Players* p, u32 n, u32 kind, const void* hit)	craft/craft_logic.c
 0048c3e0	Craft_Explode	void __fastcall Craft_Explode(u8* craft)	craft/craft_misc.c
 0048c4c0	Players_UpdateDead	void __thiscall Players_UpdateDead(Players* p, u32 n, f32 dt)	craft/craft_logic.c
+0048c990	Players_SwitchCraft	void __fastcall Players_SwitchCraft(u32 n)	
+0048ccf0	Players_ChangeCraft	void __stdcall Players_ChangeCraft(u32 n, u32 type)	
+0048d120	Players_CreateObject	void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)	
+0048d700	Players_Draw	void __thiscall Players_Draw(Players* p, u32 n, ModelView* view)	
 0048d900	Craft_FreeVars	void __fastcall Craft_FreeVars(u32 unused, u32 unused2, u8* vars)	craft/craft_parts.c
+0048d9c0	Players_Restart	void __thiscall Players_Restart(Players* p, u32 n, const u8* point)	
 0048dcd0	Callouts_Init	void __fastcall Callouts_Init(Callouts* c)	craft/callouts.c
 0048dd00	Callouts_Say	void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg)	craft/callouts.c
 0048dd50	Callouts_SayOnce	u8 __thiscall Callouts_SayOnce(Callouts* c, u32 id, u32 arg)	craft/callouts.c
@@ -142,6 +147,8 @@
 0048de30	Callouts_Tick	void __thiscall Callouts_Tick(Callouts* c, f32 dt)	craft/callouts.c
 0048de60	Craft_Clear_48DE60	void __fastcall Craft_Clear_48DE60(u8* vars)	craft/craft_misc.c
 0048de90	Craft_Nothing_48DE90	void __cdecl Craft_Nothing_48DE90(void)	craft/craft_misc.c
+0048deb0	Craft_GetGunFrame	void __fastcall Craft_GetGunFrame(CraftVars* c, u32 gun, ObjBody* out)	
+0048dff0	Craft_GetSecondaryFrame	void __fastcall Craft_GetSecondaryFrame(CraftVars* c, ObjBody* out)	
 0048e0c0	ControlParams_SetA	void __fastcall ControlParams_SetA(ControlParams* p)	craft/control.c
 0048e180	ControlParams_SetB	void __fastcall ControlParams_SetB(ControlParams* p)	craft/control.c
 0048e240	ControlParams_SetC	void __fastcall ControlParams_SetC(ControlParams* p)	craft/control.c
