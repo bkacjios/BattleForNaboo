@@ -48,3 +48,6 @@ void __fastcall Explosion_SpawnDouble(const HalVec3* pos, u32 unk, f32 size);
 void __fastcall Explosion_SpawnPair(const HalVec3* pos, u32 unk, f32 size, f32 size2);
 void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c);
 s32 __fastcall LoopSound_Start(SND_EMITTER* em, const SND_FVECTOR* pos, u32 sound);
+s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data);

@@ -1,5 +1,7 @@
 // Explosions: their looping sound, the queues of effect slots and the functions that create the objects.
 #include "re/hook.h"
+#include "main/model.h"
+#include "main/random.h"
 #include "musyx/lib.h"
 #include "weapons/explosions.h"
 #include "weapons/laser.h"
@@ -13,9 +15,17 @@
 #define g_LoopEmitters     ((SND_EMITTER*)RE_ADDR(0x0054CC18))  // two of 0x4c bytes, the volume at +0x48
 #define g_LoopDir          ((const SND_FVECTOR*)RE_ADDR(0x0051B320))
 #define g_LoopDirUpdate    ((const SND_FVECTOR*)RE_ADDR(0x0051B330))
+#define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
+#define g_LowMemory        RE_GLOBAL(0x00543418, u8)
+#define g_IonFrames        RE_ARRAY(0x0054CD24, u16)     // 6
+#define g_ExploFrames      RE_ARRAY(0x0054CD70, u16)     // 20
+#define g_ExploHiFrames    RE_ARRAY(0x0054CD98, u16)     // 19
+#define g_SmokeFrames      RE_ARRAY(0x0054CE04, u16)     // 8
+#define g_PuffFrame        RE_GLOBAL(0x0054CE14, u16)
 
 RE_FUNC(0x004556A0, x87_ret, __cdecl, Sfx_GetDistanceUnit, (void));
 RE_FUNC(0x0044C840, void*, __fastcall, View_Get, (u32 n));
+RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
 RE_FUNC(0x004E4DA0, void, __fastcall, Fx_Flash, (const HalVec3* pos, u32 unused, f32 size, f32 time, f32 scale));
 
 // Puts a slot back into the queue for its range.
@@ -193,3 +203,237 @@ void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c)
     Obj_Create((void*)RE_CODE(0x004A22F0), &p, 1, 0xa);
 }
 RE_HOOK(0x004A22A0, Explosion_SpawnOther);
+
+// The variables of the three kinds of effect object below: a sprite and its state.
+typedef struct ExplosionVars {
+    HalSprite sprite;           /* +0x00 */
+    HalVec3 pos;                /* +0x2c */
+    f32 frame;                  /* +0x38 */
+    f32 age;                    /* +0x3c */
+    f32 alpha;                  /* +0x40 */
+    f32 size;                   /* +0x44 */
+    f32 growth;                 /* +0x48 per second */
+    u8 kind;                    /* +0x4c of the ring: 1 = of smoke */
+    u8 flash;                   /* +0x4d lights the view up */
+    u8 unk_4e[2];
+    f32 wait;                   /* +0x50 seconds until it shows */
+    u32 sound;                  /* +0x54 played then, -1 = none */
+} ExplosionVars;                /* 0x58 */
+
+// Creation record of a puff of smoke.
+typedef struct PuffParams {
+    const HalVec3* pos;
+    f32 size;                   /* +0x04 */
+    const u8* color;            /* +0x08 four bytes */
+    f32 wait;                   /* +0x0c */
+} PuffParams;
+
+// Data of MSG_DRAW as the puff reads it.
+typedef struct PuffDrawContext {
+    ModelView views;
+    u8 unk_148[0x148];
+    f32 seconds;                /* +0x290 */
+} PuffDrawContext;
+
+static inline f32 RandomSize(f32 base)
+{
+    s32 r = (s16)(Random_Next() & 0xff);
+    return hal_Rounded(((long double)r * 0.003921569f + 2.5f) * base);
+}
+
+static inline void Effect_Link(ExplosionVars* v, ModelView* view)
+{
+    v->sprite.pos[0] = (s16)(s32)(((long double)v->pos.x - view->camera->pos.x) * 16.0f);
+    v->sprite.pos[1] = (s16)(s32)(((long double)v->pos.y - view->camera->pos.y) * 16.0f);
+    v->sprite.pos[2] = (s16)(s32)(((long double)v->pos.z - view->camera->pos.z) * 16.0f);
+    v->sprite.next = (HalSprite*)view->lists[48];
+    view->lists[48] = (HalNode*)&v->sprite;
+}
+
+// The fire ball of an explosion: twenty pictures in a second, after an optional wait.
+s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
+{
+    ExplosionVars* v = obj->mem;
+    switch ((u16)msg) {
+    case 1: {
+        const ExplosionParams* p = data;
+        v->sprite.flags = 0x100;
+        v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
+        v->sprite.width = v->sprite.height = RandomSize(p->size);
+        v->pos = *p->pos;
+        v->frame = 0.0f;
+        v->wait = RE_AT(&p->unk_14, f32);
+        v->sound = p->unk_18;
+        v->flash = p->kind != 0;
+        List_Insert(g_FadingList, obj);
+        break;
+    }
+    case 3: {
+        f32 dt = *(const f32*)data;
+        long double wait = (long double)v->wait - dt;
+        v->wait = hal_Rounded(wait);
+        if (wait > 0.0f)
+            break;
+        v->wait = 0.0f;
+        if (v->sound != 0xffffffff) {
+            Sfx_PlayAt(&v->pos, v->sound);
+            v->sound = 0xffffffff;
+        }
+        long double frame = (long double)dt * 20.0f + v->frame;
+        v->frame = hal_Rounded(frame);
+        if ((s32)frame >= 20)
+            Obj_Delete(obj->id);
+        break;
+    }
+    case 4: {
+        if (v->wait > 0.0f)
+            break;
+        ModelView* view = data;
+        if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
+            break;
+        v->sprite.material = g_ExploFrames[(s32)v->frame];
+        if (!g_LowMemory || g_StartLevel == 0x14) {
+            s32 i = (s32)v->frame;
+            if (i < 19 && (long double)v->frame - i > 0.5f)
+                v->sprite.material = g_ExploHiFrames[i];
+        }
+        Effect_Link(v, view);
+        if (v->flash)
+            RE_AT((u8*)view + 0xb0, u32) |= 0x60000;
+        break;
+    }
+    }
+    return 1;
+}
+RE_HOOK(0x004A1930, Explosion_Handler);
+
+// The growing ring or ball that goes with an explosion, of smoke or of ions.
+s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
+{
+    ExplosionVars* v = obj->mem;
+    switch ((u16)msg) {
+    case 1: {
+        const ExplosionParams* p = data;
+        v->sprite.flags = 0x300;
+        v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
+        v->sprite.rgba = 0xffffffff;
+        v->alpha = 255.0f;
+        v->kind = p->kind;
+        v->sprite.material = v->kind == 1 ? g_SmokeFrames[0] : g_IonFrames[0];
+        v->size = RandomSize(p->size);
+        s32 r = (s16)(Random_Next() & 0xff);
+        v->growth = hal_Rounded(((long double)r * 0.003921569f + 2.5f) * p->size2 - v->size);
+        v->sprite.width = v->sprite.height = v->size;
+        const u8* color = (const u8*)p->unk_04;
+        if (color != NULL) {
+            ((u8*)&v->sprite.rgba)[0] = color[0];
+            ((u8*)&v->sprite.rgba)[1] = color[1];
+            ((u8*)&v->sprite.rgba)[2] = color[2];
+        }
+        v->pos = *p->pos;
+        v->frame = 0.0f;
+        v->age = 0.0f;
+        List_Insert(g_FadingList, obj);
+        break;
+    }
+    case 3: {
+        f32 dt = *(const f32*)data;
+        long double age = (long double)v->age + dt;
+        v->age = hal_Rounded(age);
+        if (v->kind != 1) {
+            v->frame = hal_Rounded((long double)dt * 120.0f + v->frame);
+            v->sprite.width = v->sprite.height = v->size = hal_Rounded((long double)v->growth * dt + v->size);
+            if (v->age < 0.5f)
+                break;
+            long double alpha = (long double)v->alpha - (long double)dt * 512.0f;
+            v->alpha = hal_Rounded(alpha);
+            if (alpha > 0.0f)
+                ((u8*)&v->sprite.rgba)[3] = (u8)(s32)alpha;
+            else
+                Obj_Delete(obj->id);
+        } else {
+            v->frame = hal_Rounded(age * 16.0f);
+            v->alpha = hal_Rounded(255.0f - (long double)v->age * 510.0f);
+            long double grow = (long double)v->growth * dt;
+            v->sprite.width = v->sprite.height = v->size = hal_Rounded(grow + grow + v->size);
+            if (v->age > 0.5f)
+                Obj_Delete(obj->id);
+            else
+                ((u8*)&v->sprite.rgba)[3] = (u8)(s32)v->alpha;
+        }
+        break;
+    }
+    case 4: {
+        ModelView* view = data;
+        if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
+            break;
+        v->sprite.material = v->kind == 1 ? g_SmokeFrames[(s32)v->frame % 8] : g_IonFrames[(s32)v->frame % 6];
+        Effect_Link(v, view);
+        break;
+    }
+    case 8:
+        v->pos = *(const HalVec3*)data;
+        break;
+    }
+    return 1;
+}
+RE_HOOK(0x004A1E70, ExplosionRing_Handler);
+
+// A puff of smoke that spreads, rises and fades.
+s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
+{
+    ExplosionVars* v = obj->mem;
+    switch ((u16)msg) {
+    case 1: {
+        const PuffParams* p = data;
+        v->sprite.flags = 0x300;
+        v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
+        v->sprite.angle = 0.0f;
+        ((u8*)&v->sprite.rgba)[0] = p->color[0];
+        ((u8*)&v->sprite.rgba)[1] = p->color[1];
+        ((u8*)&v->sprite.rgba)[2] = p->color[2];
+        v->alpha = (f32)p->color[3];
+        ((u8*)&v->sprite.rgba)[3] = p->color[3];
+        v->sprite.material = g_PuffFrame;
+        v->sprite.width = v->sprite.height = RandomSize(p->size);
+        v->pos = *p->pos;
+        v->frame = 0.0f;
+        v->age = 0.0f;
+        v->wait = p->wait;
+        List_Insert(g_FadingList, obj);
+        break;
+    }
+    case 3: {
+        f32 dt = *(const f32*)data;
+        long double wait = (long double)v->wait - dt;
+        v->wait = hal_Rounded(wait);
+        if (wait > 0.0f)
+            break;
+        v->age = hal_Rounded((long double)dt + v->age);
+        v->alpha = hal_Rounded((long double)v->alpha - (long double)dt * 512.0f);
+        v->sprite.width = hal_Rounded(((long double)dt * 2.0f + 1.0f) * v->sprite.width);
+        v->sprite.height = hal_Rounded(((long double)dt * 2.0f + 1.0f) * v->sprite.height);
+        v->pos.y = hal_Rounded((long double)v->pos.y - (long double)dt * 10.0f);
+        if (v->alpha > 0.0f)
+            ((u8*)&v->sprite.rgba)[3] = (u8)(s32)v->alpha;
+        else
+            Obj_Delete(obj->id);
+        break;
+    }
+    case 4: {
+        // Quirk: the wait also runs down while it is drawn.
+        PuffDrawContext* context = data;
+        long double wait = (long double)v->wait - context->seconds;
+        v->wait = hal_Rounded(wait);
+        if (wait > 0.0f)
+            break;
+        if (!Model_SphereVisibleViews(&context->views, &v->pos, 1.0f))
+            break;
+        v->sprite.material = g_PuffFrame;
+        Effect_Link(v, &context->views);
+        break;
+    }
+    }
+    return 1;
+}
+RE_HOOK(0x004A22F0, Puff_Handler);
