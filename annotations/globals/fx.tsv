@@ -29,6 +29,7 @@
 00532d9a	g_HangarCraftsA	u16	, a bit per craft
 00532dc2	g_HangarCraftsC	u16	
 00532dec	g_HangarStartCraft	u8	
+00532e00	g_AnnounceSounds	u16	
 00532e34	g_Unk532E34	u8	
 00532e40	g_DefaultFrame	u32[12]	
 00533260	g_JoystickEnabled	u8	
@@ -55,6 +56,8 @@
 0054309c	g_Unk54309C	u8	
 005430d0	g_FadingList	ObjId	
 005430e0	g_ShadowList	u32	
+005430ec	g_HitList	ObjId	
+005430fc	g_InCutscene	u8	
 0054310c	g_HasGround	u8	
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543418	g_LowMemory	u8	
@@ -133,6 +136,18 @@
 0055a3c4	g_QupaRampA	u16[]	[64][2]
 0055a4c4	g_QupaRampB	u16[]	[64][2]
 0055aef8	g_Secondaries	Secondary[]	[2]
+0055b618	g_Unk55B618	u8*	
+0055b628	g_Set	u32	
+0055b66c	g_SetUnk	u32	
+0055b6dc	g_SetCount	u32	
+0055b6fc	g_Unk55B6FC	u32	
+0055b704	g_Unk55B704	u32	
+0055b8c8	g_SavedSettings	u8	
+0055b988	g_AnnouncePlayer	u32	
+0055b9a8	g_PlayerBlocks	u8	0x4d4 bytes each
+0055cdd4	g_AnnounceTimer	f32	
+0055d27c	g_Unk55D27C	u8*	
+0055d284	g_Unk55D284	void*	
 0055d830	g_Unk_55d830	u32[]	
 0055d83c	g_MousePrevButtons	u8	
 0055d840	g_Timers	f32[]	
