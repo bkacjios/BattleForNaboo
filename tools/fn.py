@@ -5,7 +5,7 @@
 
 Prints a header (name, address, size, calling convention, ret N, prototype, hook location), then the
 disassembly, one instruction per line: offset from the function start, mnemonic, operands.
-- Calls and absolute addresses are named from annotations/functions.tsv, globals.tsv, then the
+- Calls and absolute addresses are named from annotations/, then the
   Ghidra export; imports as DLL!Name. `g+0x10?` means an offset into a global of unknown size.
 - Jump targets are labels `Lxxxx` (xxxx = offset). Jump tables (and their byte index tables) are
   printed as a case list: `case values -> label`.
@@ -25,7 +25,6 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 ROOT = os.environ.get('BFN_ROOT', os.path.dirname(REPO))
 EXE = ROOT + '/work/bin/bfn_game.exe'
 EXPORT = ROOT + '/analysis/ghidra/export/game/'
-FUNCMAP = ROOT + '/analysis/notes/funcmap.tsv'
 from partial_masks import mask_select, signed  # noqa: E402
 
 
@@ -133,7 +132,7 @@ class Syms:
         self.size = {}     # addr -> Ghidra size
         self.info = {}     # addr -> (callers, callees)
         self.glob = {}     # addr -> (name, size or None)
-        for p in rows(REPO + '/annotations/functions.tsv'):
+        for p in (r for f in sorted(glob.glob(REPO + '/annotations/functions/*.tsv')) for r in rows(f)):
             a = int(p[0], 16)
             if len(p) > 1 and p[1]:
                 self.fn.setdefault(a, p[1])
@@ -147,12 +146,7 @@ class Syms:
                 self.info[a] = (p[3], p[4])
             except (IndexError, ValueError):
                 pass
-        for p in rows(FUNCMAP):
-            a = int(p[0], 16)
-            if a not in self.fn and len(p) > 3 and p[3]:
-                self.fn[a] = p[3]
-            self.size.setdefault(a, None)
-        for p in rows(REPO + '/annotations/globals.tsv'):
+        for p in (r for f in sorted(glob.glob(REPO + '/annotations/globals/*.tsv')) for r in rows(f)):
             a = int(p[0], 16)
             if len(p) > 1 and a not in self.glob:
                 self.glob[a] = (p[1], type_size(p[2]) if len(p) > 2 else None)

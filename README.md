@@ -24,10 +24,24 @@ tools/extract/extract.sh ../work/game ../work/extracted          # data.hdr + da
 
 Needs `python3`, `7z`, CMake, a C++20 compiler and Ghidra in `/opt/ghidra`.
 
+```sh
+tools/setup_wine.sh                                              # Wine prefix, disc drive, registry
+cmake -S . -B build -G Ninja && cmake --build build              # build/bfn_re.dll (i686-w64-mingw32-gcc)
+tools/run_game.sh -- 1                                           # the game with our functions, straight into level 1
+```
+
+## How it works
+
+`bfn_re.exe` is the original EXE plus one import: `bfn_re.dll`. When the DLL is loaded, it sends each original function that
+has a C version in `src/` to that version; the rest stays original. `RE_DISABLE=name,name` (or `all`) switches C versions
+off again, to compare. `src/re/hook.h` explains the macros.
+
 ## Tools
 
 | | |
 |---|---|
-| `tools/fn.py ADDR\|NAME [--ghidra]` | one function: annotated disassembly, and Ghidra's decompile |
-| `tools/apply.sh` | applies `types/` and `annotations/` to the Ghidra project and exports it again; `FRESH=1` imports the EXE first |
-| `annotations/*.tsv` | names, prototypes and comments of functions and globals, by address |
+| `tools/fn.py ADDR\|NAME [--c] [--ghidra]` | one function: annotated disassembly, our C, Ghidra's decompile |
+| `tools/check.sh FILES...` | before a commit: builds HEAD plus these files and compares the hooked functions with the original (stack cleanup, branches, calls) |
+| `tools/apply.sh` | applies the types in `src/` and `annotations/` to the Ghidra project and exports it again |
+| `tools/run_game.sh` | runs the game; `--headless`, `--shot` and `--timeout` on a virtual screen, `--original` without our code |
+| `annotations/functions/`, `annotations/globals/` | names, prototypes and comments by address, one file per area |

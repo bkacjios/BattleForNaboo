@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.20)
+if(NOT CMAKE_TOOLCHAIN_FILE)
+    set(CMAKE_TOOLCHAIN_FILE ${CMAKE_CURRENT_SOURCE_DIR}/cmake/i686-w64-mingw32.cmake)
+endif()
+project(bfn_re C)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_EXTENSIONS ON)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE RelWithDebInfo)
+endif()
+add_compile_options(-include ${CMAKE_CURRENT_SOURCE_DIR}/src/re/prelude.h)
+# MSVC 6 assumed neither strict aliasing nor undefined signed overflow, and the decompiled code relies on that.
+add_compile_options(-fno-strict-aliasing -fwrapv)
+
+# bfn_re.dll: the hook runtime and the decompiled game code. bfn_re.exe (tools/patch_exe.py) loads it, and it sends the
+# original functions to the replacements in src/. A file that does not compile yet is named *.wip.c.
+file(GLOB_RECURSE RE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
+list(FILTER RE_SOURCES EXCLUDE REGEX "\\.wip\\.c$")
+add_library(bfn_re SHARED ${RE_SOURCES})
+set_target_properties(bfn_re PROPERTIES PREFIX "")
+target_include_directories(bfn_re PRIVATE src)
+target_compile_options(bfn_re PRIVATE -Wall -Wno-unused-function)
+target_link_options(bfn_re PRIVATE -static-libgcc)
+target_link_libraries(bfn_re PRIVATE winmm dxguid dinput ddraw dsound ole32)

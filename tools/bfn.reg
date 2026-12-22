@@ -1,0 +1,18 @@
+REGEDIT4
+
+; Registry state for Battle for Naboo (PC 1.0) under Wine, imported by tools/setup_wine.sh.
+; The game is 32-bit: in a WoW64 prefix its HKLM\SOFTWARE is HKLM\SOFTWARE\Wow6432Node.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\LucasArts Entertainment Company LLC\Battle For Naboo\Retail]
+"Install Path"="C:\\BFN"
+"Source Dir"="D:\\"
+"Source Path"="D:\\"
+"CD Path"="D:\\"
+
+; D: = work/disc. The game's CD check only compares the volume label (.windows-label) with BFN_PC.
+[HKEY_LOCAL_MACHINE\Software\Wine\Drives]
+"d:"="cdrom"
+
+; Unattended runs: a crash ends the process instead of opening a dialog.
+[HKEY_CURRENT_USER\Software\Wine\WineDbg]
+"ShowCrashDialog"=dword:00000000

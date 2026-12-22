@@ -1,0 +1,5 @@
+#addr	name	type	comment
+0053cc80	g_GsysMem	GsysMemState	
+005fb864	g_CpuCount	u8	
+005fb86d	g_CpuType	u8	0 386, 1 486, 2 Pentium
+005fb86e	g_CpuMHz	u16	

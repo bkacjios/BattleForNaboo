@@ -1,4 +1,6 @@
-/* shared base typedefs */
+// Base typedefs, included by every header.
+// ghidra: 00
+#pragma once
 typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned short u16;

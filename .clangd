@@ -1,0 +1,4 @@
+# Editor support: sources are cross-compiled with i686-w64-mingw32 (see build/compile_commands.json).
+CompileFlags:
+  CompilationDatabase: build
+  Add: [--target=i686-w64-mingw32, -isystem, /usr/i686-w64-mingw32/include/c++/16.2.0, -isystem, /usr/i686-w64-mingw32/include/c++/16.2.0/i686-w64-mingw32, -isystem, /usr/i686-w64-mingw32/include/c++/16.2.0/backward, -isystem, /usr/i686-w64-mingw32/include]

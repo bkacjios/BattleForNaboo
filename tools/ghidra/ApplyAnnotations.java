@@ -1,7 +1,7 @@
 // Applies decomp annotations to the program:
-//   <root>/types/*.h                     C type definitions (parsed in file-name order)
-//   <root>/annotations/functions.tsv   addr <TAB> name <TAB> C prototype (optional) <TAB> comment (optional)
-//   <root>/annotations/globals.tsv     addr <TAB> name <TAB> C type (optional) <TAB> comment (optional)
+//   <root>/types/*.h                        C type definitions (parsed in file-name order)
+//   <root>/annotations/functions/*.tsv   addr <TAB> name <TAB> C prototype (optional) <TAB> comment (optional)
+//   <root>/annotations/globals/*.tsv     addr <TAB> name <TAB> C type (optional) <TAB> comment (optional)
 // Lines starting with '#' are ignored. Errors are reported and skipped, never fatal.
 import ghidra.app.script.GhidraScript;
 import ghidra.app.cmd.function.ApplyFunctionSignatureCmd;
@@ -51,8 +51,8 @@ public class ApplyAnnotations extends GhidraScript {
         File dir = new File(root, "annotations");
         int nf = 0, ng = 0;
         {
-            for (String[] row : rows(new File(dir, "functions.tsv"))) {
-                String where = "functions.tsv " + row[0];
+            for (File file : tsv(new File(dir, "functions"))) for (String[] row : rows(file)) {
+                String where = "functions/" + file.getName() + " " + row[0];
                 try {
                     Address a = toAddr(row[0]);
                     Function f = getFunctionAt(a);
@@ -80,8 +80,8 @@ public class ApplyAnnotations extends GhidraScript {
                     nf++;
                 } catch (Exception e) { err(where, e); }
             }
-            for (String[] row : rows(new File(dir, "globals.tsv"))) {
-                String where = "globals.tsv " + row[0];
+            for (File file : tsv(new File(dir, "globals"))) for (String[] row : rows(file)) {
+                String where = "globals/" + file.getName() + " " + row[0];
                 try {
                     Address a = toAddr(row[0]);
                     createLabel(a, row[1], true, SourceType.USER_DEFINED);
@@ -96,6 +96,13 @@ public class ApplyAnnotations extends GhidraScript {
             }
         }
         println("applied " + nf + " functions, " + ng + " globals, " + errors + " errors");
+    }
+
+    File[] tsv(File dir) {
+        File[] f = dir.listFiles((d, n) -> n.endsWith(".tsv"));
+        if (f == null) return new File[0];
+        Arrays.sort(f);
+        return f;
     }
 
     List<String[]> rows(File f) throws Exception {
