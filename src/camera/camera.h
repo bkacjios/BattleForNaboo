@@ -28,22 +28,27 @@ typedef struct Camera {
     HalVec3 unk_10c;
     HalVec3 unk_118;
     f32 unk_124;
-    u8 unk_128[0xc];
+    u32 unk_128;
+    f32 unk_12c;
+    f32 unk_130;
     f32 unk_134;
     f32 unk_138;
     f32 unk_13c;
-    u8 unk_140[0x10];
+    u32 unk_140;
+    u8 unk_144[0xc];
     ObjId target;               /* +0x150 */
-    u8 unk_154[8];
+    u32 unk_154;
+    f32 unk_158;
     f32 unk_15c;
     f32 radius;                 /* +0x160 */
     u32 unk_164;
     f32 unk_168;
-    u8 unk_16c[8];
+    u32 unk_16c;
+    u32 unk_170;
     u16 room;                   /* +0x174 */
     u16 unk_176;
     f32 unk_178;
-    u32 unk_17c;
+    void *unk_17c;              /* the first joystick's state */
     void *update;               /* +0x180 CameraUpdateFn */
     void *init;                 /* +0x184 CameraInitFn, one per mode */
 } Camera;
@@ -68,6 +73,20 @@ typedef struct CameraOffsets {
     HalVec3 unk_40;
     f32 unk_4c;
 } CameraOffsets;
+
+// The modes' setup functions (Camera.init).
+void __fastcall Camera_InitDefault(Camera *cam);
+void __fastcall Camera_InitMode1(Camera *cam);
+void __fastcall Camera_InitMode2(Camera *cam);
+void __fastcall Camera_InitMode3(Camera *cam);
+void __fastcall Camera_InitMode4(Camera *cam);
+void __fastcall Camera_InitMode5(Camera *cam);
+void __fastcall Camera_InitMode7(Camera *cam);
+void __fastcall Camera_InitMode8(Camera *cam);
+void __fastcall Camera_InitMode9(Camera *cam);
+void __fastcall Camera_InitMode10(Camera *cam);
+void __fastcall Camera_InitMode11(Camera *cam);
+void __fastcall Camera_InitMode12(Camera *cam);
 
 void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3 *pos);
 void __fastcall Camera_SetForward(u32 player, u32 slot, const HalVec3 *fwd);

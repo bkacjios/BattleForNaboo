@@ -183,3 +183,15 @@
 0044bfb0	Camera_ClearAll	void __cdecl Camera_ClearAll(void)	camera/camera.c
 0044c020	Camera_Nop	void __cdecl Camera_Nop(void)	camera/camera.c
 0044c040	Camera_UpdatePlanes	void __fastcall Camera_UpdatePlanes(Camera* cam, u32 unused, u32 unused2)	camera/camera.c
+0044f490	Camera_InitDefault	void __fastcall Camera_InitDefault(Camera* cam)	camera/camera_modes.c
+0044f8a0	Camera_InitMode1	void __fastcall Camera_InitMode1(Camera* cam)	camera/camera_modes.c
+0044fac0	Camera_InitMode2	void __fastcall Camera_InitMode2(Camera* cam)	camera/camera_modes.c
+0044fc20	Camera_InitMode3	void __fastcall Camera_InitMode3(Camera* cam)	camera/camera_modes.c
+004518a0	Camera_InitMode4	void __fastcall Camera_InitMode4(Camera* cam)	camera/camera_modes.c
+00451af0	Camera_InitMode5	void __fastcall Camera_InitMode5(Camera* cam)	camera/camera_modes.c
+004523e0	Camera_InitMode7	void __fastcall Camera_InitMode7(Camera* cam)	camera/camera_modes.c
+00452a40	Camera_InitMode11	void __fastcall Camera_InitMode11(Camera* cam)	camera/camera_modes.c
+00453520	Camera_InitMode12	void __fastcall Camera_InitMode12(Camera* cam)	camera/camera_modes.c
+00453c50	Camera_InitMode10	void __fastcall Camera_InitMode10(Camera* cam)	camera/camera_modes.c
+00453e60	Camera_InitMode8	void __fastcall Camera_InitMode8(Camera* cam)	camera/camera_modes.c
+00454a40	Camera_InitMode9	void __fastcall Camera_InitMode9(Camera* cam)	camera/camera_modes.c

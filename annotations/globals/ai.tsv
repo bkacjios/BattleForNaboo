@@ -3,6 +3,7 @@
 00523610	g_AiPlayerPickChance	s32[]	percent
 00523620	g_AiPlayerFirstChance	s32[]	percent
 00523638	g_AiSidePairs	u8[]	pairs of g_ObjLists indices, ended by 0xff
+00523648	g_DefaultBody	ObjBody	
 00523678	g_CamModeSwitch	u32[]	by mode: 0x45 no switch
 005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
 005432a0	g_CamViews	CamView[]	
