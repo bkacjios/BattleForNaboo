@@ -172,9 +172,9 @@ RE_FUNC(0x0046F3A0, void, __stdcall, Unk_46F3A0, (f32 dt));
 RE_FUNC(0x0046F750, void, __fastcall, Unk_46F750, (DrawView* views));
 RE_FUNC(0x00472A30, void, __cdecl, Ground_Load, (void));
 RE_FUNC(0x00472DF0, void, __cdecl, Ground_Free, (void));
-RE_FUNC(0x00476DB0, void, __fastcall, Ground_Draw, (DrawView* views));
+RE_FUNC(0x00476DB0, void, __fastcall, Terrain_MoveWindow, (DrawView* views));
 RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const ObjFrame* frame));
-RE_FUNC(0x00478F70, void, __cdecl, Ground_DrawLate, (void));
+RE_FUNC(0x00478F70, void, __cdecl, Terrain_SwapLitCells, (void));
 RE_FUNC(0x0047A490, void, __stdcall, Water_Scroll, (f32 dt));
 RE_FUNC(0x004A1560, void, __cdecl, Debris_DrawPending, (void));
 // Effects, cutscenes
@@ -348,7 +348,7 @@ void __cdecl GameLoop_BeforeFlip(void)
 {
     Debris_DrawPending();
     if (g_HasGround)
-        Ground_DrawLate();
+        Terrain_SwapLitCells();
 }
 RE_HOOK(0x0042DDE0, GameLoop_BeforeFlip);
 
@@ -856,7 +856,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
         } else {
             Unk_4E5020(dt);
             if (g_HasGround)
-                Ground_Draw(dv);
+                Terrain_MoveWindow(dv);
             HalLight* lights = LightSet_Collect(g_LightSet, dv);
             dv->view->lights = lights;
         }

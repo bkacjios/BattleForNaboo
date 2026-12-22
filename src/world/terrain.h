@@ -31,3 +31,17 @@ u8 __fastcall Terrain_HitSquare(const HalVec3* pos, const HalVec3* dir, f32 t, f
                                 WorldHit* hit, u32 flags);
 u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 count, const u16* lists, const u16* dirs,
                                   u8 hitGround, WorldHit* hit, u32 flags);
+
+void __fastcall Terrain_CellNormals(s32 cx, s32 cz, s32 lod);
+void __fastcall Terrain_FillCell(u32* out, u8 single, u8 wrapped, s32 stride, s32 cx, s32 cz, s32 lod);
+void __cdecl Terrain_ClearLitCells(void);
+void __fastcall Terrain_FillWindow(const f32* pos);
+s32 __fastcall Bits_CountTop(u32 mask, s32 n);
+s32 __fastcall Bits_CountBottom(u32 mask, s32 n);
+void __fastcall Terrain_FillNext(u8 column, u8 enabled, u8 fromTop, u32* mask, s32 n, s32 cx, s32 cz, s32 at, s32 row);
+void __fastcall Terrain_FillSides(s32 cx, s32 cz, u8 plusX, u8 plusZ);
+void __fastcall Terrain_ShiftWindow(s32 cx, s32 cz, u8 plusX, u8 plusZ);
+void __fastcall Terrain_FillMap(s32 lod);
+u32* __fastcall Terrain_WindowCell(s32 cx, s32 cz, s32 before);
+void __cdecl Terrain_SwapLitCells(void);
+void __cdecl Terrain_AllocLitCells(void);
