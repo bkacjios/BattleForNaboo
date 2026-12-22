@@ -53,7 +53,8 @@ void __fastcall Sky_LinkVisible(const u8* view, SkyRing* ring)
         ring->first[n].next = &ring->second[n];
         ring->second[n].next = i == b ? NULL : &ring->first[(i + 1) & 7];
     }
-    *(SkyLink**)(ring->head + 0x1c) = &ring->first[a & 7];
+    // Behind the object of the dome model, which has the matrix.
+    **(SkyLink***)(ring->head + 0x1c) = &ring->first[a & 7];
 }
 RE_HOOK(0x0047F210, Sky_LinkVisible);
 
