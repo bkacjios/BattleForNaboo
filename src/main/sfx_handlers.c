@@ -5,6 +5,7 @@
 #include "main/random.h"
 #include "main/sfx.h"
 #include "main/sfx_local.h"
+#include "main/shadows.h"
 #include "hal/hal.h"
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
@@ -28,6 +29,14 @@ RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 
 #define g_GlowData         RE_GLOBAL(0x00558590, const u8*)
 #define g_GlowColor        RE_ARRAY(0x0054CD30, u8)
 #define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
+
+#define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
+#define g_Time             RE_GLOBAL(0x00543040, f32)
+#define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)
+
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (u16 * hit, f32 x, f32 z));
+RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
+RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, f32 a, u32 b));
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004333D0, void, __fastcall, Model_SetRenderFlags, (void* inst, u32 unused, u32 flags, u32 a, u32 b, u32 c));
@@ -1208,3 +1217,94 @@ void __fastcall Sfx_SpawnGlow(const ObjBody* body, const HalVec3* scale, f32 sec
     Obj_Create(Sfx_GlowHandler, &p, 4, 0xA);
 }
 RE_HOOK(0x004D4FA0, Sfx_SpawnGlow);
+
+// ---- wakes and impacts ----
+
+ObjId __fastcall Sfx_SpawnWake(const HalVec3* pos, u32 unused, f32 start, f32 end, f32 height, f32 seconds)
+{
+    (void)unused;
+    if (!g_WaterLoaded)
+        return 0xFFFF;
+    HalVec3 scale = {start, height, start};
+    SplashParams p;
+    p.scale = &scale;
+    p.pos = pos;
+    p.spin = height;
+    p.owner = 0xFFFF;
+    p.type = 1;
+    p.rate = (f32)(1.0 / seconds);
+    p.grow = (f32)((double)end - start);
+    return Obj_Create(Sfx_WaterSprayHandler, &p, 1, 0xF);
+}
+RE_HOOK(0x004D73D0, Sfx_SpawnWake);
+
+// The same splash as two glows, the second half as large.
+void __fastcall Sfx_SpawnImpactGlows(const ObjBody* body, const HalVec3* scale, f32 seconds, const u8* color,
+                                     u16 room)
+{
+    GlowParams p;
+    p.body = body;
+    p.color = color;
+    p.seconds = seconds;
+    p.ramp = NULL;
+    if (scale != NULL)
+        p.scale = *scale;
+    else
+        p.scale = (HalVec3){4.0f, 4.0f, 4.0f};
+    p.room = room;
+    p.accel = NULL;
+    p.flags = 2;
+    Obj_Create(Sfx_GlowHandler, &p, 4, 0xA);
+    p.flags = 1;
+    p.unk_18 = 3.0f;
+    p.scale.x = (f32)((double)p.scale.x * 0.5f);
+    p.size = 0.0005f;
+    p.scale.y = (f32)((double)p.scale.y * 0.5f);
+    p.scale.z = (f32)((double)p.scale.z * 0.5f);
+    Obj_Create(Sfx_GlowHandler, &p, 4, 0xA);
+}
+RE_HOOK(0x004D4550, Sfx_SpawnImpactGlows);
+
+// What flies up where something hits the ground. Returns 0 for land, 1 for water, 2 in levels with rooms, 3 if the
+// level has neither.
+u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u32 unused, u16 room,
+                              const ObjBody* body)
+{
+    (void)unused;
+    if (g_HasTerrain + g_LevelHasRooms == 0)
+        return 3;
+    if (!g_HasTerrain) {
+        Sfx_SpawnImpactGlows(body, NULL, 1.0f, NULL, room);
+        return 2;
+    }
+    u16 hit[10];
+    f32 height = Terrain_Probe(hit, pos->x, pos->z);
+    if (hit[0] != 3) {
+        World_Unk_4A1C40(pos, 0, 0.02f, 0, -1);
+        World_Unk_4A22A0(pos, g_GlowColor, 0.01f, 0);
+        if (id == g_PlayerObjIds[0]) {
+            if (!((double)g_WakeShadowTime + 0.1f >= g_Time)) {
+                g_WakeShadowTime = g_Time;
+                ShadowObj_CreateFading(3, pos->x, pos->z, 0x3FC00000 /* 1.5f */, 0x3FC00000, 0.5f);
+            }
+        }
+        s32 r = (s16)Random_Next() % 100;
+        if (r < 4) {
+            HalVec3 up;
+            up.x = -vel->z;
+            up.y = (f32)(-5.0f - (double)Random_Float() * 8.0f);
+            up.z = -vel->x;
+            Sfx_SpawnDebris(pos, &up, 20.0f, 1.5f, 0.7f, room);
+        } else if (r < 0xE) {
+            Sfx_SpawnSmokeEmitter(pos, 0xFFFF, 2.5f, 3.0f, 2.0f, 0.5f);
+        }
+        return 0;
+    }
+    HalVec3 spot = {*(const f32*)(hit + 2), height, *(const f32*)(hit + 6)};
+    Sfx_SpawnDustPuff(&spot, 0.01f, 0.6f);
+    // The original also builds a frame along vel here and uses it for nothing.
+    spot.y = (f32)((double)spot.y - 0.2f);
+    Sfx_SpawnWake(&spot, 0, 0.5f, 4.0f, 10.0f, 0.4f);
+    return 1;
+}
+RE_HOOK(0x004D70D0, Sfx_SpawnImpact);

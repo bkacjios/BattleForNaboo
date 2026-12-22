@@ -50,3 +50,11 @@ void __fastcall Sfx_SpawnRing(const ObjBody* body, const HalVec3* scale, f32 sec
                               f32 unk_18, const u8* color, u16 room);
 void __fastcall Sfx_SpawnGlow(const ObjBody* body, const HalVec3* scale, f32 seconds, f32 size, const u8* ramp,
                               u16 room);
+void __cdecl Sfx_InitPools(void);
+void __cdecl Sfx_Init(void);
+void __cdecl Sfx_InitWater(void);
+ObjId __fastcall Sfx_SpawnWake(const HalVec3* pos, u32 unused, f32 start, f32 end, f32 height, f32 seconds);
+void __fastcall Sfx_SpawnImpactGlows(const ObjBody* body, const HalVec3* scale, f32 seconds, const u8* color,
+                                     u16 room);
+u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u32 unused, u16 room,
+                              const ObjBody* body);
