@@ -6,6 +6,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "dx_glue/d3d.h"
+#include "dx_glue/windowed.h"
 
 // The game's import stubs.
 RE_FUNC(0x004F2C94, HRESULT, __stdcall, DirectDrawEnumerateExA_, (void* callback, void* context, u32 flags));
@@ -154,7 +155,9 @@ u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 bor
     g_d3d.width = width;
 
     IDirectDraw7* dd = g_ddraw.dd;
-    HRESULT hr = dd->lpVtbl->SetDisplayMode(dd, width, g_d3d.modeHeight, (u8)bpp, 0, 0);
+    HRESULT hr = 0;
+    if (!windowed_Enabled())
+        hr = dd->lpVtbl->SetDisplayMode(dd, width, g_d3d.modeHeight, (u8)bpp, 0, 0);
     if (hr != 0) {
         d3d_ReportError("changing resolution", hr);
         goto fail;
@@ -167,6 +170,11 @@ u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 bor
     ddsd.ddsCaps.dwCaps = DDSCAPS_COMPLEX | DDSCAPS_FLIP | DDSCAPS_PRIMARYSURFACE | DDSCAPS_3DDEVICE |
                           DDSCAPS_VIDEOMEMORY;
     ddsd.dwBackBufferCount = 1;
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    if (windowed_Enabled())
+        hr = windowed_CreateSurfaces(g_ddraw.dd, (u32)width, (u32)g_d3d.modeHeight, (u8)bpp, &g_d3d.primary);
+    else
+#endif
     hr = g_ddraw.dd->lpVtbl->CreateSurface(g_ddraw.dd, &ddsd, &g_d3d.primary, NULL);
     if (hr != 0) {
         d3d_ReportError("creating surface", hr);
@@ -251,7 +259,8 @@ failD3D:
 failPrimary:
     g_d3d.primary->lpVtbl->Release(g_d3d.primary);
 failDisplay:
-    g_ddraw.dd->lpVtbl->RestoreDisplayMode(g_ddraw.dd);
+    if (!windowed_Enabled())
+        g_ddraw.dd->lpVtbl->RestoreDisplayMode(g_ddraw.dd);
 fail:
     gsys_LogLine("*** D3D could not beinitialized due to an error.");
     return 0;

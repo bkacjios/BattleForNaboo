@@ -11,7 +11,8 @@ can be left out, so that the original's behaviour stays available.
 | Direct3D 11/12, OpenGL and Vulkan over bgfx | `RE_MODERN_RENDERER` | next |
 | Antialiasing, texture filters, per-pixel lighting, shadows, ambient occlusion | `RE_MODERN_RENDERER` | after that |
 | SDL3 for settings, input, window and sound | `RE_SDL` | next |
-| Any resolution, wide screen, window or borderless | `RE_ENHANCEMENTS` | next |
+| Any resolution, window or borderless | `RE_ENHANCEMENTS` | done |
+| Wide screen | `RE_ENHANCEMENTS` | next |
 | Game speed independent of the frame rate | `RE_ENHANCEMENTS` | open |
 | Gamepad layout and rumble | `RE_SDL` | open |
 | Native Linux, AppImage for the Steam Deck | `RE_SDL` | open |

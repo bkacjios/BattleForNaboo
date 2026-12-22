@@ -19,3 +19,15 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 |---|---|---|
 | Program name | from the command line; cut at the first blank, which breaks folders with blanks | always `BFN` (`BFN.LOG`, `BFN_ENABLE_LOGFILE`) |
 | C library | MSVC 6 | MinGW's; `qsort` and `bsearch` are written like MSVC's, because the order of equal elements shows |
+
+## Enhancements (`RE_ENHANCEMENTS`)
+
+| what | original | RE_ENHANCEMENTS |
+|---|---|---|
+| Display | exclusive full screen, the monitor changes its resolution | borderless over the monitor. Alt+Enter or F11 switches to a window and back. `RE_WINDOWED=1` starts in a window, `RE_WINDOWED=0` is the original's full screen |
+| Resolution | what the launcher stored, from the first 32 modes of the graphics card; without the launcher 640x480 | the launcher's choice in 32-bit colour; without one the monitor's resolution, best detail and 32-bit textures. `RE_RESOLUTION=1920x1080` sets any size of at least 640x480. With Direct3D 7 at most 2048 pixels, which larger monitors get in their own shape |
+| Focus | the game stops when it loses the focus | it goes on, with sound, and takes no input until it has the focus again |
+| Mouse | the game has it all the time | only in missions that are not paused |
+| Alt+F4 | a key of the game | ends the game, like the close button |
+| Screen saver | can start while playing with a joystick | not while the game has the focus |
+| Scaling of Windows | the picture is scaled up on monitors set to more than 100 % | real pixels |

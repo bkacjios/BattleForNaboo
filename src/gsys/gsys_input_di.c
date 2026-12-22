@@ -6,6 +6,7 @@
 #include "re/hook.h"
 #include "gsys/base.h"
 #include "gsys/input.h"
+#include "dx_glue/windowed.h"
 
 #include <string.h>
 #include <windows.h>
@@ -82,10 +83,23 @@ extern const u8 c_dfDIMouse[], c_dfDIKeyboard[], c_dfDIJoystick[];     // DIDATA
 #endif
 
 
+#ifdef RE_ENHANCEMENTS
+#define ACQUIRED(hr) ((s32)(hr) >= 0)           // also S_FALSE, "already acquired": Unfocused can end without the device being lost
+#else
 #define ACQUIRED(hr) ((hr) == 0)
+#endif
 u8 __cdecl gsys_AcquireMouse(void);
 u8 __cdecl gsys_AcquireKeyboard(void);
 
+
+#ifdef RE_ENHANCEMENTS
+// The game runs on without the focus (dx_glue/windowed.c). The devices report nothing then, so that a key held while switching
+// away does not stay down. The mouse is the game's only in a mission; elsewhere it can be used to move the window.
+static int Unfocused(int mouse)
+{
+    return windowed_Enabled() && (GetForegroundWindow() != (HWND)g_hMainWnd || (mouse && !windowed_MouseCaptured()));
+}
+#endif
 
 // ======================= mouse ==============================================
 void __cdecl gsys_InitMouse(void)
@@ -124,6 +138,14 @@ u8 __cdecl gsys_PollMouse(void)
     g_MouseStateBuf->valid = 0;
     if (g_MouseAcquired == 0)
         return 1;
+#ifdef RE_ENHANCEMENTS
+    if (Unfocused(1)) {
+        g_MouseStateBuf->dx = g_MouseStateBuf->dy = g_MouseStateBuf->dz = 0;
+        g_MouseStateBuf->buttons = 0;
+        g_MouseLost = 1;
+        return 1;
+    }
+#endif
     if (g_MouseLost != 0) {
         g_MouseLost = gsys_AcquireMouse() == 0;
         if (g_MouseLost)
@@ -211,6 +233,14 @@ u8 __cdecl gsys_PollKeyboard(void)
     kb->valid = 0;
     if (g_KeyboardAcquired == 0)
         return 1;
+#ifdef RE_ENHANCEMENTS
+    if (Unfocused(0)) {
+        memset(kb->keys, 0, sizeof kb->keys);
+        kb->charCount = 0;
+        g_KeyboardLost = 1;
+        return 1;
+    }
+#endif
     if (g_KeyboardLost != 0) {
         g_KeyboardLost = gsys_AcquireKeyboard() == 0;
         if (g_KeyboardLost)
@@ -287,6 +317,10 @@ u8 __cdecl gsys_PollJoysticks(void)
         g_JoystickStateBuf[i].valid = 0;
     for (s32 p = 0; p < (s32)g_JoystickCount; p++) {
         GsysJoystick* j = &g_Joysticks[p];
+#ifdef RE_ENHANCEMENTS
+        if (Unfocused(0))
+            continue;
+#endif
         if (j->lost) {
             j->lost = (gsys_AcquireJoystick(p) == 0);
             if (j->lost)

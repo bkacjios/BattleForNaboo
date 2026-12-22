@@ -6,6 +6,7 @@
 // latency from bits 28-31, 0x20000 write into the primary buffer (exclusive cooperative level).
 #include "re/hook.h"
 #include "musyx/lib.h"
+#include "dx_glue/windowed.h"
 
 #define COBJMACROS
 #include <windows.h>
@@ -311,6 +312,10 @@ u8 __fastcall ds_CreateBuffers(u32* rate, u8* stereo, u8* bits, u32* outBufferFr
         memset(&desc, 0, sizeof desc);
         desc.dwSize = sizeof desc;
         desc.dwFlags = DSBCAPS_CTRLVOLUME | DSBCAPS_STICKYFOCUS | DSBCAPS_GETCURRENTPOSITION2;   // 0x14080
+#ifdef RE_ENHANCEMENTS
+        if (windowed_Enabled())                         // the game goes on without the focus
+            desc.dwFlags ^= DSBCAPS_STICKYFOCUS | DSBCAPS_GLOBALFOCUS;
+#endif
         desc.dwBufferBytes = ((u32)g_dsWaveFormat.nBlockAlign * *rate * 2 + 0xf) & ~0xfu;
         desc.lpwfxFormat = &g_dsWaveFormat;
         if (g_dsIsNT4)

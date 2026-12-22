@@ -2,7 +2,7 @@
 // RE_CLOCK=1: logs the game's clock and frame count every second, and where the game hangs when no frame comes for three,
 // or where it crashes.
 // RE_KEYS="SEC:SCANCODE[:HOLD_MS],...": key presses for unattended test runs, e.g. "8:28,10:28:200" (28 = Enter, 57 = Space,
-// 200 = Up). SEC counts from the start and may have a fraction.
+// 200 = Up). SEC counts from the start and may have a fraction. With HOLD_MS -1 the key stays down until it is pressed again.
 #include "re/hook.h"
 
 #include <windows.h>
@@ -33,6 +33,8 @@ static DWORD WINAPI KeyThread(LPVOID arg)
         while ((LONG)(at - GetTickCount()) > 0)
             Sleep(5);
         SendKey(scan, false);
+        if (hold < 0)
+            continue;
         Sleep(hold);
         SendKey(scan, true);
     }

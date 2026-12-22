@@ -5,6 +5,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "dx_glue/d3d.h"
+#include "dx_glue/windowed.h"
 
 #define g_halWidth      RE_GLOBAL(0x005F54C0, s16)
 #define g_halViewHeight RE_GLOBAL(0x005F54C2, s16)
@@ -72,11 +73,19 @@ void d3d_Flip(void)
         hr = g_d3d.primary->lpVtbl->Flip(g_d3d.primary, NULL, DDFLIP_WAIT | DDFLIP_NOVSYNC);
     if (hr == DDERR_SURFACELOST)
         g_ddraw.dd->lpVtbl->RestoreAllSurfaces(g_ddraw.dd);
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    if (windowed_Enabled())
+        windowed_PresentFlip(g_d3d.flags & D3D_FLAG_VSYNC);
+#endif
 }
 RE_HOOK(0x00419E40, d3d_Flip);
 
 void d3d_ReleaseDevice(void)
 {
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    if (windowed_Enabled())
+        windowed_ReleaseDevice();
+#endif
     g_d3d.d3d->lpVtbl->EvictManagedTextures(g_d3d.d3d);
     g_d3d.device->lpVtbl->Release(g_d3d.device);
     g_d3d.d3d->lpVtbl->Release(g_d3d.d3d);
@@ -106,7 +115,8 @@ RE_HOOK(0x0041E8A0, d3d_Init);
 void d3d_Shutdown(void)
 {
     d3d_ReleaseDevice();
-    g_ddraw.dd->lpVtbl->RestoreDisplayMode(g_ddraw.dd);
+    if (!windowed_Enabled())
+        g_ddraw.dd->lpVtbl->RestoreDisplayMode(g_ddraw.dd);
     gsys_free(g_d3d.clipVerts);
     gsys_free(g_d3d.tlVerts);
 }
@@ -115,6 +125,8 @@ RE_HOOK(0x0041E960, d3d_Shutdown);
 // App deactivated: give the display back.
 void d3d_Suspend(void)
 {
+    if (windowed_Enabled())
+        return;
     g_ddraw.dd->lpVtbl->RestoreDisplayMode(g_ddraw.dd);
     g_ddraw.dd->lpVtbl->SetCooperativeLevel(g_ddraw.dd, g_hMainWnd, DDSCL_NORMAL | DDSCL_MULTITHREADED | DDSCL_FPUSETUP);
 }
@@ -123,6 +135,8 @@ RE_HOOK(0x0041E9A0, d3d_Suspend);
 // App reactivated: exclusive full screen and the game mode again.
 void d3d_Resume(void)
 {
+    if (windowed_Enabled())
+        return;
     g_ddraw.dd->lpVtbl->SetCooperativeLevel(g_ddraw.dd, g_hMainWnd,
                                             DDSCL_FULLSCREEN | DDSCL_EXCLUSIVE | DDSCL_MULTITHREADED | DDSCL_FPUSETUP);
     g_ddraw.dd->lpVtbl->SetDisplayMode(g_ddraw.dd, g_d3d.width, g_d3d.modeHeight, g_d3d.bpp, 0, 0);
@@ -202,6 +216,13 @@ RE_HOOK(0x0041EB40, d3d_LockFrameBuffer);
 u8 d3d_UnlockFrameBuffer(void)
 {
     IDirectDrawSurface7* surf = g_d3dBackLocked ? g_d3d.backBuffer : g_d3d.primary;
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    if (windowed_Enabled() && !g_d3dBackLocked) {
+        const u8 ok = surf->lpVtbl->Unlock(surf, NULL) == 0;
+        windowed_Present();
+        return ok;
+    }
+#endif
     return surf->lpVtbl->Unlock(surf, NULL) == 0;
 }
 RE_HOOK(0x0041EC80, d3d_UnlockFrameBuffer);

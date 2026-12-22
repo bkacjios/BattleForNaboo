@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "dx_glue/d3d_enum.h"
+#include "dx_glue/windowed.h"
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -95,6 +96,16 @@ u8 __fastcall gsys_CreateMainWindow(const char* name)
         return 0;
     int height = GetSystemMetrics(SM_CYSCREEN);
     int width = GetSystemMetrics(SM_CXSCREEN);
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    // A small one from the start: window managers take a popup of the screen's size for full screen, and keep it so.
+    if (windowed_Enabled()) {
+        RECT r = {0, 0, 640, 480};
+        const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+        AdjustWindowRectEx(&r, style, FALSE, WS_EX_APPWINDOW);
+        g_hMainWnd = CreateWindowExA(WS_EX_APPWINDOW, "HALClass", name, style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left,
+                                     r.bottom - r.top, NULL, NULL, g_hInstance, NULL);
+    } else
+#endif
     g_hMainWnd = CreateWindowExA(WS_EX_APPWINDOW, "HALClass", name, WS_POPUP, 0, 0, width, height, NULL, NULL, g_hInstance, NULL);
     if (g_hMainWnd == NULL)
         return 0;

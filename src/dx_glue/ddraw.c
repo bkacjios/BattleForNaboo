@@ -3,6 +3,7 @@
 #include <ddraw.h>
 #include "re/hook.h"
 #include "dx_glue/d3d.h"
+#include "dx_glue/windowed.h"
 
 #define g_hMainWnd      RE_GLOBAL(0x005FB848, HWND)
 #define g_ddEnumCounter RE_GLOBAL(0x0053AFB4, u8)
@@ -72,6 +73,10 @@ u8 __fastcall ddraw_Init(u8 driver, u32 unused, u32 device)
     g_ddraw.helCaps[0] = 0x17c;
     if (g_ddraw.dd->lpVtbl->GetCaps(g_ddraw.dd, (DDCAPS*)g_ddraw.driverCaps, (DDCAPS*)g_ddraw.helCaps) != 0)
         return 0;
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    if (windowed_Enabled())
+        return g_ddraw.dd->lpVtbl->SetCooperativeLevel(g_ddraw.dd, g_hMainWnd, windowed_Setup(g_hMainWnd)) == 0;
+#endif
     return g_ddraw.dd->lpVtbl->SetCooperativeLevel(g_ddraw.dd, g_hMainWnd,
                                                    DDSCL_FULLSCREEN | DDSCL_EXCLUSIVE | DDSCL_MULTITHREADED | DDSCL_FPUSETUP) == 0;
 }
@@ -79,6 +84,10 @@ RE_HOOK(0x00422CA0, ddraw_Init);
 
 void ddraw_Shutdown(void)
 {
+#if defined RE_ENHANCEMENTS || defined RE_MODERN_RENDERER
+    if (windowed_Enabled())
+        windowed_Shutdown();
+#endif
     if (g_ddraw.dd)
         g_ddraw.dd->lpVtbl->Release(g_ddraw.dd);
 }

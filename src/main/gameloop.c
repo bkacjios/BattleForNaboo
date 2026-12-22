@@ -25,6 +25,7 @@
 #include "world/l3d.h"
 #include "main/speech.h"
 #include "sound/sound.h"
+#include "dx_glue/windowed.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -958,6 +959,9 @@ void __cdecl GameLoop_Run(void)
             g_Time += dt;
             g_Unk_543100 += dt;
         }
+#ifdef RE_ENHANCEMENTS
+        windowed_CaptureMouse(g_LoopMode != LOOPMODE_PAUSED && g_StartLevel != 20 && g_StartLevel != 21);
+#endif
         gsys_PollInput();
         if (g_LoopMode != LOOPMODE_PAUSED && (g_LoopFlags & LOOP_UNK1000) == 0)
             Ctrl_Update(dt);
@@ -1011,6 +1015,9 @@ void __cdecl GameLoop_Run(void)
         g_FrameCount++;
     }
 
+#ifdef RE_ENHANCEMENTS
+    windowed_CaptureMouse(0);
+#endif
     if (g_StartLevel != 13)
         g_Stats.bonusActors = 0;
     g_Stats.time = (s32)((long double)g_Time + 3.45f);

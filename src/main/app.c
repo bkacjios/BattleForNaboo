@@ -1,6 +1,8 @@
 // What the game tells the platform layer about itself: command line, display device, screen mode.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "dx_glue/screen_size.h"
+#include "dx_glue/windowed.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,6 +42,23 @@ void __stdcall App_SelectDefaultDevice(VideoDeviceList* list)
 }
 RE_HOOK(0x0042BBC0, App_SelectDefaultDevice);
 
+#ifdef RE_ENHANCEMENTS
+// Any resolution, in 32 bits. What the launcher did not set is at its best.
+static void ChooseScreen(int chosen)
+{
+    u16 width = g_AppDescriptor.video.width, height = g_AppDescriptor.video.height;
+    screen_Choose(&width, &height, chosen);
+    g_AppDescriptor.video.width = g_AppDescCopy.video.width = g_ScreenWidth = width;
+    g_AppDescriptor.video.height = g_AppDescCopy.video.height = g_ScreenHeight = height;
+    if (windowed_Enabled())
+        g_AppDescriptor.video.bpp = g_AppDescCopy.video.bpp = 32;
+    if (g_RegDisplay[0] == 0) {
+        g_DetailLevel = 2;
+        g_HighColorTextures = 1;
+    }
+}
+#endif
+
 // AppDescriptor.preInit: takes device and screen mode from the registry, where the launcher puts them.
 // Quirk: of several devices with the same name the last one is used.
 void __stdcall App_PreInit(VideoDeviceList* list)
@@ -51,6 +70,9 @@ void __stdcall App_PreInit(VideoDeviceList* list)
             g_RegDisplay[0] = 0;
             g_RegScreen[0] = 0;
             App_SelectDefaultDevice(list);
+#ifdef RE_ENHANCEMENTS
+            ChooseScreen(0);
+#endif
             return;
         }
         g_RegDisplay[0x3f] = 0;
@@ -79,6 +101,9 @@ void __stdcall App_PreInit(VideoDeviceList* list)
     }
     if (!found) {
         App_SelectDefaultDevice(list);
+#ifdef RE_ENHANCEMENTS
+        ChooseScreen(0);
+#endif
         return;
     }
     int width, height, bpp;
@@ -91,6 +116,11 @@ void __stdcall App_PreInit(VideoDeviceList* list)
         g_AppDescCopy.video.bpp = (u16)bpp;
         g_ScreenWidth = (u16)width;
         g_ScreenHeight = (u16)height;
+#ifdef RE_ENHANCEMENTS
+        ChooseScreen(1);
+    } else {
+        ChooseScreen(0);
+#endif
     }
 }
 RE_HOOK(0x0042BC30, App_PreInit);

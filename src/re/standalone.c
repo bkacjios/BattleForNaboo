@@ -23,6 +23,12 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdLine, int show)
     // The MSVC start-up sets the x87 to 53-bit precision, the MinGW one to 64-bit. New threads start with 53 bits.
     const unsigned short cw = 0x27f;
     __asm__ volatile("fldcw %0" : : "m"(cw));
+#ifdef RE_ENHANCEMENTS
+    // Real pixels: otherwise Windows scales the window up on monitors set to more than 100 %.
+    BOOL(WINAPI * perMonitor)(HANDLE) = (void*)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
+    if (!perMonitor || !perMonitor((HANDLE)-4))         // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+        SetProcessDPIAware();
+#endif
     re_Log("bfn_re: standalone EXE (pid %lu)", GetCurrentProcessId());
     FxScroll_StaticInit();
     Players_StaticInit();
