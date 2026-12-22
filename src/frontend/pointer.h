@@ -15,6 +15,10 @@ int pointer_Slider(f32 x, f32 y, u8* value);            // an open slider at thi
 int pointer_Clicked(void);
 void pointer_Press(u32 button);                         // instead of the click
 
+// For the pause menu, which is laid out in pixels and does not use Input_Poll.
+int pointer_Ask(void);                                  // wants the pointer; 1: it has moved since the last time
+int pointer_Pixels(f32* x, f32* y);                     // from the middle of the picture; 0: not over it
+
 int pointer_Active(void);
 void pointer_Poll(u32 held, u32* pressed);              // Input_Poll: shows or hides it, and repeats up and down
 #endif

@@ -4,6 +4,7 @@
 #include "frontend/fonts.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
 
@@ -266,6 +267,16 @@ static void PrintGlowing(u32 line, s32 text, f32 scale, u8 glow)
 // Start, options or quit.
 void __fastcall Title_UpdateMenu(TitleState* state)
 {
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_TitleItem;
+    if (pointer_Choose(pointer_Text(ITEM_START, NUM_ITEMS), &pointed)) {
+        Menu_SoundMove();
+        g_TitleIdle = 0.0f;
+        g_TitleTime = 0.0f;
+        g_TitleItem = pointed;
+        *state = TITLE_LOGO_START + g_TitleItem;
+    }
+#endif
     if (Input_Buttons(0) & (MENU_CONFIRM | MENU_START)) {
         if (Input_Buttons(0) & MENU_START)
             g_TitleItem = ITEM_START;
@@ -347,6 +358,13 @@ void __fastcall Title_UpdateQuestion(TitleState* state)
         *state = TITLE_ASK_FADE;
         return;
     }
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_TitleAnswer;
+    if (pointer_Choose(pointer_Text(LINE_YES, 2), &pointed)) {
+        Menu_SoundMove();
+        g_TitleAnswer = pointed;
+    }
+#endif
     if (Input_Buttons(0) & (MENU_LEFT | 0x200) || Input_Buttons(0) & (MENU_RIGHT | 0x100)) {
         Menu_SoundMove();
         g_TitleAnswer = (g_TitleAnswer - 1) & 1;

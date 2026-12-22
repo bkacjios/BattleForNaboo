@@ -17,7 +17,7 @@ typedef u32 (__stdcall* TimeGetTimeFn)(void);
 #define g_ScreenWidth       RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 
-enum { UP_DOWN = MENU_UP | MENU_DOWN | 0x800 | 0x400, REPEAT_MS = 350, LINGER_MS = 500, SLIDER_WIDTH = 128, SLIDER_HEIGHT = 16 };
+enum { UP_DOWN = MENU_UP | MENU_DOWN | 0x800 | 0x400, REPEAT_MS = 350, LINGER_MS = 1500, SLIDER_WIDTH = 128, SLIDER_HEIGHT = 16 };
 
 static u32 s_asked;             // when a page last wanted the pointer
 static int s_active;
@@ -30,17 +30,26 @@ int pointer_Active(void)
     return s_active;
 }
 
-static int Position(f32* x, f32* y)
+int pointer_Pixels(f32* x, f32* y)
 {
     s32 px, py, w, h, left, top, width, height;
     int inside;
-    if (!windowed_CursorPos(&px, &py, &w, &h, &inside) || !inside || g_MenuScaleX <= 0.0f || g_MenuScaleY <= 0.0f)
+    if (!windowed_CursorPos(&px, &py, &w, &h, &inside) || !inside)
         return 0;
     windowed_FitPicture(w, h, g_ScreenWidth, g_ScreenHeight, &left, &top, &width, &height);
     if (width <= 0 || height <= 0)
         return 0;
-    *x = ((f32)(px - left) / width - 0.5f) * g_ScreenWidth / g_MenuScaleX;
-    *y = ((f32)(py - top) / height - 0.5f) * g_ScreenHeight / g_MenuScaleY;
+    *x = ((f32)(px - left) / width - 0.5f) * g_ScreenWidth;
+    *y = ((f32)(py - top) / height - 0.5f) * g_ScreenHeight;
+    return 1;
+}
+
+static int Position(f32* x, f32* y)
+{
+    if (g_MenuScaleX <= 0.0f || g_MenuScaleY <= 0.0f || !pointer_Pixels(x, y))
+        return 0;
+    *x /= g_MenuScaleX;
+    *y /= g_MenuScaleY;
     return 1;
 }
 
@@ -53,12 +62,13 @@ int pointer_In(f32 left, f32 top, f32 right, f32 bottom)
 // A text's y is the line that its letters stand on.
 static f32 LetterHeight(u32 line)
 {
-    return (g_Fonts[g_Lines[line].font]->table->unk_800[8] - 6) * g_Lines[line].scaleY;
+    const u32 font = g_Lines[line].font;
+    return (g_Fonts[font]->table->unk_800[8] - (font == 0 ? 3 : 6)) * g_Lines[line].scaleY;
 }
 
 s32 pointer_Text(u32 firstLine, u32 count)
 {
-    enum { MARGIN_X = 8, MARGIN_Y = 6, LAST_LETTER = 20 };
+    enum { MARGIN_X = 8, LAST_LETTER = 20 };
     for (u32 i = 0; i < count; i++) {
         const HudSprite* text = g_Texts[firstLine + i];
         if (text->count == 0)
@@ -70,9 +80,10 @@ s32 pointer_Text(u32 firstLine, u32 count)
             if (text->verts[k][0] > last)
                 last = text->verts[k][0];
         }
+        const f32 margin = g_Lines[firstLine + i].font == 0 ? 2.0f : 6.0f;      // the small ones are closer together
         const f32 x = text->x / g_MenuScaleX, scale = text->scaleX / g_MenuScaleX, y = g_Lines[firstLine + i].y;
-        if (pointer_In(x + first * scale - MARGIN_X, y - LetterHeight(firstLine + i) - MARGIN_Y,
-                       x + (last + LAST_LETTER) * scale + MARGIN_X, y + MARGIN_Y))
+        if (pointer_In(x + first * scale - MARGIN_X, y - LetterHeight(firstLine + i) - margin,
+                       x + (last + LAST_LETTER) * scale + MARGIN_X, y + margin))
             return (s32)i;
     }
     return -1;
@@ -99,14 +110,15 @@ void pointer_Press(u32 button)
     g_MenuPressed[0] = (g_MenuPressed[0] & ~MENU_CONFIRM) | button;
 }
 
-// Returns whether the pointer has moved since the last time. Where it lies when a page opens does not count.
-static int Ask(void)
+// Where it lies when a page opens does not count as moved.
+int pointer_Ask(void)
 {
     const int before = pointer_Active();
     f32 x = s_lastX, y = s_lastY;
     s_active = 1;
     s_asked = game_timeGetTime();
-    if (!Position(&x, &y))
+    windowed_ShowPointer(1);
+    if (!pointer_Pixels(&x, &y))
         return 0;
     const int moved = before && (x != s_lastX || y != s_lastY);
     s_lastX = x;
@@ -116,7 +128,7 @@ static int Ask(void)
 
 int pointer_Choose(s32 over, u32* item)
 {
-    const int moved = Ask();
+    const int moved = pointer_Ask();
     if (over < 0) {
         if (pointer_Clicked())
             pointer_Press(0);
@@ -132,7 +144,7 @@ int pointer_Slider(f32 x, f32 y, u8* value)
 {
     static int dragging;
     f32 px, py;
-    Ask();
+    pointer_Ask();
     if (g_Mouse.valid != 1 || !(g_Mouse.buttons & 1)) {
         dragging = 0;
         return 0;

@@ -230,8 +230,8 @@ void __fastcall SelectGame_UpdateMenu(u32* state)
 #ifdef RE_ENHANCEMENTS
     // the two words, the card at the front, and the cards beside it, which a click turns to the front
     s32 over = pointer_Text(LINE_DELETE, 1) == 0 ? CARD_DELETE : pointer_Text(LINE_BACK, 1) == 0 ? CARD_BACK : -1;
-    const int left = pointer_In(-210.0f, -110.0f, -70.0f, 95.0f), right = pointer_In(140.0f, -110.0f, 280.0f, 95.0f);
-    if (over < 0 && (left || right || pointer_In(-70.0f, -110.0f, 140.0f, 95.0f)))
+    const int left = pointer_In(-210.0f, -95.0f, -86.0f, 95.0f), right = pointer_In(86.0f, -95.0f, 210.0f, 95.0f);
+    if (over < 0 && (left || right || pointer_In(-86.0f, -110.0f, 86.0f, 95.0f)))
         over = CARD_START;
     u32 pointed = g_Choice;
     if (pointer_Choose(over, &pointed)) {

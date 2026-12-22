@@ -108,7 +108,7 @@ Oddities that do no harm, and those that belong to how the game plays, stay as t
 | Focus | the game stops when it loses the focus | it goes on, with sound, and takes no input until it has the focus again |
 | Mouse | the game has it all the time | only in missions that are not paused |
 | Joystick without the launcher | off | the first one is used |
-| Mouse in menus | works as cursor keys | a pointer on the pages of the options, controls, records and saved games: it chooses items, answers questions, drags sliders. Elsewhere only its buttons work: moving it no longer steps through the choices |
+| Mouse in menus | works as cursor keys | a pointer in the menus and the pause menu, but not for the codes and the choice of a craft: it chooses items, answers questions, drags sliders. On the level select a click on the picture starts the level, one left or right of it turns to another. Moving the mouse no longer steps through the choices |
 | Holding up or down in menus | one step | on the pages with the pointer another step every 350 ms |
 | Start in menus | ignored on the controls and results pages | selects there too |
 | Keys for steering | the cursor keys | also IJKL, with left Ctrl to fire and the number pad's Enter for the secondary weapon, and the number pad's 8, 4, 6 and 2, with 0 and right Alt: those of Rogue Squadron. A key that the player has given to something else keeps that |

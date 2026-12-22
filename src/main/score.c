@@ -1,6 +1,7 @@
 // HUD: the display object, the health and charge indicators and the pause menu.
 #include "re/hook.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "main/score.h"
 #include "main/radar.h"
 #include "main/object.h"
@@ -318,6 +319,8 @@ static const HudMenuItem* MenuPage(u32 page)
     return page == 0 ? g_Menu0 : page == 1 ? g_Menu1 : page == 2 ? g_Menu2 : g_Menu3;
 }
 
+static bool ObjectiveShown(const HudMenuItem* item);
+
 static void MenuSound(u16 fx, u8 vol)
 {
     sndFXStart(fx, vol, 0x40, 0);
@@ -432,6 +435,74 @@ static void MenuAccept(Hud* hud, const HudMenuItem* item, s32* selectable)
     MenuSound(0x59, 0x7F);
 }
 
+#ifdef RE_ENHANCEMENTS
+#define g_Mouse          RE_GLOBAL(0x00542F58, GsysMouseState)
+
+// Whether the pointer is over a text or bar of the page, where it was last drawn.
+static bool PointerOver(const HudSprite* sprite)
+{
+    f32 x, y;
+    if (sprite->count == 0 || !pointer_Pixels(&x, &y))
+        return false;
+    s32 left = 0x7fff, right = -0x8000, top = 0x7fff, bottom = -0x8000;
+    for (u32 i = 0; i < sprite->count; i++) {
+        const s16* v = sprite->verts[i];
+        left = v[0] < left ? v[0] : left;
+        right = v[0] > right ? v[0] : right;
+        top = v[1] < top ? v[1] : top;
+        bottom = v[1] > bottom ? v[1] : bottom;
+    }
+    return x >= sprite->x + (left - 8) * sprite->scaleX && x < sprite->x + (right + 20) * sprite->scaleX &&
+           y >= sprite->y + (top - 1) * sprite->scaleY && y < sprite->y + (bottom + 16) * sprite->scaleY;
+}
+
+// Pointing at an item selects it, and the button drags a volume. A click beside all items does nothing.
+static void PointAtItems(Hud* hud)
+{
+    static s32 dragged = -1;                // volume
+    const bool moved = pointer_Ask() != 0;
+    const bool down = g_Mouse.valid == 1 && (g_Mouse.buttons & 1);
+    const bool clicked = down && !hud->held;
+    if (!down)
+        dragged = -1;
+    s32 over = -1, selectable = 0, n = 0;
+    for (const HudMenuItem* it = MenuPage(hud->page); it->flags != 0xFFFF; it++) {
+        if ((it->flags & HUDITEM_SPACE) || ((it->flags & HUDITEM_OBJECTIVE) && !ObjectiveShown(it)))
+            continue;
+        const HudSprite* sprite = g_Texts[n++];
+        if (it->flags & HUDITEM_SELECTABLE) {
+            if (over < 0 && PointerOver(sprite))
+                over = selectable;
+            selectable++;
+        } else if ((it->flags & HUDITEM_BAR) && it->arg != 0) {
+            // the frame of a volume bar: one letter's 16 pixels made as wide as the bar
+            const f32 width = sprite->scaleX * 16.0f, top = sprite->y + sprite->verts[0][1] * sprite->scaleY;
+            f32 x, y;
+            if (sprite->count == 0 || !pointer_Pixels(&x, &y))
+                continue;
+            if (x >= sprite->x - 8.0f && x < sprite->x + width + 8.0f && y >= top - 4.0f && y < top + 20.0f) {
+                over = selectable - 1;
+                if (clicked)
+                    dragged = it->text;
+            }
+            if (dragged == it->text && width > 0.0f) {
+                const f32 at = (x - sprite->x) * 127.0f / width;
+                g_Volumes[dragged] = (u8)(at < 0.0f ? 0.0f : at > 127.0f ? 127.0f : at + 0.5f);
+                hud->cheatTimer = 3;
+                Options_ApplyVolumes();
+            }
+        }
+    }
+    if (over >= 0 && (clicked || (moved && !down)) && over != hud->selected) {
+        hud->selected = (s16)over;
+        hud->blink = 0.25f;
+        MenuSound(0x5A, 0x80);
+    }
+    if (clicked && (over < 0 || dragged >= 0))
+        hud->held = 1;                      // until the button is let go
+}
+#endif
+
 // Opens the menu when the game pauses, moves in it and closes it.
 void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
 {
@@ -463,6 +534,9 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
     if (hud->state != 3)
         return;
 
+#ifdef RE_ENHANCEMENTS
+    PointAtItems(hud);
+#endif
     const HudMenuItem* item = MenuPage(hud->page);
     if (hud->page == 0 && hud->cheatTimer > 0) {
 #ifdef RE_ENHANCEMENTS

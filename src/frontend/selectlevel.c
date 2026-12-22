@@ -4,6 +4,7 @@
 #include "gsys/gsys.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "main/hal_helper.h"
 #include "main/model.h"
 #include "main/speech.h"
@@ -220,6 +221,17 @@ void __fastcall SelectLevel_UpdateChoose(u32* state)
     if ((cheats & CHEAT_OPEN_18) && last < 0x12)
         last = 0x12;
 
+#ifdef RE_ENHANCEMENTS
+    // a click on the picture chooses the level, one beside it turns to the previous or the next
+    u32 pointed = 0;
+    pointer_Choose(0, &pointed);
+    if (pointer_Clicked()) {
+        if (pointer_In(-2000.0f, -240.0f, -140.0f, 240.0f))
+            pointer_Press(MENU_LEFT);
+        else if (pointer_In(102.0f, -240.0f, 2000.0f, 240.0f))
+            pointer_Press(MENU_RIGHT);
+    }
+#endif
     if (Input_Buttons(0) & (MENU_CONFIRM | MENU_START)) {
         Menu_SoundConfirm();
         Silence();

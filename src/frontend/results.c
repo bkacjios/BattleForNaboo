@@ -5,6 +5,7 @@
 #include "frontend/fonts.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
+#include "frontend/pointer.h"
 #include "main/gameloop.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
@@ -341,6 +342,13 @@ RE_HOOK(0x004B3120, Results_Fade);
 
 void __fastcall Results_UpdateChoice(ResultsState* state)
 {
+#ifdef RE_ENHANCEMENTS
+    u32 pointed = g_ResultsItem;
+    if (pointer_Choose(pointer_Text(LINE_NEXT, g_HasBack ? 2 : 1), &pointed)) {
+        Menu_SoundMove();
+        g_ResultsItem = pointed;
+    }
+#endif
     Results_DrawChoice(state);
     if (*state != RESULTS_CHOOSE)
         return;
