@@ -123,7 +123,7 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     }
     u8 swinging = 0;
     u8 ease = 0;
-    if ((long double)c->unk_334 - 1.0f > (long double)c->unk_50 && g_Analog[0] > 0.0f) {
+    if (!((long double)c->unk_334 - 1.0f > (long double)c->unk_50) && g_Analog[0] > 0.0f) {
         long double v = (long double)cam->unk_12c + 1.0f;
         cam->unk_12c = hal_Rounded(v);
         if (v > 15.0L)

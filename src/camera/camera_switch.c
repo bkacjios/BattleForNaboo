@@ -147,7 +147,7 @@ u8 __fastcall Camera_IsFlybyDone(u32 player)
         return 0;
     if (g_LoopFlags & 0x2000)
         return !(g_Cameras[player * 2].unk_134 > 0.0f);
-    return !Cam_Blending(player);
+    return !Cam_Blending(0);                    // Quirk: the first player's blend
 }
 RE_HOOK(0x004549D0, Camera_IsFlybyDone);
 
