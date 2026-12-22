@@ -1,9 +1,13 @@
 // The static actor table: setting it up from the level, lending model instances, drawing, damage, and the scenery
 // sounds.
 #include "ai/static_local.h"
+#include "main/cutscene.h"
 #include "main/frame.h"
+#include "main/fx_misc.h"
 #include "main/glows.h"
 #include "main/light_set.h"
+#include "main/script.h"
+#include "main/sfx.h"
 #include "musyx/lib.h"
 #include "sound/sound.h"
 
@@ -17,6 +21,8 @@ typedef struct ScenerySound {
 } ScenerySound;                 /* 0x58 */
 #define g_ScenerySounds     RE_ARRAY(0x005493D8, ScenerySound)     // [16]
 #define g_ScenerySoundDir   RE_ADDR(0x0051AB90)
+#define g_WreckSoundDir     RE_ADDR(0x0051ABA0)
+#define g_Players           RE_GLOBAL(0x0054C558, u8)      // +0x1b0 u32[2] the players' object ids
 
 // The instance slot of an actor that has one, else NULL.
 StaticSlot* __fastcall StaticActor_GetSlot(u32 index)
@@ -652,3 +658,212 @@ void* __fastcall ScenerySound_Get(u16 handle)
     return handle != 0 ? &g_ScenerySounds[handle - 1] : NULL;
 }
 RE_HOOK(0x0045B670, ScenerySound_Get);
+
+// Takes a wreck's model away.
+static inline void HideWreck(StaticActor* s, const LevelActor* a, ModelInst* inst)
+{
+    s->flags &= 0xe0;
+    if (Model_ShowShadow(inst)) {
+        s->flags |= STATICF_DRAWN;
+        if (((const SceneryFields*)((const u8*)a + 0x64))->keepSolid != 0)
+            s->flags |= STATICF_SOLID;
+        ModelGlow_Free(inst);
+    }
+}
+
+// The destructible scenery (actor type 8): create, draw while a wreck, damage, load.
+u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
+{
+    StaticActor* s = &g_StaticTable[index];
+    LevelActor* a = g_StaticActors[index];
+    const SceneryFields* f = (const SceneryFields*)((const u8*)a + 0x64);
+    switch (msg) {
+    case STATICMSG_CREATE: {
+        s->flags |= STATICF_DAMAGE;
+        u32 ref = ((const SceneryFields*)((const u8*)data + 0x64))->flagRef;
+        u32 condition = 0;
+        if (ref != 0 && (ref & 0xffff) != 0xffff)
+            condition = (ref & 0xffff0000) == 0x20000 ? (ref & 0x7f) : (ref & 0x7f) + 0x80;
+        s->condition = (u8)condition;
+        if (a->flags & ACTOR_WRECKED) {
+            s->flags &= 0xe0;
+            u8 slot = a->unk_49[0];
+            if (slot != 0) {
+                ModelInst* inst = g_StaticPool->slots[slot - 1].inst;
+                if (Model_ShowShadow(inst)) {
+                    s->flags |= STATICF_DRAWN;
+                    if (f->keepSolid != 0)
+                        s->flags |= STATICF_SOLID;
+                    ModelGlow_Free(inst);
+                }
+            }
+        }
+        // Scenery with a turning texture hums while it stands.
+        if (s->model->scrollSet != 2 || s->condition == 0)
+            return 1;
+        u8 on = !StaticActor_Gone(s->condition);
+        u16 handle = *(const u16*)&a->unk_49[1];
+        ScenerySound* sound;
+        if (handle == 0) {
+            u32 h = ScenerySound_Alloc();
+            *(u16*)&a->unk_49[1] = (u16)h;
+            sound = ScenerySound_Get((u16)h);
+            if (sound == NULL)
+                return 1;
+            sound->playing = !on;
+        } else {
+            sound = ScenerySound_Get(handle);
+            if (sound == NULL)
+                return 1;
+        }
+        sound->pos = a->pos;
+        if (sound->playing == on)
+            return 1;
+        if (on)
+            Sfx_AddEmitter((SND_EMITTER*)sound->emitter, &sound->pos, (const HalVec3*)g_WreckSoundDir, 0x2c);
+        else
+            sndRemoveEmitter((SND_EMITTER*)sound->emitter);
+        sound->playing = on;
+        return 1;
+    }
+    case STATICMSG_DRAW: {
+        StaticSlot* slot = &g_StaticPool->slots[a->unk_49[0] - 1];
+        long double left = (long double)slot->timer - *(const f32*)((const u8*)data + 0x290);
+        slot->timer = hal_Rounded(left);
+        if (left > 0.0f)
+            return 1;
+        HideWreck(s, a, slot->inst);
+        return 1;
+    }
+    case STATICMSG_DAMAGE: {
+        u8* damage = data;
+        if (a->value <= 0)
+            return 1;
+        const ModelDef* def = s->model;
+        const f32* min = (const f32*)def->unk_68;
+        const f32* max = min + 3;
+        long double k = *(const f32*)&def->unk_3c;
+        const f32* scale = &a->scale.x;
+        f32 sizes[3];
+        for (s32 i = 0; i < 3; i++) {
+            long double v = __builtin_fabsl((long double)max[i] - min[i]) * scale[i] * k;
+            sizes[i] = hal_Rounded(v);
+            if (!(v >= 1e-05f))
+                sizes[i] = 1e-05f;
+        }
+        f32 volume = hal_Rounded((long double)sizes[2] * sizes[1] * sizes[0] * 0.001f);
+        Fx_Damage_4D8920(damage, def->scrollSet);
+        a->value -= *(const u16*)(damage + 0xa);
+        if (a->value <= 0) {
+            s->flags &= ~STATICF_DAMAGE;
+            u8 slot = a->unk_49[0];
+            if (slot != 0) {
+                g_StaticPool->slots[slot - 1].timer = 0.3f;
+                s->flags |= STATICF_UPDATE;
+            }
+            a->flags |= ACTOR_WRECKED;
+            if (f->script != 0)
+                Script_Run((ScriptBlock*)((u8*)a + f->script), 0, (u32)a, NULL);
+            if (f->keepSolid == 0)
+                s->flags &= ~STATICF_SOLID;
+            if (f->explosion != 3) {
+                StaticActor_Explode(&s->pos, &a->pos, hal_Rounded(__builtin_sqrtl(s->radius2)), volume,
+                                    (const HalVec3*)sizes, f->explosion, a);
+            } else {
+                // By a player: the upper bytes of the flag are the message's address.
+                u32 by = *(const u32*)(damage + 4);
+                const u32* players = (const u32*)(&g_Players + 0x1b0);
+                u32 flag = (u32)damage & 0xffffff00;
+                if (by != 0xffff && (by == players[0] || by == players[1]))
+                    flag |= 1;
+                Fx_Explosion_4A2CF0(&s->pos, (u8)f->explosion, hal_Rounded(__builtin_sqrtl(s->radius2)), s->room,
+                                    flag, 0);
+            }
+            switch (f->explosion) {
+            case 0:
+                Sfx_PlayAt(&s->pos, 0x32);
+                break;
+            case 1:
+                Sfx_PlayAt(&s->pos, 0x31);
+                break;
+            case 2:
+                Sfx_PlayAt(&s->pos, 0x30);
+                break;
+            case 3:
+                Sfx_PlayAt(&s->pos, 0x7b);
+                break;
+            }
+            if (Unk_4E63A0_InSet((u32)a))
+                Cutscene_StartIntro((u8*)a);
+        }
+        if (s->model->scrollSet == 2)
+            *(u32*)(damage + 0x1c) = 0x72;
+        return 1;
+    }
+    case STATICMSG_LOAD:
+        Actor_LoadCraftModel(((LevelActor*)data)->model);
+        break;
+    }
+    return 0;
+}
+RE_HOOK(0x0045AC90, StaticActor_Handler08);
+
+static inline s32 Clamp(s32 v, s32 low, s32 high)
+{
+    return v <= low ? low : v >= high ? high : v;
+}
+
+// The explosion of destroyed scenery: debris, a shockwave for large ones and fire.
+void __fastcall StaticActor_Explode(const HalVec3* pos, const HalVec3* origin, f32 size, f32 volume,
+                                    const HalVec3* sizes, u32 kind, LevelActor* actor)
+{
+    (void)kind;
+    if (volume > 3.0f)
+        volume = 3.0f;
+    s32 n = Clamp((s32)((long double)volume * 12.0f), 2, 12);
+    s32 m = Clamp((s32)((long double)volume * 18.0f), 4, 22);
+    long double v = (long double)volume * 0.03f;
+    f32 low = hal_Rounded(v);
+    if (!(v > 0.02f))
+        low = 0.02f;
+    else if (!(low < 0.06f))
+        low = 0.06f;
+    v = (long double)volume * 0.06f;
+    f32 high = hal_Rounded(v);
+    if (!(v > 0.04f))
+        high = 0.04f;
+    else if (!(high < 0.1f))
+        high = 0.1f;
+    Sfx_Unk_4DA8E0(pos, n, hal_Rounded((long double)size * 0.9f), m, low, high);
+
+    if (volume > 1.0f) {
+        SfxTransform t;
+        HalVec3 mid;
+        mid.x = hal_Rounded(((long double)pos->x + origin->x) * 0.5f);
+        mid.y = hal_Rounded(((long double)pos->y + origin->y) * 0.5f);
+        mid.z = hal_Rounded(((long double)pos->z + origin->z) * 0.5f);
+        Frame_SetRotation(&t.frame, actor->euler.x, actor->euler.y, actor->euler.z);
+        t.scale = *sizes;
+        t.frame.pos = mid;
+        Sfx_SpawnShockwave(0x8002, &t, NULL, 0.6f, 0.82f, 0.8f);
+    }
+
+    if (volume > 1.8f)
+        volume = 1.8f;
+    if (g_LevelHasRooms)
+        volume = hal_Rounded((long double)volume * 4.0f);
+    s32 sparks = Clamp((s32)((long double)volume * 8.0f), 3, 14);
+    s32 count = Clamp((s32)((long double)volume * 16.0f), 5, 22);
+    f32 range = hal_Rounded((long double)volume * 1.6f);
+    f32 start = hal_Rounded((long double)volume * 0.6f);
+    long double life = (long double)volume * 10.0f;
+    if (!(life > 8.0f))
+        volume = 8.0f;
+    else if (life < 20.0f)
+        volume = hal_Rounded(life);
+    else
+        volume = 20.0f;
+    Sfx_Unk_4DAA00(origin, sparks, hal_Rounded((long double)size * 0.6f), count, 5.0f, 2.0f, range, start, 1.0f, 1.0f,
+                   volume, hal_Rounded((long double)volume * 0.1f), 5, 0x32, 0xffff);
+}
+RE_HOOK(0x0045B230, StaticActor_Explode);

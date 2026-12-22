@@ -60,8 +60,26 @@
 #define g_ShadeScale        RE_GLOBAL(0x00521BBC, f32)
 #define g_ShadeBase         RE_ARRAY(0x00521BC0, u8)               // [3]
 
-// The handlers of the actor types 0x08 and 0x2a.
-RE_FUNC(0x0045AC90, u32, __fastcall, StaticActor_Handler08, (u32 index, u32 msg, void* data));
+// Fields of the actors of type 0x08 behind the common ones.
+typedef struct SceneryFields {
+    u8 unk_64[0x10];
+    u32 script;                 /* +0x74 run when destroyed: offset from the actor, 0 none */
+    u8 unk_78[8];
+    u32 flagRef;                /* +0x80 level flag that removes it (LevelRef), 0 none */
+    u32 explosion;              /* +0x84 0..3 */
+    u32 keepSolid;              /* +0x88 the wreck stays solid */
+} SceneryFields;                /* at LevelActor +0x64 */
+enum { ACTOR_WRECKED = 0x2000 };
+
+RE_FUNC(0x004A2CF0, void, __fastcall, Fx_Explosion_4A2CF0,
+        (const HalVec3* pos, u8 type, f32 size, u16 room, u32 a, u32 b));
+RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0,
+        (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
+RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
+        (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
+         f32 life5, u32 e, u32 f, u32 g));
+
+// The handler of the actor type 0x2a.
 RE_FUNC(0x0046CF80, u32, __fastcall, StaticActor_Handler2A, (u32 index, u32 msg, void* data));
 RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (void* msg, u32 type));
 // ghidra: off

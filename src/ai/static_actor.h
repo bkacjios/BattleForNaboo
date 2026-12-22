@@ -45,7 +45,8 @@ typedef struct StaticSlot {
     u16 actor;                  /* +0x00 0xffff free */
     u16 unk_02;
     ModelInst* inst;            /* +0x04 */
-    u8 unk_08[0x10];            /* +0x08 the handlers' state */
+    f32 timer;                   /* +0x08 wreck: seconds until the model goes */
+    u8 unk_0c[0xc];
 } StaticSlot;                   /* 0x18 */
 
 typedef struct StaticPool {
@@ -95,6 +96,9 @@ void __cdecl ScenerySound_FreeAll(void);
 void __fastcall StaticActor_Sound(u16 handle, u8 on);
 u32 __cdecl ScenerySound_Alloc(void);
 void* __fastcall ScenerySound_Get(u16 handle);
+u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data);
+void __fastcall StaticActor_Explode(const HalVec3* pos, const HalVec3* origin, f32 size, f32 volume,
+                                    const HalVec3* sizes, u32 kind, LevelActor* actor);
 
 // static_collide.c
 u8 __fastcall StaticActors_HitSegment(const HalVec3* from, const HalVec3* step, CollideHit* hit, f32 maxT);
