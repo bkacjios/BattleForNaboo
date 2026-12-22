@@ -17,6 +17,13 @@
 00530408	g_SelectGameLines	MenuLine[17]	
 005306b8	g_SelectGamePos	s16[12]	
 005306d0	g_SelectGameBorder	u8[3]	
+005308a8	g_LevelPictures	Picture[10]	; 1-3 hold the levels' pictures in turn
+00530998	g_LevelRects	MenuRect[6]	
+005309f8	g_LevelAnims	MenuAnim[1]	
+00530a18	g_LevelLines	MenuLine[4]	
+00530ac0	g_LevelSpeech	u16[19]	by level, 1 more than the sample
+00530ae8	g_LevelLightSpeed	f32[3]	
+00530af8	g_LevelLightRadius	f32[3]	
 00531374	g_Alphabet	const char*	
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
@@ -24,9 +31,12 @@
 00542d54	g_LevelCounters	int[128]	
 00543040	g_Time	f32	
 00543074	g_Cheats	u32	cheats
+0054307e	g_SpeechVolume	u8	
 00543082	g_CheatBits	u32	and more of them
 00543088	g_Medals	u8	
+0054309c	g_LastLevel	u8	the last one that is open
 005430a4	g_LoadedSlot	u8	
+005430a5	g_SelectedLevel	u8	
 005430a8	g_ObjLists	ObjId	
 005430d4	g_LaserList	u32	
 005430d8	g_BombList	u32	
@@ -125,6 +135,18 @@
 00555df8	g_Cards	SaveCard[3]	
 00555e70	g_DrumTime	f32	of the turn or the deleting
 00555e74	g_Choice	u32	
+00555e98	g_LevelShown	u32	1-18
+00555e9c	g_SpeechDelay	f32	until the level is described
+00555ea0	g_HeadNode	ModelInstNode*	
+00555ea4	g_LevelLightTime	f32	
+00555ea8	g_HeadInst	ModelInst*	
+00555eac	g_LevelVoice	s32	
+00555eb0	g_Board	LevelBoard*	
+00555eb4	g_HeadLights	HalLight*[4]	
+00555ebc	g_SlideTime	f32	
+00555ec0	g_StopVoice	u8	
+00555ec4	g_LevelCancelled	u32	
+00555ec8	g_VoiceVolume	u8	
 00555fe4	g_HudFont	Font*	
 00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
 00556ee0	g_Wheel	u8*	
