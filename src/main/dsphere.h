@@ -3,11 +3,23 @@
 #pragma once
 #include "main/object.h"
 
+// A sound of the fireworks show, started when its time comes and faded across the speakers.
+typedef struct DsphereDef {
+    f32 time;
+    u32 sound;              // +04 index into the sound table
+    f32 seconds;            // +08
+    u8 pan[2];              // +0c at the start and at the end
+    u8 surround[2];         // +0e
+    u8 volume;              // +10
+    u8 doppler;             // +11 in 1/128
+    u16 unk_12;
+} DsphereDef;               // 0x14
+
 typedef struct DsphereHit {
     f32 time;               // negative: free
-    u32 id;
-    u32 unk_08;
-    u32 unk_0c, unk_10;
+    u32 id;                 // const DsphereDef*
+    u32 voice;              // +08 0xffffffff: not started
+    f32 pan, surround;      // +0c
 } DsphereHit;               // 0x14
 
 typedef struct DsphereParams {
@@ -26,3 +38,8 @@ void __fastcall Dsphere_SetFlag10(ObjId id);
 void __fastcall Dsphere_SetUnkEC(ObjId id, u16 value);
 u8 __fastcall Dsphere_IsState2Or3(ObjId id);
 void __thiscall Dsphere_SetValue(ObjId id, u32 value);
+void __fastcall Dsphere_UpdateSounds(f32 dt);
+s32 __fastcall Dsphere_Handler(GameObj* obj, s32 msg, void* data);
+u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const u8* damage);
+u8 __fastcall Dsphere_UpdateRipples(u8* slots, const f32* dt);
+void __fastcall Dsphere_DrawRipples(u8* slots, const HalVec3* pos, void* view);

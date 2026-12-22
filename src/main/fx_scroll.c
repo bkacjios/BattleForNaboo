@@ -124,6 +124,36 @@ void __fastcall FxScroll_InitSet4(FxScrollSet* set)
 }
 RE_HOOK(0x004DF0E0, FxScroll_InitSet4);
 
+// The model code calls these two through its own declarations.
+void __fastcall FxScroll_AddDef(void* def, u32 set);
+void __fastcall FxScroll_AddInst(void* def, u8* inst, u16 set);
+
+// Empty in the released game.
+void __fastcall FxScroll_AddDef(void* def, u32 set)
+{
+    (void)def;
+    (void)set;
+}
+RE_HOOK(0x004DF120, FxScroll_AddDef);
+
+// Adds a new model instance to set 1-4 and gives its meshes the flags and alpha of the set.
+void __fastcall FxScroll_AddInst(void* def, u8* inst, u16 set)
+{
+    (void)def;
+    u32 i = set - 1u;
+    if (i > 3)
+        return;
+    FxScroll_AddItem(&g_ScrollSets[i], inst);
+    u32* list = *(u32**)(**(u8***)(inst + 0x1C) + 4);
+    if (list != NULL)
+        FxScroll_SetListFlags(list, 0x9000000, 0xFC00000, 0x400, 0);
+    FxScroll_SetNodesFlags(inst + 0x10, 0, 0, 0x400, 0);
+    FxScroll_SetNodesByte1C(inst + 0x10, i == 1 ? 0xC0 : 0x80, 1);
+    if (i == 3)
+        FxScroll_SetAlpha(0x80);
+}
+RE_HOOK(0x004DF140, FxScroll_AddInst);
+
 void __fastcall FxScroll_SetNodesByte1C(u8* node, u8 value, u8 all)
 {
     while (node != NULL) {

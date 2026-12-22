@@ -9,6 +9,7 @@ void __fastcall Random_SetSeed(u32 seed)
     g_RandomSeed = seed;
 }
 RE_HOOK(0x004DCA90, Random_SetSeed);
+RE_HOOK(0x004DCB20, Random_SetSeed);    // a second entry that only jumps to the first
 
 // Quirk: the quotient is by 127773 as in Schrage's method, but it is multiplied back as 2^31 - 1.
 static s32 Step(void)

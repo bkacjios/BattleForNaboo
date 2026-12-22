@@ -2,6 +2,8 @@
 // ghidra: 83
 #pragma once
 #include "hal/hal.h"
+#include "main/gameloop.h"
+#include "main/object.h"
 
 typedef struct FireworkSparks {
     u16 ramp[64][2];
@@ -12,31 +14,31 @@ typedef struct FireworkSparks {
 
 typedef struct FireworkParams {
     HalVec3 pos;
-    u32 unk_0c;
-    u32 unk_10;
-    u32 unk_14;
-    u32 unk_18;
+    u32 owner;              // +0c ObjId the effect ends with, 0xffff: none
+    u32 lift;               // +10 f32, added to the height
+    u32 width;              // +14 f32
+    u32 height;             // +18 f32
 } FireworkParams;           // 0x1c
 
 typedef struct FireworkBurstParams {
-    u32 unk_00;
-    u32 unk_04;
-    HalVec3 pos;            // +08
-    u32 unk_14;
-    u32 unk_18;
+    u32 body;               // +00 const ObjBody*
+    u32 colors;             // +04 64 RGBA colours, the last first
+    HalVec3 scale;          // +08
+    u32 seconds;            // +14 f32
+    u32 size;               // +18 f32
     f32 unk_1c;             // 5.0
-    u32 unk_20;
-    u32 unk_24;             // = unk_04
+    u32 unk_20;             // not read
+    u32 colors2;            // = colors
 } FireworkBurstParams;      // 0x28
 
 typedef struct FireworkState {
     u8* ramps;              // 16 ramps of 64 RGBA colours
-    u32 unk_04;
-    f32 unk_08;             // 5.0
+    f32 timer;              // +04 until the next random burst
+    f32 period;             // +08 between them, 5 falling to 1
     u8 loaded;              // +0c
     u8 unk_0d[3];
-    struct { u32 unk_00; u8 unk_04; u8 unk_05[3]; } entries[15]; // +10
-    f32 unk_88;             // -4.0
+    struct { f32 time; u8 kind; u8 unk_05[3]; } entries[15]; // +10 the planned bursts, kind 0xff: done
+    f32 time;               // +88 since the show began, from -4
 } FireworkState;            // 0x8c
 
 u8 __cdecl Fireworks_InitSparks(void);
@@ -48,3 +50,6 @@ void __cdecl Fireworks_ClearSlots(void);
 void __fastcall Fireworks_SampleRamp(u8* out, const u8* palette, f32 index);
 void __cdecl Fireworks_Free(void);
 u32 __fastcall Fireworks_SpawnBurst(u32 a, const HalVec3* pos, u32 b, u32 c, u32 d, u32 e);
+s32 __fastcall Fireworks_SparkHandler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall Fireworks_BurstHandler(GameObj* obj, s32 msg, void* data);
+void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg);

@@ -1,5 +1,8 @@
 #addr	name	type	comment
-0051c060	g_EntryInit	u32[]	[15]
+0051bd40	g_DsphereDefs	DsphereDef[]	
+0051c060	g_EntryInit	f32[15]	times
+0051c09c	g_EntryPitch	f32[15]	
+0051c0d8	g_EntryYaw	f32[15]	
 0051c334	g_Const51C334	u32	
 005216bc	g_StartCraft	u8	
 0052b76c	g_CraftClass	u8	
@@ -25,6 +28,7 @@
 00532560	g_ShockSizes	f32[]	by type
 00532570	g_GlowTypes	GlowType[]	
 005328f8	g_GlowPulses	GlowPulse[6]	
+00532ab0	g_SparkGroups	u32	groups of 32 sparks, by the detail level
 00532bf0	g_TextureNames	const char*[]	[10]
 00532d72	g_HangarCraftsB	u16	
 00532d9a	g_HangarCraftsA	u16	, a bit per craft
@@ -137,12 +141,14 @@
 00559728	g_WaterLoaded	u8	
 0055972c	g_QupaData	u8*	the streams' first state
 00559740	g_Fireworks	FireworkState	
-005597d0	g_SlotTimes	f32[]	6 slots of 0x14 bytes
+005597d0	g_SlotTimes	DsphereHit[6]	6 slots of 0x14 bytes
 0055986c	g_WakeModel	ModelDef*	
 00559870	g_DustForce	ParticleForce	
 005598d4	g_WakeCopies	HalObject*[6]	
 005598ec	g_LogoId	u32	the logo being blown up, 0xffff: none
 005598f0	g_Sparks	FireworkSparks*	
+00559954	g_DspherePool	u8*	
+00559958	g_DsphereModel	u8*	
 00559960	g_ScrollSets	FxScrollSet[]	[4]
 005599ac	g_Unk_5599ac	u32	
 005599b0	g_Unk_5599b0	u32	
