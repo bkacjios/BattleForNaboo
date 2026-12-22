@@ -158,7 +158,8 @@ class Syms:
                 self.glob[a] = (p[1], type_size(p[2]) if len(p) > 2 else None)
         self.starts = sorted(set(self.fn) | set(self.size))
         self.gaddrs = sorted(self.glob)
-        self.byname = {v: k for k, v in self.fn.items()}
+        # a jump-table entry has the name of its function: the larger one wins
+        self.byname = {self.fn[k]: k for k in sorted(self.fn, key=lambda k: self.size.get(k) or 0)}
 
     def next_func(self, a):
         i = bisect.bisect_right(self.starts, a)

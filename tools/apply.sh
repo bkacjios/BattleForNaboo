@@ -18,7 +18,8 @@ else
 fi
 /opt/ghidra/support/analyzeHeadless "$G/project" BattleForNaboo "${SRC[@]}" \
   -scriptPath "$R/decomp/tools/ghidra" \
+  -postScript CreateJumpTableFunctions.java \
   -postScript ApplyAnnotations.java "$R/decomp" \
   -postScript ExportAll.java "$G/export/game" > "$LOG" 2>&1 || { echo "ghidra failed, see $LOG"; exit 1; }
-grep -E "ANNOTATION ERROR|applied [0-9]+ functions|types:" "$LOG" | sed 's/^.*> //' | head -50
+grep -E "ANNOTATION ERROR|applied [0-9]+ functions|types:|jump table:" "$LOG" | sed 's/^.*> //' | head -50
 echo "log: $LOG"
