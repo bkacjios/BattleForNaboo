@@ -8,6 +8,7 @@
 #   --headless     on a virtual screen, without sound: nothing appears on the desktop. --timeout and --shot imply it.
 #   --timeout SEC  end the game after SEC seconds
 #   --shot SEC     screenshots at these times, as work/logs/<run>.<SEC>s.png
+#   --record       with --headless: the sound goes to work/logs/<run>.wav
 #   LEVEL          1-19: straight into that level (the game's own command line argument)
 #
 # RE_DISABLE=all or RE_DISABLE=name,name runs the original code of those functions (src/re/hook.c).
@@ -15,13 +16,14 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORK="$ROOT/work"; GAME="$WORK/game/data_pc"
-MODE=hooked HEADLESS=0 TIMEOUT=0 SHOT=
+MODE=hooked HEADLESS=0 TIMEOUT=0 SHOT= RECORD=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --original) MODE=original ;;
         --headless) HEADLESS=1 ;;
         --timeout)  TIMEOUT="$2"; HEADLESS=1; shift ;;
         --shot)     SHOT="$2"; HEADLESS=1; shift ;;
+        --record)   RECORD=1; HEADLESS=1 ;;
         --) shift; break ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
@@ -63,6 +65,7 @@ if [ $HEADLESS = 1 ]; then
     [ "$TIMEOUT" -gt 0 ] || TIMEOUT=$(( ${SHOT##*,} + 1 ))
     mkdir -p "$WORK/headless/config"
     printf 'pcm.!default { type null }\nctl.!default { type null }\n' > "$WORK/headless/asound.conf"
+    [ $RECORD = 0 ] || printf 'pcm.!default { type plug slave.pcm rec }\npcm.nul { type null }\npcm.rec { type file slave.pcm nul file "%s" format wav }\nctl.!default { type null }\n' "$LOG.wav" > "$WORK/headless/asound.conf"
     export -f play; export LOG EXE SHOT TIMEOUT HEADLESS WORK GAME; export LEVEL="${1:-}"
     # Its own session bus and settings: it must not talk to the desktop's KWin.
     env -u WAYLAND_DISPLAY -u DISPLAY XDG_CONFIG_HOME="$WORK/headless/config" timeout -k 2 $((TIMEOUT + 15)) dbus-run-session -- \
