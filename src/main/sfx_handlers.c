@@ -5,6 +5,7 @@
 #include "main/random.h"
 #include "main/sfx.h"
 #include "main/sfx_local.h"
+#include "hal/hal.h"
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_ShockModels      RE_ARRAY(0x005587AC, void*)       // [4]
@@ -23,6 +24,11 @@
 RE_FUNC(0x00431B60, u8*, __fastcall, Model_CreateInst, (const char* name, u32 unused));
 RE_FUNC(0x00432430, void, __fastcall, Model_Free, (void* inst));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
+RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
+RE_FUNC(0x004333D0, void, __fastcall, Model_SetRenderFlags, (void* inst, u32 unused, u32 flags, u32 a, u32 b, u32 c));
+RE_FUNC(0x004321B0, void, __fastcall, Model_SetAlphaColor, (void* inst, const u8* rgba));
+RE_FUNC(0x00432000, u8*, __fastcall, Model_CloneSingleInst, (const char* name));
+RE_FUNC(0x00432660, u8*, __fastcall, Model_Find, (const char* name));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
 RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom,
@@ -791,3 +797,224 @@ void __fastcall Sfx_ScatterVector(HalVec3* out, const HalVec3* in, s32 range, f3
     hal_MtxRotateVector(&m, in, out);
 }
 RE_HOOK(0x004D2CC0, Sfx_ScatterVector);
+
+// ---- water spray ----
+
+s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
+{
+    WaterSprayFx* d = obj->mem;
+    switch ((u16)msg) {
+    case MSG_CREATE: {
+        const SplashParams* p = data;
+        d->owner = p->owner;
+        d->scale = *p->scale;
+        f32 largest = d->scale.x > d->scale.y ? d->scale.x : d->scale.y;
+        if (d->scale.z > largest)
+            largest = d->scale.z;
+        d->type = (u8)p->type;
+        if (d->type >= 1 && d->type <= 3) {
+            d->inst = Model_CloneSingleInst("wtrspray");
+            Model_SetRenderFlags(d->inst, 0, 0x9010000, 0, 0, 0);
+            d->body.frame.pos = *p->pos;
+            d->body.frame.fwd = (HalVec3){0.0f, 0.0f, 1.0f};
+            d->body.frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
+            d->body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
+            d->grow = p->grow;
+            d->rate = p->rate;
+            d->time = 0.0f;
+            if (d->type == 3)
+                *(u32*)d->color = *(const u32*)p->color;
+            else
+                *(u32*)d->color = 0xFFFFFFFF;
+            Model_SetAlphaColor(d->inst, d->color);
+            d->radius = (f32)((double)largest * *(const f32*)(*(u8**)d->inst + 0x50));
+            if (d->type == 2 || d->type == 3) {
+                d->spin = p->spin;
+                double angle = Math_Asin((f32)((double)d->scale.y / p->spin));
+                d->angle = (f32)angle;
+                d->endAngle = (f32)(3.1415927f - angle);
+                d->flashed = 0;
+                d->width = (f32)((double)d->scale.x + d->grow);
+            }
+        } else if (d->type == 0) {
+            d->inst = Model_CreateInst("wtrspray", 0);
+            Model_SetRenderFlags(d->inst, 0, 0x9010000, 0, 0, 0);
+            d->body = *(const ObjBody*)Obj_GetFrame(d->owner);
+            d->body.frame.pos.y = Terrain_Height(NULL, d->body.frame.pos.x, d->body.frame.pos.z);
+            d->body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
+            d->radius = (f32)((double)largest * *(const f32*)(*(u8**)d->inst + 0x50));
+            double r = ((double)Random_Float() - 0.5f) * 2.0;
+            d->endAngle = d->scale.y;
+            d->angle = (f32)__builtin_fabs(r);
+            r = ((double)Random_Float() - 0.5f) * 2.0;
+            d->flashed = 1;
+            d->width = 1.0f;
+            d->spin = (f32)__builtin_fabs(r);
+        }
+        List_Insert(g_FadingList, obj);
+        break;
+    }
+    case MSG_DESTROY:
+        if (d->inst != NULL && d->type <= 3)
+            Model_Free(d->inst);
+        break;
+    case MSG_UPDATE: {
+        f32 dt = *(const f32*)data;
+        if (d->type >= 1 && d->type <= 3) {
+            double time = (double)dt * d->rate + d->time;
+            if (time >= 1.0f) {
+                Obj_Delete(obj->id);
+                break;
+            }
+            d->time = (f32)time;
+            double grown = (double)d->grow * d->rate * dt;
+            d->scale.x = (f32)(grown + d->scale.x);
+            d->scale.z = (f32)(grown + d->scale.z);
+            d->color[3] = (u8)(s32)(255.0f - time * 255.0f);
+            Model_SetAlphaColor(d->inst, d->color);
+            if (d->type == 2 || d->type == 3) {
+                double angle = (double)d->endAngle * d->rate * dt + d->angle;
+                d->angle = (f32)angle;
+                double height = __builtin_sinl((long double)angle) * d->spin;
+                d->scale.y = (f32)height;
+                if (!(height > 0.0))
+                    d->scale.y = 0.01f;
+            }
+            if (d->type == 2 && d->flashed == 0 && d->time > 0.4f) {
+                HalVec3 pos = {d->body.frame.pos.x, (f32)((double)d->body.frame.pos.y - 0.05f), d->body.frame.pos.z};
+                d->flashed = 1;
+                Sfx_SpawnFlash(&pos, NULL, NULL, 0.01f, (f32)((double)d->width * 0.6f),
+                               (f32)(1.0 / d->rate * 2.2f));
+            }
+        } else if (d->type == 0) {
+            if (Obj_GetFrame(d->owner) == NULL) {
+                Obj_Delete(obj->id);
+                break;
+            }
+            d->body = *(const ObjBody*)Obj_GetFrame(d->owner);
+            d->body.frame.fwd = (HalVec3){0.0f, 0.0f, 1.0f};
+            d->body.frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
+            d->body.frame.pos.y = Terrain_Height(NULL, d->body.frame.pos.x, d->body.frame.pos.z);
+            double width = (double)d->width - ((double)dt + dt);
+            d->flashed = 0;
+            d->width = (f32)width;
+            if (!(width > 0.0))
+                d->width = 0.0f;
+            double phase = (double)dt + d->angle;
+            d->angle = (f32)phase;
+            if (phase >= 1.0f)
+                d->angle = (f32)(phase - 1.0f);
+            phase = (double)dt * 1.6f + d->spin;
+            d->spin = (f32)phase;
+            if (phase >= 1.0f)
+                d->spin = (f32)(phase - 1.0f);
+            double a = (__builtin_sinl((long double)d->spin * 6.2831854820251465) + 1.0f) * 0.5f;
+            double b = (__builtin_sinl((long double)d->angle * 6.2831854820251465) + 1.0f) * 0.5f;
+            double height = (a + a) * b + d->endAngle;
+            d->scale.y = (f32)height;
+            if (!(height > 0.0))
+                d->scale.y = 0.0001f;
+        }
+        break;
+    }
+    case MSG_4: {
+        FxInst* inst = (FxInst*)d->inst;
+        if (d->type >= 1 && d->type <= 3) {
+            Frame_ToMatrixScaled(&inst->matrix, &d->body.frame, &d->scale);
+            Model_Draw(data, inst, &d->body.frame.pos, d->radius, 3);
+        } else if (d->type == 0) {
+            HalVec3 scale = {d->scale.x, (f32)((double)d->scale.y * d->width), d->scale.z};
+            if (d->width > 0.0f) {
+                Frame_ToMatrixScaled(&inst->matrix, &d->body.frame, &scale);
+                Model_Draw(data, inst, &d->body.frame.pos, d->radius, 3);
+            }
+        }
+        break;
+    }
+    }
+    return 1;
+}
+RE_HOOK(0x004D6130, Sfx_WaterSprayHandler);
+
+// A spray that follows an object, as wide as scale.
+ObjId __fastcall Sfx_SpawnObjectSpray(ObjId owner, const HalVec3* scale)
+{
+    if (!g_WaterLoaded)
+        return 0xFFFF;
+    SplashParams p;
+    p.owner = 0xFFFF;
+    p.type = 2;
+    p.pos = (const HalVec3*)Obj_GetFrame(owner);
+    p.scale = scale;
+    p.spin = (f32)((double)scale->y + scale->y);
+    p.rate = 1.0f;
+    p.grow = 20.0f;
+    return Obj_Create(Sfx_WaterSprayHandler, &p, 1, 0xF);
+}
+RE_HOOK(0x004D60A0, Sfx_SpawnObjectSpray);
+
+HalVec3* __fastcall Sfx_RandomUnitVector(HalVec3* out)
+{
+    double len;
+    do {
+        out->x = (f32)(((double)Random_Float() - 0.5f) * 2.0);
+        out->y = (f32)(((double)Random_Float() - 0.5f) * 2.0);
+        double z = ((double)Random_Float() - 0.5f) * 2.0;
+        out->z = (f32)z;
+        len = (double)out->x * out->x + (double)out->y * out->y + z * z;
+    } while (!(len > 0.00001f));
+    hal_VecNormalize(out);
+    return out;
+}
+RE_HOOK(0x004D5F80, Sfx_RandomUnitVector);
+
+// in with its components rotated and the first that is not zero negated.
+void __fastcall Sfx_PerpendicularVector(HalVec3* out, const HalVec3* in)
+{
+    out->x = in->y;
+    out->y = in->z;
+    f32 x = in->x;
+    out->z = x;
+    if (out->x > 0.0f || out->x < 0.0f)
+        out->x = -out->x;
+    else if (out->y > 0.0f || out->y < 0.0f)
+        out->y = -out->y;
+    else if (x > 0.0f || x < 0.0f)
+        out->z = -x;
+    else
+        out->x = 1.0f;
+}
+RE_HOOK(0x004D6010, Sfx_PerpendicularVector);
+
+// ---- recoloured copies of a model ----
+
+// count copies of the model's object, each with its polygons in one of the colours (16 bit).
+void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)
+{
+    u8* model = Model_Find(name);
+    u8* obj = (u8*)*(void**)(*(u8**)(model + 0x18) + 4);
+    u32 size = *(u32*)(obj - 4);
+    out[0] = gsys_malloc(count * 0x50, 0);
+    u8* tmp = gsys_malloc(size, 0);
+    for (s32 i = 0; i < count; i++) {
+        out[i] = (HalObject*)((u8*)out[0] + i * 0x50);
+        hal_MemCopy(tmp, obj, size);
+        *(u32*)(tmp + 8) |= 8;
+        *(u32*)tmp = 0;
+        *(u32*)(tmp + 0x20) += (u32)(tmp - obj);
+        *(u32*)(*(u8**)(tmp + 0x20) + 8) += (u32)(tmp - obj);
+        *(u32*)(tmp + 0x18) = 0;
+        *(u32*)(tmp + 0x10) = 0;
+        u8* mesh = *(u8**)(tmp + 0x20);
+        u8* poly = *(u8**)(mesh + 8);
+        for (s32 n = *(s32*)(mesh + 0xC); n > 0; n--) {
+            *(u32*)(poly + 8) = (u32)colors[i] << 16;
+            poly += (*(u32*)(poly + 4) >> 22) & 0xFC;
+        }
+        hal_MemCopy(out[i], tmp, 0x50);
+        hal_ClearObjectViewFlags(out[i]);
+        hal_CompileObject(out[i]);
+    }
+    gsys_free(tmp);
+}
+RE_HOOK(0x004D1EC0, Sfx_CreateColorCopies);

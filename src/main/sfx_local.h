@@ -82,16 +82,17 @@ typedef struct WreckSmoke {
     ObjId wreck;            // +f4
 } WreckSmoke;               // 0xf8
 
+// Creation data of the water spray handler.
 typedef struct SplashParams {
     const HalVec3* scale;
     const HalVec3* pos;
-    u32 unk_08;
-    f32 grow;
-    f32 rate;               // 1 / seconds
+    const u8* color;        // +08 type 3 only
+    f32 grow;               // +0c
+    f32 rate;               // +10 1 / seconds
     u32 unk_14;
-    f32 spin;
-    u32 owner;
-    u16 type;
+    f32 spin;               // +18 types 2 and 3: height of the arc
+    u32 owner;              // +1c object followed by type 0
+    u16 type;               // +20
 } SplashParams;
 
 typedef struct TrailParams {
@@ -131,3 +132,21 @@ typedef struct TerrainHit {
     HalVec3 normal;         // +10
     u8 unk_1c[0xc];
 } TerrainHit;
+
+typedef struct WaterSprayFx {
+    ObjBody body;
+    u8* inst;               // +30 "wtrspray"
+    HalVec3 scale;          // +34
+    u8 color[4];            // +40
+    f32 radius;             // +44
+    f32 time;               // +48 0 to 1
+    f32 spin;               // +4c (type 0: phase of a wave)
+    f32 angle;              // +50 (type 0: phase of a wave)
+    f32 endAngle;           // +54 (type 0: base height)
+    f32 width;              // +58 (type 0: strength, falling)
+    f32 grow;               // +5c
+    f32 rate;               // +60
+    u32 owner;              // +64
+    u8 type;                // +68
+    u8 flashed;             // +69
+} WaterSprayFx;

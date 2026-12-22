@@ -146,3 +146,8 @@
 004d2b30	Sfx_RandomDownDirFrom	void __fastcall Sfx_RandomDownDirFrom(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 base, s32 tiltX, s32 turnY)	
 004d2c50	Sfx_RandomScale	void __thiscall Sfx_RandomScale(HalVec3* v, f32 low, f32 high)	
 004d2cc0	Sfx_ScatterVector	void __fastcall Sfx_ScatterVector(HalVec3* out, const HalVec3* in, s32 range, f32 low, f32 high)	
+004d6130	Sfx_WaterSprayHandler	s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)	
+004d60a0	Sfx_SpawnObjectSpray	ObjId __fastcall Sfx_SpawnObjectSpray(ObjId owner, const HalVec3* scale)	
+004d5f80	Sfx_RandomUnitVector	HalVec3* __fastcall Sfx_RandomUnitVector(HalVec3* out)	
+004d6010	Sfx_PerpendicularVector	void __fastcall Sfx_PerpendicularVector(HalVec3* out, const HalVec3* in)	
+004d1ec0	Sfx_CreateColorCopies	void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)	
