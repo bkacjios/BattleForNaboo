@@ -42,7 +42,7 @@
 005430d0	g_FadingList	ObjId	
 005430ec	g_HitList	ObjId[4]	
 005430fc	g_InCutscene	u8	
-00543100	g_Unk_543100	u32	
+00543100	g_Unk_543100	f32	seconds since the craft appeared
 00543108	g_LevelResGroup	s32	
 0054310c	g_HasGround	u8	
 00543120	g_Map	u8*	GroundMap, the light direction at +0x34
@@ -126,6 +126,14 @@
 005499a8	g_CellColumn0	s32	
 005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
 00549ae8	g_Type1AnimTime	f32	by player
+00549bb8	g_BdroidCacheCount	u8	poses of the walk made this frame
+00549bb9	g_BdroidFidgeting	u8	droids in view that move while idle
+00549bbc	g_BdroidCacheFrame	u32	
+00549bc0	g_BdroidFidgets	u8	the count of the frame before
+00549c5a	g_BdroidSpan9End	u16	
+00549c68	g_BdroidSpan10Start	u16	
+00549c6a	g_BdroidSpan10End	u16	
+00549d28	g_BdroidFrame	u32	
 00549d84	g_WindmillAngle	f32[4]	degrees
 00549d94	g_WindmillFrame	u32[4]	the frame it was last turned
 00549da4	g_WindmillCounter	u8[4]	the level counter that is its speed
