@@ -27,7 +27,6 @@ RE_FUNC(0x00421A10, u32, __fastcall, d3dtex_GetRecordFlags, (u32 handle));
 RE_FUNC(0x00421A30, u8, __cdecl, d3dtex_GetByte_59e836, (void));
 
 // Other HAL files.
-RE_FUNC(0x0040CD00, void, __cdecl, hal_EndScene_40cd00, (void));
 
 u8 __cdecl hal_Unk_406c60(void);
 u8 __fastcall hal_SetUnk5394F8(u32 value);
@@ -56,7 +55,7 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halDefaultRenderMode   RE_GLOBAL(0x005F54D0, u32)
 #define g_halRenderModeDefaults  RE_ARRAY(0x0051DF58, u32)
 #define g_halRenderModeByQuality RE_ARRAY(0x0051DF54, u32)   // index 1..7
-#define g_halUnk5F54F4     RE_GLOBAL(0x005F54F4, u32)
+#define g_halFrameStamp     RE_GLOBAL(0x005F54F4, u32)
 #define g_halUnk5394F8     RE_GLOBAL(0x005394F8, u32)
 
 // View rectangle override (hal_SetViewRect).
@@ -82,13 +81,13 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halMatrixPool    RE_ARRAY(0x005F5518, u8*)                // [2], 0xc000 bytes
 #define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8*)
 #define g_halBigPool       RE_ARRAY(0x005F52B0, u8*)                // [2], 0xc0000 bytes
-#define g_halUnk5F52A0     RE_GLOBAL(0x005F52A0, u32)
+#define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halUnk5F52BC     RE_GLOBAL(0x005F52BC, u32)
-#define g_halUnk5FB700     RE_GLOBAL(0x005FB700, u32)
-#define g_halUnk5FB874     RE_GLOBAL(0x005FB874, u32)
-#define g_halUnk5FB878     RE_GLOBAL(0x005FB878, u32)
+#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u32)
+#define g_halBitmapCount     RE_GLOBAL(0x005FB874, u32)
+#define g_halTransCount     RE_GLOBAL(0x005FB878, u32)
 #define g_halUnk6024C8     RE_GLOBAL(0x006024C8, u32)
-#define g_halUnk6024E4     RE_GLOBAL(0x006024E4, u32)
+#define g_halSolidCount     RE_GLOBAL(0x006024E4, u32)
 #define g_halViewBuckets   RE_ARRAY(0x005FF8A0, u8)                 // 16 views of 0x180 bytes
 
 #define g_halSortKeys      RE_ARRAY(0x0061AD28, u16)                // [0x801]
@@ -342,10 +341,10 @@ RE_HOOK(0x00427380, hal_MemCopy);
 
 void __cdecl hal_ClearTransBuckets(void)
 {
-    g_halUnk5F52A0 = 0;
-    g_halUnk6024E4 = 0;
-    g_halUnk5FB878 = 0;
-    g_halUnk5FB874 = 0;
+    g_halViewCount = 0;
+    g_halSolidCount = 0;
+    g_halTransCount = 0;
+    g_halBitmapCount = 0;
     g_halUnk5F52BC = 0;
     for (u8* view = g_halViewBuckets; view < g_halViewBuckets + 16 * 0x180; view += 0x180) {
         memset(view, 0, 0x100);
@@ -366,7 +365,7 @@ void __cdecl hal_BeginFrame(void)
     g_halFrameChain[g_halFrameParity] = NULL;
     hal_ResetFrameDL();
     g_halUncacheCount = 0;
-    g_halUnk5FB700 = 0;
+    g_halFrameDLTail = 0;
     g_halUnk6024C8 = 0;
     g_halMatrixPoolCur = g_halMatrixPool[g_halFrameParity];
     hal_ClearTransBuckets();
@@ -634,7 +633,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
                 hal_SetBorderFlagB(1);
                 hal_SetBorderFlagC(1);
                 hal_SetUnk5394F8(0);
-                g_halUnk5F54F4 = 1;
+                g_halFrameStamp = 1;
                 g_halDefaultRenderMode = 2;
                 g_halUnk5F54FA = hal_Unk_406c60();
                 hal_ClearViewRect();
@@ -706,7 +705,7 @@ RE_HOOK(0x0040D5A0, hal_FreeAll);
 
 void __cdecl hal_ShutdownCommon(void)
 {
-    hal_EndScene_40cd00();
+    hal_BackendEndScene();
     gsys_QuitApp();
 }
 RE_HOOK(0x0040D5D0, hal_ShutdownCommon);

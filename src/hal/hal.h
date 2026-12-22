@@ -34,14 +34,18 @@ typedef struct HalSpline {
 
 /* Camera view passed to hal_RenderView and hal_SphereInView. Partial. */
 typedef struct HalView {
-    u8        unk_00[0x10];
-    s16       width;            /* +0x10 pixels */
-    s16       height;           /* +0x12 */
-    u8        unk_14[4];
-    f32       fovDeg;           /* +0x18 */
-    f32       zNear;            /* +0x1c */
-    f32       zFar;             /* +0x20 */
-    HalMatrix view;             /* +0x24 world to view */
+    struct HalNode *root;       /* +0x00 scene drawn in this view */
+    struct HalLight *lights;    /* +0x04 */
+    struct HalBitmap *overlays; /* +0x08 2D bitmaps over the scene */
+    struct HalBitmap *bitmaps;  /* +0x0c 2D bitmaps behind the scene */
+    s16 width;                  /* +0x10 */
+    s16 height;                 /* +0x12 */
+    s16 centerX;                /* +0x14 */
+    s16 centerY;                /* +0x16 */
+    f32 fovDeg;                 /* +0x18 */
+    f32 zNear;                  /* +0x1c */
+    f32 zFar;                   /* +0x20 */
+    HalMatrix view;             /* +0x24 */
 } HalView;
 
 // ---------------------------------------------------------------- display list (hal.c)
@@ -101,11 +105,22 @@ enum {
     HALOBJ2_BUILT     = 0x20000000      /* HalObject.flags2: compiled this frame */
 };
 
+/* HalObject.renderFlags */
+enum {
+    HALOBJR_COLOUR = 0x00000001,
+    HALOBJR_UNK8   = 0x00000008,
+    HALOBJR_LATE   = 0x00000010,    /* opaque, but drawn after the translucent lists */
+    HALOBJR_UNK800 = 0x00000800
+};
+
 typedef struct HalObject {
     struct HalObject *next;     /* +0x00 */
     struct HalObject *source;   /* +0x04 for instances */
     u32  flags;                 /* +0x08 */
-    u8   unk_0c[0x20];          /* +0x0c geometry */
+    u32  renderFlags;           /* +0x0c HALOBJR_* */
+    struct HalLight *lights;    /* +0x10 */
+    u32  unk_14;                /* +0x14 colour of HALOBJR_COLOUR */
+    u8   unk_18[0x14];          /* +0x18 geometry */
     u32  flags2;                /* +0x2c */
     u32  frameStamp;            /* +0x30 */
     u8  *solidDL;               /* +0x34 */
@@ -129,6 +144,22 @@ typedef struct HalNode {
     struct HalNode *children;   /* +0x08 */
     HalNodeData *data;          /* +0x0c */
 } HalNode;
+
+/* Per view and frame: its ranges in the solid list and in the bitmap list. */
+typedef struct HalViewRecord {
+    u32 firstSolid;             /* +0x00 the view's setup list */
+    u32 endSolid;               /* +0x04 */
+    u16 overlayFirst;           /* +0x08 */
+    u16 overlayEnd;             /* +0x0a */
+    u16 bitmapFirst;            /* +0x0c */
+    u16 bitmapEnd;              /* +0x0e */
+} HalViewRecord;
+
+/* A list of screen rectangles cleared with the border colour (hal_SetUnk5394F8); only the count is used. */
+typedef struct HalRectList {
+    u32 count;
+    s16 *rects;                 /* x0, y0, x1, y1 */
+} HalRectList;
 
 /* Opaque list entry. */
 typedef struct HalSolidEntry {
@@ -259,6 +290,9 @@ void __fastcall hal_DLAppendChain(const HalDLChain* chain);
 void __cdecl hal_TimerStart(u32* stopwatch);
 u32 __cdecl hal_TimerLap(u32* stopwatch);
 void __cdecl hal_TimerStartFrame(void);
+void __cdecl hal_TimerStopFrame(void);
+void __cdecl hal_TimerStartFlip(void);
+void __cdecl hal_TimerStopFlip(void);
 void __cdecl hal_TimerStartTotal(void);
 void __cdecl hal_TimerStopTotal(void);
 void __cdecl hal_TimerReset(void);
@@ -359,3 +393,17 @@ void __fastcall hal_BuildObjectDL(HalMatrix* modelView, HalMatrix* viewToModel, 
 void __fastcall hal_DrawTerrainObject(const HalMatrix* modelView, HalObject* obj, const HalView* view);
 u8 __fastcall hal_DrawNodeList(HalNode* node, const HalMatrix* parentModelView, const HalMatrix* parentViewToModel,
                                const HalView* view);
+
+// ---------------------------------------------------------------- frame (hal_frame.c)
+
+void __fastcall hal_RenderView(HalView* view);
+u8* __fastcall hal_EmitViewClear(u8* dl, u8 flagA, u8 flagB);
+void __fastcall hal_DrawBitmapList(struct HalBitmap* list, const HalView* view, u8 overlay);
+void __cdecl hal_FinishView(void);
+void __cdecl hal_LinkFrameDL(void);
+u8* __fastcall hal_EmitObjectLights(u8* dl, const HalObject* obj);
+u8* __fastcall hal_EmitSolidEntry(u8* dl, u32 index, const HalObject* obj);
+void __cdecl hal_TerminateFrameDL(void);
+u8* __fastcall hal_EmitViewRectBars(u8* dl);
+void __cdecl hal_BackendEndScene(void);
+void __cdecl hal_EndFrame(void);

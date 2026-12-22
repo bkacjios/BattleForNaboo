@@ -1,6 +1,7 @@
 #addr	name	type	comment
 0051df54	g_halRenderModeByQuality	u32[]	
 0051df58	g_halRenderModeDefaults	u32[]	
+0051dfa0	g_halDefaultColour	u32	
 0051e048	g_quatNextAxis	u8[4]	
 0051e050	g_unitDiagonal	HalVec3	
 0051e05c	g_splineBasis	f32[16]	
@@ -42,7 +43,7 @@
 0059e83d	g_d3dModulateB	u8	
 0059e83e	g_d3dModulateA	u8	
 0059e855	g_d3dNoViewLights	u8	
-005f52a0	g_halUnk5F52A0	u32	
+005f52a0	g_halViewCount	u32	
 005f52a8	g_halUncacheCount	u32	
 005f52b0	g_halBigPool	u8*[]	
 005f52b8	g_halMatrixPoolCur	u8*	
@@ -55,7 +56,7 @@
 005f54cc	g_halColorDepth	u16	
 005f54d0	g_halDefaultRenderMode	u32	
 005f54d4	g_halHooks	HalHookFn[]	
-005f54f4	g_halUnk5F54F4	u32	
+005f54f4	g_halFrameStamp	u32	
 005f54f8	g_halFrameParity	u8	
 005f54f9	g_halFogEnable	u8	
 005f54fa	g_halUnk5F54FA	u8	
@@ -75,14 +76,16 @@
 005f550e	g_halViewRectOn	u8	
 005f5510	g_halDriverType	u8	
 005f5511	g_halModeChanged	u8	
+005f5514	g_halFrameDL	u8*	
 005f5518	g_halMatrixPool	u8*[]	
 005fb2e0	g_halFrameTail	HalDLBlock*	
 005fb300	g_halUncacheList	HalDLBlock*[]	
-005fb700	g_halUnk5FB700	u32	
+005fb700	g_halFrameDLTail	u8*	
+005fb720	g_halViewRecords	HalViewRecord[]	
 005fb820	g_halSortNext	u32	
 005fb86e	g_CpuMHz	u16	
-005fb874	g_halUnk5FB874	u32	
-005fb878	g_halUnk5FB878	u32	
+005fb874	g_halBitmapCount	u32	
+005fb878	g_halTransCount	u32	
 005fb880	g_halSolidList	HalSolidEntry[]	
 005ff8a0	g_halViewBuckets	u8[]	
 006010a0	g_halDLHeadPtr	HalDLBlock**	
@@ -93,9 +96,14 @@
 006024cc	g_halDLTailPtr	HalDLBlock**	
 006024d0	g_halRenderModeFog	u32	
 006024d8	g_halFrameChain	HalDLBlock*[]	
-006024e4	g_halUnk6024E4	u32	
+006024e0	g_halClipX0	s16	
+006024e4	g_halSolidCount	u32	
 00602500	g_halTransList	HalTransEntry[]	
 00604d00	g_halMaterials	HalMaterial[]	
+00616d00	g_halClipX1	s16	
 00616d04	g_halDLEnd	u8*	
+00616d08	g_halClipY0	s16	
 0061ad28	g_halSortKeys	u16[]	
+0061bd68	g_halClipY1	s16	
+0061bd80	g_halBitmapDL	u8*[]	
 0061be80	g_halRenderModeNear	u32	

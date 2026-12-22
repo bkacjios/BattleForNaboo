@@ -41,6 +41,7 @@
 0040a710	hal_RenderView		Rogue Squadron 0056d110, hal/hal_view.c
 0040ab70	hal_DrawBitmapList		Rogue Squadron 0056d4b0, hal/hal_view.c
 0040ac80	hal_EmitBitmap		Rogue Squadron 0056d580, hal/hal_view.c
+0040bd10	hal_EmitViewClear		
 0040be30	hal_SetUnk5394F8		
 0040be50	hal_SetViewRect		
 0040bed0	hal_ClearViewRect		
@@ -49,7 +50,10 @@
 0040bf30	hal_FinishView		Rogue Squadron 0056e330, hal/hal_link.c
 0040bf50	hal_LinkFrameDL		Rogue Squadron 0056e340, hal/hal_link.c
 0040c580	hal_EmitObjectLights		Rogue Squadron 0056e720, hal/hal_link.c
+0040c600	hal_EmitSolidEntry		
 0040c8b0	hal_TerminateFrameDL		Rogue Squadron 0056e780, hal/hal_link.c
+0040c8f0	hal_EmitViewRectBars		
+0040cd00	hal_BackendEndScene		
 0040cd30	hal_EndFrame		Rogue Squadron 0056e7e0, hal/hal_link.c
 0040ce50	hal_FreeUncached		Rogue Squadron 0056e900, hal/hal.c
 0040ce90	hal_RenderLock		Rogue Squadron 0056e930, hal/hal.c

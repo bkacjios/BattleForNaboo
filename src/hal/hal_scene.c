@@ -10,7 +10,7 @@ RE_FUNC(0x004090A0, void, __fastcall, hal_BuildDL_4090a0, (HalMatrix* modelView,
 RE_FUNC(0x00409940, void, __fastcall, hal_BuildSpriteDL, (HalMatrix* modelView, HalObject* obj, const HalView* view));
 
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
-#define g_halViewIndex     RE_GLOBAL(0x005F52A0, u32)
+#define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix*)
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
@@ -155,7 +155,7 @@ void __fastcall hal_DrawObject(HalMatrix* modelView, HalMatrix* viewToModel, Hal
             bucket = 0;
         else if (bucket >= 0x40)
             bucket = 0x3F;
-        HalTransEntry** head = &g_halTransBuckets[g_halViewIndex * 0x60 + bucket];
+        HalTransEntry** head = &g_halTransBuckets[g_halViewCount * 0x60 + bucket];
         HalTransEntry* e = &g_halTransList[g_halTransCount];
         HalTransEntry* prev = *head;
         *head = e;
