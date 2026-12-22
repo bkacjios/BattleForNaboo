@@ -21,6 +21,14 @@
 0052bdcc	g_JoyMenuButtons	MenuButton[8]	
 0052be18	g_PictureNextId	u32	
 0052be24	g_CreditsScript	char*	
+0052d8d8	g_TitlePictures	Picture[10]	
+0052d9e0	g_TitleRects	MenuRect[9]	
+0052da70	g_TitleAnims	MenuAnim[13]	
+0052dbe0	g_TitleLines	MenuLine[6]	
+0052dcd0	g_TitlePos6	s16[10]	[2]
+0052dcf8	g_TitlePos7	s16[6]	[2]
+0052dd10	g_TitlePos8	s16[14]	[2]
+0052dd48	g_DemoLevels	u8[5]	
 00532d6c	g_DrawCount	u8	
 00532d6d	g_LastDrawCount	u8	
 00533260	g_JoystickEnabled	u8	
@@ -56,6 +64,7 @@
 00543074	g_Unk_543074	u32	
 0054307e	g_Unk_54307E	u8	
 00543080	g_InputLocked	u8	
+0054309c	g_LastLevel	u8	
 005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
 005430a8	g_ObjLists	ObjId	
 005430ec	g_HitList	ObjId	
@@ -246,6 +255,14 @@
 00555c2c	g_CreditsShade	HalBitmap*	
 00555c30	g_CreditsDone	u8	
 00555c34	g_CreditsBackdrop	Backdrop*	
+00555c3c	g_TitleLogo	TitleLogo*	
+00555c40	g_TitleAnswer	u32	0 yes, 1 no
+00555c44	g_TitleIdle	f32	only cleared
+00555c48	g_TitleDemo	u8	Quirk: never set, so no demo ever starts
+00555c49	g_TitleQuit	u8	
+00555c4c	g_TitleTime	f32	of the logo
+00555c50	g_TitleItem	u32	
+00555c54	g_NextDemo	u32	
 00555f20	g_MenuBitmaps	BitmapList*	
 00555f30	g_MenuScaleX	f32	screen pixels per pixel of the 640 x 480 layout
 00555f34	g_MenuScaleY	f32	
@@ -253,6 +270,7 @@
 00555f48	g_ScreenOverlay	HalBitmap*	
 00555f58	g_MenuView	HalView	
 00555fe0	g_SmallFont	Font*	
+00555fe4	g_HudFont	Font*	
 00556044	g_PictureTiles	u16*	materials
 0055604c	g_MenuDelta	f32	
 0055b618	g_LightSet	u8*	

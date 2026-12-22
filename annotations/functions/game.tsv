@@ -377,6 +377,14 @@
 004b0550	Credits_ReadPage	u32 __fastcall Credits_ReadPage(Credits* c)	
 004b0b80	Credits_AllocLines	void __fastcall Credits_AllocLines(Credits* c)	
 004b0c10	Credits_Scroll	u8 __thiscall Credits_Scroll(Credits* c, f32 dt)	
+004b10e0	Title_Run	u8 __cdecl Title_Run(void)	
+004b18e0	Title_UpdateMenu	void __fastcall Title_UpdateMenu(TitleState* state)	
+004b1c50	Title_FadeQuestion	void __fastcall Title_FadeQuestion(TitleState* state)	
+004b1cf0	Title_UpdateQuestion	void __fastcall Title_UpdateQuestion(TitleState* state)	
+004b1f50	Title_InitTexts	void __cdecl Title_InitTexts(void)	
+004b20b0	Title_InitPictures	void __cdecl Title_InitPictures(void)	
+004b2450	Title_CreateLogo	void __cdecl Title_CreateLogo(void)	
+004b25e0	Title_DrawLogo	void __fastcall Title_DrawLogo(HalView* view, TitleState* state)	
 004c15d0	Scroller_Run		Rogue Squadron 0043ec30, frontend/scroller.c
 004c2190	Scroller_SetMatrix		Rogue Squadron 0043f921, frontend/scroller.c
 004c2220	Scroller_BuildLetters		Rogue Squadron 0043f965, frontend/scroller.c
