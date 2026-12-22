@@ -58,6 +58,13 @@ typedef struct Callouts {
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
 x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);
 x87_ret __fastcall Players_GetExtent(u32 n);
+void __fastcall Mtx_GetAngles(const HalMatrix* m, HalVec3* out);
+void __fastcall ControlParams_SetCraft(ControlParams* p);
+// ghidra: off
+void __thiscall ControlParams_InitForCraft(ControlParams* p, u32 unused);
+// ghidra: on
+void __fastcall Callouts_Init(Callouts* c);
+void __thiscall Callouts_Tick(Callouts* c, f32 dt);
 // ghidra: off
 void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg);
 // ghidra: on

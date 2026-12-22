@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "main/controller.h"
 #include "craft/players.h"
+#include "craft/craft_vars.h"
 #include "world/move.h"
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
@@ -25,7 +26,6 @@ RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 RE_FUNC(0x004EF9E0, void, __thiscall, Players_StopRumble, (Players* p, u32 n));
-RE_FUNC(0x0048E8A0, void, __thiscall, ControlParams_InitForCraft, (ControlParams* p, u32 unused));
 
 // fmod, as the original's x87 loop does it.
 static inline long double FMod(long double x, long double y)
@@ -189,6 +189,8 @@ void __fastcall Players_Init(Players* p)
     p->unk_134 = -255.0f;
 }
 RE_HOOK(0x004896F0, Players_Init);
+
+void __fastcall Craft_Clear_48DE60(u8* vars);
 
 void __cdecl Players_InitGlobal(void)
 {
@@ -361,3 +363,52 @@ void __fastcall Vec_Add(HalVec3* v, const HalVec3* add)
     v->z = add->z + v->z;
 }
 RE_HOOK(0x0048A3F0, Vec_Add);
+
+// The C++ static initialisers of the players object and the two craft records, run by the C runtime.
+RE_FUNC(0x005056EF, s32, __cdecl, crt_atexit, (void (__cdecl* fn)(void)));
+
+void __cdecl Players_Exit(void)
+{
+    for (u32 n = 0; n < 2; n++)
+        Players_Remove(&g_Players, n);
+}
+RE_HOOK(0x00489220, Players_Exit);
+
+void __cdecl Players_RegisterExit(void)
+{
+    crt_atexit((void (__cdecl*)(void))0x00489220);
+}
+RE_HOOK(0x00489200, Players_RegisterExit);
+
+void __cdecl Players_StaticInit(void)
+{
+    Players_InitGlobal();
+    Players_RegisterExit();
+}
+RE_HOOK(0x004891A0, Players_StaticInit);
+
+void __cdecl CraftRecords_Construct(void)
+{
+    for (s32 i = 0; i < 2; i++)
+        Craft_Clear_48DE60((u8*)&g_CraftRecords[i]);
+}
+RE_HOOK(0x0048A440, CraftRecords_Construct);
+
+// The destructor of a record is empty.
+void __cdecl CraftRecords_Destruct(void)
+{
+}
+RE_HOOK(0x0048A490, CraftRecords_Destruct);
+
+void __cdecl CraftRecords_RegisterExit(void)
+{
+    crt_atexit((void (__cdecl*)(void))0x0048A490);
+}
+RE_HOOK(0x0048A470, CraftRecords_RegisterExit);
+
+void __cdecl CraftRecords_StaticInit(void)
+{
+    CraftRecords_Construct();
+    CraftRecords_RegisterExit();
+}
+RE_HOOK(0x0048A420, CraftRecords_StaticInit);
