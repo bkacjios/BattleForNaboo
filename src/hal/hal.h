@@ -44,6 +44,59 @@ typedef struct HalView {
     HalMatrix view;             /* +0x24 world to view */
 } HalView;
 
+// ---------------------------------------------------------------- display list (hal.c)
+
+typedef struct HalDLBlock {
+    struct HalDLBlock *next;    /* +0x00 */
+    struct HalDLBlock *prev;    /* +0x04 */
+    u8 data[0x1000];            /* +0x08 commands; the last usable byte is data + 0xfff */
+} HalDLBlock;
+
+/* A block chain that is being built on its own (hal_DLChainAlloc). */
+typedef struct HalDLChain {
+    HalDLBlock *head;           /* +0x00 */
+    HalDLBlock *tail;           /* +0x04 */
+    u8 *data;                   /* +0x08 data of the tail block */
+} HalDLChain;
+
+/* Frame-buffer description filled by hal_LockFrameBuffer. */
+typedef struct HalFrameBufferInfo {
+    void *pixels;               /* +0x00 */
+    u16  width;                 /* +0x04 */
+    u16  height;                /* +0x06 */
+    s32  pitch;                 /* +0x08 bytes */
+    u32  type;                  /* +0x0c */
+    u8   bpp;                   /* +0x10 */
+    u8   rShift, rBits;         /* +0x11 */
+    u8   gShift, gBits;         /* +0x13 */
+    u8   bShift, bBits;         /* +0x15 */
+    u8   aShift, aBits;         /* +0x17 */
+} HalFrameBufferInfo;
+
+/* Output of hal_GetFrameTiming, in seconds. */
+typedef struct HalFrameTiming {
+    f32 unk_00[3];
+    f32 frameTime;              /* +0x0c */
+    f32 renderTime;             /* +0x10 */
+    f32 avgFrameTime;           /* +0x14 */
+    f32 avgRenderTime;          /* +0x18 */
+    f32 unk_1c;
+    f32 flipTime;               /* +0x20 */
+    f32 totalTime;              /* +0x24 since the last call */
+} HalFrameTiming;
+
+/* Called from the multimedia timer thread (hal_hook.c). */
+typedef void (*HalHookFn)(void);
+
+// ---------------------------------------------------------------- materials
+
+typedef struct HalMaterial {
+    u16  flags;                 /* +0x00 0 = free */
+    u16  texture;               /* +0x02 texture handle */
+    u8   unk_04[0x10];
+    char name[16];              /* +0x14 */
+} HalMaterial;                  /* 0x24 */
+
 // ghidra: off
 /* Angle and length functions return in st0 with the precision the FPU has; keep it in C. */
 #ifdef __i386__
@@ -93,3 +146,43 @@ u32 __fastcall hal_SphereInView(const HalView* view, const HalMatrix* m, const H
 void __fastcall hal_SplineEval(const HalSpline* spline, HalVec3* out, f32 t);
 void __fastcall hal_SplineSegment(const HalSpline* spline, int index, f32 t, HalVec3* out);
 void __fastcall hal_Mtx44MulVec4(f32* out, const f32* mat, const f32* vec);
+
+// ---------------------------------------------------------------- core (hal.c)
+
+u8 __cdecl hal_SelectDriverType(void);
+HalDLBlock* __cdecl hal_DLAllocBlock(void);
+void __fastcall hal_DLFreeChain(HalDLBlock* block);
+HalDLBlock* __fastcall hal_DLBlockFromData(u8* data);
+void __fastcall hal_DLChainAlloc(HalDLChain* chain);
+void __fastcall hal_DLAppendChain(const HalDLChain* chain);
+void __cdecl hal_TimerStart(u32* stopwatch);
+u32 __cdecl hal_TimerLap(u32* stopwatch);
+void __cdecl hal_TimerStartFrame(void);
+void __cdecl hal_TimerStartTotal(void);
+void __cdecl hal_TimerStopTotal(void);
+void __cdecl hal_TimerReset(void);
+u8 __fastcall hal_GetFrameTiming(HalFrameTiming* out);
+void __cdecl hal_ClearTransBuckets(void);
+void __cdecl hal_ResetFrameDL(void);
+void __cdecl hal_ClearSortTables(void);
+u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view);
+void __cdecl hal_FreeUncached(void);
+void __cdecl hal_RenderLock(void);
+void __cdecl hal_RenderUnlock(void);
+void __stdcall hal_SetAspect(f32 aspect);
+void __fastcall hal_SetFog(u32 r, u32 g, u32 b, f32 start, f32 end);
+void __fastcall hal_SetFogColor(u32 r, u32 g, u32 b);
+void __fastcall hal_EnableFog(u8 on);
+void __fastcall hal_SetBorderColor(u8 r, u8 g, u8 b);
+void __fastcall hal_SetBorderFlagA(u8 on);
+void __fastcall hal_SetBorderFlagB(u8 on);
+void __fastcall hal_SetBorderFlagC(u8 on);
+u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorder, u32 bottomBorder, u32 driverType);
+void __cdecl hal_SetDefaultFog(void);
+void __cdecl hal_CloseRenderSemaphore(void);
+void __cdecl hal_CreateFBSemaphore(void);
+void __cdecl hal_CloseFBSemaphore(void);
+void __cdecl hal_FBLockWait(void);
+void __cdecl hal_FBLockRelease(void);
+u8 __fastcall hal_LockFrameBuffer(u8 back, HalFrameBufferInfo* info);
+u8 __cdecl hal_UnlockFrameBuffer(void);
