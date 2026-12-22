@@ -18,7 +18,7 @@
 0052bd38	g_RoomHitsDepth	s32	RoomHits_Begin may be nested
 0052bd3c	g_SpeechPackages	const char*	
 0052bd5c	g_BackColour	u32	
-0052bd7c	g_FrontColour	u32	
+0052bd7c	g_CreditsColour	u32	
 0052bdcc	g_JoyMenuButtons	MenuButton[8]	
 0052be18	g_PictureNextId	u32	
 0052be24	g_CreditsScript	char*	

@@ -50,7 +50,7 @@ _Static_assert(sizeof(Wheel) == 0x1314, "Wheel");
 #define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
 #define g_Fonts             RE_ARRAY(0x00555FE0, Font*)
 #define g_BackColour        RE_GLOBAL(0x0052BD5C, u32)
-#define g_FrontColour       RE_GLOBAL(0x0052BD7C, u32)
+#define g_CreditsColour       RE_GLOBAL(0x0052BD7C, u32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 
 enum { HUD_FONT = 1 };
@@ -143,7 +143,7 @@ void __stdcall Wheel_Create(f32 x, f32 y, f32 tilt, f32 scale)
         front->mode = back->mode = 0x0E0C9345;
         const u32 texture = (u32)Font_GetMaterial(g_Fonts[HUD_FONT], (u8)g_Alphabet[i]) << 16;
         const u16 v = (u16)(i * 4);
-        Quad(front, texture, v, v + 2, v + 3, v + 1, g_FrontColour, (u16)i);
+        Quad(front, texture, v, v + 2, v + 3, v + 1, g_CreditsColour, (u16)i);
         Quad(back, texture, v, v + 1, v + 3, v + 2, g_BackColour, (u16)i);
         front->uv[1][1] = front->uv[2][0] = front->uv[2][1] = front->uv[3][0] = 0x1000;
         back->uv[1][0] = back->uv[2][0] = back->uv[2][1] = back->uv[3][1] = 0x1000;
