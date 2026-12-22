@@ -32,8 +32,10 @@
 00527ce0	g_PathVehicleShadows	PathVehicleShadow	
 00527e14	g_CalloutCounts	u32[6]	
 00527e84	g_CalloutLines	const u32*[6]	speech ids + 1
+00542d28	g_FrameCount	u32	
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
+00542d54	g_LevelCounters	s32[0x80]	
 00543074	g_Unk_543074	u32	
 005430d0	g_FadingList	ObjId	
 005430ec	g_HitList	ObjId[4]	
@@ -120,6 +122,10 @@
 005499a8	g_CellColumn0	s32	
 005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
 00549ae8	g_Type1AnimTime	f32	by player
+00549d84	g_WindmillAngle	f32[4]	degrees
+00549d94	g_WindmillFrame	u32[4]	the frame it was last turned
+00549da4	g_WindmillCounter	u8[4]	the level counter that is its speed
+00549da8	g_WindmillCount	s32	
 00549db4	g_FlapperObjects	HalObject*	two per kind
 00549dd0	g_CoreParts	CorePart[5]	
 00549e18	g_CalloutUsers	u8[6]	objects of each set
