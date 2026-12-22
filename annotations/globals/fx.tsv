@@ -88,3 +88,10 @@
 00544914	g_LevelData	u8*	+10: rooms of 0x40 bytes; bytes +5..+a the room light
 00558590	g_GlowData	u8*	vertex tables of the glow primitives, uv data at +800
 0054cd30	g_GlowColor	u8[4]	
+00532060	g_RadarPalette	u8[]	
+00532090	g_HeightShades	u8[16]	
+005570d4	g_RadarAlpha	f32	alpha of the radar pointer
+005570e8	g_MapRows	u32	of the terrain height map
+005570f0	g_MapColumns	u32	
+005570f8	g_MarkerNear	f32	
+005570fc	g_MarkerFar	f32	
