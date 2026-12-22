@@ -412,7 +412,7 @@
 004ff270	sndFree	void __fastcall sndFree(void* ptr)	
 004ff280	sndRand	u32 __cdecl sndRand(void)	Rogue Squadron 0058b9be, musyx/inp.c
 004ff2a0	sndSin	s16 __fastcall sndSin(u16 angle)	Rogue Squadron 0058b9db, musyx/inp.c
-004ff310	sndBSearch	void* __fastcall sndBSearch(const void* key, const void* base, s32 num, u32 size, SND_COMPARE cmp)	
+004ff310	sndBSearch	void* __fastcall sndBSearch(const void* key, const void* base, s32 num, u32 size, void* cmp)	
 004ff390	sndMsToTime	void __fastcall sndMsToTime(u32* t)	
 004ff3a0	sndTicksToTime	void __fastcall sndTicksToTime(u32* t, SYNTH_VOICE* sv)	
 004ff3d0	sndTimeToMs	u32 __fastcall sndTimeToMs(u32 t)	
