@@ -138,7 +138,7 @@ u32 __fastcall sndKeyToPitch(u8 key, u32 sampleInfo)
         f = (double)g_sndRatioUp[key - base] * (s32)freq;
     else
         f = (double)g_sndRatioDown[base - key] * (s32)freq;
-    return (u32)(s32)(f * (double)4096.0f / (s32)g_synthOutputRate);
+    return (u32)(s64)(f * (double)4096.0f / (s32)g_synthOutputRate);    // __ftol: large values wrap
 }
 RE_HOOK(0x004FF610, sndKeyToPitch);
 

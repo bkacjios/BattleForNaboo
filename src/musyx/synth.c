@@ -91,7 +91,7 @@ static inline u32 Ramp(u32 target, u32 time, s32 step)
 void __cdecl synthHandleVoices(void)
 {
     if (!g_salChunkInit) return;
-    g_synthDeltaTime = (u32)((s32)(g_salChunkInit * 1280) / (s32)g_synthOutputRate) << 3;
+    g_synthDeltaTime = (u32)((s32)(g_salChunkInit * 32000) / (s32)g_synthOutputRate) << 3;     // ms * 256
 
     for (s32 i = 0; i < (s32)g_synthNumVoices; i++) {
         SYNTH_VOICE* sv = &g_synthVoice[i];
@@ -280,7 +280,8 @@ static inline u8 GroupMatches(u8 group, u8 type)
 // Fades a volume group; a single group can stop, pause or mute a sequence at the end.
 void __fastcall synthVolume(u8 vol, u16 timeMs, u8 group, u8 endAction, u32 seqId)
 {
-    u32 time = timeMs ? timeMs : 1;
+    u32 ms = timeMs ? timeMs : 1;
+    u32 time = ms;
     sndMsToTime(&time);
     s32 target = vol << 16;
     if (group >= 0xfa) {
@@ -290,13 +291,13 @@ void __fastcall synthVolume(u8 vol, u16 timeMs, u8 group, u8 endAction, u32 seqI
             vg->time = time;
             vg->target = target;
             vg->seqId = 0xffffffff;
-            vg->step = (target - vg->volume) / (s32)time;
+            vg->step = (target - vg->volume) / (s32)ms;
         }
     } else {
         SYNTH_VOLGROUP* vg = &g_volGroup[group];
         vg->time = time;
         vg->target = target;
-        vg->step = (target - vg->volume) / (s32)time;
+        vg->step = (target - vg->volume) / (s32)ms;
         vg->seqId = seqId;
         vg->endAction = endAction;
     }
@@ -313,7 +314,8 @@ RE_HOOK(0x004FA840, synthIsFadeOutActive);
 // The same for the second volume factor of the groups.
 void __fastcall synthVolume2(u8 vol, u16 timeMs, u8 group)
 {
-    u32 time = timeMs ? timeMs : 1;
+    u32 ms = timeMs ? timeMs : 1;
+    u32 time = ms;
     sndMsToTime(&time);
     s32 target = vol << 16;
     if (group >= 0xfa) {
@@ -322,13 +324,13 @@ void __fastcall synthVolume2(u8 vol, u16 timeMs, u8 group)
             if (!GroupMatches(group, vg->type)) continue;
             vg->time2 = time;
             vg->target2 = target;
-            vg->step2 = (target - vg->volume2) / (s32)time;
+            vg->step2 = (target - vg->volume2) / (s32)ms;
         }
     } else {
         SYNTH_VOLGROUP* vg = &g_volGroup[group];
         vg->time2 = time;
         vg->target2 = target;
-        vg->step2 = (target - vg->volume2) / (s32)time;
+        vg->step2 = (target - vg->volume2) / (s32)ms;
     }
 }
 RE_HOOK(0x004FA870, synthVolume2);

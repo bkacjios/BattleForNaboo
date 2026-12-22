@@ -248,19 +248,19 @@ RE_HOOK(0x004FCF60, macTranslateCtrl);
 
 u32 __fastcall macGetCtrlValue(SYNTH_VOICE* sv, u8 ctrl)
 {
-    ctrl = macTranslateCtrl(ctrl);
-    if (ctrl == 0xa0) return (u16)(sv->lfo[0].value + 0x1000) * 2;
-    if (ctrl == 0xa1) return (u16)(sv->lfo[1].value + 0x1000) * 2;
+    u8 t = macTranslateCtrl(ctrl);
+    if (t == 0xa0) return (u16)(sv->lfo[0].value + 0x1000) * 2;
+    if (t == 0xa1) return (u16)(sv->lfo[1].value + 0x1000) * 2;
     if (sv->midi == 0xff) return 0;
-    return inpGetMidiCtrl(ctrl, sv->midi, sv->midiSet);
+    return inpGetMidiCtrl(ctrl, sv->midi, sv->midiSet);     // Quirk: the number before translation
 }
 RE_HOOK(0x004FCFB0, macGetCtrlValue);
 
 void __fastcall macSetCtrl(SYNTH_VOICE* sv, u8 ctrl, s16 value)
 {
     u32 v = value < 0 ? 0 : (value > 0x3fff ? 0x3fff : value);
-    ctrl = macTranslateCtrl(ctrl);
-    if (ctrl != 0xa0 && ctrl != 0xa1 && sv->midi != 0xff)
+    u8 t = macTranslateCtrl(ctrl);
+    if (t != 0xa0 && t != 0xa1 && sv->midi != 0xff)
         inpSetMidiCtrl14(ctrl, sv->midi, sv->midiSet, v);
 }
 RE_HOOK(0x004FD010, macSetCtrl);
