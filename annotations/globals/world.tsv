@@ -11,12 +11,22 @@
 0052bd1c	g_ProjAxes	s32	
 0052bd38	g_RoomHitsDepth	s32	
 0052fed0	g_ControlPresets	ControlPreset[]	
+00530108	g_SelectGamePictures	Picture[16]	
+005302a0	g_SelectGameRects	MenuRect[10]	
+00530340	g_SelectGameAnims	MenuAnim[7]	
+00530408	g_SelectGameLines	MenuLine[17]	
+005306b8	g_SelectGamePos	s16[12]	
+005306d0	g_SelectGameBorder	u8[3]	
+00531374	g_Alphabet	const char*	
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00542d50	g_StartDelay	f32	
 00542d54	g_LevelCounters	int[128]	
+00543040	g_Time	f32	
 00543074	g_Cheats	u32	cheats
 00543082	g_CheatBits	u32	and more of them
+00543088	g_Medals	u8	
+005430a4	g_LoadedSlot	u8	
 005430a8	g_ObjLists	ObjId	
 005430d4	g_LaserList	u32	
 005430d8	g_BombList	u32	
@@ -102,6 +112,20 @@
 0054cec8	g_RoomHits	RoomHitList	
 005536d4	g_VisitedRooms	VisitedList	
 00553ed4	g_NumRoomHits	u32	
+00555dd8	g_SelectGameResult	u8	nonzero: a game was chosen
+00555ddc	g_FirstQuestion	u32	the first question and the choices change places
+00555de0	g_DrumAngle	s32	-120, 0 or 120 degrees
+00555de4	g_ConfirmName	u8	the question is about a new name
+00555de5	g_DrumNamesDue	u8	the names are changed halfway round
+00555de6	g_DeletePictureDue	u8	
+00555de8	g_NameLength	u32	
+00555dec	g_SelectAnswer	u32	0 yes, 1 no
+00555df0	g_WheelFade	f32	
+00555df4	g_AskFade	f32	
+00555df8	g_Cards	SaveCard[3]	
+00555e70	g_DrumTime	f32	of the turn or the deleting
+00555e74	g_Choice	u32	
 00555fe4	g_HudFont	Font*	
 00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
+00556ee0	g_Wheel	u8*	
 0055d888	g_Analog	f32[9]	
