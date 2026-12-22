@@ -40,20 +40,20 @@ ObjId __fastcall Sfx_SpawnFireEmitter(const HalVec3* pos, ObjId parent, f32 amou
     ParticleParams p = {0};
     p.radius = 5.0f;
     p.pos = *pos;
-    p.vel = (HalVec3){0.0f, (f32)((double)seconds * -1.0f), 0.0f};
+    p.vel = (HalVec3){0.0f, hal_Rounded((double)seconds * -1.0f), 0.0f};
     p.dir = (HalVec3){0.0f, 0.0f, 1.0f};
     p.side = (HalVec3){1.0f, 0.0f, 0.0f};
     long double spawn = (long double)amount * 0.1f;
-    p.spawnRadius = (f32)spawn;
+    p.spawnRadius = hal_Rounded(spawn);
     p.rate = hal_Rounded((long double)amount * 4.0f);
-    p.life = (f32)(spawn / seconds);
+    p.life = hal_Rounded(spawn / seconds);
     p.drag = 0.8f;
     p.unk_58 = 1.0f;
     p.frames = g_ExplosionFrames;
     p.numFrames = 0x14;
     p.frameRate = 0x1400;
-    p.sizeStart = (f32)(scale * size * 0.014285714f);
-    p.sizeEnd = (f32)(scale * size * 0.02f);
+    p.sizeStart = hal_Rounded(scale * size * 0.014285714f);
+    p.sizeEnd = hal_Rounded(scale * size * 0.02f);
     p.maxParticles = (u16)(s32)((double)p.rate * limit);
     p.objFlags = 0x09000000;
     p.flags = PF_TRANSLUCENT | PF_FOLLOW | PF_RANDOM_FLIP;
@@ -80,14 +80,14 @@ void __fastcall Sfx_GetObjectExtents(ObjId id, HalVec3* size, HalVec3* center)
     HalVec3 a, b;
     hal_MtxTransformPoint(m, low, &a);
     hal_MtxTransformPoint(m, high, &b);
-    size->x = (f32)(ColumnLength(&m->m[0]) * ((long double)high->x - low->x));
-    size->y = (f32)(ColumnLength(&m->m[1]) * ((long double)high->y - low->y));
-    size->z = (f32)(ColumnLength(&m->m[2]) * ((long double)high->z - low->z));
+    size->x = hal_Rounded(ColumnLength(&m->m[0]) * ((long double)high->x - low->x));
+    size->y = hal_Rounded(ColumnLength(&m->m[1]) * ((long double)high->y - low->y));
+    size->z = hal_Rounded(ColumnLength(&m->m[2]) * ((long double)high->z - low->z));
     if (center == NULL)
         return;
-    center->x = (f32)(((long double)b.x - a.x) * 0.5f + a.x);
-    center->y = (f32)(((long double)b.y - a.y) * 0.5f + a.y);
-    center->z = (f32)(((long double)b.z - a.z) * 0.5f + a.z);
+    center->x = hal_Rounded(((long double)b.x - a.x) * 0.5f + a.x);
+    center->y = hal_Rounded(((long double)b.y - a.y) * 0.5f + a.y);
+    center->z = hal_Rounded(((long double)b.z - a.z) * 0.5f + a.z);
     HalMatrix frame, inverse;
     Frame_ToMatrix(&frame, Obj_GetFrame(id), 1.0f);
     hal_MtxInverse(&inverse, &frame);
@@ -95,11 +95,11 @@ void __fastcall Sfx_GetObjectExtents(ObjId id, HalVec3* size, HalVec3* center)
 }
 RE_HOOK(0x004D7470, Sfx_GetObjectExtents);
 
-static f32 RandomAcross(f32 size, f32 spread)
+static long double RandomAcross(f32 size, f32 spread)
 {
     long double r = (long double)Random_Float() - 0.5f;
     r *= (long double)size * spread * 0.5f;
-    return hal_Rounded(r + r);
+    return r + r;
 }
 
 // A random point on the face of the object's box that looks at the camera along a random axis: in the world, and
@@ -109,17 +109,17 @@ void __fastcall Sfx_RandomSurfacePointEx(ObjId id, HalVec3* world, HalVec3* loca
     const Camera* camera = Camera_Get(0);
     const ObjFrame* frame = Obj_GetFrame(id);
     HalVec3 v;
-    v.x = (f32)((double)frame->pos.x - camera->body.frame.pos.x);
-    v.y = (f32)((double)frame->pos.y - camera->body.frame.pos.y);
-    v.z = (f32)((double)frame->pos.z - camera->body.frame.pos.z);
+    v.x = hal_Rounded((double)frame->pos.x - camera->body.frame.pos.x);
+    v.y = hal_Rounded((double)frame->pos.y - camera->body.frame.pos.y);
+    v.z = hal_Rounded((double)frame->pos.z - camera->body.frame.pos.z);
     long double length = hal_VecLength(&v);
     if (!(length > 0.0L || length < 0.0L)) {
         *world = frame->pos;
         return;
     }
-    v.x = (f32)(v.x / length);
-    v.y = (f32)(v.y / length);
-    v.z = (f32)(v.z / length);
+    v.x = hal_Rounded(v.x / length);
+    v.y = hal_Rounded(v.y / length);
+    v.z = hal_Rounded(v.z / length);
     f32 alongFwd = hal_Rounded(hal_VecDot(&frame->fwd, &v));
     f32 alongUp = hal_Rounded(hal_VecDot(&frame->up, &v));
     HalVec3 p;
@@ -130,24 +130,24 @@ void __fastcall Sfx_RandomSurfacePointEx(ObjId id, HalVec3* world, HalVec3* loca
     long double z = p.z;    // Quirk: without a face (a negative remainder) the point is the side axis
     switch ((s16)Random_Next() % 3) {
     case 0:
-        p.x = RandomAcross(v.x, spread);
-        p.y = RandomAcross(v.y, spread);
+        p.x = hal_Rounded(RandomAcross(v.x, spread));
+        p.y = hal_Rounded(RandomAcross(v.y, spread));
         z = (long double)v.z * spread * (alongFwd < 0.0f ? 0.5f : -0.5f);
         break;
     case 1:
-        p.x = RandomAcross(v.x, spread);
-        p.y = (f32)((long double)v.y * spread * (alongUp < 0.0f ? 0.5f : -0.5f));
+        p.x = hal_Rounded(RandomAcross(v.x, spread));
+        p.y = hal_Rounded((long double)v.y * spread * (alongUp < 0.0f ? 0.5f : -0.5f));
         z = RandomAcross(v.z, spread);
         break;
     case 2:
-        p.x = (f32)((long double)v.x * spread * (alongSide < 0.0f ? 0.5f : -0.5f));
-        p.y = RandomAcross(v.y, spread);
+        p.x = hal_Rounded((long double)v.x * spread * (alongSide < 0.0f ? 0.5f : -0.5f));
+        p.y = hal_Rounded(RandomAcross(v.y, spread));
         z = RandomAcross(v.z, spread);
         break;
     }
-    p.x = (f32)((long double)center.x + p.x);
-    p.y = (f32)((long double)center.y + p.y);
-    p.z = (f32)((long double)center.z + z);
+    p.x = hal_Rounded((long double)center.x + p.x);
+    p.y = hal_Rounded((long double)center.y + p.y);
+    p.z = hal_Rounded((long double)center.z + z);
     if (local != NULL)
         *local = p;
     HalMatrix m;
@@ -201,7 +201,7 @@ void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
     Frame_Orthonormalize(&body.frame);
     if (type == 0) {
         Sfx_SpawnGlow(&body, &scale, 1.0f, size, NULL, 0xFFFF);
-        Explosion_Spawn(&body.frame.pos, 1, (f32)((long double)size * 0.015f), 0, 0xFFFFFFFF);
+        Explosion_Spawn(&body.frame.pos, 1, hal_Rounded((long double)size * 0.015f), 0, 0xFFFFFFFF);
         return;
     }
     u8 color[4] = {0xFF, 0xFF, 0xFF, 0};
@@ -217,9 +217,9 @@ void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
     if (wide < least)
         reach = least;
     body.frame.pos = *(const HalVec3*)(*(const u8* const*)(damage + 0x18) + 4);
-    Explosion_SpawnPair(&body.frame.pos, (u32)color, (f32)((long double)reach * 0.02f),
-                        (f32)((long double)reach * 0.04f));
-    Explosion_SpawnDouble(&body.frame.pos, (u32)color, (f32)((long double)reach * 0.005f));
+    Explosion_SpawnPair(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.02f),
+                        hal_Rounded((long double)reach * 0.04f));
+    Explosion_SpawnDouble(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.005f));
     scale.x = hal_Rounded((long double)reach * 8.0f);
     scale.y = hal_Rounded((long double)reach * 16.0f);
     scale.z = scale.x;
@@ -229,9 +229,9 @@ RE_HOOK(0x004D8920, Sfx_DamageEffect);
 
 static void AddVector(HalVec3* to, const HalVec3* v)
 {
-    to->x = (f32)((long double)to->x + v->x);
-    to->y = (f32)((long double)to->y + v->y);
-    to->z = (f32)((long double)to->z + v->z);
+    to->x = hal_Rounded((long double)to->x + v->x);
+    to->y = hal_Rounded((long double)to->y + v->y);
+    to->z = hal_Rounded((long double)to->z + v->z);
 }
 
 static void RotateStream(ObjBody* body, const HalQuat* q)
@@ -246,7 +246,7 @@ static void SnapStream(const GameObj* obj, ObjBody* body, f32 snap)
 {
     if (snap > 0.0f || snap < 0.0f) {
         long double h = Sfx_SurfaceHeight(obj, &body->frame.pos, 1);
-        body->frame.pos.y = (f32)((h - body->frame.pos.y) * snap + body->frame.pos.y);
+        body->frame.pos.y = hal_Rounded((h - body->frame.pos.y) * snap + body->frame.pos.y);
     }
 }
 
@@ -263,9 +263,9 @@ static void JetCreate(GameObj* obj, const JetParams* p)
         AddVector(&fx->a.frame.pos, p->offset);
     HalVec3 side;
     hal_VecCross(&side, &fx->a.frame.up, &fx->a.frame.fwd);
-    fx->a.frame.pos.x = (f32)(fx->a.frame.pos.x - (long double)side.x * p->spread);
-    fx->a.frame.pos.y = (f32)(fx->a.frame.pos.y - (long double)side.y * p->spread);
-    fx->a.frame.pos.z = (f32)(fx->a.frame.pos.z - (long double)side.z * p->spread);
+    fx->a.frame.pos.x = hal_Rounded(fx->a.frame.pos.x - (long double)side.x * p->spread);
+    fx->a.frame.pos.y = hal_Rounded(fx->a.frame.pos.y - (long double)side.y * p->spread);
+    fx->a.frame.pos.z = hal_Rounded(fx->a.frame.pos.z - (long double)side.z * p->spread);
     HalQuat q1, q2, q3;
     hal_QuatFromUnitAxisAngle(&q1, &side, p->roll);
     hal_QuatFromUnitAxisAngle(&q2, &fx->a.frame.fwd, -p->pitch);
@@ -278,9 +278,9 @@ static void JetCreate(GameObj* obj, const JetParams* p)
     fx->b = *p->body;
     if (p->offset != NULL)
         AddVector(&fx->b.frame.pos, p->offset);
-    fx->b.frame.pos.x = (f32)((long double)side.x * p->spread + fx->b.frame.pos.x);
-    fx->b.frame.pos.y = (f32)((long double)side.y * p->spread + fx->b.frame.pos.y);
-    fx->b.frame.pos.z = (f32)((long double)side.z * p->spread + fx->b.frame.pos.z);
+    fx->b.frame.pos.x = hal_Rounded((long double)side.x * p->spread + fx->b.frame.pos.x);
+    fx->b.frame.pos.y = hal_Rounded((long double)side.y * p->spread + fx->b.frame.pos.y);
+    fx->b.frame.pos.z = hal_Rounded((long double)side.z * p->spread + fx->b.frame.pos.z);
     hal_QuatFromUnitAxisAngle(&q1, &side, p->roll);
     hal_QuatFromUnitAxisAngle(&q2, &fx->b.frame.fwd, p->pitch);
     hal_QuatMul(&q2, &q1, &q3);
@@ -305,10 +305,10 @@ static void JetCreate(GameObj* obj, const JetParams* p)
     fx->scale.y = 0.6f;
     fx->grow.x = 1.2f;
     fx->grow.y = 1.2f;
-    fx->radius = (f32)((long double)*(const f32*)(def + 0x50) * 1.5f);
-    fx->scale.z = (f32)((long double)p->length * 0.6f);
+    fx->radius = hal_Rounded((long double)*(const f32*)(def + 0x50) * 1.5f);
+    fx->scale.z = hal_Rounded((long double)p->length * 0.6f);
     fx->time = 0.0f;
-    fx->grow.z = (f32)((long double)p->length + p->length);
+    fx->grow.z = hal_Rounded((long double)p->length + p->length);
     fx->rate = p->rate;
     List_Insert(g_FadingList, obj);
 }
@@ -324,7 +324,7 @@ s32 __fastcall Sfx_JetHandler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double t = (long double)dt * fx->rate + fx->time;
-        fx->time = (f32)t;
+        fx->time = hal_Rounded(t);
         if (t >= 1.0f) {
             Obj_Delete(obj->id);
             break;
@@ -337,12 +337,12 @@ s32 __fastcall Sfx_JetHandler(GameObj* obj, s32 msg, void* data)
             i = 5;
         fx->instA.obj.source = g_WakeCopies[i];
         fx->instB.obj.source = g_WakeCopies[i];
-        fx->scale.x = (f32)((long double)dt * fx->grow.x * fx->rate + fx->scale.x);
-        fx->scale.y = (f32)((long double)dt * fx->grow.y * fx->rate + fx->scale.y);
-        fx->scale.z = (f32)((long double)dt * fx->grow.z * fx->rate + fx->scale.z);
+        fx->scale.x = hal_Rounded((long double)dt * fx->grow.x * fx->rate + fx->scale.x);
+        fx->scale.y = hal_Rounded((long double)dt * fx->grow.y * fx->rate + fx->scale.y);
+        fx->scale.z = hal_Rounded((long double)dt * fx->grow.z * fx->rate + fx->scale.z);
         long double rise = (long double)dt * 0.2f;
-        fx->a.frame.pos.y = (f32)(rise + fx->a.frame.pos.y);
-        fx->b.frame.pos.y = (f32)(rise + fx->b.frame.pos.y);
+        fx->a.frame.pos.y = hal_Rounded(rise + fx->a.frame.pos.y);
+        fx->b.frame.pos.y = hal_Rounded(rise + fx->b.frame.pos.y);
         break;
     }
     case MSG_4:
@@ -369,10 +369,10 @@ ObjId __fastcall Sfx_SpawnSprayEmitter(ObjId owner, const ObjBody* body, const H
     ParticleParams p = {0};
     p.radius = 5.0f;
     p.pos = body->frame.pos;
-    p.vel = (HalVec3){0.0f, (f32)((double)rate * -2.0f), 0.0f};
+    p.vel = (HalVec3){0.0f, hal_Rounded((double)rate * -2.0f), 0.0f};
     p.dir = (HalVec3){0.0f, 0.0f, 1.0f};
     p.side = (HalVec3){1.0f, 0.0f, 0.0f};
-    p.spawnRadius = (f32)((double)g_Gravity * 0.06f);
+    p.spawnRadius = hal_Rounded((double)g_Gravity * 0.06f);
     p.spreadDir = 30;
     p.spreadSide = 30;
     p.rate = 20.0f;
@@ -383,8 +383,8 @@ ObjId __fastcall Sfx_SpawnSprayEmitter(ObjId owner, const ObjBody* body, const H
     p.colors = colors != NULL ? (u32*)colors : g_ParticlePal;
     p.numFrames = 1;
     p.numColors = 16;
-    p.sizeStart = (f32)(scale * size * 0.5f);
-    p.sizeEnd = (f32)(scale * size * 1.5f);
+    p.sizeStart = hal_Rounded(scale * size * 0.5f);
+    p.sizeEnd = hal_Rounded(scale * size * 1.5f);
     p.maxParticles = 5;
     p.objFlags = 0x09000000;
     p.flags = PF_TRANSLUCENT | PF_FOLLOW;
@@ -409,12 +409,12 @@ void __fastcall Sfx_SpawnThrust(u32 water, ObjId owner, const ObjBody* body, f32
         p.offset = offset;
         p.color = ramp;
         p.unk_0c = ramp;
-        p.spread = (f32)((long double)speed * 0.5f);
+        p.spread = hal_Rounded((long double)speed * 0.5f);
         p.length = length;
         p.yaw = yaw;
         p.pitch = pitch;
         p.roll = -5.0f;
-        p.rate = (f32)(1.0f / (long double)seconds);
+        p.rate = hal_Rounded(1.0f / (long double)seconds);
         p.size = size;
         p.unk_2c = 0.3f;
         p.owner = owner;
@@ -422,7 +422,7 @@ void __fastcall Sfx_SpawnThrust(u32 water, ObjId owner, const ObjBody* body, f32
         p.kind = 0;
         Obj_Create((void*)(uintptr_t)RE_CODE(0x00402964), &p, 4, 0xF);
     }
-    Sfx_SpawnSprayEmitter(owner, body, NULL, size, (f32)(1.0f / (long double)seconds), (const u32*)ramp, unused);
+    Sfx_SpawnSprayEmitter(owner, body, NULL, size, hal_Rounded(1.0f / (long double)seconds), (const u32*)ramp, unused);
 }
 RE_HOOK(0x004D9840, Sfx_SpawnThrust);
 

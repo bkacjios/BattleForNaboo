@@ -151,8 +151,8 @@ void __fastcall Dsphere_UpdateSounds(f32 dt)
         const DsphereDef* def = (const DsphereDef*)(uintptr_t)slot->id;
         long double t = (long double)slot->time / def->seconds;
         long double u = 1.0f - t;
-        slot->pan = (f32)(def->pan[1] * t + def->pan[0] * u);
-        slot->surround = (f32)(def->surround[1] * t + def->surround[0] * u);
+        slot->pan = hal_Rounded(def->pan[1] * t + def->pan[0] * u);
+        slot->surround = hal_Rounded(def->surround[1] * t + def->surround[0] * u);
         u8 on = 1;
         if (slot->voice == 0xFFFFFFFF) {
             const LoopSound* sound = &g_LoopSounds[def->sound];
@@ -178,7 +178,7 @@ void __fastcall Dsphere_UpdateSounds(f32 dt)
             continue;
         def = (const DsphereDef*)(uintptr_t)slot->id;
         long double time = (long double)dt + slot->time;
-        slot->time = (f32)time;
+        slot->time = hal_Rounded(time);
         if (!(time < def->seconds))
             slot->time = -1.0f;
     }
@@ -254,16 +254,16 @@ static void SphereCreate(GameObj* obj, const u8* data)
         LevelActor* actor = (LevelActor*)data;
         fx->actor = actor;
         fx->target = 0xFFFF;
-        fx->radius = (f32)((long double)actor->scale.x * 300.0f);
+        fx->radius = hal_Rounded((long double)actor->scale.x * 300.0f);
         fx->hp = *(const s16*)(data + 0x78);
         fx->body.frame.pos = actor->pos;
         u32 link = *(const u32*)(data + 0x80);
         if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
             // Quirk: no test for a missing linked actor.
             const LevelActor* other = L3d_GetById(*(const u16*)(data + 0x80));
-            fx->offset.x = (f32)((long double)other->pos.x - actor->pos.x);
-            fx->offset.y = (f32)((long double)other->pos.y - actor->pos.y);
-            fx->offset.z = (f32)((long double)other->pos.z - actor->pos.z);
+            fx->offset.x = hal_Rounded((long double)other->pos.x - actor->pos.x);
+            fx->offset.y = hal_Rounded((long double)other->pos.y - actor->pos.y);
+            fx->offset.z = hal_Rounded((long double)other->pos.z - actor->pos.z);
             fx->flags |= DSF_LINKED;
         }
         fx->flags |= DSF_ACTOR;
@@ -287,7 +287,7 @@ static void SphereScale(DsphereFx* fx)
     long double pulse = (__builtin_cosl((long double)fx->grow * 6.2831854820251465) + 1.0f) * 0.5f;
     pulse *= 1.0f - (long double)fx->grow;
     pulse *= fx->radius;
-    fx->scale = (f32)((fx->radius - pulse) * *(const f32*)(g_DsphereModel + 0x3c) * 0.0033333332f);
+    fx->scale = hal_Rounded((fx->radius - pulse) * *(const f32*)(g_DsphereModel + 0x3c) * 0.0033333332f);
 }
 
 // The object of the actor this one is linked to, or NULL. known: 0 if the link names no actor.
@@ -324,15 +324,15 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
                 HalVec3 side;
                 hal_VecCross(&side, &f->up, &f->fwd);
                 HalVec3* pos = &fx->body.frame.pos;
-                pos->x = (f32)((long double)side.x * fx->offset.x + f->pos.x);
-                pos->y = (f32)((long double)side.y * fx->offset.x + f->pos.y);
-                pos->z = (f32)((long double)side.z * fx->offset.x + f->pos.z);
-                pos->x = (f32)((long double)fx->offset.y * f->up.x + pos->x);
-                pos->y = (f32)((long double)fx->offset.y * f->up.y + pos->y);
-                pos->z = (f32)((long double)fx->offset.y * f->up.z + pos->z);
-                pos->x = (f32)((long double)fx->offset.z * f->fwd.x + pos->x);
-                pos->y = (f32)((long double)fx->offset.z * f->fwd.y + pos->y);
-                pos->z = (f32)((long double)fx->offset.z * f->fwd.z + pos->z);
+                pos->x = hal_Rounded((long double)side.x * fx->offset.x + f->pos.x);
+                pos->y = hal_Rounded((long double)side.y * fx->offset.x + f->pos.y);
+                pos->z = hal_Rounded((long double)side.z * fx->offset.x + f->pos.z);
+                pos->x = hal_Rounded((long double)fx->offset.y * f->up.x + pos->x);
+                pos->y = hal_Rounded((long double)fx->offset.y * f->up.y + pos->y);
+                pos->z = hal_Rounded((long double)fx->offset.y * f->up.z + pos->z);
+                pos->x = hal_Rounded((long double)fx->offset.z * f->fwd.x + pos->x);
+                pos->y = hal_Rounded((long double)fx->offset.z * f->fwd.y + pos->y);
+                pos->z = hal_Rounded((long double)fx->offset.z * f->fwd.z + pos->z);
             } else if (fx->state == DS_UP) {
                 fx->flash = 0.0f;
                 fx->state = DS_BURSTING;
@@ -355,7 +355,7 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
         break;
     case DS_GROWING: {
         long double grow = (long double)*dt + *dt + fx->grow;
-        fx->grow = (f32)grow;
+        fx->grow = hal_Rounded(grow);
         if (grow >= 1.0f) {
             fx->state = DS_UP;
             fx->grow = 1.0f;
@@ -367,8 +367,8 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
         break;
     }
     case DS_UP:
-        fx->phase = (f32)((long double)*dt + fx->phase);
-        fx->flash = (f32)((long double)*dt * 4.0415926f + fx->flash);
+        fx->phase = hal_Rounded((long double)*dt + fx->phase);
+        fx->flash = hal_Rounded((long double)*dt * 4.0415926f + fx->flash);
         if ((fx->flags & DSF_ACTOR) && !Actor_CheckCondition(fx->actor)) {
             fx->flash = 0.0f;
             fx->state = DS_BURSTING;
@@ -380,7 +380,7 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
         break;
     case DS_SHRINKING: {
         long double grow = fx->grow - ((long double)*dt + *dt);
-        fx->grow = (f32)grow;
+        fx->grow = hal_Rounded(grow);
         if (!(grow > 0.0f)) {
             fx->state = DS_OPENING_WAITS;
             fx->grow = 0.0f;
@@ -391,10 +391,10 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
         break;
     }
     case DS_BURSTING: {
-        fx->phase = (f32)((long double)*dt + fx->phase);
-        fx->alpha = (u8)(s32)((1.5707964f - (long double)fx->flash) * 0.63661975f * 192.0f);
+        fx->phase = hal_Rounded((long double)*dt + fx->phase);
+        fx->alpha = (u8)(s32)((1.5707964f - (long double)hal_Rounded(fx->flash)) * 0.63661975f * 192.0f);
         long double flash = (long double)*dt * 1.0103981f + fx->flash;
-        fx->flash = (f32)flash;
+        fx->flash = hal_Rounded(flash);
         if (!(flash < 1.5707964f))
             Obj_Delete(obj->id);
         break;
@@ -402,7 +402,7 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
     }
     if (fx->fade > 0.0f) {
         long double fade = fx->fade - (long double)*dt * 30.0f;
-        fx->fade = (f32)fade;
+        fx->fade = hal_Rounded(fade);
         if (!(fade > 0.0f)) {
             fx->inst.unk_00[8] &= ~0x10;
             fx->fade = 0.0f;
@@ -425,8 +425,8 @@ static void SphereDraw(GameObj* obj, DsphereFx* fx, ModelView* view)
     ((u8*)&fx->inst)[0x6b] = (u8)(fx->alpha - (u8)wave);
     HalMatrix* m = &fx->inst.matrix;
     hal_MtxSetScale(m, fx->scale, fx->scale, fx->scale);
-    hal_MtxRotateY(m, (f32)(__builtin_sinl((long double)fx->phase * 4.141592741012573) * 5.0f));
-    hal_MtxRotateX(m, (f32)(__builtin_cosl((long double)fx->phase * 3.1415927410125732) * 5.0f));
+    hal_MtxRotateY(m, hal_Rounded(__builtin_sinl((long double)fx->phase * 4.141592741012573) * 5.0f));
+    hal_MtxRotateX(m, hal_Rounded(__builtin_cosl((long double)fx->phase * 3.1415927410125732) * 5.0f));
     hal_MtxAddTranslation(m, fx->body.frame.pos.x, fx->body.frame.pos.y, fx->body.frame.pos.z);
     if (Model_Draw(view, obj->inst, NULL, fx->radius, 3) && (fx->flags & DSF_RIPPLES))
         Dsphere_DrawRipples(fx->ripples, &fx->body.frame.pos, view);
@@ -501,9 +501,9 @@ u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, co
     *slots = (u8)(5 - left);
     hit = *(const u8* const*)(damage + 0x18);
     ObjFrame frame;
-    frame.fwd.x = (f32)((long double)*(const f32*)(hit + 4) - center->x);
-    frame.fwd.y = (f32)((long double)*(const f32*)(hit + 8) - center->y);
-    frame.fwd.z = (f32)((long double)*(const f32*)(hit + 0xc) - center->z);
+    frame.fwd.x = hal_Rounded((long double)*(const f32*)(hit + 4) - center->x);
+    frame.fwd.y = hal_Rounded((long double)*(const f32*)(hit + 8) - center->y);
+    frame.fwd.z = hal_Rounded((long double)*(const f32*)(hit + 0xc) - center->z);
     hal_VecNormalize(&frame.fwd);
     frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
     if (__builtin_fabsf(frame.fwd.y) > 0.8999999761581421)
@@ -512,9 +512,9 @@ u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, co
     frame.pos = *center;
     Frame_ToMatrix(&e->link.matrix, &frame, g_StartLevel == 6 ? 13.333333f : 1.3333333f);
     long double half = (long double)radius * 0.5f;
-    e->offset.x = (f32)(frame.fwd.x * half);
-    e->offset.y = (f32)(frame.fwd.y * half);
-    e->offset.z = (f32)(frame.fwd.z * half);
+    e->offset.x = hal_Rounded(frame.fwd.x * half);
+    e->offset.y = hal_Rounded(frame.fwd.y * half);
+    e->offset.z = hal_Rounded(frame.fwd.z * half);
     e->used = 1;
     e->life = 1.0f;
     return 1;
@@ -531,7 +531,7 @@ u8 __fastcall Dsphere_UpdateRipples(u8* slots, const f32* dt)
             continue;
         Ripple* e = (Ripple*)g_DspherePool + (slots[i] - 1);
         long double life = (long double)e->life - step;
-        e->life = (f32)life;
+        e->life = hal_Rounded(life);
         if (!(life > 0.0f)) {
             e->used = 0;
             slots[i] = 0;
@@ -554,9 +554,9 @@ void __fastcall Dsphere_DrawRipples(u8* slots, const HalVec3* pos, void* view)
         if (slots[i] == 0)
             continue;
         Ripple* e = (Ripple*)g_DspherePool + (slots[i] - 1);
-        e->link.matrix.t.x = (f32)((long double)e->offset.x + pos->x);
-        e->link.matrix.t.y = (f32)((long double)e->offset.y + pos->y);
-        e->link.matrix.t.z = (f32)((long double)e->offset.z + pos->z);
+        e->link.matrix.t.x = hal_Rounded((long double)e->offset.x + pos->x);
+        e->link.matrix.t.y = hal_Rounded((long double)e->offset.y + pos->y);
+        e->link.matrix.t.z = hal_Rounded((long double)e->offset.z + pos->z);
         e->link.next = ((FxView*)view)->instances;
         ((FxView*)view)->instances = &e->link;
     }

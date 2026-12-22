@@ -215,7 +215,7 @@ static void SparkCreate(GameObj* obj, const FireworkParams* p)
     fx->body.frame.fwd = (HalVec3){0.0f, 0.0f, 1.0f};
     fx->body.frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
     fx->body.frame.pos.x = p->pos.x;
-    fx->body.frame.pos.y = (f32)((long double)*(const f32*)&p->lift + p->pos.y);
+    fx->body.frame.pos.y = hal_Rounded((long double)*(const f32*)&p->lift + p->pos.y);
     fx->body.frame.pos.z = p->pos.z;
     fx->link.unk_0c = &fx->link.object;
     fx->link.obj.flags = 0x320200;
@@ -343,7 +343,7 @@ static void BurstCreate(GameObj* obj, const FireworkBurstParams* p)
     fx->scale = p->scale;
     fx->body = *(const ObjBody*)(uintptr_t)p->body;
     fx->time = 0.0f;
-    fx->rate = (f32)(1.0f / (long double)*(const f32*)&p->seconds);
+    fx->rate = hal_Rounded(1.0f / (long double)*(const f32*)&p->seconds);
     f32 cull = fx->scale.y > fx->scale.z || fx->scale.y != fx->scale.y ? fx->scale.y : fx->scale.z;
     if (fx->scale.x > cull)
         cull = fx->scale.x;
@@ -352,7 +352,7 @@ static void BurstCreate(GameObj* obj, const FireworkBurstParams* p)
     fx->prim.size1 = p->unk_1c;
     fx->prim.size0 = p->unk_1c;
     fx->prim.unk_20 = *(const f32*)&p->size;
-    fx->prim.unk_24 = (f32)((long double)*(const f32*)&p->size * 1.3333334f);
+    fx->prim.unk_24 = hal_Rounded((long double)*(const f32*)&p->size * 1.3333334f);
     List_Insert(g_FadingList, obj);
 }
 
@@ -367,26 +367,26 @@ s32 __fastcall Fireworks_BurstHandler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE: {
         const f32* dt = data;
         long double t = (long double)fx->rate * *dt + fx->time;
-        fx->time = (f32)t;
+        fx->time = hal_Rounded(t);
         if (t >= 1.0f) {
             Obj_Delete(obj->id);
             break;
         }
         HalVec3* pos = &fx->body.frame.pos;
         HalVec3* vel = &fx->body.vel;
-        pos->x = (f32)((long double)*dt * vel->x + pos->x);
-        pos->y = (f32)((long double)*dt * vel->y + pos->y);
-        pos->z = (f32)((long double)*dt * vel->z + pos->z);
-        vel->x = (f32)((long double)*dt * fx->gravity.x + vel->x);
-        vel->y = (f32)((long double)*dt * fx->gravity.y + vel->y);
-        vel->z = (f32)((long double)*dt * fx->gravity.z + vel->z);
+        pos->x = hal_Rounded((long double)*dt * vel->x + pos->x);
+        pos->y = hal_Rounded((long double)*dt * vel->y + pos->y);
+        pos->z = hal_Rounded((long double)*dt * vel->z + pos->z);
+        vel->x = hal_Rounded((long double)*dt * fx->gravity.x + vel->x);
+        vel->y = hal_Rounded((long double)*dt * fx->gravity.y + vel->y);
+        vel->z = hal_Rounded((long double)*dt * fx->gravity.z + vel->z);
         break;
     }
     case MSG_4: {
         FxView* view = data;
         long double s = __builtin_sinl((long double)fx->time * 1.5707963705062866);
-        HalVec3 scale = {(f32)(s * fx->scale.x), (f32)(s * fx->scale.y), (f32)(s * fx->scale.z)};
-        if (!Model_SphereVisibleViews((ModelView*)view, &fx->body.frame.pos, (f32)(s * fx->cull)))
+        HalVec3 scale = {hal_Rounded(s * fx->scale.x), hal_Rounded(s * fx->scale.y), hal_Rounded(s * fx->scale.z)};
+        if (!Model_SphereVisibleViews((ModelView*)view, &fx->body.frame.pos, hal_Rounded(s * fx->cull)))
             break;
         Frame_ToMatrixScaled(&fx->link.matrix, &fx->body.frame, &scale);
         fx->link.next = view->instances;
@@ -412,18 +412,18 @@ static void PlaceBurst(const ObjBody* camera, HalVec3* heading, f32 pitch, f32 y
     hal_QuatFromUnitAxisAngle(&q2, &axis, yaw);
     hal_QuatMul(&q2, &q1, &q3);
     hal_QuatRotateVector(&q3, heading, heading);
-    heading->x = (f32)((long double)heading->x * 200.0f);
-    heading->y = (f32)((long double)heading->y * 200.0f);
-    heading->z = (f32)((long double)heading->z * 200.0f);
-    heading->x = (f32)((long double)heading->x + camera->frame.pos.x);
-    heading->y = (f32)((long double)heading->y + camera->frame.pos.y);
-    heading->z = (f32)((long double)heading->z + camera->frame.pos.z);
+    heading->x = hal_Rounded((long double)heading->x * 200.0f);
+    heading->y = hal_Rounded((long double)heading->y * 200.0f);
+    heading->z = hal_Rounded((long double)heading->z * 200.0f);
+    heading->x = hal_Rounded((long double)heading->x + camera->frame.pos.x);
+    heading->y = hal_Rounded((long double)heading->y + camera->frame.pos.y);
+    heading->z = hal_Rounded((long double)heading->z + camera->frame.pos.z);
     *body = *camera;
     body->frame.pos = *heading;
     body->vel = (HalVec3){0.0f, 0.0f, 0.0f};
     HalVec3 around;
     Sfx_RandomUnitVector(&around);
-    Frame_Rotate(&body->frame, &around, (f32)(((long double)Random_Float() - 0.5f) * 180.0f), 0);
+    Frame_Rotate(&body->frame, &around, hal_Rounded(((long double)Random_Float() - 0.5f) * 180.0f), 0);
 }
 
 // The camera's heading over the ground, and the angle in degrees between it and where the camera looks.
@@ -432,24 +432,24 @@ static f32 FlatHeading(const ObjBody* camera, HalVec3* flat)
     *flat = (HalVec3){camera->frame.fwd.x, 0.0f, camera->frame.fwd.z};
     hal_VecNormalize(flat);
     f32 dot = hal_Rounded(hal_VecDot(flat, &camera->frame.fwd));
-    return (f32)((long double)Math_Acos(dot) * 57.29578f);
+    return hal_Rounded((long double)Math_Acos(dot) * 57.29578f);
 }
 
 static void RandomBurst(const ObjBody* camera)
 {
     HalVec3 flat;
     f32 look = FlatHeading(camera, &flat);
-    f32 pitch = (f32)(((long double)Random_Float() - 0.5f) * 20.0f + look + 6.0f);
-    f32 yaw = (f32)(((long double)Random_Float() - 0.5f) * 60.0f);
+    f32 pitch = hal_Rounded(((long double)Random_Float() - 0.5f) * 20.0f + look + 6.0f);
+    f32 yaw = hal_Rounded(((long double)Random_Float() - 0.5f) * 60.0f);
     ObjBody body;
     PlaceBurst(camera, &flat, pitch, yaw, &body);
-    f32 across = (f32)((long double)Random_Float() * 10.0f + 6.0f);
+    f32 across = hal_Rounded((long double)Random_Float() * 10.0f + 6.0f);
     HalVec3 scale = {across, across, across};
-    HalVec3 unused = {0.0f, (f32)((long double)Random_Float() - 0.5f), 0.0f};
+    HalVec3 unused = {0.0f, hal_Rounded((long double)Random_Float() - 0.5f), 0.0f};
     u8* ramp = g_Fireworks.ramps + ((((s16)Random_Next() % 15) + 1) << 8);
     long double r = Random_Float();
-    f32 size = (f32)(r + r + 2.0f);
-    f32 seconds = (f32)((long double)Random_Float() + 0.6f);
+    f32 size = hal_Rounded(r + r + 2.0f);
+    f32 seconds = hal_Rounded((long double)Random_Float() + 0.6f);
     Fireworks_SpawnBurst((u32)&body, &scale, *(const u32*)&seconds, (u32)&unused, *(const u32*)&size, (u32)ramp);
     Sfx_PlayAt(&body.frame.pos, 0x2A);
 }
@@ -464,12 +464,12 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
         // the random bursts are over
     } else {
         long double timer = (long double)g_Fireworks.timer - msg->dt;
-        g_Fireworks.timer = (f32)timer;
+        g_Fireworks.timer = hal_Rounded(timer);
         if (!(timer > 0.0f)) {
             do {
-                g_Fireworks.timer = (f32)((long double)g_Fireworks.period * 0.05f + g_Fireworks.timer);
+                g_Fireworks.timer = hal_Rounded((long double)g_Fireworks.period * 0.05f + g_Fireworks.timer);
                 long double period = g_Fireworks.period - (long double)msg->dt * 0.2f;
-                g_Fireworks.period = (f32)period;
+                g_Fireworks.period = hal_Rounded(period);
                 if (!(period >= 1.0f))
                     g_Fireworks.period = 1.0f;
                 RandomBurst(camera);
@@ -488,7 +488,7 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
             seconds = 3.0f;
             size = 24.0f;
             g_Fireworks.entries[i].kind = kind + 1;
-            g_Fireworks.entries[i].time = (f32)((long double)g_Fireworks.entries[i].time + 0.4f);
+            g_Fireworks.entries[i].time = hal_Rounded((long double)g_Fireworks.entries[i].time + 0.4f);
             ramp = 5;
             break;
         case 2:
@@ -496,7 +496,7 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
             size = 48.0f;
             ramp = 0;
             if (i == 0) {
-                g_Fireworks.entries[0].time = (f32)((long double)g_Fireworks.entries[0].time + 0.3f);
+                g_Fireworks.entries[0].time = hal_Rounded((long double)g_Fireworks.entries[0].time + 0.3f);
                 g_Fireworks.entries[0].kind++;
             } else {
                 g_Fireworks.entries[i].kind = 0xFF;
@@ -507,7 +507,7 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
             seconds = 0.8f;
             size = 50.0f;
             g_Fireworks.entries[i].kind = kind + 1;
-            g_Fireworks.entries[i].time = (f32)((long double)g_Fireworks.entries[i].time + 0.2f);
+            g_Fireworks.entries[i].time = hal_Rounded((long double)g_Fireworks.entries[i].time + 0.2f);
             ramp = 2;
             break;
         case 5:
@@ -518,7 +518,7 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
             break;
         }
         if (i == 0) {
-            size = (f32)((long double)size * 1.8f);
+            size = hal_Rounded((long double)size * 1.8f);
             ramp = 4;
         }
         HalVec3 flat;
@@ -526,7 +526,7 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
         f32 pitch = g_EntryPitch[i];
         f32 yaw = g_EntryYaw[i];
         if (i != 0)
-            pitch = (f32)((long double)pitch + 10.0f);
+            pitch = hal_Rounded((long double)pitch + 10.0f);
         ObjBody body;
         PlaceBurst(camera, &flat, pitch, yaw, &body);
         HalVec3 unused = {0.0f, 0.15f, 0.0f};
@@ -535,7 +535,7 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
         f32 quad = 4.5f;
         u32 sound = 0x2C;
         if (i != 0) {
-            quad = (f32)((long double)Random_Float() + 3.0f);
+            quad = hal_Rounded((long double)Random_Float() + 3.0f);
             sound = 0x2B;
         }
         Fireworks_SpawnBurst((u32)&body, &scale, *(const u32*)&seconds, (u32)&unused, *(const u32*)&quad, colors);
@@ -552,6 +552,6 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
         } while (!((long double)g_Fireworks.time + 4.0f < g_DsphereDefs[hit].time));
     }
     Dsphere_UpdateSounds(msg->dt);
-    g_Fireworks.time = (f32)((long double)g_Fireworks.time + msg->dt);
+    g_Fireworks.time = hal_Rounded((long double)g_Fireworks.time + msg->dt);
 }
 RE_HOOK(0x004DD2B0, Fireworks_UpdateShow);
