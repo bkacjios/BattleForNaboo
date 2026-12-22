@@ -599,11 +599,11 @@ u8 __fastcall Model_UpdateLights(ModelInst* inst, u8 force)
             break;
         }
         const HalObject* o = FirstObject(inst);
-        u8 lit = o != NULL ? (o->renderFlags >> 11) & 1 : 0;
+        u8 flat = o != NULL ? (o->renderFlags >> 11) & 1 : 0;
         if (found) {
-            if (lit || force)
+            if (flat || force)
                 Model_SetLit(inst, 1);
-        } else if (!lit || force) {
+        } else if (!flat || force) {
             Model_SetLit(inst, 0);
         }
         return found;
@@ -680,8 +680,9 @@ void __stdcall Craft_UpdateLighting(f32 dt)
         dir.x = dir.x * -1.0f;
         dir.y = dir.y * -1.0f;
         dir.z = dir.z * -1.0f;
-        f32 f = hal_Rounded(hal_VecNormalize(&dir) * 0.02f);
-        if (f > 0.8)
+        long double far = hal_VecNormalize(&dir) * 0.02f;
+        f32 f = hal_Rounded(far);
+        if (far > 0.8)
             continue;
         long double k = f < 0.25f ? 1.0f : 1.0f - ((long double)f - 0.25f) * 1.8181818f;
         if (g_LevelHasRooms)
