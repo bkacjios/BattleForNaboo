@@ -8,8 +8,6 @@
 #define g_Unk_549E7C        RE_GLOBAL(0x00549E7C, u8)
 #define g_ScriptVec         RE_GLOBAL(0x00549E88, HalVec3)
 
-RE_FUNC(0x0045A380, void, __fastcall, StaticActor_GetPos, (ObjId id, HalVec3* out));
-RE_FUNC(0x004547A0, void, __fastcall, Camera_Unk4547A0, (u32 player, u32 v, const void* p));
 
 // Once a frame: the first player's camera, the one blended from, and the saved result with its planes.
 void __stdcall Camera_Update(f32 dt)
@@ -27,7 +25,7 @@ void __stdcall Camera_Update(f32 dt)
         }
     } else if (cur->mode == 0) {
         if (g_LoopFlags & 0x2000)
-            Camera_Unk4547A0(0, Cam_Read32(Cam_ConfigData(0), 0x2f8), (const void*)RE_ADDR(0x00532E40));
+            Camera_StartFlyby(0, Cam_Read32(Cam_ConfigData(0), 0x2f8), (const ObjBody*)RE_ADDR(0x00532E40));
         else
             Camera_Init(cur, 1, (ObjId)g_PlayerObjIds[0]);
         memcpy(cur, saved, 0xcc);
@@ -164,7 +162,9 @@ CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY
     } else if (!(ground && !g_InCutscene) && cam->target != 0xffff) {
         HalVec3 p;
         if (cam->target & 0x80000000) {
-            StaticActor_GetPos(cam->target, &p);
+            ObjFrame actor;
+            StaticActor_GetPos(cam->target, &actor);
+            p = actor.pos;
         } else {
             p = Obj_Get(cam->target)->frame->pos;
         }

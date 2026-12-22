@@ -18,3 +18,15 @@ void __fastcall Camera_LevelTo(Camera* cam, ObjFrame* f, const ObjFrame* to, f32
 void __fastcall Camera_EaseTo(Camera* cam, const ObjFrame* to, u32 limit);
 void __fastcall Mtx_ToEuler(const HalMatrix* m, HalVec3* pos, HalVec3* angles);
 void __thiscall Mtx_FromEuler(HalMatrix* m, f32 a, f32 b, f32 c);
+
+// Starting and ending the special views (0x453930-0x454CF0).
+void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void* hit);
+void __fastcall Camera_EndWatch(u32 player);
+void __fastcall Camera_StartCockpit(u32 player, ObjId target);
+void __fastcall Camera_EndCockpit(u32 player);
+void __fastcall Camera_StartTargetView(u32 player, ObjId target);
+void __fastcall Camera_EndTargetView(u32 player);
+void __fastcall Camera_StartFlyby(u32 player, ObjId target, const ObjBody* at);
+void __fastcall Camera_EndFlyby(u32 player);
+u8 __fastcall Camera_IsFlybyDone(u32 player);
+void __fastcall Camera_StartBehind(u32 player);

@@ -6,6 +6,7 @@
 00523648	g_DefaultBody	ObjBody	
 00523678	g_CamModeSwitch	u32[]	by mode: 0x45 no switch
 00543074	g_Unk_543074	u32	
+00543100	g_Unk_543100	u32	
 005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
 005432a0	g_CamViews	CamView[]	
 0054381d	g_StatsByte15	u8	
@@ -24,6 +25,7 @@
 00548918	g_CamBlend	CameraBlend[]	[2]
 00548928	g_Cameras	Camera[]	[player * 2 + slot]
 00548f48	g_Unk_548F48	u8	
+005499ac	g_StaticActorTable	const u8*	0x1c per entry, u16 room at +14
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
 00549e50	g_Unk_549E50	u32[]	[3]
 00549e7c	g_Unk_549E7C	u8	

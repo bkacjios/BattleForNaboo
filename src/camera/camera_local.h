@@ -51,6 +51,7 @@ typedef struct CamHit {
     u8 unk_20[0x20];
 } CamHit;
 
+RE_FUNC(0x0045A380, void, __fastcall, StaticActor_GetPos, (ObjId id, ObjFrame* out));
 RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const ObjFrame* frame));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
 RE_FUNC(0x00455610, void, __cdecl, Unk_455610, (void));
@@ -127,9 +128,15 @@ typedef struct CamCraft {
     u8 unk_2d5;
     u8 unk_2d6;
     u8 unk_2d7;
-    u8 unk_2d8[0x5c];
+    u8 unk_2d8[0x20];
+    u32 unk_2f8;                // +2f8 the craft's object id
+    u8 unk_2fc[0x38];
     f32 unk_334;
-    u8 unk_338[0x6c];
+    u8 unk_338[8];
+    u8 unk_340;                 // +340 the camera mode the player chose
+    u8 unk_341[7];
+    ObjFrame unk_348;           // +348 the place of the landing view
+    u8 unk_36c[0x38];
     f32 unk_3a4;                // +3a4
 } CamCraft;
 

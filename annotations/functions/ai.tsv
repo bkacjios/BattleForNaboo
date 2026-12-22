@@ -208,9 +208,23 @@
 004523e0	Camera_InitMode7	void __fastcall Camera_InitMode7(Camera* cam)	camera/camera_modes.c
 004525f0	Camera_UpdateCockpit	void __fastcall Camera_UpdateCockpit(Camera* cam, u8 first, f32 dt)	
 00452a40	Camera_InitMode11	void __fastcall Camera_InitMode11(Camera* cam)	camera/camera_modes.c
+00452b50	Camera_UpdateOrbit	void __fastcall Camera_UpdateOrbit(Camera* cam, u8 first, f32 dt)	
 00453520	Camera_InitMode12	void __fastcall Camera_InitMode12(Camera* cam)	camera/camera_modes.c
+00453630	Camera_UpdateWatch	void __fastcall Camera_UpdateWatch(Camera* cam, u8 first, f32 dt)	
+00453930	Camera_StartWatch	void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void* hit)	
+00453ab0	Camera_EndWatch	void __fastcall Camera_EndWatch(u32 player)	
+00453b30	Camera_StartCockpit	void __fastcall Camera_StartCockpit(u32 player, ObjId target)	
+00453bc0	Camera_EndCockpit	void __fastcall Camera_EndCockpit(u32 player)	
 00453c50	Camera_InitMode10	void __fastcall Camera_InitMode10(Camera* cam)	camera/camera_modes.c
+00453d40	Camera_StartTargetView	void __fastcall Camera_StartTargetView(u32 player, ObjId target)	
+00453dd0	Camera_EndTargetView	void __fastcall Camera_EndTargetView(u32 player)	
 00453e60	Camera_InitMode8	void __fastcall Camera_InitMode8(Camera* cam)	camera/camera_modes.c
-004547a0	Camera_Unk4547A0	void __fastcall Camera_Unk4547A0(u32 player, u32 v, const void* p)	
+00453f80	Camera_UpdateStill	void __fastcall Camera_UpdateStill(Camera* cam, u8 first, f32 dt)	
+00453fa0	Camera_UpdateFlyby	void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)	
+004547a0	Camera_StartFlyby	void __fastcall Camera_StartFlyby(u32 player, ObjId target, const ObjBody* at)	
+00454900	Camera_EndFlyby	void __fastcall Camera_EndFlyby(u32 player)	
+004549d0	Camera_IsFlybyDone	u8 __fastcall Camera_IsFlybyDone(u32 player)	
 00454a40	Camera_InitMode9	void __fastcall Camera_InitMode9(Camera* cam)	camera/camera_modes.c
-0045a380	StaticActor_GetPos	void __fastcall StaticActor_GetPos(u32 id, HalVec3* out)	
+00454b50	Camera_UpdateBehind	void __fastcall Camera_UpdateBehind(Camera* cam, u8 first, f32 dt)	
+00454c80	Camera_StartBehind	void __fastcall Camera_StartBehind(u32 player)	
+0045a380	StaticActor_GetPos	void __fastcall StaticActor_GetPos(u32 id, ObjFrame* out)	
