@@ -27,12 +27,13 @@ enum {
     OPTIONS_ASK_FADE, OPTIONS_ASK, OPTIONS_SLIDER_IN, OPTIONS_SLIDER_OUT, OPTIONS_SLIDER
 };
 enum { PAGE_MAIN, PAGE_TOGGLES, PAGE_SOUND, PAGE_GRAPHICS };    // g_OptionsPage; the last one is not original
-#ifdef RE_MODERN_RENDERER
-enum { TOGGLES_GRAPHICS = 5, TOGGLES_ITEMS = 7 };   // the way to it, before "back"
-#else
 enum { TOGGLES_ITEMS = 6 };
+#ifdef RE_MODERN_RENDERER
+enum { ITEM_RECORDS, ITEM_CODES, ITEM_SOUND, ITEM_DISPLAY, ITEM_GRAPHICS, ITEM_CONTROLS, ITEM_CREDITS, MAIN_ITEMS };
+#else
+enum { ITEM_RECORDS, ITEM_CODES, ITEM_SOUND, ITEM_DISPLAY, ITEM_CONTROLS, ITEM_CREDITS, MAIN_ITEMS };
 #endif
-enum { ITEM_RECORDS = 0, ITEM_CODES = 1, ITEM_SOUND = 2, ITEM_DISPLAY = 3, ITEM_CONTROLS = 4, ITEM_CREDITS = 5 };
+enum { ROW_PITCH = 36 };
 enum { LINE_TITLE, LINE_ITEMS, LINE_CHOSEN, LINE_EFFECTS, LINE_MUSIC, LINE_ASK, LINE_YES, LINE_NO };
 enum { ANIM_ASK_PICTURES = 19, ANIM_GLOW = 20 };
 enum { MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
@@ -106,6 +107,50 @@ static void SetTextAlpha(u32 line, f32 alpha)
     g_Texts[line]->alpha = (u8)(s32)alpha;
 }
 
+#ifdef RE_MODERN_RENDERER
+// With both the graphics and the credits the main list has eight items, one more than fits. They are set closer then.
+enum { ROW_PITCH_EIGHT = 31, PICTURE_ROW_EIGHT = 23 };
+
+static int EightRows(void)
+{
+    return g_OptionsPage == PAGE_MAIN && g_NumItems == 8;
+}
+
+static s32 RowPitch(void)
+{
+    return EightRows() ? ROW_PITCH_EIGHT : ROW_PITCH;
+}
+
+// Before the list is printed. Its letters have half their size, so a pixel less is two of the font.
+static void SetLineSpacing(void)
+{
+    static s8 normal;
+    static int known;
+    if (!known) {
+        normal = g_OptionsLines[LINE_ITEMS].lineSpacing;
+        known = 1;
+    }
+    g_OptionsLines[LINE_ITEMS].lineSpacing = (s8)(normal - 2 * (ROW_PITCH - RowPitch()));
+}
+
+// After the pictures of the seven rows were moved.
+static void MoveRowsCloser(void)
+{
+    if (!EightRows())
+        return;
+    const f32 less = (ROW_PITCH - ROW_PITCH_EIGHT) * g_MenuScaleY;
+    g_MenuPictures[PICTURE_ROW_EIGHT].y = g_MenuPictures[21].y + ROW_PITCH * g_MenuScaleY - 7 * less;
+    for (int i = 0; i < 7; i++)
+        g_MenuPictures[15 + i].y -= i * less;
+}
+
+static void SetRowEightAlpha(u8 alpha)
+{
+    g_MenuPictures[PICTURE_ROW_EIGHT].cols = EightRows();
+    g_MenuPictures[PICTURE_ROW_EIGHT].rgba[0][3] = alpha;
+}
+#endif
+
 u8 __cdecl Options_Run(void)
 {
     for (;;) {
@@ -165,6 +210,9 @@ u8 __cdecl Options_Run(void)
                     Menu_Animate(9 + i, &g_MenuPictures[15 + i].y, g_MenuScaleY);
                 if (Menu_Animate(15, &g_MenuPictures[21].y, g_MenuScaleY))
                     state = OPTIONS_CHOOSE;
+#ifdef RE_MODERN_RENDERER
+                MoveRowsCloser();
+#endif
                 break;
             case OPTIONS_CHOOSE:
                 Options_UpdateMenu(&state);
@@ -262,19 +310,21 @@ void __fastcall Options_UpdateMenu(u32* state)
                     Graphics_Change(g_OptionsItem, 1);
                     goto print;
                 }
-                if (g_OptionsPage == PAGE_TOGGLES && g_OptionsItem == TOGGLES_GRAPHICS) {
-                    Menu_AnimateIn();
-                    g_NumItems = GRAPHICS_ITEMS;
-                    g_OptionsPage = PAGE_GRAPHICS;
-                    *state = OPTIONS_TEXTS_AWAY;
-                    return;
-                }
 #endif
                 Options_ChooseItem(state);
                 return;
             }
             goto back;
         }
+#ifdef RE_MODERN_RENDERER
+        if (g_OptionsItem == ITEM_GRAPHICS) {
+            Menu_AnimateIn();
+            g_NumItems = GRAPHICS_ITEMS;
+            g_OptionsPage = PAGE_GRAPHICS;
+            *state = OPTIONS_TEXTS_AWAY;
+            return;
+        }
+#endif
         if (g_OptionsItem == ITEM_SOUND || g_OptionsItem == ITEM_DISPLAY) {
             Menu_AnimateIn();
             g_NumItems = g_OptionsItem != ITEM_SOUND ? 6 : TOGGLES_ITEMS;
@@ -282,7 +332,7 @@ void __fastcall Options_UpdateMenu(u32* state)
             *state = OPTIONS_TEXTS_AWAY;
             return;
         }
-        if (g_OptionsItem == (u32)g_HasExtraItem + 5)
+        if (g_OptionsItem == g_NumItems - 1)
             goto leave;
         Menu_AnimateOut();
         *state = OPTIONS_SLIDE_IN;
@@ -318,6 +368,12 @@ print:;
 #else
     char list[0xc0], chosen[0x20];
 #endif
+#ifdef RE_MODERN_RENDERER
+    SetLineSpacing();
+    const s32 pitch = RowPitch();
+#else
+    const s32 pitch = ROW_PITCH;
+#endif
     list[0] = 0;
     for (u32 i = 0; i < g_NumItems; i++) {
         if (i == g_OptionsItem) {
@@ -336,20 +392,12 @@ print:;
         ((long double)height * ((long double)g_OptionsLines[LINE_CHOSEN].scaleY - g_OptionsLines[LINE_ITEMS].scaleY) * 0.5f +
          (long double)step * (s32)g_OptionsItem * g_OptionsLines[LINE_ITEMS].scaleY + g_OptionsLines[LINE_ITEMS].y) *
         g_MenuScaleY);
-    g_MenuPictures[22].y = hal_Rounded(((long double)(g_OptionsItem * 36) - 98.0f) * g_MenuScaleY);
+    g_MenuPictures[22].y = hal_Rounded(((long double)(s32)(g_OptionsItem * pitch) - 98.0f) * g_MenuScaleY);
     return;
 back:
     Menu_AnimateIn();
-#ifdef RE_MODERN_RENDERER
-    if (g_OptionsPage == PAGE_GRAPHICS) {
-        g_OptionsPage = PAGE_TOGGLES;
-        g_NumItems = TOGGLES_ITEMS;
-        *state = OPTIONS_TEXTS_AWAY;
-        return;
-    }
-#endif
     g_OptionsPage = PAGE_MAIN;
-    g_NumItems = g_HasExtraItem != 0 ? 7 : 6;
+    g_NumItems = g_HasExtraItem != 0 ? MAIN_ITEMS + 1 : MAIN_ITEMS;
     *state = OPTIONS_TEXTS_AWAY;
 }
 RE_HOOK(0x004B5040, Options_UpdateMenu);
@@ -391,16 +439,16 @@ const char* __fastcall Options_ItemName(u32 item)
 {
     switch (g_OptionsPage) {
     case PAGE_MAIN:
+#ifdef RE_MODERN_RENDERER
+        if (item == ITEM_GRAPHICS)
+            return "GRAPHICS";
+        if (item > ITEM_GRAPHICS)
+            item--;                         // the original's numbers
+#endif
         if (!g_HasExtraItem && item == 5)
             item = 6;
         return Text_Get(0x11f + item, 0);
     case PAGE_TOGGLES: {
-#ifdef RE_MODERN_RENDERER
-        if (item == TOGGLES_GRAPHICS)
-            return "Graphics";
-        if (item > TOGGLES_GRAPHICS)
-            item--;
-#endif
         if (item >= 4)
             return Text_Get(0xdc + item, 0);
         const u32 bit = item + 1;
@@ -440,10 +488,7 @@ void __fastcall Options_FadeTextsAway(u32* state)
             Options_PrintMenu();
             *state = OPTIONS_TEXTS_BACK;
         }
-        if (g_OptionsPage == PAGE_MAIN)
-            g_MenuPictures[21].cols = g_HasExtraItem != 0;
-        else
-            g_MenuPictures[21].cols = g_NumItems == 7;      // never in the original
+        g_MenuPictures[21].cols = g_NumItems >= 7;          // in the original only the main list, with the credits
     }
     if (!g_OptionsAsking)
         SetTextAlpha(LINE_TITLE, chosen);
@@ -451,6 +496,9 @@ void __fastcall Options_FadeTextsAway(u32* state)
     SetTextAlpha(LINE_CHOSEN, chosen);
     for (u32 i = 0; i < 7; i++)
         g_MenuPictures[15 + i].rgba[0][3] = (u8)(s32)(i == g_OptionsItem ? chosen : rest);
+#ifdef RE_MODERN_RENDERER
+    SetRowEightAlpha((u8)(s32)(g_OptionsItem == 7 ? chosen : rest));
+#endif
     g_MenuPictures[22].rgba[0][3] = (u8)(s32)chosen;
     TEXT_GLOW(LINE_CHOSEN) = 255;
 }
@@ -466,6 +514,10 @@ void __fastcall Options_FadeTextsBack(u32* state)
         g_MenuPictures[15 + i].rgba[0][3] = 255;
         Menu_Animate(9 + i, &g_MenuPictures[15 + i].y, g_MenuScaleY);
     }
+#ifdef RE_MODERN_RENDERER
+    SetRowEightAlpha(255);
+    MoveRowsCloser();
+#endif
     f32 alpha;
     if (Menu_Animate(18, &alpha, 1.0f))
         *state = OPTIONS_CHOOSE;
@@ -576,10 +628,10 @@ void __cdecl Options_CountItems(void)
 {
     if (g_OptionFlags & 0xc0) {
         g_HasExtraItem = 1;
-        g_NumItems = 7;
+        g_NumItems = MAIN_ITEMS + 1;
     } else {
         g_HasExtraItem = 0;
-        g_NumItems = 6;
+        g_NumItems = MAIN_ITEMS;
     }
 }
 RE_HOOK(0x004B5D20, Options_CountItems);
@@ -594,7 +646,8 @@ void __cdecl Options_PrintMenu(void)
     default:           title = 0x122; break;    // the original has no other case
     }
 #ifdef RE_MODERN_RENDERER
-    Print(LINE_TITLE, g_OptionsPage == PAGE_GRAPHICS ? "Graphics" : Text_Get(title, 0), 1.0f);
+    SetLineSpacing();
+    Print(LINE_TITLE, g_OptionsPage == PAGE_GRAPHICS ? "GRAPHICS" : Text_Get(title, 0), 1.0f);
     char list[0x200];
 #else
     Print(LINE_TITLE, Text_Get(title, 0), 1.0f);
@@ -662,8 +715,13 @@ void __cdecl Options_InitPictures(void)
         Menu_PlacePicture(15 + i, 5, 11, 40, 1, 1, 0x2401003, NULL);
         memset(g_MenuPictures[15 + i].rgba[0], 255, 4);
     }
-    if (!g_HasExtraItem)
+    if (g_NumItems < 7)
         g_MenuPictures[21].cols = 0;
+#ifdef RE_MODERN_RENDERER
+    Menu_PlacePicture(PICTURE_ROW_EIGHT, 5, 11, 40, 1, 1, 0x2401003, NULL);
+    memset(g_MenuPictures[PICTURE_ROW_EIGHT].rgba[0], 255, 4);
+    SetRowEightAlpha(255);
+#endif
     Menu_PlacePicture(22, 6, 12, 40, 1, 1, 0x2401003, NULL);
     memset(g_MenuPictures[22].rgba[0], 255, 4);
 }

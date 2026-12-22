@@ -6,14 +6,15 @@
 #include "bgfx_glue/modern.h"
 #include "dx_glue/windowed.h"
 
+#include <ctype.h>
 #include <stdio.h>
 
-static const char* const s_displays[] = {"window", "borderless", "full screen"};
-static const char* const s_filters[] = {"original", "mipmaps", "anisotropic"};
-static const char* const s_aos[] = {"off", "SSAO", "HBAO", "GTAO"};
+static const char* const s_displays[] = {"WINDOW", "BORDERLESS", "FULL SCREEN"};
+static const char* const s_filters[] = {"ORIGINAL", "MIPMAPS", "ANISOTROPIC"};
+static const char* const s_aos[] = {"OFF", "SSAO", "HBAO", "GTAO"};
 static const struct { u8 mode; const char* name; } s_lights[] = {
-    {MODERN_LIGHT_ORIGINAL, "original"}, {MODERN_LIGHT_VERTEX, "per vertex"}, {MODERN_LIGHT_PIXEL, "per pixel"},
-    {MODERN_LIGHT_DYNAMIC, "shadow maps"}, {MODERN_LIGHT_RAYTRACED, "traced shadows"}};
+    {MODERN_LIGHT_ORIGINAL, "ORIGINAL"}, {MODERN_LIGHT_VERTEX, "PER VERTEX"}, {MODERN_LIGHT_PIXEL, "PER PIXEL"},
+    {MODERN_LIGHT_DYNAMIC, "SHADOW MAPS"}, {MODERN_LIGHT_RAYTRACED, "TRACED SHADOWS"}};
 enum { NUM_LIGHTS = sizeof s_lights / sizeof s_lights[0] };
 
 static int Turn(int value, int step, int count)
@@ -34,25 +35,27 @@ const char* Graphics_ItemName(u32 item)
     static char text[64];
     switch (item) {
     case GRAPHICS_RENDERER:
-        snprintf(text, sizeof text, "Renderer: %s%s", modern_ApiName(modern_NextApi()),
-                 modern_NextApi() != modern_ChosenApi() ? " (restart)" : "");
+        snprintf(text, sizeof text, "RENDERER: %s%s", modern_ApiName(modern_NextApi()),
+                 modern_NextApi() != modern_ChosenApi() ? " (RESTART)" : "");
+        for (char* c = text; *c; c++)           // the names are also those of the log
+            *c = (char)toupper((unsigned char)*c);
         break;
     case GRAPHICS_DISPLAY:
-        snprintf(text, sizeof text, "Display: %s", s_displays[windowed_Display()]);
+        snprintf(text, sizeof text, "DISPLAY: %s", s_displays[windowed_Display()]);
         break;
     case GRAPHICS_AA:
         if (g_modernOptions.samples == 0)
-            return "Antialiasing: off";
-        snprintf(text, sizeof text, "Antialiasing: %ux", g_modernOptions.samples);
+            return "ANTIALIASING: OFF";
+        snprintf(text, sizeof text, "ANTIALIASING: %uX", g_modernOptions.samples);
         break;
     case GRAPHICS_TEXTURES:
-        snprintf(text, sizeof text, "Textures: %s", s_filters[g_modernOptions.filter]);
+        snprintf(text, sizeof text, "TEXTURES: %s", s_filters[g_modernOptions.filter]);
         break;
     case GRAPHICS_LIGHTING:
-        snprintf(text, sizeof text, "Lighting: %s", s_lights[LightRow()].name);
+        snprintf(text, sizeof text, "LIGHTING: %s", s_lights[LightRow()].name);
         break;
     case GRAPHICS_AO:
-        snprintf(text, sizeof text, "Ambient occlusion: %s", s_aos[g_modernOptions.ao]);
+        snprintf(text, sizeof text, "AMBIENT OCCLUSION: %s", s_aos[g_modernOptions.ao]);
         break;
     default:
         return "";

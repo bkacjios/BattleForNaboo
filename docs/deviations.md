@@ -40,7 +40,7 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 
 ## The modern renderer (`RE_MODERN_RENDERER`)
 
-Direct3D 7 stays the default. All of it can be chosen in the game: Options, the page with the on/off settings, "Graphics".
+Direct3D 7 stays the default. All of it can be chosen in the game: Options, "Graphics".
 The choices are saved by the names in brackets among the launcher's settings; a new renderer is used from the next start. The
 environment variables go first.
 
