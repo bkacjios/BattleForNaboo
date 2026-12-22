@@ -37,7 +37,6 @@ RE_FUNC(0x00491090, x87_ret, __thiscall, Craft_GetBrake, (const void* craft, f32
 RE_FUNC(0x0048FE80, void, __fastcall, Players_FindAim, (CraftVars* c, u8* v));
 RE_FUNC(0x00490060, void, __fastcall, Players_FirePrimary, (CraftVars* c));
 RE_FUNC(0x004906F0, void, __thiscall, Players_FireSecondary, (CraftVars* c, f32 dt));
-RE_FUNC(0x00491E30, void, __thiscall, Players_Unk491E30, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004921C0, void, __thiscall, Players_Unk4921C0, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493370, u8, __thiscall, Players_Unk493370, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493AB0, void, __stdcall, Craft_Nothing_493AB0, (u32 n));
@@ -57,8 +56,20 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 #define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
 #define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
+#define g_Map            RE_GLOBAL(0x00543120, u8*)           // GroundMap: width and depth first
+#define g_MapScaleX      RE_GLOBAL(0x00543128, f32)
+#define g_MapScaleZ      RE_GLOBAL(0x00543130, f32)
+#define g_MapOriginX     RE_GLOBAL(0x00543134, f32)
+#define g_MapOriginZ     RE_GLOBAL(0x0054313C, f32)
+#define g_Ceiling        RE_GLOBAL(0x0054C68C, f32)           // the highest a craft goes
+#define g_DefaultHeight  RE_GLOBAL(0x0054C690, f32)
+#define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 
 void __thiscall Players_Steer(Players* p, u32 n);
+u32 __thiscall Players_KeepInBounds(Players* p, u32 n, f32 dt);
+void __thiscall Players_TurnBack(Players* p, u32 n, f32 dt);
+u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec3* hi, const HalVec3* centre,
+                              f32 dt);
 void __thiscall Players_Animate(Players* p, u32 n, f32 dt);
 
 #define VF(off)  RE_AT(v + (off), f32)
@@ -95,18 +106,11 @@ static inline void Timer_Run(f32* t, f32 dt)
         *t = 0.0f;
 }
 
-// Turns the craft towards the attitude at +0x15c while the timer at +0x158 runs, and rebuilds its axes and model.
-static void Craft_Level(u8* v)
+// Makes `turned` the attitude of the craft, and rebuilds its axes and model from it.
+static void Craft_SetAttitude(u8* v, const HalQuat* turned)
 {
     HalQuat* q = (HalQuat*)(v + 0x68);
-    const HalQuat* goal = (const HalQuat*)(v + 0x15c);
-    f32 dot = hal_Rounded((long double)goal->y * q->y + (long double)goal->x * q->x + (long double)goal->z * q->z +
-                          (long double)q->w * goal->w);
-    if (!(__builtin_fabsl(Math_Acos(dot) * 57.29578f) > 9.999999747378752e-05))
-        return;
-    HalQuat turned;
-    hal_QuatSlerp(q, goal, 0.1f, &turned);
-    *q = turned;
+    *q = *turned;
     f32* k = (f32*)(v + 0x68);
     long double inv = 1.0f / __builtin_sqrtl((long double)k[0] * k[0] + (long double)k[1] * k[1] +
                                              (long double)k[2] * k[2] + (long double)k[3] * k[3]);
@@ -134,6 +138,214 @@ static void Craft_Level(u8* v)
     if (inst)
         Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
 }
+
+// The angle between the craft's attitude and `goal`, as the dot of the quaternions.
+static inline f32 Craft_QuatDot(const u8* v, const HalQuat* goal)
+{
+    const HalQuat* q = (const HalQuat*)(v + 0x68);
+    return hal_Rounded((long double)goal->y * q->y + (long double)goal->x * q->x + (long double)goal->z * q->z +
+                       (long double)q->w * goal->w);
+}
+
+// Turns the craft towards the attitude at +0x15c while the timer at +0x158 runs.
+static void Craft_Level(u8* v)
+{
+    const HalQuat* goal = (const HalQuat*)(v + 0x15c);
+    if (!(__builtin_fabsl(Math_Acos(Craft_QuatDot(v, goal)) * 57.29578f) > 9.999999747378752e-05))
+        return;
+    HalQuat turned;
+    hal_QuatSlerp((const HalQuat*)(v + 0x68), goal, 0.1f, &turned);
+    Craft_SetAttitude(v, &turned);
+}
+
+// The attitude of a craft at its place that looks along `dir`, the right way up.
+static void Craft_AttitudeAlong(const u8* v, const HalVec3* dir, HalQuat* goal)
+{
+    HalVec3 frame[3] = { V3(0), *dir, { 0.0f, 1.0f, 0.0f } };
+    HalMatrix m;
+    Frame_ToMatrix(&m, (const ObjFrame*)frame, 1.0f);
+    hal_QuatFromMtx(&m, goal);
+}
+
+// Turns a craft that has left the play area back towards it (the point of +0x330, else the last place inside).
+void __thiscall Players_TurnBack(Players* p, u32 n, f32 dt)
+{
+    CraftVars* c2 = Players_Craft(p, n);
+    u8* v = Players_Vars(Players_Craft(p, n));
+    for (s32 i = 0; i < 5; i++)
+        __builtin_memset(v + 0x3b4 + i * 0x14, 0, 0x10);
+
+    u8* point = RE_AT(v + 0x330, u8*);
+    HalVec3 d = point ? RE_AT(point + 0x10, HalVec3) : V3(0x388);
+    d.x = (f32)((long double)d.x - VF(0));
+    d.y = 0.0f;
+    d.z = (f32)((long double)d.z - VF(8));
+    if (__builtin_fabsl((long double)d.x) < 9.999999747378752e-06 &&
+        __builtin_fabsl((long double)d.z) < 9.999999747378752e-06) {
+        d = V3(0x314);
+    } else {
+        hal_VecNormalize(&d);
+        if (!((long double)d.z * VF(0x31c) + (long double)d.y * VF(0x318) + (long double)d.x * VF(0x314) >= 0.0f))
+            d = V3(0x314);
+    }
+    HalVec3 dir = d;
+    c2->unk_120 |= 0x10000;
+    hal_VecNormalize(&dir);
+
+    // The frame is read before the turn moves the craft's axes.
+    HalVec3 frame[3] = { V3(0), dir, { 0.0f, 1.0f, 0.0f } };
+    if (!(c2->unk_120 & 0x10000000)) {
+        HalMatrix m;
+        HalQuat goal, turned;
+        Frame_ToMatrix(&m, (const ObjFrame*)frame, 1.0f);
+        hal_QuatFromMtx(&m, &goal);
+        long double angle = Math_Acos(Craft_QuatDot(v, &goal)) * 57.29578f;
+        f32 whole = hal_Rounded(angle);
+        long double k = (long double)dt + dt;
+        if (k > 1.0f)
+            k = 1.0f;
+        long double step = angle * k;
+        f32 t = 1.0f;
+        if (__builtin_fabsl(step) > 9.999999747378752e-05)
+            t = hal_Rounded(step / whole);
+        hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, t, &turned);
+        Craft_SetAttitude(v, &turned);
+    }
+
+    CraftVars* c = c2;
+    if ((long double)dir.z * VF(0x14) + (long double)dir.y * VF(0x10) + (long double)dir.x * VF(0xc) > 0.1f) {
+        VF(0x78) = CF(0x78);
+    } else if ((CU(0x120) & 0x10000000) && (CU(0x120) & 8)) {
+        VF(0x78) = 0.0f;
+        VF(0x28) = 0.0f;
+    } else {
+        VF(0x78) = 0.1f;
+        VF(0x28) = 0.0f;
+    }
+}
+
+RE_HOOK(0x00491110, Players_TurnBack);
+
+// Holds a craft inside [lo, hi] on a level with ground: turns it towards `centre` when it has gone past a side, and
+// bends its path near the floor and the ceiling. Returns 0 when it did either.
+u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec3* hi, const HalVec3* centre,
+                                     f32 dt)
+{
+    CraftVars* c = p->craft[n];
+    u8* v = Players_Vars(c);
+    if (g_HasGround &&
+        (!(VF(0) >= lo->x) || VF(0) > hi->x || !(VF(8) >= lo->z) || VF(8) > hi->z)) {
+        CU(0x120) |= 0x10000;
+        HalVec3 d = *centre;
+        d.x = (f32)((long double)d.x - VF(0));
+        d.y = 0.0f;
+        d.z = (f32)((long double)d.z - VF(8));
+        hal_VecNormalize(&d);
+        HalQuat goal, turned;
+        Craft_AttitudeAlong(v, &d, &goal);
+        hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, 0.1f, &turned);
+        Craft_SetAttitude(v, &turned);
+        return 0;
+    }
+    if (CU(0x120) & 8)
+        return 1;
+    f32 margin = g_StartLevel == 0x12 ? 10.0f : 75.0f;
+    if (!((long double)margin + lo->y > VF(4)) && !(VF(4) > (long double)hi->y - margin))
+        return 1;
+
+    f32 depth = 0.0f;    // how far past the edge, negative above the ceiling
+    u8 low = 0;
+    if ((long double)margin + lo->y > VF(4)) {
+        if (VF(4) > lo->y)
+            depth = hal_Rounded(1.0f - ((-(long double)VF(4)) - (-(long double)lo->y - margin)) / margin);
+        low = 1;
+        if (VF(0x10) >= 0.0f)
+            return 1;
+    } else {
+        if (hi->y > VF(4))
+            depth = hal_Rounded(1.0f - ((-(long double)VF(4)) - (-(long double)hi->y - margin)) / margin);
+        if (!(VF(0x10) > 0.0f))
+            return 1;
+    }
+    if (!(VF(0x78) > 0.0f))
+        return 1;
+
+    // Quirk: with a step of a second or more the climb is not damped.
+    long double k = 1.0f;
+    if (!(dt >= 1.0f))
+        k = 1.0f - (long double)dt;
+    HalVec3 old = V3(0xc);
+    HalVec3* fwd = (HalVec3*)(v + 0xc);
+    long double f = depth;
+    if (!low)
+        f = -f;
+    VF(0x10) = (f32)(f * VF(0x10) * k);
+    hal_VecNormalize(fwd);
+    HalVec3 axis;
+    hal_VecCross(&axis, &old, fwd);
+    long double angle = Math_Acos(hal_Rounded(hal_VecDot(&old, fwd))) * 57.295776f;
+    f32 turn = hal_Rounded(angle);
+    if (__builtin_fabsl(angle) > 9.999999747378752e-05) {
+        HalQuat about, turned;
+        hal_QuatFromAxisAngle(&about, &axis, turn);
+        hal_QuatMul(&about, (const HalQuat*)(v + 0x68), &turned);
+        Craft_SetAttitude(v, &turned);
+    }
+    if (!(depth < 0.0f || depth > 0.0f)) {
+        long double k2 = 0.5f;
+        if (!(dt >= 1.0f))
+            k2 = (long double)dt * 10.0f;
+        f32 goal = low ? hi->y : lo->y;
+        VF(4) = (f32)(((-(long double)VF(4)) - (-(long double)goal)) * k2 + VF(4));
+    }
+    return 0;
+}
+
+RE_HOOK(0x00491660, Players_Bounds);
+
+// Keeps a craft inside the play area. Returns 0 while it is being turned back.
+u32 __thiscall Players_KeepInBounds(Players* p, u32 n, f32 dt)
+{
+    Players_Craft(p, n)->unk_120 &= ~0x10000u;
+    u8* v = Players_Vars(Players_Craft(p, n));
+    long double left = (long double)VF(0x384) - dt;
+    VF(0x384) = (f32)left;
+    if (!(Players_Craft(p, n)->unk_120 & 0x400000) && !(VF(0x384) > 0.0f))
+        RE_AT(Players_Vars(Players_Craft(p, n)) + 0x384, f32) = 0.0f;
+    else
+        Players_TurnBack(p, n, dt);
+
+    HalVec3 lo, hi, centre;
+    if (g_HasGround) {
+        u16 width = *(const u16*)g_Map, depth = *(const u16*)(g_Map + 2);
+        long double right = ((long double)(s32)width - g_MapOriginX) * 4.0f / g_MapScaleX - 10.0f;
+        long double left2 = -(long double)g_MapOriginX * 4.0f / g_MapScaleX + 10.0f;
+        f32 far = hal_Rounded(((long double)(s32)depth - g_MapOriginZ) * 4.0f / g_MapScaleZ - 10.0f);
+        f32 near = hal_Rounded(-(long double)g_MapOriginZ * 4.0f / g_MapScaleZ + 10.0f);
+        lo = (HalVec3){ (f32)left2, g_Ceiling, near };
+        // Quirk: the far x edge is the far z edge.
+        hi = (HalVec3){ far, g_DefaultHeight, far };
+        centre.x = (f32)((right - left2) * 0.5f);
+        centre.y = (f32)((long double)g_Ceiling * 0.5f);
+        centre.z = (f32)(((long double)far - near) * 0.5f);
+    } else {
+        lo = (HalVec3){ -1000000.0f, p->unk_134, -1000000.0f };
+        if (g_StartLevel == 0x12)
+            lo.y = (f32)((long double)lo.y + 50.0f);
+        hi = (HalVec3){ 1000000.0f, p->unk_138, 1000000.0f };
+    }
+    Players_Bounds(p, n, &lo, &hi, &centre, dt);
+
+    CraftVars* c = Players_Craft(p, n);
+    if (!(c->unk_120 & 0x10000)) {
+        u8* from = Players_Vars(Players_Craft(p, n));
+        RE_AT(Players_Vars(Players_Craft(p, n)) + 0x388, HalVec3) = RE_AT(from, HalVec3);
+    } else {
+        c->unk_120 &= ~0x4000000u;
+    }
+    return !(Players_Craft(p, n)->unk_120 & 0x10000);
+}
+RE_HOOK(0x00491E30, Players_KeepInBounds);
 
 // Keeps a craft on the ground or floor when it is low enough, and lets it slide off the slope.
 static void Players_HoldAboveGround(Players* p, CraftVars* c, u8* v)
@@ -497,7 +709,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
         return;
     }
     if (g_Unk_548F48) {
-        Players_Unk491E30(p, n, dt);
+        Players_KeepInBounds(p, n, dt);
         return;
     }
 
@@ -525,7 +737,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     Players_Recharge(p, n, dt);
     Players_Reload(p, n, dt);
     Players_Steer(p, n);
-    Players_Unk491E30(p, n, dt);
+    Players_KeepInBounds(p, n, dt);
     Craft_Nothing_493AB0(n);
     Players_Unk4921C0(p, n, dt);
     Players_Unk494AF0(p, n, dt);
