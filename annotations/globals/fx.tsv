@@ -1,0 +1,41 @@
+#addr	name	type	comment
+00533260	g_JoystickEnabled	u8	
+00533261	g_MouseEnabled	u8	
+00533262	g_KeyboardEnabled	u8	
+00533264	g_MouseRange	s32	mouse travel for a full deflection
+00533268	g_MouseRange80	s32	
+0053326c	g_MouseRangeCopy	s32	
+00533270	g_Keyboard	GsysKeyboardState*	
+00533404	g_PadNames	const char*[]	pads with their own default bindings
+00533410	g_PadBinds	CtrlBindRow[]	
+005424fc	g_JoyInfo	GsysJoystickInfo[]	
+00542a20	g_KeyState	GsysKeyboardState	
+00542f58	g_Mouse	GsysMouseState	
+005433a8	g_Joysticks	GsysJoystickState[]	
+00543858	g_Unk_543858	u32	
+0054c700	g_GameConfig	u8*	
+0055d830	g_Unk_55d830	u32[]	
+0055d83c	g_MousePrevButtons	u8	
+0055d840	g_Timers	CtrlTimerRow[]	
+0055d888	g_Analog	CtrlAnalogRow[]	
+0055d8b1	g_KeysPrev	u8[]	[256]
+0055dbb4	g_JoyLatch	u32	buttons to ignore until released
+0055dbb8	g_VirtualButtons	u16[]	[CTRL_DEVICES], pressed by the game
+0055dce0	g_KeyLatch	u32[]	[CTRL_ACTIONS]
+0055dd40	g_AxisMaps	CtrlAxisRow[]	1 x, 2 y, 3 z, 4 rx, 5 ry, 6 rz, 7 pov
+0055dd54	g_Binds	CtrlBindRow[]	[CTRL_DEVICES]; the keyboard has 3 rows
+0055ddb4	g_KeyBinds	CtrlBindRow[]	[3] scan codes
+0055de44	g_VirtualKeys	u16[]	[CTRL_ACTIONS]
+0055de74	g_HeldTime	CtrlTimeRow[]	[CTRL_DEVICES]; the keyboard has 3 rows
+0055df34	g_KeyHeldTime	CtrlTimeRow[]	[3]
+0055e054	g_MouseLatch	u32	
+0055e058	g_JoyPrevButtons	u32[]	
+0055e05c	g_AxisCopy	s16[]	[6]
+0055e0c8	g_Joystick	u8	the selected one
+0055e0cc	g_JoyInvert	u8[]	[3]
+0055e0d0	g_MouseInvert	u8[]	[3]
+0055e0d4	g_KeyAxisX	f32	
+0055e0d8	g_KeyAxisY	f32	
+0055e0dc	g_MouseAccum	f32[]	[3]
+0055e0e8	g_MouseDecay	f32[]	[3]
+0055e0f4	g_ToggleHeld	u8	

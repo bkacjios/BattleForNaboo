@@ -1,0 +1,36 @@
+#addr	name	prototype	comment
+004f0620	Ctrl_ResetDevice	void __fastcall Ctrl_ResetDevice(u32 device)	
+004f07d0	Ctrl_ClearReservedKeys	void __cdecl Ctrl_ClearReservedKeys(void)	
+004f07f0	Ctrl_SetFixedKeys	void __cdecl Ctrl_SetFixedKeys(void)	
+004f0830	Ctrl_SetDefaultBindings	void __cdecl Ctrl_SetDefaultBindings(void)	
+004f0970	Ctrl_SetActionBinds	void __fastcall Ctrl_SetActionBinds(u32 device, const u16* binds)	
+004f09c0	Ctrl_SetAxisMap	void __fastcall Ctrl_SetAxisMap(u32 device, const u16* map)	
+004f0a10	Ctrl_SetInvert	void __fastcall Ctrl_SetInvert(u32 device, u8 a, u8 b, u8 c)	
+004f0a80	Ctrl_MouseRangeFor	s32 __fastcall Ctrl_MouseRangeFor(u8 sensitivity)	
+004f0ad0	Ctrl_SetMouseRange	void __fastcall Ctrl_SetMouseRange(s32 range)	
+004f0b50	Ctrl_SetForceFeedback	void __fastcall Ctrl_SetForceFeedback(u16 on)	
+004f0ba0	Ctrl_ApplyOptions	void __fastcall Ctrl_ApplyOptions(u32 device, const u8* options)	
+004f0c20	Ctrl_LoadSettings	void __cdecl Ctrl_LoadSettings(void)	
+004f0d30	Ctrl_Init	void __cdecl Ctrl_Init(void)	
+004f0dd0	Ctrl_Update	void __stdcall Ctrl_Update(f32 dt)	Rogue Squadron 00466ae7, main/controller.c
+004f1ad0	Ctrl_DecayMouseAxis	void __fastcall Ctrl_DecayMouseAxis(s16 delta, f32* accum, f32 dt, f32* timer)	Rogue Squadron 0046811f, main/controller.c
+004f1bf0	Ctrl_ButtonBitIndex	s32 __fastcall Ctrl_ButtonBitIndex(u32 mask)	
+004f1c40	Ctrl_IsActionPressed	u8 __fastcall Ctrl_IsActionPressed(s32 device, u32 action)	
+004f1d10	Ctrl_GetHeldTime	f32 __fastcall Ctrl_GetHeldTime(u32 unused, u32 action)	
+004f1e40	Ctrl_SetHeldTime	void __fastcall Ctrl_SetHeldTime(u32 unused, u32 action, s32 value)	
+004f1f00	Ctrl_PressAction	void __fastcall Ctrl_PressAction(u32 unused, u32 action)	
+004f1f70	Ctrl_ReleaseAction	u8 __fastcall Ctrl_ReleaseAction(u32 unused, u32 action)	
+004f1fe0	Ctrl_GetAxisPtr	void* __fastcall Ctrl_GetAxisPtr(u32 device, u32 axis)	Rogue Squadron 00468700, main/controller.c
+004f2170	Ctrl_GetAxis	s16 __fastcall Ctrl_GetAxis(u32 device, u32 axis)	Rogue Squadron 0046884a, main/controller.c
+004f21b0	Ctrl_IsAxisActive	u8 __fastcall Ctrl_IsAxisActive(u32 device, u32 axis)	Rogue Squadron 0046888a, main/controller.c
+004f2200	Ctrl_IsJoyButtonPressed	s32 __fastcall Ctrl_IsJoyButtonPressed(u32 device, u32 mask)	Rogue Squadron 004688ec, main/controller.c
+004f2280	Ctrl_GetPovButtons	u16 __cdecl Ctrl_GetPovButtons(void)	Rogue Squadron 0046893f, main/controller.c
+004f2360	Ctrl_DetectPovs	void __cdecl Ctrl_DetectPovs(void)	
+004f23d0	Ctrl_CheckToggleKeys	void __cdecl Ctrl_CheckToggleKeys(void)	
+004f24a0	PcRegistry_ReadValue	u8 __fastcall PcRegistry_ReadValue(void* out, const char* name, u32 size)	Rogue Squadron 004d9f40, pc/pc_registry.c
+004f26a0	Ctrl_SelectRegistryJoystick	void __cdecl Ctrl_SelectRegistryJoystick(void)	Rogue Squadron 00468f07, main/controller.c
+004f2870	Ctrl_FindPadType	s32 __fastcall Ctrl_FindPadType(const char* name)	
+004f28f0	Ctrl_SetPadDefaults	void __fastcall Ctrl_SetPadDefaults(u32 joystick)	
+004f2940	Ctrl_Nop	void __cdecl Ctrl_Nop(void)	
+004f2960	Ctrl_LatchInputs	void __cdecl Ctrl_LatchInputs(void)	
+004f29f0	Ctrl_UpdateLatches	void __cdecl Ctrl_UpdateLatches(void)	
