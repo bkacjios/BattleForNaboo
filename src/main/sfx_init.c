@@ -36,24 +36,24 @@
 #define g_StripMesh        RE_ARRAY(0x0055862C, u32)
 #define g_StripPolys       RE_ARRAY(0x0055863C, u8)
 
-#define g_Unk559318        RE_GLOBAL(0x00559318, u32)
-#define g_SparkFreeCount   RE_GLOBAL(0x0055931C, u16)
-#define g_SparkFree        RE_GLOBAL(0x00559320, u16*)
+#define g_GlowStamp        RE_GLOBAL(0x00559318, u32)
+#define g_GlowFrameFreeCount   RE_GLOBAL(0x0055931C, u16)
+#define g_GlowFrameFree        RE_GLOBAL(0x00559320, u16*)
 #define g_Unk559324        RE_GLOBAL(0x00559324, u32)
-#define g_GlowGroupsUsed   RE_GLOBAL(0x00559328, u32)
+#define g_GlowSetCount   RE_GLOBAL(0x00559328, u32)
 #define g_GlowFree         RE_ARRAY(0x0055932C, u8)
 #define g_GlowFreeCount    RE_GLOBAL(0x00558810, u8)
-#define g_SparkPool        RE_GLOBAL(0x00558594, void*)
+#define g_GlowFrames        RE_GLOBAL(0x00558594, void*)
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x004DDD90, void, __cdecl, Sfx_Unk_4DDD90, (void));
 RE_FUNC(0x004D9980, void, __cdecl, Sfx_Unk_4D9980, (void));
 
-// The pools of the model glows and of their sparks.
+// The pools of the model glows (main/glows.c).
 void __cdecl Sfx_InitPools(void)
 {
-    g_Unk559318 = 0xFFFFFFFF;
-    g_SparkFreeCount = 0x80;
+    g_GlowStamp = 0xFFFFFFFF;
+    g_GlowFrameFreeCount = 0x80;
     for (u32 addr = 0x00532908; addr < 0x00532998; addr += 0x18) {
         u32* e = (u32*)(uintptr_t)addr;
         e[0] = e[-4];
@@ -62,11 +62,11 @@ void __cdecl Sfx_InitPools(void)
     for (s32 i = 0; i < 0x40; i++)
         g_GlowFree[i] = (u8)i;
     g_GlowFreeCount = 0x40;
-    g_SparkPool = gsys_malloc(0x1800, 0);
-    g_SparkFree = gsys_malloc(g_SparkFreeCount * 2, 0);
-    for (s32 i = 0; i < g_SparkFreeCount; i++)
-        g_SparkFree[i] = (u16)i;
-    g_GlowGroupsUsed = 0;
+    g_GlowFrames = gsys_malloc(0x1800, 0);
+    g_GlowFrameFree = gsys_malloc(g_GlowFrameFreeCount * 2, 0);
+    for (s32 i = 0; i < g_GlowFrameFreeCount; i++)
+        g_GlowFrameFree[i] = (u16)i;
+    g_GlowSetCount = 0;
 }
 RE_HOOK(0x004D5D30, Sfx_InitPools);
 

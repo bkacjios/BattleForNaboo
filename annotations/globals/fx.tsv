@@ -116,3 +116,17 @@
 00531d28	g_MenuLight	u8[]	
 00531d84	g_MenuLightDir	f32[3]	
 00555f4c	g_Texts	HudSprite**	
+00558130	g_GlowSlots	GlowSlot[64]	
+00558370	g_GlowSets	GlowSet[32]	
+00558594	g_GlowFrames	void*	
+00559318	g_GlowStamp	u32	
+0055931c	g_GlowFrameFreeCount	u16	
+00559320	g_GlowFrameFree	u16*	
+00559328	g_GlowSetCount	u32	
+0055932c	g_GlowSlotFree	u8[64]	
+00558810	g_GlowSlotFreeCount	u8	
+00558818	g_GlowSprites	HalSprite[64]	
+005587a8	g_GlowSpriteCount	u32	
+0055880c	g_GlowCamera	const ObjFrame*	
+005328f8	g_GlowPulses	GlowPulse[6]	
+00532570	g_GlowTypes	GlowType[]	

@@ -215,3 +215,6 @@
 004c95f0	Hud_Button	u8 __fastcall Hud_Button(u32 player, u32 which)	
 004c9700	Hud_UpdateMenu	void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)	
 004ca280	Hud_Draw	void __fastcall Hud_Draw(ModelView* views, Hud* hud)	
+004d5090	ModelGlow_Alloc	u8 __fastcall ModelGlow_Alloc(ModelInst* inst)	
+004d5250	ModelGlow_Free	void __fastcall ModelGlow_Free(ModelInst* inst)	
+004d5310	ModelGlow_Draw	void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)	
