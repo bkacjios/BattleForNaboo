@@ -538,8 +538,8 @@ static void Sky_Draw(u8* sky, ModelView* views)
         u8** link = (u8**)(lists + 0x14);
         while (*link)
             link = (u8**)*link;
-        RE_AT(w + 0x264, u8*) = NULL;
         *link = w + 0x264;
+        RE_AT(w + 0x264, u8*) = NULL;
     }
     u8* inst = RE_AT(sky + SKY_INST, u8*);
     if (inst) {

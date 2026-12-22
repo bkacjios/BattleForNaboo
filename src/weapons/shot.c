@@ -3,6 +3,8 @@
 #include "main/model.h"
 #include "craft/players.h"
 #include "weapons/shot.h"
+#include "main/room.h"
+#include "main/collide.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
@@ -16,9 +18,6 @@
 #define g_Obstacles       RE_GLOBAL(0x005499AC, const u8*)    // records of 0x1c bytes: position, +0xc radius squared
 #define g_Players         RE_GLOBAL(0x0054C558, Players)
 
-RE_FUNC(0x0043B070, const u8*, __fastcall, Room_GetVisible, (u32 room));
-RE_FUNC(0x00439580, u8, __fastcall, Level16_HitModel,
-        (const HalVec3* pos, const HalVec3* move, f32 radius, ShotHit* hit, f32 maxT));
 RE_FUNC(0x00457090, u8, __fastcall, World_HitActors, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, u32 flags));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
@@ -76,7 +75,7 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
     } else if (!g_Unk_54310c) {
         if (!(flags & 0x60))
             goto objects;
-        if (g_StartLevel == 0x10 && Level16_HitModel(&pos, &move, 0.1f, &world, 1.0f)) {
+        if (g_StartLevel == 0x10 && CollideMesh_SweepSphere(&pos, &move, 0.1f, (CollideHit*)&world, 0x3F800000)) {
             ScaleVec(&move, world.t);
             found = 1;
             scale = world.t;

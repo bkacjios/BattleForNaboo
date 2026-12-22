@@ -2,6 +2,8 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
+#include "main/model.h"
+#include "main/room.h"
 #include "craft/craft_vars.h"
 #include "weapons/explosions.h"
 #include "weapons/weapons.h"
@@ -23,11 +25,6 @@
 #define g_Unk_54ccc0       RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing
 #define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)   // 14
 
-RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,
-        (const char* name, void* unk, u32 a, u32 b, u32 c, u32 d, u32 e));
-RE_FUNC(0x00432660, u32, __fastcall, Model_FindByName, (const char* name));
-RE_FUNC(0x004356F0, const HalVec3*, __fastcall, Model_GetCenter, (void* inst));
-RE_FUNC(0x0043B070, const u8*, __fastcall, Room_GetVisible, (u32 room));
 RE_FUNC(0x004E4BC0, void, __fastcall, Fx_MuzzleFlashA,
         (const HalVec3* pos, u32 type, f32 length, f32 unk, u32 objId, u32 flags, f32 scale));
 RE_FUNC(0x004E4CB0, void, __fastcall, Fx_MuzzleFlashB,
@@ -56,7 +53,7 @@ void __cdecl Weapons_Init(void)
     Model_LoadPackage("weapons", NULL, 0, 0, 0, 0, 0);
     for (int i = 0; i < 14; i++) {
         const char* name = g_WeaponModelNames[i];
-        g_WeaponModels[i] = name != NULL ? Model_FindByName(name) : 0;
+        g_WeaponModels[i] = name != NULL ? (u32)Model_FindSimple(name) : 0;
     }
     Bomb_LoadSprite();
     g_WeaponLightsPal = gsys_malloc(0x400, 0);
@@ -179,7 +176,7 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
                 if (r != 0xffff && !(visible[r >> 3] & (1 << (r & 7))))
                     continue;
             }
-            HalVec3 center = obj->inst != NULL ? *Model_GetCenter(obj->inst) : obj->frame->pos;
+            HalVec3 center = obj->inst != NULL ? *(const HalVec3*)Model_GetBoundingSphere((ModelInst*)obj->inst) : obj->frame->pos;
             HalVec3 to = { center.x - origin.x, center.y - origin.y, center.z - origin.z };
             HalVec3 rel = { center.x - self->frame.pos.x, center.y - self->frame.pos.y, center.z - self->frame.pos.z };
             long double len = hal_VecLength(&to);
