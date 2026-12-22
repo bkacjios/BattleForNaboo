@@ -200,7 +200,6 @@ FX_TAB* __fastcall dataGetFX(u16 fxId);
 void    __cdecl    dataInit(void);
 
 // util.c
-typedef s32(__cdecl* SND_COMPARE)(const void* a, const void* b);
 void* __fastcall sndMalloc(u32 size);
 void  __fastcall sndFree(void* ptr);
 void* __fastcall sndBSearch(const void* key, const void* base, s32 num, u32 size, SND_COMPARE cmp);

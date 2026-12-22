@@ -720,3 +720,15 @@ typedef struct S3D_EMITTER_GROUP {
     S3D_START_NODE *startList;
     S3D_RUN_NODE *runList;
 } S3D_EMITTER_GROUP;           /* 0x0c */
+
+// ---------------------------------------------------------------- pools (group.c, util.c)
+
+// A pool starts with the offsets of its sections; a section is a chain of objects {size, id, data},
+// ended by size -1.
+typedef struct POOL_OBJECT {
+    s32 size;
+    u16 id;
+    u16 unk_06;
+} POOL_OBJECT;
+
+typedef s32(__cdecl* SND_COMPARE)(const void* a, const void* b);

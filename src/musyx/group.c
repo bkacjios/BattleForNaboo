@@ -6,14 +6,6 @@
 
 enum { GRP_MACRO = 0, GRP_SAMPLE = 1, GRP_KEYMAP = 2, GRP_LAYER = 3, GRP_CURVE = 4 };
 
-// A pool starts with the offsets of its sections; a section is a chain of objects {size, id, data},
-// ended by size -1.
-typedef struct POOL_OBJECT {
-    s32 size;
-    u16 id;
-    u16 unk_06;
-} POOL_OBJECT;
-
 static inline POOL_OBJECT* Section(const void* pool, u32 num)
 {
     return (POOL_OBJECT*)((u8*)pool + ((const u32*)pool)[num]);
