@@ -92,6 +92,7 @@
 005499a4	g_CellColumn	s32	
 005499a8	g_CellColumn0	s32	
 005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
+00549ae8	g_Type1AnimTime	f32	by player
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
 00549e50	g_Unk_549E50	u32[]	[3]
 00549e7c	g_Unk_549E7C	u8	
@@ -101,7 +102,7 @@
 0054a1a0	g_Unk_54A1A0	u8	
 0054c4b8	g_Level	u8*	
 0054c6f8	g_Unk_54C6F8	LevelActor*	
-0054c700	g_GameConfig	u8*	
+0054c700	g_GameConfig	u8*	+0x70 f32 the craft's speed for dust
 00555ed8	g_BorderTime0	f32	
 00555ee0	g_BorderTime1	f32	
 0055b654	g_Unk_55B654	u8	
