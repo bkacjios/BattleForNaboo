@@ -19,12 +19,43 @@ typedef struct D3DTexRecord {
     u16 palIdx;                 // +0x04 0xffff = none
     u16 srcW;                   // +0x06 source size
     u16 srcH;                   // +0x08
-    u8  unk_0a[0x26];
+    u16 width;                  // +0x0a surface size
+    u16 height;                 // +0x0c
+    u16 unk_0e;
+    f32 uScale[2];              // +0x10 [0] point sampling, [1] linear
+    f32 vScale[2];              // +0x18
+    f32 uOffset[2];             // +0x20
+    f32 vOffset[2];             // +0x28
     u32 colourKey;              // +0x30
     u32 byteSize;               // +0x34 surface bytes
     struct IDirectDrawSurface7* surface;    // +0x38
     struct _DDPIXELFORMAT* pf;  // +0x3c
-} D3DTexRecord;
+    u8  mipCount;               // +0x40
+    char name[0x23];            // +0x41
+} D3DTexRecord;                 // 0x64
+
+// A texture format the device offers.
+typedef struct D3DTexFormat {
+    u32 flags;                  // +0x00 kind (D3D_TEXKIND_*) in bits 0-2, bit 31: has alpha
+    u8  rShift, rBits;          // +0x04 channel positions (luminance formats: grey in the green pair)
+    u8  gShift, gBits;
+    u8  bShift, bBits;
+    u8  aShift, aBits;
+    u32 pf[8];                  // +0x0c DDPIXELFORMAT
+} D3DTexFormat;                 // 0x2c
+
+enum {
+    D3D_TEXKIND_P4, D3D_TEXKIND_P8, D3D_TEXKIND_RGB16, D3D_TEXKIND_RGB32, D3D_TEXKIND_UNUSED,
+    D3D_TEXKIND_LUMINANCE,
+    D3D_MAX_TEXFORMATS = 16
+};
+
+// Which format a texture gets, by the kind of its source image and whether it has transparency.
+enum {
+    D3D_FMT_I8, D3D_FMT_I4_ALPHA, D3D_FMT_P8, D3D_FMT_P8_ALPHA, D3D_FMT_RGB24, D3D_FMT_RGB1555, D3D_FMT_I8_ALPHA,
+    D3D_FMT_P8_KEYED, D3D_FMT_P4, D3D_FMT_I4, D3D_FMT_RGBA32, D3D_FMT_RGB1555_ALPHA,
+    D3D_FMT_COUNT
+};
 
 // Palette slot of g_d3dPalettes.
 typedef struct D3DPaletteRec {
@@ -224,6 +255,65 @@ s32 __stdcall d3d_EnumDeviceCallback(struct _GUID* guid, char* desc, char* name,
 // ghidra: on
 s32 __stdcall d3d_EnumModeCallback(const struct _DDSURFACEDESC2* desc, u8* count);
 u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync);
+
+// d3d_convert.c
+u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8** mip, const u8* palette, u32 alphaShift,
+                                  const u8* colourKey);
+
+// d3d_blit.c
+void __fastcall hal_BlitSetInvertAlpha(u8 invert);
+// ghidra: off
+void* __fastcall hal_BlitI4AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI4ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
+void* __fastcall hal_BlitI4To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
+void* __fastcall hal_BlitI4To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
+void* __fastcall hal_BlitI8To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
+void* __fastcall hal_BlitI8To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
+void* __fastcall hal_BlitI4AlphaPlaneTo16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI4AlphaPlaneTo32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI8AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI8AlphaPlaneToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitIA88ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
+void* __fastcall hal_BlitIA44ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
+void* __fastcall hal_BlitIA88ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
+void* __fastcall hal_BlitI4ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
+void* __fastcall hal_BlitIA44ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
+void* __fastcall hal_BlitI8ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
+void* __fastcall hal_BlitI8ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
+void* __fastcall hal_BlitI8AlphaPlaneTo16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI8AlphaPlaneTo32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitIA44To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
+void* __fastcall hal_BlitIA44To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
+void* __fastcall hal_BlitIA88To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
+void* __fastcall hal_BlitIA88To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
+void* __fastcall hal_BlitRGB24To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
+void* __fastcall hal_BlitRGB24To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
+void* __fastcall hal_Blit1555To16(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_Blit1555To32(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitRGB24ToARGB8332(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH);
+void* __fastcall hal_BlitRGBA32To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 unused);
+void* __fastcall hal_BlitRGBA32To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 unused);
+void* __fastcall hal_BlitP4To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* palette, const u8* keyRGB, u8 paletteHasAlpha);
+void* __fastcall hal_BlitP4To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* palette, const u8* keyRGB, u8 paletteHasAlpha);
+void* __fastcall hal_BlitP8To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* palette, const u8* keyRGB, u8 paletteHasAlpha);
+void* __fastcall hal_BlitP8To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* palette, const u8* keyRGB, u8 paletteHasAlpha);
+void* __fastcall hal_BlitP4ToAP88PalAlpha(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* paletteRGBA, u32 unused);
+void* __fastcall hal_BlitP8ToAP88PalAlpha(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* paletteRGBA, u32 unused);
+void* __fastcall hal_BlitP8ToP8Keyed(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* paletteRGB, const u8* keyRGB);
+void* __fastcall hal_BlitP4ToP8Keyed(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* paletteRGB, const u8* keyRGB);
+void* __fastcall hal_BlitP4Copy(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused, u8 swapNibbles);
+// ghidra: on
+
+// d3d_texture.c (textures)
+void d3dtex_Init(void);
+u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
+                                    u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name);
+struct _DDPIXELFORMAT* __fastcall d3dtex_ChooseFormat(u16* width, u16* height, struct _DDPIXELFORMAT* pfOut,
+                                                      f32* uScale, f32* vScale, f32* uOffset, f32* vOffset,
+                                                      u32* byteSize, D3DTexRecord* t);
+void d3dtex_SelectUVQuirkMode(void);
+s32 __stdcall d3dtex_EnumFormatCallback(struct _DDPIXELFORMAT* pf, void* context);
+void __fastcall d3dtex_ScoreFormat(s32* bestIndex, s32* bestSum, s32* bestMax, s32 index, u8 r, u8 g, u8 b, u8 a);
 
 // d3d_error.c
 void __fastcall d3d_ReportError(const char* what, s32 hr);

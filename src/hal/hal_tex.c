@@ -9,12 +9,6 @@
 #include <mmsystem.h>
 #include <string.h>
 
-RE_FUNC(0x00421A50, void, __cdecl, d3dtex_Init, (void));
-RE_FUNC(0x00420530, u16, __fastcall, d3dtex_CreateTexture,
-        (u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags, u8 mipCount,
-         u8 alphaPlaneShift, u32* colourKey, char* name));
-RE_FUNC(0x0041ECC0, u8, __fastcall, d3dtex_ConvertImage,
-        (u8* dst, u16 texture, u8** mip, const u8* palette, u32 shift, const u8* colourKey));
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)    // [0x800]

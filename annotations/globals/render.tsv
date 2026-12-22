@@ -52,7 +52,7 @@
 0059490c	g_halDebugCursorY	u16	
 0059490e	g_halDebugFontW	u16	
 00594910	g_halDebugFontH	u16	
-00594920	g_halTexRecords	u32*[]	
+00594920	g_halTexRecords	D3DTexRecord*[2048]	
 0059e83b	g_d3dModulateR	u8	
 0059e83c	g_d3dModulateG	u8	
 0059e83d	g_d3dModulateB	u8	
@@ -148,3 +148,9 @@
 0053a580	g_d3dEnumModes	D3DDisplayMode*	
 0053a588	g_d3dModeLists	D3DDisplayMode[128]	32 per device
 0053aab8	g_d3dEnumDevices	u8	
+0059e3e0	g_d3dTexFormats	D3DTexFormat[16]	
+0059e6a0	g_d3dNumTexFormats	u8	
+0053aee0	g_d3dTexFormatIndex	u32[12]	
+0053abe0	g_d3dPaletteScratch	u8[768]	palette of the texture being created
+0059e83a	g_d3dUVQuirkMode	u8	
+0051f988	g_d3dUVQuirks	u32[12]	vendor, device, mode

@@ -3,6 +3,7 @@
 #define DIRECT3D_VERSION 0x0700
 #include <ddraw.h>
 #include <d3d.h>
+#include <string.h>
 #include "re/hook.h"
 #include "hal/hal.h"
 #include "dx_glue/d3d.h"
@@ -221,17 +222,16 @@ static inline void SetTexture(const u8* p)
         g_d3d.flags &= ~0x20u;
     }
     tex = g_d3d.texture;
-    if (((const u8*)tex)[0x40] == 1)
+    if (tex->mipCount == 1)
         SetTSS(D3DTSS_MIPFILTER, 1);
     else
         SetTSS(D3DTSS_MIPFILTER, (g_d3d.trilinear != 0) + 2);
     tex = g_d3d.texture;
-    const u32* t = (const u32*)tex;
     int v = (g_d3d.flags & 0x40) ? 1 : 0;       // the second set of scales and offsets for linear filtering
-    *(u32*)&g_d3d.uOffset = t[0x20 / 4 + v];
-    *(u32*)&g_d3d.vOffset = t[0x28 / 4 + v];
-    *(u32*)&g_d3d.uScale = t[0x10 / 4 + v];
-    *(u32*)&g_d3d.vScale = t[0x18 / 4 + v];
+    memcpy(&g_d3d.uOffset, &tex->uOffset[v], 4);
+    memcpy(&g_d3d.vOffset, &tex->vOffset[v], 4);
+    memcpy(&g_d3d.uScale, &tex->uScale[v], 4);
+    memcpy(&g_d3d.vScale, &tex->vScale[v], 4);
     g_d3d.material = &g_halMaterials[index];
 }
 

@@ -277,7 +277,7 @@
 004202d0	d3dtex_RotatePalette		Rogue Squadron 005722e0, dx_glue/d3d_texture.c
 00420490	d3dtex_GetPaletteIndex		
 004204c0	d3dtex_FreeTexture		Rogue Squadron 00572460, dx_glue/d3d_texture.c
-00420530	d3dtex_CreateTexture		Rogue Squadron 005724b0, dx_glue/d3d_texture.c
+00420530	d3dtex_CreateTexture	u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, u8* palette, u16 width, u16 height, u32 flags, u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name)	Rogue Squadron 005724b0, dx_glue/d3d_texture.c
 004211d0	d3dtex_GetDDPalette		
 00421200	d3dtex_LockLevels		
 004212a0	LockLevelCallback		
@@ -294,8 +294,8 @@
 004218e0	d3dtex_GetPixelFormatDesc		Rogue Squadron 00573070, dx_glue/d3d_texture.c
 00421a10	d3dtex_GetFlags		
 00421a30	d3d_IsAlphaTestSupported		
-00421a50	d3dtex_Init		Rogue Squadron 00573190, dx_glue/d3d_texture.c
-00422240	d3dtex_SelectUVQuirkMode		Rogue Squadron 005739f0, dx_glue/d3d_texture.c
+00421a50	d3dtex_Init	void d3dtex_Init(void)	Rogue Squadron 00573190, dx_glue/d3d_texture.c
+00422240	d3dtex_SelectUVQuirkMode	void d3dtex_SelectUVQuirkMode(void)	Rogue Squadron 005739f0, dx_glue/d3d_texture.c
 00422630	d3dtex_FreeAll		Rogue Squadron 00573ce0, dx_glue/d3d_texture.c
 00422670	hal_EmitDebugText		Rogue Squadron 0056f2d0, hal/hal_debug.c
 004229c0	hal_DebugPutChar		Rogue Squadron 0056f570, hal/hal.c
@@ -323,3 +323,7 @@
 004188b0	d3d_ReportError	void __fastcall d3d_ReportError(const char* what, int hr)	
 0041de40	d3d_EnumDeviceCallback	int __stdcall d3d_EnumDeviceCallback(GUID* guid, char* desc, char* name, VideoDeviceList* list, void* monitor)	Ghidra has no function here
 0041e150	d3d_EnumModeCallback	int __stdcall d3d_EnumModeCallback(const DDSURFACEDESC2* desc, u8* count)	Ghidra has no function here
+00420ab0	d3dtex_ChooseFormat	DDPIXELFORMAT* __fastcall d3dtex_ChooseFormat(u16* width, u16* height, DDPIXELFORMAT* pfOut, f32* uScale, f32* vScale, f32* uOffset, f32* vOffset, u32* byteSize, D3DTexRecord* t)	
+0041ecc0	d3dtex_ConvertImage	u8 __fastcall d3dtex_ConvertImage(void* levels, u16 texture, u8** mip, u8* palette, u32 alphaShift, u8* colourKey)	
+004222b0	d3dtex_EnumFormatCallback	int __stdcall d3dtex_EnumFormatCallback(DDPIXELFORMAT* pf, void* context)	Ghidra has no function here
+00422500	d3dtex_ScoreFormat	void __fastcall d3dtex_ScoreFormat(int* bestIndex, int* bestSum, int* bestMax, int index, u8 r, u8 g, u8 b, u8 a)	
