@@ -11,14 +11,12 @@
 #define g_hwCritSec      RE_GLOBAL(0x0055F81C, CRITICAL_SECTION)
 #define g_hwSemaphore    RE_GLOBAL(0x0055F000, HANDLE)
 #define g_hwLockDepth    RE_GLOBAL(0x0055F858, u32)
-#define g_hwTickUnused   RE_GLOBAL(0x0056034C, u32)
 #define g_hwRate         RE_GLOBAL(0x00628900, u32)
 #define g_hwStereo       RE_GLOBAL(0x00628904, u8)
 #define g_hwBits         RE_GLOBAL(0x00628905, u8)
 #define g_hwDeviceName   RE_ARRAY(0x00628906, char)
 #define g_hwVersion      RE_ARRAY(0x00628A06, char)          // [32]
 #define g_hwVersionText  RE_ARRAY(0x00533604, const char)    // "DirectSound, V2.2 (Jan 19 2001)"
-#define g_salChunkInit   RE_GLOBAL(0x00621744, u32)          // samples per mix call, a multiple of 16
 #define g_dsSuspended    RE_GLOBAL(0x00628B3C, u8)
 
 // ---------------------------------------------------------------- lock
@@ -55,12 +53,6 @@ void __cdecl hwEnableIrq(void)
 RE_HOOK(0x004F5370, hwEnableIrq);
 
 // ---------------------------------------------------------------- mix tick and start-up
-
-void __cdecl hwTickReset(void)
-{
-    g_hwTickUnused = 0;
-}
-RE_HOOK(0x004F8FA0, hwTickReset);
 
 // Everything the library does between two mix calls.
 void __cdecl sndTick(void)

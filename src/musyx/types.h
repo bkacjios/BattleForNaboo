@@ -169,3 +169,194 @@ typedef struct DS_DEVICE_ENTRY {
     u8   isDefault;           /* 0x10 the entry has no GUID */
     char description[0x103];  /* 0x11 */
 } DS_DEVICE_ENTRY;            /* 0x114 */
+
+// ---------------------------------------------------------------- loaded groups
+
+typedef struct MUSYX_GROUP_HEADER {
+    u32 size;             /* 0x00 bytes to the next group */
+    u16 groupId;          /* 0x04 */
+    u16 type;             /* 0x06 0 song group, 1 effect group */
+    u32 macroIdsOff;      /* 0x08 u16 id lists, 0xFFFF ends them */
+    u32 sampleIdsOff;     /* 0x0c */
+    u32 tableIdsOff;      /* 0x10 */
+    u32 keymapIdsOff;     /* 0x14 */
+    u32 layerIdsOff;      /* 0x18 */
+    u32 pageOrFxOff;      /* 0x1c normal page of a song group, table of an effect group */
+    u32 drumPageOff;      /* 0x20 */
+    u32 midiSetupOff;     /* 0x24 */
+} MUSYX_GROUP_HEADER;
+
+typedef struct GROUP_STACK_ENTRY {
+    MUSYX_GROUP_HEADER *group;
+    u8  *base;            /* the page and setup offsets count from here */
+} GROUP_STACK_ENTRY;
+
+// A page lists the instruments of a song group and ends at program 0xFF.
+typedef struct MUSYX_PAGE_ENTRY {
+    u16 objectId;         /* 0x00 macro, 0x4xxx keymap or 0x8xxx layer */
+    u8  priority;         /* 0x02 */
+    u8  maxVoices;        /* 0x03 */
+    u8  program;          /* 0x04 MIDI program (drum page: key) */
+    u8  unk_05;
+} MUSYX_PAGE_ENTRY;       /* 6 */
+
+typedef struct MUSYX_MIDISETUP_CHANNEL {
+    u8  program;
+    u8  volume;           /* controller 7 */
+    u8  panning;          /* controller 10 */
+    u8  reverb;           /* controller 91 */
+    u8  chorus;           /* controller 93 */
+} MUSYX_MIDISETUP_CHANNEL;
+
+typedef struct MUSYX_MIDISETUP {
+    u16 songId;           /* 0xFFFF ends the list */
+    u16 unk_02;
+    MUSYX_MIDISETUP_CHANNEL channel[16];
+} MUSYX_MIDISETUP;        /* 0x54 */
+
+// ---------------------------------------------------------------- song data (all offsets from the song start)
+
+typedef struct SNG_HEADER {
+    u32 trackTableOff;    /* 0x00 u32[64] track offsets, 0 = unused */
+    u32 patternTableOff;  /* 0x04 u32[] pattern offsets */
+    u32 channelMapOff;    /* 0x08 u8[64] track -> MIDI channel */
+    u32 tempoTableOff;    /* 0x0c SNG_TEMPO_ENTRY list, 0 = none */
+    u32 initialTempo;     /* 0x10 beats per minute */
+    u32 loopStartTick;    /* 0x14 track and tempo clock after a loop entry */
+} SNG_HEADER;
+
+typedef struct SNG_TEMPO_ENTRY {
+    u32 tick;             /* 0xFFFFFFFF = end */
+    u32 bpm;
+} SNG_TEMPO_ENTRY;
+
+typedef struct SNG_TRACK_ENTRY {
+    u32 tick;             /* 0x00 track clock start time */
+    u8  program;          /* 0x04 0xFF = no change */
+    u8  volume;           /* 0x05 0xFF = no change, else controller 7 */
+    u16 unk_06;
+    u16 pattern;          /* 0x08 0xFFFF end, 0xFFFE loop */
+    s8  transpose;        /* 0x0a loop entry: u16 here is the entry index to jump to */
+    s8  velocityAdd;      /* 0x0b */
+} SNG_TRACK_ENTRY;        /* 0x0c */
+
+typedef struct SNG_PATTERN_HEADER {
+    u32 unk_00;
+    u32 pitchWheelOff;    /* 0 = none, else a delta stream */
+    u32 modWheelOff;      /* 0 = none */
+} SNG_PATTERN_HEADER;     /* the events follow */
+
+// Events are 4 bytes; notes have the duration too and are 6. key and velocity both 0xFF end the
+// pattern, both 0 only pass time.
+typedef struct SNG_EVENT {
+    u16 delta;            /* ticks after the previous event */
+    u8  key;              /* bit 7: program change or controller */
+    u8  velocity;
+    u16 duration;         /* note length in ticks */
+} SNG_EVENT;
+
+// ---------------------------------------------------------------- sequencer (seq.c)
+
+typedef struct SND_PLAYPARA {
+    u32 flags;            /* 0x00 1 mute, 2 speed, 4 volume, 8 track groups, 0x10 start paused */
+    u32 trackMute[2];     /* 0x04 track enable bits */
+    u16 speed;            /* 0x0c 8.8 */
+    u16 volTime;          /* 0x0e ms */
+    u8  volume;           /* 0x10 */
+    u8  unk_11;
+    u8  numTrackGroups;   /* 0x12 */
+    u8  unk_13;
+    u8  *trackGroups;     /* 0x14 pairs of track and group */
+    u8  numVolGroups;     /* 0x18 */
+    u8  unk_19[3];
+    u8  *volGroups;       /* 0x1c */
+} SND_PLAYPARA;           /* 0x20 */
+
+typedef struct SND_CROSSFADE {
+    u32 seqId1;           /* 0x00 */
+    u16 time1;            /* 0x04 */
+    u16 unk_06;
+    u32 seqId2;           /* 0x08 the paused sequence to continue (flag 2) */
+    u16 time2;            /* 0x0c */
+    u16 unk_0e;
+    void *songData2;      /* 0x10 */
+    u16 groupId2;         /* 0x14 */
+    u16 songId2;          /* 0x16 */
+    u8  volume2;          /* 0x18 */
+    u8  studio2;          /* 0x19 */
+    u8  unk_1a[2];
+    u32 trackMute2[2];    /* 0x1c */
+    u16 speed2;           /* 0x24 */
+    u8  flags;            /* 0x26 1 pause the first, 2 continue the second, 4 wait for controller 104,
+                             8 start paused, 0x10 mute, 0x20 speed, 0x40 mute the first,
+                             0x80 mute the second after starting it */
+    u8  unk_27;
+} SND_CROSSFADE;          /* 0x28 */
+
+typedef struct SEQ_NOTE {
+    struct SEQ_NOTE *next;
+    struct SEQ_NOTE *prev;
+    u32 vid;
+    u32 endTick;
+    u32 frac;
+    u32 tick;
+} SEQ_NOTE;               /* 0x18 */
+
+typedef struct SEQ_TRACK_STATE {
+    SNG_TRACK_ENTRY *base;
+    SNG_TRACK_ENTRY *cur; /* NULL = track finished */
+    u32 frac;
+    u32 tick;
+} SEQ_TRACK_STATE;
+
+typedef struct SEQ_PATTERN_STATE {
+    u32 frac;             /* 0x00 */
+    u32 tick;             /* 0x04 */
+    u32 eventTick;        /* 0x08 time of the last event played */
+    u8  *event;           /* 0x0c next SNG_EVENT, NULL = idle */
+    u8  *pitchStream;     /* 0x10 */
+    u8  *modStream;       /* 0x14 */
+    u16 pitchValue;       /* 0x18 starts at 0x2000 */
+    u16 modValue;         /* 0x1a */
+    u32 pitchTick;        /* 0x1c */
+    u32 modTick;          /* 0x20 */
+    u8  channel;          /* 0x24 */
+    s8  velocityAdd;      /* 0x25 */
+    s8  transpose;        /* 0x26 */
+    u8  track;            /* 0x27 */
+} SEQ_PATTERN_STATE;      /* 0x28 */
+
+typedef struct SEQ_INSTANCE {
+    u32 seqId;                   /* 0x000 */
+    MUSYX_PAGE_ENTRY *normPage;  /* 0x004 */
+    u8  normMap[128];            /* 0x008 program -> page entry, 0xFF = none */
+    MUSYX_PAGE_ENTRY *drumPage;  /* 0x088 */
+    u8  drumMap[128];            /* 0x08c */
+    SNG_HEADER *song;            /* 0x10c */
+    u32 trackEnable[2];          /* 0x110 */
+    u32 tickStepFrac;            /* 0x118 ticks per mixed block, 16.16 */
+    u32 tickStepInt;             /* 0x11c */
+    u32 tickLookahead;           /* 0x120 */
+    u32 bpm;                     /* 0x124 */
+    SEQ_TRACK_STATE track[64];   /* 0x128 */
+    u8  trackVolGroup[64];       /* 0x528 */
+    SEQ_PATTERN_STATE pattern[64]; /* 0x568 */
+    SNG_TEMPO_ENTRY *tempoTable; /* 0xf68 */
+    SNG_TEMPO_ENTRY *tempoCur;   /* 0xf6c */
+    u32 tempoFrac;               /* 0xf70 */
+    u32 tempoTick;               /* 0xf74 */
+    SEQ_NOTE *activeNotes;       /* 0xf78 */
+    SEQ_NOTE *releasedNotes;     /* 0xf7c */
+    u32 chanProgram[16];         /* 0xf80 object id << 16 | priority << 8 | max voices, -1 none */
+    u8  playing;                 /* 0xfc0 */
+    u8  isFree;                  /* 0xfc1 */
+    u16 speed;                   /* 0xfc2 8.8 */
+    u8  defVolGroup;             /* 0xfc4 0x17 + slot */
+    u8  noLoop;                  /* 0xfc5 */
+    u16 loopCount;               /* 0xfc6 */
+    SND_CROSSFADE pendingFade;   /* 0xfc8 */
+    u32 *pendingFadeResult;      /* 0xff0 */
+    u8  pendingFadeActive;       /* 0xff4 */
+    u8  studio;                  /* 0xff5 */
+    u8  unk_ff6[2];
+} SEQ_INSTANCE;                  /* 0xff8 */

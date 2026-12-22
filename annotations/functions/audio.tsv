@@ -62,8 +62,8 @@
 004f56a0	sndFXStart		Rogue Squadron 0058ee59, musyx/fx.c
 004f56e0	sndFXCheck		Rogue Squadron 0058ee9c, musyx/fx.c
 004f5840	sndVolume2		Rogue Squadron 00593722, musyx/synth.c
-004f5f90	sndSeqPlayEx		Rogue Squadron 0059710b, musyx/seq.c
-004f6070	sndSeqPlay		Rogue Squadron 00597258, musyx/seq.c
+004f5f90	sndSeqPlayEx	u32 __fastcall sndSeqPlayEx(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 irqCall, u8 studio)	Rogue Squadron 0059710b, musyx/seq.c
+004f6070	sndSeqPlay	u32 __fastcall sndSeqPlay(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 studio)	Rogue Squadron 00597258, musyx/seq.c
 004f6440	s3dAddEmitter		Rogue Squadron 0058a73b, musyx/snd3d.c
 004f65e0	s3dCalcEmitter		Rogue Squadron 0058a8f8, musyx/snd3d.c
 004f68f0	s3dSetFXParams		Rogue Squadron 0058ac42, musyx/snd3d.c
@@ -78,31 +78,50 @@
 004f6c00	sndAddListener		Rogue Squadron 0058b021, musyx/snd3d.c
 004f6d40	s3dHandle		Rogue Squadron 0058b1a1, musyx/snd3d.c
 004f7300	s3dStartPending		Rogue Squadron 0058b7b6, musyx/snd3d.c
-004f7490	seqStartPlay		Rogue Squadron 00593de0, musyx/seq.c
-004f77d0	seqAllocId		Rogue Squadron 0059441f, musyx/seq.c
-004f7820	seqSetProgram		Rogue Squadron 005944bc, musyx/seq.c
-004f7950	seqGetPrivateId		Rogue Squadron 005946b1, musyx/seq.c
-004f79c0	seqPause		Rogue Squadron 00594746, musyx/seq.c
-004f7cc0	seqContinue		Rogue Squadron 00594bd8, musyx/seq.c
-004f7d00	sndSeqContinue		Rogue Squadron 00594c3e, musyx/seq.c
-004f7d20	seqMute		Rogue Squadron 00594c66, musyx/seq.c
-004f7d80	sndSeqMute		Rogue Squadron 00594d10, musyx/seq.c
-004f7f70	seqCrossFade		Rogue Squadron 00594fa9, musyx/seq.c
-004f81f0	sndSeqCrossFade		Rogue Squadron 0059538d, musyx/seq.c
-004f8230	seqHandle		Rogue Squadron 005953e5, musyx/seq.c
-004f82f0	seqFreeReleasedNotes		Rogue Squadron 005954ec, musyx/seq.c
-004f8320	seqNoteReleasedToFree		Rogue Squadron 00595534, musyx/seq.c
-004f8370	seqHandlePatterns		Rogue Squadron 005955af, musyx/seq.c
-004f8700	seqSendCtrl82		Rogue Squadron 00595a82, musyx/seq.c
-004f8790	seqHandleNoteOffs		Rogue Squadron 00595b50, musyx/seq.c
-004f8810	seqNoteActiveToReleased		Rogue Squadron 00595c1c, musyx/seq.c
-004f8b00	seqHandleTracks		Rogue Squadron 005962d3, musyx/seq.c
-004f8da0	seqSetChannelVolume		Rogue Squadron 0059678d, musyx/seq.c
-004f8db0	seqCalcTickStep		Rogue Squadron 005967b2, musyx/seq.c
-004f8e30	seqHandleTempo		Rogue Squadron 00596845, musyx/seq.c
-004f8eb0	seqAdvanceTempoClock		Rogue Squadron 005968d4, musyx/seq.c
-004f8f00	seqRestartTempo		Rogue Squadron 0059693b, musyx/seq.c
-004f8fa0	hwTickReset	void __cdecl hwTickReset(void)	
+004f7490	seqStartPlay	u32 __fastcall seqStartPlay(MUSYX_PAGE_ENTRY* normPage, MUSYX_PAGE_ENTRY* drumPage, MUSYX_MIDISETUP* setup, SNG_HEADER* song, SND_PLAYPARA* para, u8 studio)	Rogue Squadron 00593de0, musyx/seq.c
+004f77d0	seqAllocId	u32 __fastcall seqAllocId(u32 slot)	Rogue Squadron 0059441f, musyx/seq.c
+004f7820	seqSetProgram	void __fastcall seqSetProgram(SEQ_INSTANCE* seq, u8 prog, u8 channel)	Rogue Squadron 005944bc, musyx/seq.c
+004f78e0	seqBuildPageMap	void __fastcall seqBuildPageMap(u8* map, const MUSYX_PAGE_ENTRY* page)	
+004f7950	seqGetPrivateId	u32 __fastcall seqGetPrivateId(u32 seqId)	Rogue Squadron 005946b1, musyx/seq.c
+004f79a0	sndSeqCheck	u8 __fastcall sndSeqCheck(u32 seqId)	
+004f79c0	seqPause	void __fastcall seqPause(u32 seqId)	Rogue Squadron 00594746, musyx/seq.c
+004f7a40	seqFreeNoteLists	void __fastcall seqFreeNoteLists(SEQ_INSTANCE* seq)	
+004f7ad0	seqKillNotes	void __fastcall seqKillNotes(SEQ_INSTANCE* seq)	
+004f7b30	seqStop	void __fastcall seqStop(u32 seqId)	
+004f7bc0	sndSeqStop	void __fastcall sndSeqStop(u32 seqId)	
+004f7be0	seqStopAll	void __cdecl seqStopAll(void)	
+004f7c40	seqSpeed	void __fastcall seqSpeed(u32 seqId, u16 speed)	
+004f7c90	sndSeqSpeed	void __fastcall sndSeqSpeed(u32 seqId, u16 speed)	
+004f7cc0	seqContinue	void __fastcall seqContinue(u32 seqId)	Rogue Squadron 00594bd8, musyx/seq.c
+004f7d00	sndSeqContinue	void __fastcall sndSeqContinue(u32 seqId)	Rogue Squadron 00594c3e, musyx/seq.c
+004f7d20	seqMute	void __fastcall seqMute(u32 seqId, u32 mask0, u32 mask1)	Rogue Squadron 00594c66, musyx/seq.c
+004f7d80	sndSeqMute	void __fastcall sndSeqMute(u32 seqId, u32 mask0, u32 mask1)	Rogue Squadron 00594d10, musyx/seq.c
+004f7db0	seqVolume	void __fastcall seqVolume(u8 vol, u16 timeMs, u32 seqId, u8 endAction)	
+004f7ec0	sndSeqVolume	void __fastcall sndSeqVolume(u8 vol, u16 timeMs, u32 seqId, u8 endAction)	
+004f7f70	seqCrossFade	void __fastcall seqCrossFade(SND_CROSSFADE* cf, u32* newSeqId, u8 unlocked)	Rogue Squadron 00594fa9, musyx/seq.c
+004f81f0	sndSeqCrossFade	void __fastcall sndSeqCrossFade(SND_CROSSFADE* cf, u32* newSeqId)	Rogue Squadron 0059538d, musyx/seq.c
+004f8220	sndSeqCrossFadeDone	u8 __fastcall sndSeqCrossFadeDone(const u32* seqId)	
+004f8230	seqHandle	void __cdecl seqHandle(void)	Rogue Squadron 005953e5, musyx/seq.c
+004f82f0	seqFreeReleasedNotes	void __cdecl seqFreeReleasedNotes(void)	Rogue Squadron 005954ec, musyx/seq.c
+004f8320	seqNoteReleasedToFree	void __fastcall seqNoteReleasedToFree(SEQ_NOTE* note)	Rogue Squadron 00595534, musyx/seq.c
+004f8370	seqHandlePatterns	u8 __cdecl seqHandlePatterns(void)	Rogue Squadron 005955af, musyx/seq.c
+004f8660	seqNoteAlloc	SEQ_NOTE* __cdecl seqNoteAlloc(void)	
+004f86b0	seqNoteFree	void __fastcall seqNoteFree(SEQ_NOTE* note)	
+004f8700	seqSendCtrl82	void __fastcall seqSendCtrl82(u8 value, u8 channel)	Rogue Squadron 00595a82, musyx/seq.c
+004f8710	seqAdvancePatternClocks	void __cdecl seqAdvancePatternClocks(void)	
+004f8790	seqHandleNoteOffs	u8 __cdecl seqHandleNoteOffs(void)	Rogue Squadron 00595b50, musyx/seq.c
+004f8810	seqNoteActiveToReleased	void __fastcall seqNoteActiveToReleased(SEQ_NOTE* note)	Rogue Squadron 00595c1c, musyx/seq.c
+004f8880	seqHandlePitchWheel	void __cdecl seqHandlePitchWheel(void)	
+004f89b0	seqHandleModWheel	void __cdecl seqHandleModWheel(void)	
+004f8b00	seqHandleTracks	u8 __cdecl seqHandleTracks(void)	Rogue Squadron 005962d3, musyx/seq.c
+004f8da0	seqSetChannelVolume	void __fastcall seqSetChannelVolume(u8 value, u8 channel)	Rogue Squadron 0059678d, musyx/seq.c
+004f8db0	seqCalcTickStep	void __cdecl seqCalcTickStep(void)	Rogue Squadron 005967b2, musyx/seq.c
+004f8e30	seqHandleTempo	void __cdecl seqHandleTempo(void)	Rogue Squadron 00596845, musyx/seq.c
+004f8eb0	seqAdvanceTempoClock	void __cdecl seqAdvanceTempoClock(void)	Rogue Squadron 005968d4, musyx/seq.c
+004f8f00	seqRestartTempo	void __fastcall seqRestartTempo(u32 time)	Rogue Squadron 0059693b, musyx/seq.c
+004f8f40	seqInit	void __cdecl seqInit(void)	
+004f8f70	seqInitNotePool	void __cdecl seqInitNotePool(void)	
+004f8fa0	seqResetIds	void __cdecl seqResetIds(void)	
 004f8fb0	sndTick	void __cdecl sndTick(void)	
 004f8fd0	hwInit	u8 __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 quality)	
 004f9050	hwSetup	u8 __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unused, u32 auxEnable, u32 quality)	

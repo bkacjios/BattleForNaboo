@@ -50,7 +50,7 @@
 00533588	g_dsLatencyTable	u8[8]	ms, indexed by flags >> 28
 0055f81c	g_hwCritSec	u8[24]	
 0055f858	g_hwLockDepth	u32	
-0056034c	g_hwTickUnused	u32	
+0056034c	g_seqNextId	u32	
 00628900	g_hwRate	u32	
 00628904	g_hwStereo	u8	
 00628905	g_hwBits	u8	
@@ -95,3 +95,12 @@
 0057a66c	g_salReverbCopy	SAL_REVERB	
 00534a7c	g_salClipBits	s32	32767.0f, compared as an integer bit pattern
 00628b40	g_sndStreams	SND_STREAM[64]	one per voice
+0055f860	g_groupStack	GROUP_STACK_ENTRY[128]	
+0055fc60	g_groupStackDepth	s16	
+00560348	g_seqNoteFreeList	SEQ_NOTE*	
+00560350	g_seqCurFadingOut	u8	
+00560354	g_seqCurSlot	u32	
+00560358	g_seqNotePool	SEQ_NOTE[256]	
+00561b58	g_seqCur	SEQ_INSTANCE*	
+00561b60	g_seqInstance	SEQ_INSTANCE[8]	
+00621760	g_synthTrackVolume	u8[64]	

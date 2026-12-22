@@ -62,6 +62,9 @@ void __fastcall salReverbMMX(u32 n);
 #define g_synthNumVoices   RE_GLOBAL(0x006288E4, u8)
 #define g_synthOutputRate  RE_GLOBAL(0x00628B0C, u32)
 #define g_hwActive         RE_GLOBAL(0x00628B2C, u8)
+#define g_salChunkInit     RE_GLOBAL(0x00621744, u32)          // samples per mix call, a multiple of 16
+#define g_groupStack       RE_ARRAY(0x0055F860, GROUP_STACK_ENTRY)
+#define g_groupStackDepth  RE_GLOBAL(0x0055FC60, s16)
 
 // hw.c: locking, start-up and the voice interface of the synth layer
 void __cdecl    hwInitCriticalSection(void);
@@ -129,15 +132,45 @@ u8   __cdecl    ds_Shutdown(void);
 // hw.c
 void __cdecl sndTick(void);
 
-// Not ported yet (synth, sequencer, 3D sound).
+// seq.c
+void __cdecl seqHandle(void);
+void __cdecl seqInit(void);
+u32  __fastcall seqStartPlay(MUSYX_PAGE_ENTRY* normPage, MUSYX_PAGE_ENTRY* drumPage, MUSYX_MIDISETUP* setup,
+                             SNG_HEADER* song, SND_PLAYPARA* para, u8 studio);
+u32  __fastcall sndSeqPlayEx(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 irqCall, u8 studio);
+u32  __fastcall sndSeqPlay(u16 sgid, u16 sid, void* arrfile, SND_PLAYPARA* para, u8 studio);
+void __fastcall seqStop(u32 seqId);
+void __fastcall seqPause(u32 seqId);
+void __fastcall seqContinue(u32 seqId);
+void __fastcall seqSpeed(u32 seqId, u16 speed);
+void __fastcall seqMute(u32 seqId, u32 mask0, u32 mask1);
+void __fastcall seqVolume(u8 vol, u16 timeMs, u32 seqId, u8 endAction);
+void __fastcall sndSeqVolume(u8 vol, u16 timeMs, u32 seqId, u8 endAction);
+void __fastcall sndSeqMute(u32 seqId, u32 mask0, u32 mask1);
+void __fastcall sndSeqContinue(u32 seqId);
+void __fastcall sndSeqSpeed(u32 seqId, u16 speed);
+
+// Not ported yet (synth, 3D sound).
 RE_FUNC(0x004F5AB0, void, __cdecl, dataInit, (void));
 RE_FUNC(0x004F6D40, void, __cdecl, s3dHandle, (void));
 RE_FUNC(0x004F7450, void, __cdecl, s3dInit, (void));
 RE_FUNC(0x004F7480, void, __cdecl, s3dExit, (void));
-RE_FUNC(0x004F8230, void, __cdecl, seqHandle, (void));
-RE_FUNC(0x004F8F40, void, __cdecl, seqInit, (void));
 RE_FUNC(0x004F9B70, void, __cdecl, synthHandleVoices, (void));
 RE_FUNC(0x004FAA20, void, __fastcall, synthInit, (u32 rate));
 RE_FUNC(0x004FB750, void, __cdecl, sndResetState, (void));
 RE_FUNC(0x004FC110, s32, __fastcall, voiceBlock, (u8 prio));
 RE_FUNC(0x004FC190, void, __fastcall, voiceUnblock, (s32 voice));
+
+// Called by the sequencer, not ported yet.
+RE_FUNC(0x004F56E0, u32, __fastcall, sndFXCheck, (u32 vid));
+RE_FUNC(0x004F9430, void, __fastcall, synthSetBpm, (u32 bpm, u8 set));
+RE_FUNC(0x004F98F0, u32, __fastcall, synthStartSound,
+        (u32 idPrioMax, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u16 trackId, u8 vGroup,
+         s16 prioOffset, u8 studio));
+RE_FUNC(0x004FA5D0, void, __fastcall, synthFXKeyOff, (u32 vid));
+RE_FUNC(0x004FA670, void, __fastcall, synthVolume, (u8 vol, u16 timeMs, u8 group, u8 endAction, u32 seqId));
+RE_FUNC(0x004FA840, u8, __fastcall, synthIsFadeOutActive, (u8 group));
+RE_FUNC(0x004FAA00, void, __fastcall, synthSetVolGroupType, (u8 group, u8 type));
+RE_FUNC(0x004FC1D0, void, __fastcall, synthKillVoicesByVid, (u32 vid));
+RE_FUNC(0x004FC630, void, __fastcall, inpSetMidiCtrl, (u8 ctrl, u8 channel, u8 set, u8 value));
+RE_FUNC(0x004FC740, void, __fastcall, inpResetMidiCtrl, (u8 channel, u8 set));
