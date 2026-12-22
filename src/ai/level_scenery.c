@@ -6,6 +6,11 @@
 #include "camera/camera.h"
 #include "main/collide.h"
 #include "main/frame.h"
+#include "main/glows.h"
+#include "main/sfx.h"
+#include "main/sfx_bursts.h"
+#include "main/sfx_local.h"
+#include "sound/sound.h"
 #include "main/random.h"
 #include "main/sfx_emitters.h"
 #include "weapons/explosions.h"
@@ -13,6 +18,9 @@
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 #define g_InCutscene    RE_GLOBAL(0x005430FC, u8)
 #define g_CoreParts     RE_ARRAY(0x00549DD0, CorePart)          // [5]
+#define g_StaticActors  RE_GLOBAL(0x0054C52C, LevelActor**)
+#define g_StaticTable   RE_GLOBAL(0x005499AC, StaticActor*)
+#define g_CoreHits           RE_GLOBAL(0x00543818, u16)              // hits the player has finished the parts with
 
 u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
 {
@@ -259,3 +267,167 @@ void __fastcall Scenery_Box(const ModelInst* inst, ObjBody* out)
     Scenery_Middle(&lo, &hi, &out->frame.pos);
 }
 RE_HOOK(0x0046CDF0, Scenery_Box);
+
+u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
+{
+    StaticActor* st = &g_StaticTable[index];
+    LevelActor* actor = g_StaticActors[index];
+    switch ((u16)msg) {
+    case 6:
+        Actor_LoadCraftModel(((const LevelActor*)data)->model);
+        break;
+    case 1: {
+        st->flags |= 0x10;
+        if (actor->flags & 0x2000) {
+            st->flags &= 0xf0;
+            StaticSlot* slot = StaticActor_GetSlot(index);
+            if (slot != NULL && Model_ShowShadow(slot->inst)) {
+                st->flags |= 2;
+                if (RE_AT((const u8*)actor + 0x68, u32) != 0)
+                    st->flags |= 1;
+                ModelGlow_Free(slot->inst);
+            }
+        }
+        const char* name = (const char*)st->model;
+        if (strcmp(name, "tractor01_ft") == 0 || strcmp(name, "tractor02_ft") == 0
+            || strcmp(name, "tractor04_ft") == 0) {
+            CorePart* part = &g_CoreParts[(s8)name[8] - '1'];
+            part->actor = (u16)index;
+            part->done = (actor->flags & 0x2000) ? 1 : 0;
+        } else if (strcmp(name, "deckbase2") == 0) {
+            g_CoreParts[4].actor = (u16)index;
+            g_CoreParts[4].done = (actor->flags >> 13) & 1;
+        }
+        return 1;
+    }
+    case 4: {
+        StaticSlot* slot = StaticActor_GetSlot(index);
+        long double left = (long double)slot->timer - RE_AT((const u8*)data + 0x290, f32);
+        slot->timer = (f32)left;
+        if (left > 0.0f)
+            return 1;
+        st->flags &= 0xe0;
+        if (Model_ShowShadow(slot->inst)) {
+            st->flags |= 2;
+            if (RE_AT((const u8*)actor + 0x68, u32) != 0)
+                st->flags |= 1;
+            ModelGlow_Free(slot->inst);
+        }
+        return 1;
+    }
+    case 5: {
+        u32 part = 0;
+        u8 isPart = 0;
+        if (g_CoreParts[0].actor == (u16)index) {
+            part = 0;
+            isPart = 1;
+        } else if (g_CoreParts[1].actor == (u16)index) {
+            part = 1;
+            isPart = 1;
+        } else if (g_CoreParts[3].actor == (u16)index) {
+            part = 3;
+            isPart = 1;
+        } else if (g_CoreParts[4].actor == (u16)index) {
+            part = 4;
+            isPart = 1;
+        }
+        if (actor->value <= 0) {
+            isPart = 0;
+            Sfx_DamageEffect(data, 0);
+        } else if (!isPart) {
+            Sfx_DamageEffect(data, 0);
+        } else {
+            g_CoreParts[part].hits++;
+            Scenery_HitSparks(data);
+        }
+        if (actor->value <= 0)
+            return 1;
+        actor->value -= RE_AT((const u8*)data + 0xa, u16);
+        if (actor->value > 0)
+            return 1;
+        StaticSlot* slot = StaticActor_GetSlot(index);
+        if (slot != NULL) {
+            slot->timer = 0.4f;
+            st->flags |= 8;
+        }
+        actor->flags |= 0x2000;
+        if (RE_AT((const u8*)actor + 0x68, u32) == 0)
+            st->flags &= 0xfe;
+        ObjBody box;
+        Scenery_Box(StaticActor_GetSlot(index)->inst, &box);
+        if (isPart && g_CoreParts[part].fire != 0xffff) {
+            g_CoreParts[part].done = 1;
+            Obj_Delete(g_CoreParts[part].fire);
+            g_CoreParts[part].fire = 0xffff;
+        }
+        if (isPart && part == 4)
+            Scenery_BigBurst((f32)__builtin_sqrtl(st->radius2), &box);
+        else
+            Scenery_Burst((f32)__builtin_sqrtl(st->radius2), &box);
+        Sfx_PlayAt(&st->pos, 0x30);
+        if (RE_AT((const u8*)data + 4, u32) == g_PlayerObjIds[0])
+            g_CoreHits++;
+        return 1;
+    }
+    }
+    return 0;
+}
+RE_HOOK(0x0046CF80, StaticActor_Handler2A);
+
+static const SfxTransform* Scenery_Transform(const ObjBody* box)
+{
+    return (const SfxTransform*)box;
+}
+
+// The explosion of a part of the core or a tractor.
+void __stdcall Scenery_Burst(f32 size, const ObjBody* box)
+{
+    Sfx_SpawnShockwave(0x8002, Scenery_Transform(box), NULL, 0.6f, 1.0f, 0.8f);
+    f32 half = (f32)((long double)size * 0.5f);
+    Sfx_SpawnExplosionCluster(&box->frame.pos, 0xa, half, 0x10, 0.5f, 1.0f);
+    const Camera* camera = Camera_Get(0);
+    HalVec3 at;
+    at.x = (f32)((long double)box->frame.pos.x - (long double)half * camera->body.frame.fwd.x);
+    at.y = (f32)((long double)box->frame.pos.y - (long double)half * camera->body.frame.fwd.y);
+    at.z = (f32)((long double)box->frame.pos.z - (long double)half * camera->body.frame.fwd.z);
+    Explosion_Spawn(&at, 1, (f32)((long double)half * 0.05f), Handler_Bits(0.3f), 0xffffffff);
+}
+RE_HOOK(0x0046D4F0, Scenery_Burst);
+
+// The explosion of the deck.
+void __stdcall Scenery_BigBurst(f32 size, const ObjBody* box)
+{
+    Sfx_SpawnShockwave(0x8002, Scenery_Transform(box), NULL, 0.6f, 1.0f, 0.8f);
+    Sfx_SpawnExplosionCluster(&box->frame.pos, 0xe, (f32)((long double)size * 0.5f), 0x16, 1.5f, 2.0f);
+    Sfx_SpawnExplosionFlash(1, &box->frame.pos, NULL, NULL, 40.0f, 200.0f, 1.0f, 1.0f);
+    Camera_Get(0);
+}
+RE_HOOK(0x0046D5D0, Scenery_BigBurst);
+
+// A hit on a part of the core: an explosion and a glow along the hit plane.
+void __fastcall Scenery_HitSparks(const u8* damage)
+{
+    u8 colour[4] = { 0, 0xff, 0, 0xff };
+    const u8* hit = (const u8*)(uintptr_t)RE_AT(damage + 0x18, u32);
+    Explosion_SpawnDouble((const HalVec3*)(hit + 4), (u32)(uintptr_t)colour, 0.01f);
+    long double distance = Sfx_DistanceToView((const HalVec3*)(hit + 4));
+    f32 size = 1.0f;
+    if (!(distance < 16.0f)) {
+        long double s = distance * 0.0625f;
+        size = (f32)s;
+        if (s > 6.0f)
+            size = 6.0f;
+    }
+    hit = (const u8*)(uintptr_t)RE_AT(damage + 0x18, u32);
+    ObjBody body;
+    body.frame.pos = *(const HalVec3*)(hit + 4);
+    body.frame.fwd.x = -RE_AT(hit + 0x10, f32);
+    body.frame.fwd.y = -RE_AT(hit + 0x14, f32);
+    body.frame.fwd.z = -RE_AT(hit + 0x18, f32);
+    Sfx_PerpendicularVector(&body.frame.up, &body.frame.fwd);
+    body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
+    Frame_Orthonormalize(&body.frame);
+    HalVec3 scale = { 8.0f, 8.0f, 8.0f };
+    Sfx_SpawnGlow(&body, &scale, 1.0f, size, (const u8*)(uintptr_t)0x0055A1C4, 0xffff);
+}
+RE_HOOK(0x0046D670, Scenery_HitSparks);

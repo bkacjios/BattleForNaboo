@@ -46,6 +46,7 @@
 00543298	g_GameThreadId	u32	
 005432a0	g_CamViews	CamView[]	
 00543418	g_LowMemory	u8	
+00543818	g_CoreHits	u16	hits the player has finished the parts with
 0054381d	g_StatsByte15	u8	
 00543854	g_LoopFlags	u32	
 005483d0	g_AiScripts	AiScriptCall[]	32
@@ -126,6 +127,7 @@
 00549f00	g_ScriptVecTime	f32	
 0054a1a0	g_Unk_54A1A0	u8	
 0054c4b8	g_Level	u8*	
+0054c52c	g_StaticActors	LevelActor**	
 0054c6f8	g_Unk_54C6F8	LevelActor*	
 0054c700	g_PlayerCraft	u8*	+0x6c the variables of the craft object
 0054cce4	g_GlowColor2	u32	the first of 16

@@ -6,6 +6,7 @@
 #include "hal/hal.h"
 #include "ai/ai.h"
 #include "ai/static_actor.h"
+#include "ai/level_scenery.h"    // StaticActor_Handler2A
 
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
 #define g_StaticActors      RE_GLOBAL(0x0054C52C, LevelActor**)
@@ -79,8 +80,6 @@ RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
          f32 life5, u32 e, u32 f, u32 g));
 
-// The handler of the actor type 0x2a.
-RE_FUNC(0x0046CF80, u32, __fastcall, StaticActor_Handler2A, (u32 index, u32 msg, void* data));
 RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (void* msg, u32 type));
 // ghidra: off
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Static_TerrainHeight, (void* hit, f32 x, f32 z));

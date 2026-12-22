@@ -39,6 +39,12 @@ typedef struct CoreFireParams {
     u8 part;                    // +02
 } CoreFireParams;
 
+// The handler of the actor type 0x2a (a static actor): the tractors and the core's deck.
+u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data);
+void __stdcall Scenery_Burst(f32 size, const ObjBody* box);
+void __stdcall Scenery_BigBurst(f32 size, const ObjBody* box);
+void __fastcall Scenery_HitSparks(const u8* damage);
+
 u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data);
 u32 __fastcall CoreFire_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall Scenery_RandomFacePoint(const ModelInst* inst, const ObjBody* box, HalVec3* out, HalVec3* local,
