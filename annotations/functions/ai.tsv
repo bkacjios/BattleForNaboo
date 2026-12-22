@@ -328,6 +328,7 @@
 0045c8f0	CraftType7_Handler	s32 __fastcall CraftType7_Handler(GameObj* obj, s32 msg, void* data)	
 0045caa0	CraftType7_Spray	void __fastcall CraftType7_Spray(GameObj* obj, u8* vars, f32 dt)	
 0045cc10	CraftType5_Handler	s32 __fastcall CraftType5_Handler(GameObj* obj, s32 msg, void* data)	
+0045ce20	CraftType5_Effects	void __fastcall CraftType5_Effects(GameObj* obj, u8* vars, f32 dt)	
 0045d500	CraftType8_Handler	s32 __fastcall CraftType8_Handler(GameObj* obj, s32 msg, void* data)	
 0045d6b0	CraftType8_Spray	void __fastcall CraftType8_Spray(GameObj* obj, u8* vars, f32 dt)	
 0045d890	CraftType9_Handler	s32 __fastcall CraftType9_Handler(GameObj* obj, s32 msg, void* data)	

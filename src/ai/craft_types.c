@@ -3,6 +3,7 @@
 #include "ai/craft_types.h"
 #include "main/random.h"
 #include "main/sfx.h"
+#include "main/death.h"
 #include "musyx/lib.h"
 #include "sound/sound.h"
 
@@ -30,13 +31,29 @@ RE_FUNC(0x004DAB60, x87_ret, __fastcall, Fx_SurfaceHeight_4DAB60, (const GameObj
 // ghidra: off
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height_473270, (void* hit, f32 x, f32 z));
 // ghidra: on
-RE_FUNC(0x0045CE20, void, __fastcall, CraftType5_Effects, (GameObj* obj, u8* vars, f32 dt));
 
 enum {
     CRAFTV_VEL = 0x24, CRAFTV_INST = 0x30, CRAFTV_ENGINE = 0x88, CRAFTV_ENGINE2 = 0xd0, CRAFTV_HAS_ENGINE = 0x118,
     CRAFTV_HAS_ENGINE2 = 0x119, CRAFTV_ENGINE2_BEND = 0x11c, CRAFTV_PLAYER = 0x140, CRAFTV_SCALE = 0x30c,
     CRAFTV_TIMERS = 0x434,
 };
+
+// The parameters of the exhaust at type 5's third locator.
+typedef struct ExhaustParams {
+    const HalVec3* pos;         // +00
+    ObjId owner;
+    u32 colour;                 // +08
+    f32 unk_0c;
+    f32 unk_10;
+    f32 unk_14;
+    f32 unk_18;
+    f32 unk_1c;
+    s32 unk_20;                 // +20 at most 4
+    f32 unk_24;
+    u32 unk_28;
+    u32 unk_2c;
+    f32 unk_30;
+} ExhaustParams;                   // 0x34
 
 static inline u32 Bits(f32 f)
 {
@@ -89,6 +106,122 @@ static inline void ZeroTimers(GameObj* obj, u32 first, u32 count)
     for (u32 i = 0; i < count; i++)
         timers[i] = 0;
 }
+
+static inline long double LevelSpeed(const GameObj* obj)
+{
+    const HalVec3* v = (const HalVec3*)((const u8*)obj->frame + CRAFTV_VEL);
+    return __builtin_sqrtl((long double)v->x * v->x + (long double)v->z * v->z);
+}
+
+// Type 5: jets at wk1 and wk2, a glow with smoke and a second smoke trail at wk3, all from the speed.
+void __fastcall CraftType5_Effects(GameObj* obj, u8* vars, f32 dt)
+{
+    static const u8 smoke[4] = { 0xc8, 0xc8, 0xc8, 0xf2 };
+    static const u8 glow[4] = { 0xdc, 0xdc, 0xdc, 0x60 };
+    char name[4] = "wkX";
+    f32* timers = (f32*)(vars + CRAFTV_TIMERS);        // +0 jets, +4 last speed, +8 glow, +c trail
+    f32 speed = hal_Rounded(LevelSpeed(obj) * 0.02f);
+    f32 jet = speed;
+    ModelInst* inst = RE_AT(vars + CRAFTV_INST, ModelInst*);
+    const HalVec3* vel = (const HalVec3*)((const u8*)obj->frame + CRAFTV_VEL);
+    ObjBody body;
+
+    long double t = (long double)timers[0] - dt;
+    timers[0] = hal_Rounded(t);
+    if (!(t > 0.0f)) {
+        timers[0] = 0.05f;
+        if (speed < timers[1] || speed > timers[1]) {
+            long double d = (long double)speed - timers[1];
+            if (!(__builtin_fabsl(d) <= 0.10000000149011612))
+                jet = hal_Rounded(d * 0.6f + timers[1]);
+            timers[1] = jet;
+        }
+        for (s32 i = 0; i < 2; i++) {
+            name[2] = (char)('1' + i);
+            Model_GetLocatorFrame(inst, name, 0, &body.frame, NULL, 0);
+            body.frame.fwd = (HalVec3){ -body.frame.fwd.x, -body.frame.fwd.y, -body.frame.fwd.z };
+            body.frame.pos.x = hal_Rounded((long double)body.frame.fwd.x * 0.1f + body.frame.pos.x);
+            body.frame.pos.y = hal_Rounded((long double)body.frame.fwd.y * 0.1f + body.frame.pos.y);
+            body.frame.pos.z = hal_Rounded((long double)body.frame.fwd.z * 0.1f + body.frame.pos.z);
+            body.vel = *vel;
+            f32 size = hal_Rounded(((long double)Random_Float() * 0.4f + 1.6f) * jet);
+            Sfx_SpawnJet(obj->id, &body, -0.1f, Bits(4.0f), Bits(100.0f), size, 0.2f, 0, Bits(1.0f));
+        }
+    }
+
+    name[2] = '3';
+    HalVec3 side;
+    t = (long double)timers[2] - dt;
+    timers[2] = hal_Rounded(t);
+    if (!(t > 0.0f)) {
+        timers[2] = 0.04f;
+        Model_GetLocatorFrame(inst, name, 0, &body.frame, NULL, 0);
+        HalVec3* pos = &body.frame.pos;
+        HalVec3* fwd = &body.frame.fwd;
+        HalVec3* up = &body.frame.up;
+        *fwd = (HalVec3){ -fwd->x, -fwd->y, -fwd->z };
+        hal_VecCross(&side, up, fwd);
+        long double r = (long double)Random_Float() - 0.5f;
+        r += r;
+        pos->x = hal_Rounded(side.x * r + pos->x);
+        pos->y = hal_Rounded(side.y * r + pos->y);
+        pos->z = hal_Rounded(side.z * r + pos->z);
+        r = ((long double)Random_Float() - 0.5f) * 0.8f;
+        pos->x = hal_Rounded(up->x * r + pos->x);
+        pos->y = hal_Rounded(up->y * r + pos->y);
+        pos->z = hal_Rounded(up->z * r + pos->z);
+        r = 0.6f - (long double)Random_Float() * 0.4f;
+        pos->x = hal_Rounded(r * fwd->x + pos->x);
+        pos->y = hal_Rounded(r * fwd->y + pos->y);
+        pos->z = hal_Rounded(r * fwd->z + pos->z);
+
+        ExhaustParams p;
+        p.pos = pos;
+        p.owner = obj->id;
+        p.colour = *(const u32*)glow;
+        p.unk_0c = hal_Rounded(((long double)speed * 0.8f + 0.1f) * 0.8f);
+        p.unk_14 = 1.0f;
+        p.unk_10 = hal_Rounded(((long double)speed * 6.0f + 14.0f) * 0.8f);
+        p.unk_18 = hal_Rounded((speed > 0.6f ? (long double)speed * 0.02f : 0.0L) + 0.05f);
+        p.unk_1c = hal_Rounded((long double)speed * 0.2f + 0.4f);
+        s32 n = (s32)(((long double)speed + 0.5f) * 0.5f + 2.0f);
+        p.unk_20 = n > 4 ? 4 : n;
+        p.unk_24 = hal_Rounded((long double)speed + speed + 4.0f);
+        p.unk_28 = 0;
+        p.unk_2c = 0;
+        p.unk_30 = hal_Rounded(-5.0f - (long double)speed * 10.0f);
+        Sfx_Spawn_4DA3A0((u32)&p, ((const ModelInst*)obj->inst)->unk_0e);
+    }
+
+    t = (long double)timers[3] - dt;
+    timers[3] = hal_Rounded(t);
+    if (t > 0.0f)
+        return;
+    timers[3] = 0.001f;
+    Model_GetLocatorFrame(inst, name, 0, &body.frame, NULL, 0);
+    HalVec3* pos = &body.frame.pos;
+    HalVec3* fwd = &body.frame.fwd;
+    HalVec3 drift;
+    drift.x = hal_Rounded((long double)fwd->x * speed * 10.0f);
+    drift.y = hal_Rounded((long double)fwd->y * speed * 10.0f);
+    drift.z = hal_Rounded((long double)fwd->z * speed * 10.0f);
+    *fwd = (HalVec3){ -fwd->x, -fwd->y, -fwd->z };
+    hal_VecCross(&side, &body.frame.up, fwd);
+    long double r = (long double)Random_Float() - 0.5f;
+    r += r;
+    pos->x = hal_Rounded(r * side.x + pos->x);
+    pos->y = hal_Rounded(side.y * r + pos->y);
+    pos->z = hal_Rounded(side.z * r + pos->z);
+    r = 0.6f - (long double)Random_Float() * 0.4f;
+    pos->x = hal_Rounded(r * fwd->x + pos->x);
+    pos->y = hal_Rounded(r * fwd->y + pos->y);
+    pos->z = hal_Rounded(r * fwd->z + pos->z);
+    pos->y = hal_Rounded((long double)pos->y + 0.5f);
+    long double roll = Random_Float();
+    f32 size = hal_Rounded(roll * ((long double)speed * 0.02f) + 0.02f);
+    Vapour_Spawn(pos, (const u32*)smoke, 0.004f, hal_Rounded((long double)speed * 10.0f), size, obj->id, &drift);
+}
+RE_HOOK(0x0045CE20, CraftType5_Effects);
 
 // The walking animation of type 1 follows the stick, by at most 120 frames a second and 4 frames of them a second.
 static inline void Type1_Animate(u8* vars, f32 dt)
@@ -510,12 +643,6 @@ static inline void WaterSpray(GameObj* obj, u8* vars, f32 dt, char* name, s32 co
             timers[i] = hal_Rounded((long double)Random_Float() * 0.13333334f);
         }
     }
-}
-
-static inline long double LevelSpeed(const GameObj* obj)
-{
-    const HalVec3* v = (const HalVec3*)((const u8*)obj->frame + CRAFTV_VEL);
-    return __builtin_sqrtl((long double)v->x * v->x + (long double)v->z * v->z);
 }
 
 static inline u8 Slow(const GameObj* obj)

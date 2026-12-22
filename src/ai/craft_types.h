@@ -19,6 +19,7 @@ void __fastcall CraftType1_Spray(GameObj* obj, u8* vars, f32 dt);
 void __fastcall CraftType2_Spray(GameObj* obj, u8* vars, f32 dt);
 void __fastcall CraftType3_Spray(GameObj* obj, u8* vars, f32 dt);
 void __fastcall CraftType4_Spray(GameObj* obj, u8* vars, f32 dt);
+void __fastcall CraftType5_Effects(GameObj* obj, u8* vars, f32 dt);
 void __fastcall CraftType6_Spray(GameObj* obj, u8* vars, f32 dt);
 void __fastcall CraftType7_Spray(GameObj* obj, u8* vars, f32 dt);
 void __fastcall CraftType8_Spray(GameObj* obj, u8* vars, f32 dt);
