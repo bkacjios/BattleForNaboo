@@ -1,5 +1,5 @@
-// The craft's secondary weapons: setup, reset, ammunition and the palette of their effects. The update, targeting and
-// drawing functions are still the original ones.
+// The craft's secondary weapons: setup, reset, ammunition and the palette of their effects. Firing and drawing are in
+// secondary_fire.c and secondary_draw.c.
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "craft/secondary.h"
@@ -76,7 +76,7 @@ x87_ret __fastcall Secondary_GetCharge(u32 unit)
     const Secondary* s = &g_Secondaries[unit];
     if (s->type != 1 || s->state == 0)
         return 0.0f;
-    x87_ret charge = *(const f32*)((const u8*)s + 0x2A8) * (x87_ret)0.33333334f;
+    x87_ret charge = s->charge * (x87_ret)0.33333334f;
     if (charge > 1.0f)
         charge = 1.0f;
     return charge;
@@ -155,16 +155,16 @@ void __fastcall Secondary_Reset(Secondary* s)
         break;
     case 3:
     case 8:
-        s->unk_288 = 0;
+        s->locked = 0;
         s->unk_289 = 0;
         break;
     case 4:
     case 10:
         s->unk_289 = 1;
-        s->unk_288 = 0;
+        s->locked = 0;
         break;
     default:
-        s->unk_288 = 0;
+        s->locked = 0;
         break;
     }
     s->state = 0;

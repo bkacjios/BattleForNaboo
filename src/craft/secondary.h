@@ -2,6 +2,7 @@
 // ghidra: 86
 #pragma once
 #include "hal/hal.h"
+#include "main/object.h"
 
 typedef struct HudElement {
     u16 unk_00;
@@ -26,21 +27,42 @@ typedef struct Secondary {
     u8 upgraded;            // +004
     u8 unk_005;
     u8 unk_006;
-    u8 unk_007[3];
+    u8 armed;               // +007 the button was released since the state began
+    u8 level;               // +008 of the lock indicator
+    u8 unk_009;
     u16 textures[10];       // +00a
-    u8 unk_01e[6];
+    u8 unk_01e[2];
+    f32 timer;              // +020 of the current state
     f32 unk_024;            // 1.0
     HudElement hud[10];     // +028
     u32 target;             // +280 0xffff = none
-    u8 unk_284[4];
-    u8 unk_288;
+    f32 lockTimer;          // +284
+    u8 locked;              // +288
     u8 unk_289;
-    u8 unk_28a[0x22];
+    u8 unk_28a[2];
+    u32 lastTarget;         // +28c
+    f32 seeTimer;           // +290 how long another target than the current one was best
+    f32 heldTime;           // +294
+    HalVec3 aim;            // +298
+    u8 aimFound;            // +2a4
+    u8 unk_2a5[3];
+    f32 charge;             // +2a8 seconds
     u8 emitter[0x48];       // +2ac SND_EMITTER
     u8 emitterOn;           // +2f4
     u8 unk_2f5[3];
 } Secondary;                // 0x2f8
+_Static_assert(sizeof(Secondary) == 0x2f8, "Secondary");
+_Static_assert(__builtin_offsetof(Secondary, emitter) == 0x2ac, "Secondary");
+_Static_assert(__builtin_offsetof(Secondary, aim) == 0x298, "Secondary");
 
+// secondary_fire.c
+u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* out, Secondary* s, u8* listOut, f32 dt);
+u8 __fastcall Secondary_ArcShort(HalVec3* hit, const ObjBody* body, const HalVec3* start);
+u8 __fastcall Secondary_ArcLong(HalVec3* hit, const ObjBody* body, const HalVec3* start);
+u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* targetOut);
+u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame, u32 type, u32 target);
+
+// secondary.c
 void __cdecl Secondary_InitPalette(void);
 void __fastcall Secondary_SampleRamp(u8* out, const u8* palette, f32 index);
 u8 __fastcall Secondary_IsBusy(u32 unit);
