@@ -1,4 +1,5 @@
 #addr	name	type	comment
+0051c060	g_EntryInit	u32[]	[15]
 00533260	g_JoystickEnabled	u8	
 00533261	g_MouseEnabled	u8	
 00533262	g_KeyboardEnabled	u8	
@@ -14,6 +15,11 @@
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543858	g_Unk_543858	u32	
 0054c700	g_GameConfig	u8*	
+00559718	g_Unk_559718	u32	
+0055971c	g_RandomSeed	s32	
+00559740	g_Fireworks	FireworkState	
+005597d0	g_SlotTimes	f32[]	6 slots of 0x14 bytes
+005598f0	g_Sparks	FireworkSparks*	
 0055d830	g_Unk_55d830	u32[]	
 0055d83c	g_MousePrevButtons	u8	
 0055d840	g_Timers	CtrlTimerRow[]	
