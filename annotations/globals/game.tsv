@@ -8,6 +8,7 @@
 005215e0	g_AppFirstPreInit	u8	
 005216bc	g_StartCraft	u8[20]	by level
 005216d0	g_LevelCutscenes	s8	[4] number + 1, -1 ends
+00521bbc	g_ShadeScale	f32	
 00521bc0	g_NoRoomColour	u8[3]	
 00522d14	g_ScriptSounds	u32[11]	[3]
 005233d8	g_TextSets	TextSet*	
@@ -15,6 +16,7 @@
 005234b8	g_ProjectionAxes	s32[3]	[2] by the largest axis of the normal
 005234d4	g_CheckerColours	u8[3]	[2][4]
 00523508	g_WholeScreen	RoomRect	
+00527fd8	g_WaveShades	const WaveShade	
 0052bd38	g_RoomHitsDepth	s32	RoomHits_Begin may be nested
 0052bd3c	g_SpeechPackages	const char*	
 0052bd5c	g_BackColour	u32	
@@ -128,6 +130,8 @@
 00543138	g_MapOriginY	f32	
 0054313c	g_MapOriginZ	f32	
 00543140	g_LevelSky	HalNode	
+00543184	g_SkyObject	u8	
+0054318c	g_SkyFlags	u32	
 00543298	g_GameThreadId	u32	
 005433a8	g_Joysticks	GsysJoystickState	
 00543418	g_LowMemory	u8	
@@ -260,16 +264,33 @@
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548556	g_NumSpeechChoices	u16	
 005499ac	g_Obstacles	const Obstacle*	
+00549e3c	g_CamTime	f32	
+00549e40	g_WaterFlags	u32	
+00549e50	g_CamVec	HalVec3	
+00549e64	g_SpansWater	u8*	
+00549e7c	g_Unk_549E7C	u8	
+00549e88	g_ScriptVec	HalVec3	
+00549e94	g_Spans	u8*	columns to draw of each row
+00549e98	g_CornerOrder	u16*	
+00549ea0	g_ScriptVecOld	HalVec3	
+00549eb0	g_MapOriginCopy	HalVec3	
+00549ebc	g_SpansFar	u8*[2]	
+00549ed0	g_GroundFlags	u32	
+00549edc	g_GroundMem	u32	
+00549f00	g_ScriptVecTime	f32	
 00549f30	g_QueryHeights	const s8*	left by the last query
 00549f34	g_QueryStride	s32	
 00549f4c	g_VertexStride	s32	
 00549f5c	g_RingRow	s32	
+00549f68	g_NoGroundCell	u8[0x50]	
+00549fb8	g_NoGroundMap	GroundMap	
 0054a030	g_NumVertices	s32	
 0054a038	g_RingTileX	s32	
 0054a040	g_RingTileZ	s32	
 0054a060	g_RingBase	const u32*	
 0054a080	g_WaterVertices	const u32*	
-0054a114	g_WaveTable	const s8*[256]	, then 256 more for something else
+0054a0fc	g_WaterTextures	u16	
+0054a114	g_WaveTable	s8*	, then 256 more for something else
 0054a118	g_WaveX	f32	
 0054a11c	g_WaveZ	f32	
 0054c4b8	g_Level	u8*	

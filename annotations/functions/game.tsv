@@ -244,6 +244,14 @@
 0044f0b0	Mtx_ToEuler		Rogue Squadron 00477adc, main/rsmath.c
 00454f10	Audio_UpdateListener		Rogue Squadron 0045d380, main/misc.c
 00455250	Audio_LoadSong		Rogue Squadron 0045d4b4, main/audio.c
+00472a30	Ground_Load	void __cdecl Ground_Load(void)	
+00472be0	Terrain_MakeCornerOrder	void __cdecl Terrain_MakeCornerOrder(void)	
+00472df0	Ground_Free	void __cdecl Ground_Free(void)	
+00472e30	Ground_Unk_472E30		
+00472e50	Ground_Unk_472E50		
+00472e70	Ground_Unk_472E70		
+00472e90	Ground_Unk_472E90		
+00472eb0	Terrain_LoadTextures	void __cdecl Terrain_LoadTextures(void)	
 00472fa0	Terrain_Height	x87_ret __thiscall Terrain_Height(WorldHit* hit, f32 x, f32 z)	
 00473270	Terrain_SurfaceHeight	x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)	
 004739c0	Ground_HitSegment	u8 __fastcall Ground_HitSegment(const HalVec3* pos, const HalVec3* move, WorldHit* hit, u32 flags)	
@@ -258,14 +266,22 @@
 00477240	Bits_CountTop	s32 __fastcall Bits_CountTop(u32 mask, s32 n)	
 00477270	Bits_CountBottom	s32 __fastcall Bits_CountBottom(u32 mask, s32 n)	
 004772a0	Terrain_ShiftWindow	void __fastcall Terrain_ShiftWindow(s32 cx, s32 cz, u8 plusX, u8 plusZ)	
+004775e0	Terrain_MakeEmptyMap	void __cdecl Terrain_MakeEmptyMap(void)	
+00477750	Terrain_LoadMap	void __cdecl Terrain_LoadMap(void)	
+004779c0	Terrain_FreeMap		
 004779e0	Ground_SetStart	void __fastcall Ground_SetStart(const ObjFrame* frame)	
 00477c00	Terrain_FillMap	void __fastcall Terrain_FillMap(s32 lod)	
 00478e90	Terrain_WindowCell	u32* __fastcall Terrain_WindowCell(s32 cx, s32 cz, s32 before)	
 00478f70	Terrain_SwapLitCells	void __cdecl Terrain_SwapLitCells(void)	
 00479270	Terrain_ClearLitCells	void __cdecl Terrain_ClearLitCells(void)	
 00479e90	Terrain_AllocLitCells	void __cdecl Terrain_AllocLitCells(void)	
+00479f50	Terrain_FreeLitCells		
 00479f70	Terrain_GetColour	void __thiscall Terrain_GetColour(u8* rgb, f32 x, f32 z)	
 0047a490	Water_Scroll	void __stdcall Water_Scroll(f32 dt)	
+0047a550	Water_PrepareTexture	void __fastcall Water_PrepareTexture(HalTexInfo* tex)	
+0047a610	Water_Load	void __cdecl Water_Load(void)	
+0047a6e0	Water_MakeWaveTable	void __cdecl Water_MakeWaveTable(void)	
+0047a7f0	Water_Free	void __cdecl Water_Free(void)	
 004816e0	L3d_Load		Rogue Squadron 004cab56, world/l3d.c
 00484a80	Data_LoadResourceEx		Rogue Squadron 00469060, main/GameLoop.c
 00484b00	Bitmap_Relocate		Rogue Squadron 0046c2d0, main/main.c

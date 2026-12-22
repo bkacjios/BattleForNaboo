@@ -29,3 +29,5 @@ typedef struct LevelParamsOut {
     f32 unk_04, unk_08;
     u32 unk_0c, unk_10;
 } LevelParamsOut;
+
+void __fastcall LevelParams_GetUnk(LevelParamsOut* out);
