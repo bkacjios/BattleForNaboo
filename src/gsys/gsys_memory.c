@@ -18,8 +18,6 @@
 #define g_CpuType  RE_GLOBAL(0x005FB86D, u8)
 #define g_CpuMHz   RE_GLOBAL(0x005FB86E, u16)
 
-RE_FUNC(0x00422F30, int, __cdecl, gsys_ErrorPrintf, (const char* fmt, ...));
-
 static const u32 kGuard = 0xCDCDCDCD;
 
 u8 __stdcall gsys_InitMemory(u32 budget)

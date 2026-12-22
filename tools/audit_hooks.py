@@ -92,7 +92,7 @@ for path in [x for x in sys.argv[1:] if not x.startswith('--')]:
         if not s: print('%08x %s: no symbol' % (a, fn)); continue
         o = orig(a); oc = list(LASTCALLS); c = comp(s); cc = list(LASTCALLS)
         flag = []
-        if o[0] != c[0] and not (not c[0] and c[3]): flag.append('RET')   # no ret + a jmp = tail call (callee pops)
+        if o[0] != c[0] and not (not c[0] and c[3]) and not (not o[0] and o[3]): flag.append('RET')   # no ret + a jmp = tail call (callee pops)
         if o[1] != c[1]: flag.append('JCC')
         if o[2] != c[2]: flag.append('CALL')
         if flag or show_all:

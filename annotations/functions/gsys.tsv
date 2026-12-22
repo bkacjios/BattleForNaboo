@@ -1,52 +1,76 @@
 #addr	name	prototype	comment
-00404e10	gsys_FatalError		Rogue Squadron 00587640, gsys/gsys_arena.c
-00404e80	gsys_MainWndProc		Rogue Squadron 00587670, gsys/gsys_window.c
-004050f0	gsys_CreateMainWindow		Rogue Squadron 00587880, gsys/gsys_boot.c
-00405200	gsys_ShowMainWindow		Rogue Squadron 00587950, gsys/gsys_arena.c
-00405230	gsys_OpenLogFile		Rogue Squadron 00587970, gsys/gsys_boot.c
-004052b0	gsys_LogFileWrite		Rogue Squadron 005879d0, gsys/gsys_boot.c
-00405300	gsys_LogLine		Rogue Squadron 00587a10, gsys/gsys_boot.c
-00405350	gsys_LogPrintf		Rogue Squadron 00587a50, gsys/gsys_boot.c
-004053a0	gsys_SetFpuControl		Rogue Squadron 00587a90, gsys/gsys_arena.c
-00405420	gsys_CalibrateTimerCb		Rogue Squadron 00587ac0, gsys/gsys_boot.c
-00405490	gsys_MeasureCpuMHz		Rogue Squadron 00587b10, gsys/gsys_boot.c
-00405570	gsys_DetectSystem		Rogue Squadron 00587c20, gsys/gsys_boot.c
-00405720	gsys_EnumerateVideoDevices		Rogue Squadron 00587d60, gsys/gsys_boot.c
-00405750	gsys_AppThreadProc		Rogue Squadron 00587d80, gsys/gsys_boot.c
-004057a0	gsys_StartAppThreads		Rogue Squadron 00587db0, gsys/gsys_boot.c
-00405930	gsys_StopAppThreads		Rogue Squadron 00587f40, gsys/gsys_boot.c
-00405a00	gsys_IsQuitRequested		Rogue Squadron 00587ff0, gsys/gsys_arena.c
-00405a30	gsys_AppThreadDone		Rogue Squadron 00588010, gsys/gsys_arena.c
-00405a60	gsys_QuitApp		Rogue Squadron 00588040, gsys/gsys_arena.c
-00405aa0	gsys_ChangeMode		Rogue Squadron 00588070, gsys/gsys_boot.c
-00405be0	HAL_GetAppName		Rogue Squadron 00588170, gsys/boot.c
-00405ca0	App_WinMain		Rogue Squadron 00588200, gsys/gsys_window.c
-00411560	LogWin_Clear		Rogue Squadron 00589a40, gsys/logwin.c
-00411620	LogWin_VisibleCols		Rogue Squadron 00589ad0, gsys/logwin.c
-004116a0	LogWin_VisibleRows		Rogue Squadron 00589b30, gsys/logwin.c
-00411720	LogWin_Invalidate		Rogue Squadron 00589b90, gsys/logwin.c
-00411760	LogWin_Paint		Rogue Squadron 00589bc0, gsys/logwin.c
-00411830	LogWin_NewLine		Rogue Squadron 00589c60, gsys/logwin.c
-00411960	LogWin_PutString		Rogue Squadron 00589d50, gsys/logwin.c
-00411a00	LogWin_AutoScroll		Rogue Squadron 00589dd0, gsys/logwin.c
-00411aa0	LogWin_Print		Rogue Squadron 00589e50, gsys/logwin.c
-00411af0	LogWin_WndProc		Rogue Squadron 00589e90, gsys/logwin.c
-004121a0	LogWin_Create		Rogue Squadron 0058a3e0, gsys/logwin.c
-00412360	LogWin_RegisterClass		Rogue Squadron 0058a540, gsys/logwin.c
-00412440	LogWin_DestroyAll		Rogue Squadron 0058a5f0, gsys/logwin.c
-00422f30	gsys_ErrorPrintf		Rogue Squadron 00588f60, gsys/gsys_boot.c
-00422fa0	gsys_SetErrorToLog		Rogue Squadron 00588fb0, gsys/gsys_arena.c
-00423030	gsys_InitArena		Rogue Squadron 00588fc0, gsys/gsys_arena.c
-00423060	gsys_ArenaReset		Rogue Squadron 00588ff0, gsys/gsys_arena.c
-00423120	gsys_ArenaAlloc		Rogue Squadron 00589070, gsys/gsys_arena.c
-004232b0	gsys_InitFileSystem		Rogue Squadron 005891a0, gsys/gsys_file.c
-00423350	gsys_ShutdownFileSystem		Rogue Squadron 00589220, gsys/gsys_file.c
-004233d0	gsys_fopen		Rogue Squadron 00589280, gsys/gsys_file.c
-004237d0	gsys_FindOpenFile		Rogue Squadron 005895b0, gsys/gsys_file.c
-004238c0	gsys_ClearFile		Rogue Squadron 00589670, gsys/gsys_file.c
-004238e0	gsys_fclose		Rogue Squadron 00589680, gsys/gsys_file.c
-004239c0	gsys_fseek		Rogue Squadron 00589740, gsys/gsys_file.c
-00423bc0	gsys_fread		Rogue Squadron 00589840, gsys/gsys_file.c
+00404e10	gsys_FatalError	void __fastcall gsys_FatalError(const char* msg)	Rogue Squadron 00587640, gsys/gsys_arena.c
+00404e40	gsys_OnWindowDestroyed	void __cdecl gsys_OnWindowDestroyed(void)	
+00404e60	gsys_OnWindowCreated	void __cdecl gsys_OnWindowCreated(void)	
+00404e80	gsys_MainWndProc	s32 __stdcall gsys_MainWndProc(HWND hwnd, u32 msg, u32 wParam, s32 lParam)	Rogue Squadron 00587670, gsys/gsys_window.c
+004050f0	gsys_CreateMainWindow	u8 __fastcall gsys_CreateMainWindow(const char* name)	Rogue Squadron 00587880, gsys/gsys_boot.c
+00405200	gsys_ShowMainWindow	void __cdecl gsys_ShowMainWindow(void)	Rogue Squadron 00587950, gsys/gsys_arena.c
+00405230	gsys_OpenLogFile	void __fastcall gsys_OpenLogFile(const char* name)	Rogue Squadron 00587970, gsys/gsys_boot.c
+004052b0	gsys_LogFileWrite	void __fastcall gsys_LogFileWrite(const char* text)	Rogue Squadron 005879d0, gsys/gsys_boot.c
+00405300	gsys_LogLine	void __fastcall gsys_LogLine(const char* text)	Rogue Squadron 00587a10, gsys/gsys_boot.c
+00405350	gsys_LogPrintf	void __cdecl gsys_LogPrintf(const char* fmt, ...)	Rogue Squadron 00587a50, gsys/gsys_boot.c
+004053a0	gsys_SetFpuControl	void __cdecl gsys_SetFpuControl(void)	Rogue Squadron 00587a90, gsys/gsys_arena.c
+004053e0	gsys_SetFpuControlNoTraps	void __cdecl gsys_SetFpuControlNoTraps(void)	
+00405420	gsys_CalibrateTimerCb	void __stdcall gsys_CalibrateTimerCb(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR p1, DWORD_PTR p2)	Rogue Squadron 00587ac0, gsys/gsys_boot.c
+00405490	gsys_MeasureCpuMHz	int __cdecl gsys_MeasureCpuMHz(void)	Rogue Squadron 00587b10, gsys/gsys_boot.c
+00405570	gsys_DetectSystem	u8 __cdecl gsys_DetectSystem(void)	Rogue Squadron 00587c20, gsys/gsys_boot.c
+00405720	gsys_EnumerateVideoDevices	void __cdecl gsys_EnumerateVideoDevices(void)	Rogue Squadron 00587d60, gsys/gsys_boot.c
+00405750	gsys_AppThreadProc	DWORD __stdcall gsys_AppThreadProc(GsysThread* thread)	Rogue Squadron 00587d80, gsys/gsys_boot.c
+004057a0	gsys_StartAppThreads	void __cdecl gsys_StartAppThreads(void)	Rogue Squadron 00587db0, gsys/gsys_boot.c
+00405890	gsys_AppTimerCb	void __stdcall gsys_AppTimerCb(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR p1, DWORD_PTR p2)	
+00405930	gsys_StopAppThreads	void __cdecl gsys_StopAppThreads(void)	Rogue Squadron 00587f40, gsys/gsys_boot.c
+00405a00	gsys_IsQuitRequested	u32 __cdecl gsys_IsQuitRequested(void)	Rogue Squadron 00587ff0, gsys/gsys_arena.c
+00405a30	gsys_AppThreadDone	void __cdecl gsys_AppThreadDone(void)	Rogue Squadron 00588010, gsys/gsys_arena.c
+00405a60	gsys_QuitApp	void __cdecl gsys_QuitApp(void)	Rogue Squadron 00588040, gsys/gsys_arena.c
+00405aa0	gsys_ChangeMode	u8 __fastcall gsys_ChangeMode(const AppVideoMode* video, const AppHalConfig* hal, const AppSoundConfig* sound)	Rogue Squadron 00588070, gsys/gsys_boot.c
+00405be0	HAL_GetAppName	char* __cdecl HAL_GetAppName(void)	Rogue Squadron 00588170, gsys/boot.c
+00405ca0	App_WinMain	int __stdcall App_WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* cmdLine, int showCmd)	Rogue Squadron 00588200, gsys/gsys_window.c
+00411560	LogWin_Clear	void __fastcall LogWin_Clear(HDC hdc)	Rogue Squadron 00589a40, gsys/logwin.c
+00411620	LogWin_VisibleCols	u16 __fastcall LogWin_VisibleCols(u32 win)	Rogue Squadron 00589ad0, gsys/logwin.c
+004116a0	LogWin_VisibleRows	u16 __fastcall LogWin_VisibleRows(u32 win)	Rogue Squadron 00589b30, gsys/logwin.c
+00411720	LogWin_Invalidate	void __fastcall LogWin_Invalidate(u32 win)	Rogue Squadron 00589b90, gsys/logwin.c
+00411760	LogWin_Paint	void __fastcall LogWin_Paint(HDC hdc, u32 win)	Rogue Squadron 00589bc0, gsys/logwin.c
+00411830	LogWin_NewLine	void __fastcall LogWin_NewLine(u32 win)	Rogue Squadron 00589c60, gsys/logwin.c
+00411960	LogWin_PutString	void __fastcall LogWin_PutString(u32 win, const char* text)	Rogue Squadron 00589d50, gsys/logwin.c
+00411a00	LogWin_AutoScroll	u8 __fastcall LogWin_AutoScroll(u32 win)	Rogue Squadron 00589dd0, gsys/logwin.c
+00411aa0	LogWin_Print	void __fastcall LogWin_Print(u32 win, const char* text)	Rogue Squadron 00589e50, gsys/logwin.c
+00411af0	LogWin_WndProc	LRESULT __stdcall LogWin_WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)	Rogue Squadron 00589e90, gsys/logwin.c
+004121a0	LogWin_Create	u16 __fastcall LogWin_Create(const char* title, s16 x, s16 y, s16 w, s16 h, u16 cols, u16 rows, u8 autoScroll)	Rogue Squadron 0058a3e0, gsys/logwin.c
+00412360	LogWin_RegisterClass	u8 __cdecl LogWin_RegisterClass(void)	Rogue Squadron 0058a540, gsys/logwin.c
+00412440	LogWin_DestroyAll	void __cdecl LogWin_DestroyAll(void)	Rogue Squadron 0058a5f0, gsys/logwin.c
+00412480	LogWin_GetWidth	s32 __fastcall LogWin_GetWidth(u32 win)	
+004124d0	LogWin_GetHeight	s32 __fastcall LogWin_GetHeight(u32 win)	
+00422f30	gsys_ErrorPrintf	int __cdecl gsys_ErrorPrintf(const char* fmt, ...)	Rogue Squadron 00588f60, gsys/gsys_boot.c
+00422fa0	gsys_SetErrorToLog	void __stdcall gsys_SetErrorToLog(u32 on)	Rogue Squadron 00588fb0, gsys/gsys_arena.c
+00422fc0	gsys_ScreenPrintf	int __cdecl gsys_ScreenPrintf(const char* fmt, ...)	
+00423030	gsys_InitArena	u8 __fastcall gsys_InitArena(void* mem, u32 size)	Rogue Squadron 00588fc0, gsys/gsys_arena.c
+00423060	gsys_ArenaReset	void __fastcall gsys_ArenaReset(GsysArenaBlock* mem, u32 size)	Rogue Squadron 00588ff0, gsys/gsys_arena.c
+004230f0	gsys_ArenaGetFree	u32 __cdecl gsys_ArenaGetFree(void)	
+00423120	gsys_ArenaAlloc	void* __fastcall gsys_ArenaAlloc(u32 size, void* owner)	Rogue Squadron 00589070, gsys/gsys_arena.c
+00423150	gsys_ArenaAllocBlock	void* __fastcall gsys_ArenaAllocBlock(u32 size, void* owner)	
+004231e0	gsys_ArenaFree	void __fastcall gsys_ArenaFree(void* ptr)	
+00423200	gsys_ArenaFreeBlock	void __fastcall gsys_ArenaFreeBlock(void* ptr)	
+004232b0	gsys_InitFileSystem	u8 __stdcall gsys_InitFileSystem(const char* dataDir)	Rogue Squadron 005891a0, gsys/gsys_file.c
+00423350	gsys_ShutdownFileSystem	u8 __cdecl gsys_ShutdownFileSystem(void)	Rogue Squadron 00589220, gsys/gsys_file.c
+004233d0	gsys_fopen	GsysFile* __stdcall gsys_fopen(const char* name, const char* mode)	Rogue Squadron 00589280, gsys/gsys_file.c
+004237d0	gsys_FindOpenFile	GsysFile* __fastcall gsys_FindOpenFile(const char* name)	Rogue Squadron 005895b0, gsys/gsys_file.c
+00423840	gsys_AllocFile	GsysFile* __fastcall gsys_AllocFile(const char* name)	
+004238c0	gsys_ClearFile	void __fastcall gsys_ClearFile(GsysFile* f)	Rogue Squadron 00589670, gsys/gsys_file.c
+004238e0	gsys_fclose	u8 __stdcall gsys_fclose(GsysFile* f)	Rogue Squadron 00589680, gsys/gsys_file.c
+004239c0	gsys_fseek	u8 __stdcall gsys_fseek(GsysFile* f, s32 offset, u32 origin)	Rogue Squadron 00589740, gsys/gsys_file.c
+00423af0	gsys_ftell	u32 __stdcall gsys_ftell(GsysFile* f)	
+00423bc0	gsys_fread	u32 __stdcall gsys_fread(void* buf, u32 size, u32 count, GsysFile* f)	Rogue Squadron 00589840, gsys/gsys_file.c
+00423d50	gsys_fwrite	u32 __stdcall gsys_fwrite(const void* buf, u32 size, u32 count, GsysFile* f)	
+00423f00	gsys_feof	u8 __stdcall gsys_feof(GsysFile* f)	
+00423ff0	gsys_fflush	u8 __stdcall gsys_fflush(GsysFile* f)	
+00424100	gsys_rename	u8 __stdcall gsys_rename(const char* from, const char* to)	
+004242d0	gsys_remove	u8 __stdcall gsys_remove(const char* name)	
+004243f0	gsys_FindFirst	u8 __stdcall gsys_FindFirst(const char* pattern, GsysFind* find)	
+004245c0	gsys_FindNext	u8 __stdcall gsys_FindNext(GsysFind* find)	
+00424790	gsys_FindClose	u8 __stdcall gsys_FindClose(GsysFind* find)	
+00424800	gsys_filelength	u32 __stdcall gsys_filelength(GsysFile* f)	
+004248e0	gsys_GetFileError	u32 __cdecl gsys_GetFileError(void)	
+00424900	gsys_IsFileSystemInitialized	u8 __cdecl gsys_IsFileSystemInitialized(void)	
 00424990	gsys_FFFreeEffectSlot		Rogue Squadron 00584b70, gsys/gsys_ff.c
 004249d0	gsys_FFCreateDefaultEffect		Rogue Squadron 00584ba0, gsys/gsys_ff.c
 00424ab0	gsys_FFPlayEffect		Rogue Squadron 00584c50, gsys/gsys_ff.c
@@ -83,22 +107,22 @@
 00426760	gsys_GetInputDeviceInfo		Rogue Squadron 005861b0, gsys/gsys_input.c
 00426870	gsys_InitMemory	u8 __stdcall gsys_InitMemory(u32 budget)	Rogue Squadron 005845b0, gsys/gsys_memory.c
 004268c0	gsys_ShutdownMemory	u8 __cdecl gsys_ShutdownMemory(void)	Rogue Squadron 005845f0, gsys/gsys_memory.c
-00426910	gsys_FreePageList	void __fastcall gsys_FreePageList(GsysMemPage **list)	Rogue Squadron 00584640, gsys/gsys_memory.c
+00426910	gsys_FreePageList	void __fastcall gsys_FreePageList(GsysMemPage** list)	Rogue Squadron 00584640, gsys/gsys_memory.c
 00426a00	gsys_FreeTempMemory	u8 __cdecl gsys_FreeTempMemory(void)	Rogue Squadron 005846c0, gsys/gsys_memory.c
-00426a40	gsys_malloc	void * __stdcall gsys_malloc(u32 size, u32 flags)	Rogue Squadron 005846f0, gsys/gsys_memory.c
-00426b10	gsys_AllocBlock	void * __fastcall gsys_AllocBlock(GsysMemPage **list, u32 size, u32 flags, void *caller)	Rogue Squadron 00584790, gsys/gsys_memory.c
-00426cf0	gsys_AllocMemPage	GsysMemPage * __cdecl gsys_AllocMemPage(void)	Rogue Squadron 00584910, gsys/gsys_memory.c
-00426d80	gsys_free	void __stdcall gsys_free(void *ptr)	Rogue Squadron 00584960, gsys/gsys_memory.c
-00426e20	gsys_FreeBlock	void __fastcall gsys_FreeBlock(GsysMemBlockHeader *block)	Rogue Squadron 005849e0, gsys/gsys_memory.c
+00426a40	gsys_malloc	void* __stdcall gsys_malloc(u32 size, u32 flags)	Rogue Squadron 005846f0, gsys/gsys_memory.c
+00426b10	gsys_AllocBlock	void* __fastcall gsys_AllocBlock(GsysMemPage** list, u32 size, u32 flags, void* caller)	Rogue Squadron 00584790, gsys/gsys_memory.c
+00426cf0	gsys_AllocMemPage	GsysMemPage* __cdecl gsys_AllocMemPage(void)	Rogue Squadron 00584910, gsys/gsys_memory.c
+00426d80	gsys_free	void __stdcall gsys_free(void* ptr)	Rogue Squadron 00584960, gsys/gsys_memory.c
+00426e20	gsys_FreeBlock	void __fastcall gsys_FreeBlock(GsysMemBlockHeader* block)	Rogue Squadron 005849e0, gsys/gsys_memory.c
 00426fd0	gsys_GetAvailMemory	u32 __cdecl gsys_GetAvailMemory(void)	
 00426ff0	gsys_GetFreeMemory	u32 __cdecl gsys_GetFreeMemory(void)	Rogue Squadron 00584b00, gsys/gsys_memory.c
 00427010	gsys_CheckMemory	u8 __cdecl gsys_CheckMemory(void)	guards of all blocks, 0 = damage
-00427090	gsys_CheckPageList	u8 __fastcall gsys_CheckPageList(GsysMemPage *page, int *number)	
+00427090	gsys_CheckPageList	u8 __fastcall gsys_CheckPageList(GsysMemPage* page, int* number)	
 004272f0	gsys_SetMemoryDebugFill	void __stdcall gsys_SetMemoryDebugFill(u8 on)	
 00427310	gsys_SetMemoryDebugList	void __stdcall gsys_SetMemoryDebugList(u8 on)	
 00427330	gsys_IsMemoryInitialized	u8 __cdecl gsys_IsMemoryInitialized(void)	Rogue Squadron 00584b10, gsys/gsys_memory.c
 00427440	gsys_GetMemoryModel	u8 __cdecl gsys_GetMemoryModel(void)	Rogue Squadron 00584570, gsys/gsys_memory.c
-00427460	gsys_GetCpuInfo	u8 __fastcall gsys_GetCpuInfo(GsysCpuInfo *out)	Rogue Squadron 00584580, gsys/gsys_memory.c
+00427460	gsys_GetCpuInfo	u8 __fastcall gsys_GetCpuInfo(GsysCpuInfo* out)	Rogue Squadron 00584580, gsys/gsys_memory.c
 004274a0	gsys_SetupResourceManager		Rogue Squadron 00586230, gsys/gsys_resource.c
 004275d0	gsys_ResourceThreadProc		Rogue Squadron 00586320, gsys/gsys_resource.c
 004277f0	resthread_DoLoad		Rogue Squadron 005864c0, gsys/gsys_resource.c
@@ -117,14 +141,23 @@
 00428b50	gsys_UnloadResource		Rogue Squadron 005872d0, gsys/gsys_resource.c
 00428cc0	gsys_GetResourceLength		Rogue Squadron 005873f0, gsys/gsys_resource.c
 00428e20	gsys_GetData		Rogue Squadron 00587500, gsys/gsys_resource.c
-00429710	gsys_InitThreads		Rogue Squadron 00588760, gsys/gsys_arena.c
-00429750	gsys_ShutdownThreads		Rogue Squadron 005887a0, gsys/gsys_arena.c
-00429780	gsys_CreateThread		Rogue Squadron 005887d0, gsys/gsys_thread.c
-00429a20	gsys_MapPriority		Rogue Squadron 005889a0, gsys/gsys_arena.c
-00429a70	gsys_StartThread		Rogue Squadron 005889e0, gsys/gsys_thread.c
-00429b50	gsys_DeleteThread		Rogue Squadron 00588a70, gsys/gsys_thread.c
-00429f00	gsys_SendMsg		Rogue Squadron 00588b90, gsys/gsys_thread.c
-0042a0b0	gsys_QueuePut		Rogue Squadron 00588ce0, gsys/gsys_arena.c
-0042a120	gsys_GetMsg		Rogue Squadron 00588d30, gsys/gsys_thread.c
-0042a210	gsys_WaitMsg		Rogue Squadron 00588df0, gsys/gsys_thread.c
-0042a550	gsys_PutbackMsg		Rogue Squadron 00588e50, gsys/gsys_thread.c
+00429710	gsys_InitThreads	u8 __cdecl gsys_InitThreads(void)	Rogue Squadron 00588760, gsys/gsys_arena.c
+00429750	gsys_ShutdownThreads	u8 __cdecl gsys_ShutdownThreads(void)	Rogue Squadron 005887a0, gsys/gsys_arena.c
+00429780	gsys_CreateThread	u32 __stdcall gsys_CreateThread(u16 msgSlots, u32 stackSize, u8 priority, void* proc)	Rogue Squadron 005887d0, gsys/gsys_thread.c
+00429a20	gsys_MapPriority	int __fastcall gsys_MapPriority(u8 priority)	Rogue Squadron 005889a0, gsys/gsys_arena.c
+00429a70	gsys_StartThread	u8 __stdcall gsys_StartThread(u32 id)	Rogue Squadron 005889e0, gsys/gsys_thread.c
+00429b30	gsys_ThreadStub_429b30	u8 __stdcall gsys_ThreadStub_429b30(u32 id)	
+00429b50	gsys_DeleteThread	u8 __stdcall gsys_DeleteThread(u32 id)	Rogue Squadron 00588a70, gsys/gsys_thread.c
+00429cc0	gsys_SuspendThread	u8 __stdcall gsys_SuspendThread(u32 id)	
+00429d80	gsys_ResumeThread	u8 __stdcall gsys_ResumeThread(u32 id)	
+00429e40	gsys_ChangeThreadPri	u8 __stdcall gsys_ChangeThreadPri(u32 id, u8 priority)	
+00429ee0	gsys_ThreadStub_429ee0	u8 __stdcall gsys_ThreadStub_429ee0(u32 id)	
+00429f00	gsys_SendMsg	u8 __stdcall gsys_SendMsg(u32 from, u32 to, GsysMsg* msg, u32 flags)	Rogue Squadron 00588b90, gsys/gsys_thread.c
+0042a0b0	gsys_QueuePut	s32 __fastcall gsys_QueuePut(GsysMsgQueue* q, GsysMsg* msg, u32 flags, u8 atHead)	Rogue Squadron 00588ce0, gsys/gsys_arena.c
+0042a120	gsys_GetMsg	GsysMsg* __stdcall gsys_GetMsg(u32 id)	Rogue Squadron 00588d30, gsys/gsys_thread.c
+0042a210	gsys_WaitMsg	GsysMsg* __stdcall gsys_WaitMsg(u32 id)	Rogue Squadron 00588df0, gsys/gsys_thread.c
+0042a290	gsys_WaitMsgTimeout	GsysMsg* __stdcall gsys_WaitMsgTimeout(u32 id, u32 ms)	
+0042a350	gsys_PeekMsg	u8 __stdcall gsys_PeekMsg(u32 id)	
+0042a3f0	gsys_ReplyMsg	u8 __stdcall gsys_ReplyMsg(GsysMsg* msg)	
+0042a550	gsys_PutbackMsg	u8 __stdcall gsys_PutbackMsg(u32 id, GsysMsg* msg)	Rogue Squadron 00588e50, gsys/gsys_thread.c
+0042a680	gsys_SendWaitHandshake	u8 __stdcall gsys_SendWaitHandshake(u32 from, u32 to, GsysMsg* msg, u32 flags)	
