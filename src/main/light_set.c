@@ -66,7 +66,8 @@ LightSet* __cdecl LightSet_Create(void)
 RE_HOOK(0x004E4030, LightSet_Create);
 
 // Takes the records that are in view and makes lights of the first six, lights on the ground of the first twenty.
-void __fastcall LightSet_Update(LightSet* set, const ModelView* view)
+// Returns the lights for the view.
+HalLight* __fastcall LightSet_Update(LightSet* set, const ModelView* view)
 {
     LightSeen seen[LIGHTSET_RECORDS];
     s32 n = 0;
@@ -118,6 +119,7 @@ void __fastcall LightSet_Update(LightSet* set, const ModelView* view)
         }
     }
     set->numNear = (u16)n;
+    return &set->sentinel;
 }
 RE_HOOK(0x004E4250, LightSet_Update);
 

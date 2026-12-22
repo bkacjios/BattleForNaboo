@@ -102,7 +102,7 @@ typedef struct LightSeen {
 } LightSeen;
 
 LightSet* __cdecl LightSet_Create(void);
-void __fastcall LightSet_Update(LightSet* set, const ModelView* view);
+HalLight* __fastcall LightSet_Update(LightSet* set, const ModelView* view);
 void __fastcall LightSet_Add(LightSet* set, LightState* state, const HalVec3* pos, f32 range, const u8* rgb, f32 ground);
 u8 __fastcall LightSet_Touches(const HalSprite* sprite);
 u8 __fastcall LightRecord_InView(const LightRecord* r, LightSeen* seen, const ModelView* view);
