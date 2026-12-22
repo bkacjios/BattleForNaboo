@@ -67,6 +67,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 
 void __thiscall Players_Steer(Players* p, u32 n);
 u32 __thiscall Players_KeepInBounds(Players* p, u32 n, f32 dt);
+u32 __thiscall Players_IsLinedUp(Players* p, u32 n, const ObjFrame* other);
 void __thiscall Players_TurnBack(Players* p, u32 n, f32 dt);
 u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec3* hi, const HalVec3* centre,
                               f32 dt);
@@ -684,6 +685,29 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
         Camera_SwitchFirst(n, 1);
 }
 RE_HOOK(0x0048F090, Players_Animate);
+
+// Nonzero when the craft of player n is close behind `other` and points much the same way.
+u32 __thiscall Players_IsLinedUp(Players* p, u32 n, const ObjFrame* other)
+{
+    const u8* v = Players_Vars(Players_Craft(p, n));
+    const HalVec3* at = (const HalVec3*)other;      // the position, then the forward axis
+    const HalVec3* ahead = at + 1;
+    HalVec3 d = *(const HalVec3*)v;
+    d.x = (f32)((long double)d.x - at->x);
+    d.y = (f32)((long double)d.y - at->y);
+    d.z = (f32)((long double)d.z - at->z);
+    if (hal_VecNormalize(&d) > 100.0f)
+        return 0;
+    f32 toward = hal_Rounded((long double)d.z * ahead->z + (long double)d.y * ahead->y + (long double)d.x * ahead->x);
+    if (!(30.0f >= __builtin_fabsl(Math_Acos(toward) * 57.29578f)))
+        return 0;
+    const HalVec3* fwd = (const HalVec3*)(v + 0xc);
+    long double same = (long double)fwd->z * ahead->z + (long double)fwd->y * ahead->y + (long double)fwd->x * ahead->x;
+    if (same >= 0.0f)
+        return 0;
+    return !(__builtin_fabsl(Math_Acos(hal_Rounded(-same)) * 57.29578f) > 45.0);
+}
+RE_HOOK(0x00492C60, Players_IsLinedUp);
 
 // One frame of a player craft.
 void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
