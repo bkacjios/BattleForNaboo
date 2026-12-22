@@ -37,7 +37,7 @@
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_Level             RE_GLOBAL(0x0054C4B8, u8*)
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
-#define g_StaticActors      RE_GLOBAL(0x005499AC, u8*)       // 0x1c each, +0x16 state bits
+#define g_StaticStates      RE_GLOBAL(0x005499AC, u8*)       // 0x1c each, +0x16 state bits
 #define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
 #define g_Players           ((void*)0x0054C558)
 #define g_Camera            ((u8*)0x00548928)                // player 0, slot 0
@@ -120,7 +120,7 @@ static u16 U16(const void* p, u32 at)
 static u8* StaticState(const LevelActor* actor)
 {
     u32 obj = *(const u32*)((const u8*)actor + 0x38);
-    return g_StaticActors + (obj & 0x7FFFFFFF) * 0x1c + 0x16;
+    return g_StaticStates + (obj & 0x7FFFFFFF) * 0x1c + 0x16;
 }
 
 static u32 ActorObj(const LevelActor* actor)
@@ -566,7 +566,7 @@ void __cdecl Cutscene_ClearStage(void)
 {
     if (!g_InCutscene || c_Current == NULL)
         return;
-    u8* state = g_StaticActors + 0x16;
+    u8* state = g_StaticStates + 0x16;
     for (u32 i = 0; i < g_NumStaticActors; i++, state += 0x1c) {
         u8 c = *state & 0x1F;
         *state = c;
@@ -904,7 +904,7 @@ void __cdecl Cutscene_End(void)
             }
         }
     }
-    u8* state = g_StaticActors + 0x16;
+    u8* state = g_StaticStates + 0x16;
     for (u32 i = 0; i < g_NumStaticActors; i++, state += 0x1c) {
         u8 b = *state & 0xF8;
         *state = b;
