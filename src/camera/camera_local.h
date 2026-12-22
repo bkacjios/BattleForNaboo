@@ -114,13 +114,22 @@ static inline u32 Cam_Read32(const u8* p, u32 off)
 typedef struct CamCraft {
     ObjBody body;               // +00
     u8* unk_30;                 // +30 u16 at +0e: the room
-    u8 unk_34[0x34];
+    u8 unk_34[0x1c];
+    f32 unk_50;
+    u8 unk_54[0x14];
     HalQuat quat;               // +68
     f32 unk_78;                 // +78 speed
     f32 unk_7c;                 // +7c
     u8 unk_80[0xa0];
     HalVec3 unk_120;            // +120 an up vector
-    u8 unk_12c[0x278];
+    u8 unk_12c[0x1a8];
+    u8 unk_2d4;                 // +2d4 locator groups of the cockpit, by craft type
+    u8 unk_2d5;
+    u8 unk_2d6;
+    u8 unk_2d7;
+    u8 unk_2d8[0x5c];
+    f32 unk_334;
+    u8 unk_338[0x6c];
     f32 unk_3a4;                // +3a4
 } CamCraft;
 
@@ -131,6 +140,8 @@ typedef struct CamPad {
     u8 unk_08[0x12];
     u8 present;                 // +1a
 } CamPad;
+
+_Static_assert(sizeof(CamCraft) == 0x3a8, "CamCraft");
 
 // Zero, as the original tests it (a NaN counts as zero).
 static inline u8 Cam_IsZero(const HalVec3* v)

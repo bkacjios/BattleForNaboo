@@ -202,8 +202,11 @@
 0044fc20	Camera_InitMode3	void __fastcall Camera_InitMode3(Camera* cam)	camera/camera_modes.c
 0044fd80	Camera_UpdateChase	void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)	
 004518a0	Camera_InitMode4	void __fastcall Camera_InitMode4(Camera* cam)	camera/camera_modes.c
+00451970	Camera_UpdateOverhead	void __fastcall Camera_UpdateOverhead(Camera* cam, u8 first, f32 dt)	
 00451af0	Camera_InitMode5	void __fastcall Camera_InitMode5(Camera* cam)	camera/camera_modes.c
+00451d00	Camera_UpdateFixed	void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)	
 004523e0	Camera_InitMode7	void __fastcall Camera_InitMode7(Camera* cam)	camera/camera_modes.c
+004525f0	Camera_UpdateCockpit	void __fastcall Camera_UpdateCockpit(Camera* cam, u8 first, f32 dt)	
 00452a40	Camera_InitMode11	void __fastcall Camera_InitMode11(Camera* cam)	camera/camera_modes.c
 00453520	Camera_InitMode12	void __fastcall Camera_InitMode12(Camera* cam)	camera/camera_modes.c
 00453c50	Camera_InitMode10	void __fastcall Camera_InitMode10(Camera* cam)	camera/camera_modes.c
