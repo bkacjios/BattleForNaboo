@@ -121,7 +121,7 @@ static void AiRoam_Move(AiRec* ai, AiRoamState* m, ObjBody* body, f32 dt)
         if (a > 0.01f) {
             HalVec3 axis, r;
             HalQuat q;
-            hal_VecCross(&axis, &m->dir, &frame->fwd);
+            hal_VecCross(&axis, &frame->fwd, &m->dir);
             if (angle > maxTurn)
                 angle = maxTurn;
             hal_QuatFromAxisAngle(&q, &axis, angle);
