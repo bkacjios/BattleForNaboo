@@ -34,14 +34,15 @@ typedef struct RoomDef {
     u16 firstPortal;            // +10 in "plst", 0xffff = none
     u16 points;                 // +12 where its points start in "pnts"
     u16 numPoints;              // +14 bits 0-12; bit 15 is bit 16 of points
-    u8  unk_16[0xc];
+    s16 min[3];                 // +16 in 1/256
+    s16 max[3];                 // +1c
     s16 radius;                 // +22 in 1/256
     s16 centre[3];              // +24
     u8  unk_2a[0x16];
 } RoomDef;                      // 0x40
 _Static_assert(sizeof(RoomDef) == 0x40, "RoomDef");
 
-enum { ROOMF_SKY = 2, ROOMF_LIT = 8 };
+enum { ROOMF_SKY = 2, ROOMF_LIT = 8, ROOMF_BOX = 0x10 /* nothing to hit inside min..max */ };
 
 // "esrf"
 typedef struct RoomSurface {

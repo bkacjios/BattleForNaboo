@@ -260,6 +260,12 @@
 0049fa10	Missile_Split		Rogue Squadron 004c7ec5, weapons/wpn_missile.c
 0049fc80	Missile_PickTarget		Rogue Squadron 004c80f7, weapons/wpn_missile.c
 004a25c0	Explosion_LoadTextures		Rogue Squadron 004c38ca, weapons/explosions.c
+004a81b0	World_SweepObjects	u8 __fastcall World_SweepObjects(u16 room, ObjId skip, const HalVec3* pos, const HalVec3* delta, f32 radius, CollideHit* out)	
+004a8830	World_CrushObjects	u8 __fastcall World_CrushObjects(u16 room, ObjId id, const HalVec3* pos, f32 radius)	
+004a8c40	World_SweepRooms	u8 __fastcall World_SweepRooms(u16 room, const HalVec3* pos, const HalVec3* delta, f32 radius, CollideHit* out, u32 flags)	
+004a8f90	World_TrackRoom	u8 __fastcall World_TrackRoom(u16 room, const HalVec3* from, HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags)	
+004a9340	World_HitRoom	u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags)	
+004a94f0	World_Sweep	u8 __fastcall World_Sweep(u16 room, ObjId skip, const HalVec3* pos, const HalVec3* delta, f32 radius, CollideHit* out, u32 flags)	
 004a9830	Speech_LoadBank	u8 __cdecl Speech_LoadBank(void)	
 004a9870	Speech_BankChecksum	u8 __cdecl Speech_BankChecksum(void)	
 004a98b0	Speech_Init	u8 __fastcall Speech_Init(u8 package, u8 volume)	

@@ -15,6 +15,7 @@
 005234b8	g_ProjectionAxes	s32[3]	[2] by the largest axis of the normal
 005234d4	g_CheckerColours	u8[3]	[2][4]
 00523508	g_WholeScreen	RoomRect	
+0052bd38	g_RoomHitsDepth	s32	RoomHits_Begin may be nested
 0052bd3c	g_SpeechPackages	const char*	
 0052bd7c	g_CreditsColour	u8	
 0052bdcc	g_JoyMenuButtons	MenuButton[8]	
@@ -56,7 +57,8 @@
 0054307e	g_Unk_54307E	u8	
 00543080	g_InputLocked	u8	
 005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
-005430a8	g_ObjLists	ObjId[21]	
+005430a8	g_ObjLists	ObjId	
+005430ec	g_HitList	ObjId	
 005430fc	g_InCutscene	u8	
 00543100	g_Unk_543100	f32	
 00543104	g_DelayedCutscene	u8	

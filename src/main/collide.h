@@ -14,7 +14,9 @@ typedef struct CollideHit {
     f32     t;                  // +1c along the movement, 1 = its end
     f32     dist;               // +20
     f32     volume;             // +24 of what was hit
-    u32     unk_28[2];
+    u32     unk_28;
+    u16     inRoom;             // +2c of a level with rooms: where the movement ends
+    u16     unk_2e;
     ObjId   object;             // +30
 } CollideHit;
 _Static_assert(__builtin_offsetof(CollideHit, object) == 0x30, "CollideHit");
