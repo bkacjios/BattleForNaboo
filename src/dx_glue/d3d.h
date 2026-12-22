@@ -103,7 +103,79 @@ typedef struct DDrawState {
     u32 helCaps[0x17c / 4];     // +0x5bc DDCAPS
 } DDrawState;
 
+// Screen vertex (D3DTLVERTEX, FVF 0x1c4).
+typedef struct D3DTLVert {
+    f32 x, y, z, rhw;
+    u32 color;                  // +0x10 B, G, R, A in memory
+    u32 specular;               // +0x14 the alpha byte is the vertex fog factor
+    f32 tu, tv;
+} D3DTLVert;                    // 0x20
+
+// Vertex in clip space (D3DState.clipVerts).
+typedef struct D3DClipVert {
+    f32 x, y, z, w;             // +0x00
+    f32 u, v;                   // +0x10 texture coordinates before the texture's scale
+    f32 ndcX, ndcY;             // +0x18 x / w, y / w
+    f32 invW;                   // +0x20
+    u8  code;                   // +0x24 outside: 1 z > 1, 2 x > w, 4 -x > w, 8 y > w, 0x10 -y > w, 0x20 z < 0
+    u8  pad_25[3];
+} D3DClipVert;                  // 0x28
+
+// Primitive commands of the display list. flags are HALPOLY_* (plus 0x1000: coordinates times 8).
+typedef struct D3DCmdTriG {
+    u32 op;
+    u32 flags;                  // +0x04
+    u16 v[3];                   // +0x08 vertices
+    u16 n[3];                   // +0x0e normals
+    u32 rgba[3];                // +0x14
+} D3DCmdTriG;                   // 0x20
+
+typedef struct D3DCmdTriGT {
+    D3DCmdTriG tri;
+    f32 uv[3][2];               // +0x20
+} D3DCmdTriGT;                  // 0x38
+
+typedef struct D3DCmdTriFT {
+    u32 op;
+    u32 flags;
+    u16 v[3];
+    u16 n;                      // +0x0e
+    u32 rgba;                   // +0x10
+    f32 uv[3][2];               // +0x14
+} D3DCmdTriFT;                  // 0x2c
+
+typedef struct D3DCmdQuadG {
+    u32 op;
+    u32 flags;
+    u16 v[4];                   // +0x08
+    u16 n[4];                   // +0x10
+    u32 rgba[4];                // +0x18
+} D3DCmdQuadG;                  // 0x28
+
+typedef struct D3DCmdQuadGT {
+    D3DCmdQuadG quad;
+    f32 uv[4][2];               // +0x28
+} D3DCmdQuadGT;                 // 0x48
+
+typedef struct D3DCmdQuadF {
+    u16 op;
+    u16 n;                      // +0x02
+    u32 flags;
+    u16 v[4];                   // +0x08
+    u32 rgba;                   // +0x10
+} D3DCmdQuadF;                  // 0x14
+
+typedef struct D3DCmdQuadFT {
+    D3DCmdQuadF quad;
+    f32 uv[4][2];               // +0x14
+} D3DCmdQuadFT;                 // 0x34
+
 // ghidra: off
+_Static_assert(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
+_Static_assert(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
+_Static_assert(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
+_Static_assert(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
+_Static_assert(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
 _Static_assert(offsetof(D3DState, flags) == 0x114, "D3DState");
 _Static_assert(offsetof(D3DState, vertexFog) == 0x179, "D3DState");
 _Static_assert(offsetof(DDrawState, helCaps) == 0x5bc, "DDrawState");
@@ -123,6 +195,25 @@ _Static_assert(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
 
 #define g_d3dTextures RE_ARRAY(0x00594920, D3DTexRecord*)     // [0x800]
 #define g_d3dPalettes RE_ARRAY(0x005983E0, D3DPaletteRec)     // [0x800]
+
+// draw and clip (d3d_draw.c)
+void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat);
+void __cdecl d3d_ProjectVertex(D3DTLVert* out, D3DClipVert* c);
+void __fastcall d3d_DrawRect2D(const u8* rgba, u8 useDepth, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1,
+                               f32 v1, f32 z, f32 rhw);
+void __fastcall d3d_DrawTriangle(u32 i0, u32 i1, u32 i2, u8 textured, u8 gouraud);
+void __fastcall d3d_DrawQuad(u32 i0, u32 i1, u32 i2, u32 i3, u8 textured, u8 gouraud);
+void __fastcall d3d_ClipTriangle(u8 textured, u8 gouraud);
+void __fastcall d3d_SetVertexColors(D3DTLVert** verts, const u8* rgba, u32 flags, const u16* vertexIdx,
+                                    const u16* normalIdx);
+void __fastcall d3d_SetFlatColor(const u8* rgba, u32 flags, const u16* vertexIdx, const u16* normalIdx);
+void __fastcall d3d_OpTriG(const D3DCmdTriG* cmd);
+void __fastcall d3d_OpTriGT(const D3DCmdTriGT* cmd);
+void __fastcall d3d_OpTriFT(const D3DCmdTriFT* cmd);
+void __fastcall d3d_OpQuadG(const D3DCmdQuadG* cmd);
+void __fastcall d3d_OpQuadGT(const D3DCmdQuadGT* cmd);
+void __fastcall d3d_OpQuadF(const D3DCmdQuadF* cmd);
+void __fastcall d3d_OpQuadFT(const D3DCmdQuadFT* cmd);
 
 void __fastcall d3dtex_MaskToShiftBits(u8* outShift, u8* outBits, u32 mask);
 u8* __fastcall d3dtex_GetPaletteData(u16 palette);
