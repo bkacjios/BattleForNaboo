@@ -45,7 +45,7 @@ RE_FUNC(0x0049A2A0, u8, __fastcall, Body_Move_49A2A0, (void* self, ModelInst* in
 RE_FUNC(0x004A2B40, void, __fastcall, Fx_Explosion_4A2B40,
         (const HalVec3* pos, u32 type, f32 size, f32 a, f32 b, f32 c, s32 d));
 RE_FUNC(0x004D6E30, u32, __fastcall, Fx_Emitter_4D6E30, (const HalVec3* pos, ObjId obj, f32 a, f32 b, f32 c, f32 d));
-RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom,
+RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 RE_FUNC(0x0045A300, void*, __fastcall, StaticActor_GetRecord, (u32 id));   // 0x1c bytes, the position first
 RE_FUNC(0x0045A340, LevelActor*, __fastcall, StaticActor_Get, (u32 id));
