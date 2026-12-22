@@ -14,6 +14,14 @@ add_compile_options(-include ${CMAKE_CURRENT_SOURCE_DIR}/src/re/prelude.h)
 # MSVC 6 assumed neither strict aliasing nor undefined signed overflow, and the decompiled code relies on that.
 add_compile_options(-fno-strict-aliasing -fwrapv)
 
+# Native Linux: -DCMAKE_TOOLCHAIN_FILE=cmake/i686-linux.cmake (cmake/linux.cmake). It is always standalone, with the modern
+# renderer and SDL; src/linux has the Windows functions that the game calls.
+if(NOT WIN32)
+    set(RE_STANDALONE ON CACHE BOOL "" FORCE)
+    set(RE_SDL ON CACHE BOOL "" FORCE)
+    set(RE_MODERN_RENDERER ON CACHE BOOL "" FORCE)
+endif()
+
 # What to build. OFF: bfn_re.dll, which hooks the original EXE (the reference build). ON: the standalone
 # "Battle for Naboo RE.exe", with the game's data taken from your own copy of the original EXE (tools/make_image.py).
 option(RE_STANDALONE "build the standalone EXE instead of the hook DLL" OFF)
@@ -52,6 +60,11 @@ endif()
 if(NOT RE_SDL)
     list(FILTER RE_SOURCES EXCLUDE REGEX "/src/sdl/")
 endif()
+if(WIN32)
+    list(FILTER RE_SOURCES EXCLUDE REGEX "/src/linux/")
+else()   # without Direct3D 7
+    list(FILTER RE_SOURCES EXCLUDE REGEX "/src/(dx_glue/(d3d|d3d_draw|d3d_error|d3d_exec|d3d_mode|d3d_texture|ddraw|windowed)|re/testkeys)\\.c$")
+endif()
 if(RE_STANDALONE)
     add_executable(bfn_re WIN32 ${RE_SOURCES})      # with symbols; "Battle for Naboo RE.exe" is the stripped copy
 else()
@@ -60,7 +73,11 @@ endif()
 set_target_properties(bfn_re PROPERTIES PREFIX "")
 target_include_directories(bfn_re PRIVATE src)
 target_compile_options(bfn_re PRIVATE -Wall -Wno-unused-function)
-target_link_libraries(bfn_re PRIVATE winmm dxguid dinput ddraw dsound ole32 dxguid)
+if(WIN32)
+    target_link_libraries(bfn_re PRIVATE winmm dxguid dinput ddraw dsound ole32 dxguid)
+else()
+    include(cmake/linux.cmake)
+endif()
 if(NOT RE_STANDALONE)
     target_link_options(bfn_re PRIVATE -static-libgcc)
     return()
@@ -73,8 +90,8 @@ enable_language(ASM)
 set(RE_IMAGE ${CMAKE_BINARY_DIR}/re_image.S)
 add_custom_command(OUTPUT ${RE_IMAGE}
     COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_image.py ${RE_ORIGINAL_EXE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RE_IMAGE}
-    DEPENDS tools/make_image.py ${RE_ORIGINAL_EXE} ${RE_SOURCES} VERBATIM)
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RE_IMAGE} $<$<NOT:$<BOOL:${WIN32}>>:elf>
+    DEPENDS tools/make_image.py ${RE_ORIGINAL_EXE} ${RE_SOURCES} VERBATIM COMMAND_EXPAND_LISTS)
 set_source_files_properties(${RE_IMAGE} PROPERTIES COMPILE_OPTIONS "-x;assembler")
 target_sources(bfn_re PRIVATE ${RE_IMAGE})
 if(RE_MODERN_RENDERER)
@@ -84,6 +101,9 @@ endif()
 if(RE_SDL)
     include(cmake/sdl.cmake)
     target_link_libraries(bfn_re PRIVATE SDL3::SDL3-static)
+endif()
+if(NOT WIN32)
+    return()
 endif()
 set(RE_IMAGE_BASE 0x400000 CACHE STRING "address of the standalone EXE (tools/check_image.py needs 0x10000000)")
 # Header values as in the original EXE: fixed address, 1 MB stack and heap.

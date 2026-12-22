@@ -395,7 +395,7 @@
 004adf30	Backdrop_LoadRaw	Backdrop* __fastcall Backdrop_LoadRaw(const char* name, u16 tileW, u32 tileH, u32 flag29)	
 004ae420	Shadow_CreateMaterials	void __stdcall Shadow_CreateMaterials(f32 darkest)	Rogue Squadron 00428aa1, frontend/backdrop.c
 004ae7d0	Backdrop_AddShadow	void __fastcall Backdrop_AddShadow(BitmapList* list, Backdrop* b, f32 size, u32 priority)	
-004ae810	Shadow_Create	void __fastcall Shadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority)	
+004ae810	DropShadow_Create	void __fastcall DropShadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority)	
 004ae8f0	Backdrop_UpdateShadow	void __fastcall Backdrop_UpdateShadow(BitmapList* ownerList, BitmapList* list, Backdrop* b, f32 offset)	
 004ae920	Shadow_Update	void __fastcall Shadow_Update(BitmapList* ownerList, BitmapList* list, DropShadow* s, f32 offset)	
 004aea80	Input_ClearQueue	void __cdecl Input_ClearQueue(void)	

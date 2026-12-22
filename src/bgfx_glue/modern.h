@@ -36,7 +36,6 @@ void modern_ResetState(void);         // new mode: the states a new Direct3D dev
 void modern_ScaleView(s32 oldW, s32 oldH);              // the pictures have another size, the mode is the same
 int  modern_AllocVerts(void);
 void modern_FreeVerts(void);
-void d3d_UpdateParticles(const u8* p, u32* age);        // dx_glue/d3d_exec.c: display list command 0x61
 
 // ---- textures (modern_tex.c) ----
 void modern_TexInit(void);

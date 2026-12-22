@@ -329,7 +329,9 @@ void __fastcall d3d_SetViewport(u8* cmd);
 void __fastcall d3d_ClearBorders(u16 x0, u16 y0, u16 x1, u16 y1);
 void __fastcall d3d_Clear(const u8* cmd);
 
-// d3d_texture.c
+// d3d_data.c
+void d3d_UpdateParticles(const u8* p, u32* age);         // display list command 0x61
+struct IDirectDrawPalette* __fastcall d3dtex_GetDDPalette(u16 palette);
 u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);
 

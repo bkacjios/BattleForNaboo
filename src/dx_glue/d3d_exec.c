@@ -334,90 +334,6 @@ static inline void HeightmapSprites(const u8* p)
     }
 }
 
-// DL opcode 0x61: advance the particles of a heightmap cell. Each has a position (s16 x, y, z and two bytes) and a
-// state: u16 age, u16 speed, two velocity table indices. An old particle is moved into the respawn box, or disabled
-// (flags 0x4000 clear). flags: 0x2000 no ageing, 0x40 and 0x20 age into the two bytes, 0x380 and 0x1c00 the two
-// velocity tables (indexed by state byte, age or vertex), 8 wrap around the box. *age keeps the last computed age, which
-// particles without ageing use.
-#ifdef RE_MODERN_RENDERER
-#define UpdateParticles d3d_UpdateParticles     // bgfx_glue/modern_exec.c calls it, too
-void UpdateParticles(const u8* p, u32* age)
-#else
-static void UpdateParticles(const u8* p, u32* age)
-#endif
-{
-    u8* pos = PTR(4);
-    u8* state = PTR(8);
-    s32 dt = S32(0x14);
-    u32 mask = **(u32* const*)(p + 0x1c);
-    s32 min[3], max[3], size[3];
-    if (U8(0x18) & 8) {
-        for (int k = 0; k < 3; k++) {
-            min[k] = g_d3dWrapBox[k];
-            size[k] = g_d3dWrapBox[4 + k];
-            max[k] = size[k] + min[k];
-        }
-    }
-    for (u32 i = 0; i < 32; i++, pos += 8, state += 8) {
-        u32 bit = 1u << i;
-        if (!(mask & bit))
-            continue;
-        u16* st = (u16*)state;
-        s16* v = (s16*)pos;
-        if (!(U32(0x18) & 0x2000)) {
-            st[0] += (u16)(((u32)st[1] * (u32)dt) >> 12);
-            if (st[0] >= 0x1000) {
-                do {
-                    st[0] += 0xf000;
-                    if (!(U32(0x18) & 0x4000)) {
-                        mask &= ~bit;
-                        goto next;
-                    }
-                    for (int k = 0; k < 3; k++) {
-                        u16 r = (u16)game_Rand();
-                        v[k] = (s16)((r & (u16)g_d3dRespawnBox[k]) + (u16)g_d3dRespawnBox[4 + k]);
-                    }
-                    st[0] += (u16)(((u32)st[1] * (u32)dt) >> 12);
-                } while (st[0] >= 0x1000);
-            }
-            *age = st[0] >> 4;
-            if (U8(0x18) & 0x40)
-                pos[6] = *age & 0xfc;
-            if (U8(0x18) & 0x20)
-                pos[7] = *age & 0xfc;
-        }
-        s32 at[3];
-        for (int k = 0; k < 3; k++)
-            at[k] = S16(0x0c + 2 * k) * dt + (s32)((u32)(s32)v[k] << 12);
-        u32 flags = U32(0x18);
-        if (flags & 0x380) {
-            u32 n = (flags & 0x100) ? state[4] : (flags & 0x80) ? *age >> 3 : i;
-            for (int k = 0; k < 3; k++)
-                at[k] += g_d3dVelocityA[n * 4 + k] * dt;
-        }
-        flags = U32(0x18);
-        if (flags & 0x1c00) {
-            u32 n = (flags & 0x800) ? state[5] : (flags & 0x400) ? *age >> 3 : i;
-            for (int k = 0; k < 3; k++)
-                at[k] += g_d3dVelocityB[n * 4 + k] * dt;
-        }
-        for (int k = 0; k < 3; k++)
-            at[k] >>= 12;
-        if (U8(0x18) & 8) {
-            for (int k = 0; k < 3; k++) {
-                if (at[k] < min[k])
-                    at[k] += size[k];
-                else if (at[k] > max[k])
-                    at[k] -= size[k];
-            }
-        }
-        for (int k = 0; k < 3; k++)
-            v[k] = (s16)at[k];
-    next:;
-    }
-    **(u32* const*)(p + 0x1c) = mask;
-}
-
 // Draw a display list: commands {u8 opcode, ...} of fixed sizes in chained blocks, with calls up to 8 deep. Returns 0 if
 // no scene could be begun. Quirk: an unknown opcode is never passed, so it hangs.
 u8 __fastcall d3d_ExecuteDL(u8* dl)
@@ -614,7 +530,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 0x30;
             break;
         case 0x61:
-            UpdateParticles(p, &age);
+            d3d_UpdateParticles(p, &age);
             p += 0x20;
             break;
         case 0x62:

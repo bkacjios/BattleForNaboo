@@ -17,6 +17,7 @@ can be left out, so that the original's behaviour stays available.
 | Wide screen | `RE_ENHANCEMENTS` | done |
 | Game speed independent of the frame rate | `RE_ENHANCEMENTS` | done |
 | Gamepad layout and rumble | `RE_ENHANCEMENTS`, `RE_SDL` | works with a simulated pad |
-| Native Linux, AppImage for the Steam Deck | `RE_SDL` | open |
+| Native Linux | `cmake/i686-linux.cmake` | works: menus and level 2 tested. Sound and pads not tested yet |
+| AppImage for the Steam Deck | | open |
 | Windows installer | | open |
 | Level editor | `RE_EDITOR` | open |

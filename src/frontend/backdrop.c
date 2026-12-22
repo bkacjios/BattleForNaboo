@@ -247,11 +247,11 @@ RE_HOOK(0x004AE420, Shadow_CreateMaterials);
 
 void __fastcall Backdrop_AddShadow(BitmapList* list, Backdrop* b, f32 size, u32 priority)
 {
-    Shadow_Create(list, &b->shadow, b->bitmap, b->file->width, b->file->height, size, priority);
+    DropShadow_Create(list, &b->shadow, b->bitmap, b->file->width, b->file->height, size, priority);
 }
 RE_HOOK(0x004AE7D0, Backdrop_AddShadow);
 
-void __fastcall Shadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority)
+void __fastcall DropShadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority)
 {
     s->bottom = gsys_malloc(sizeof(HalBitmap), 0);
     s->right = gsys_malloc(sizeof(HalBitmap), 0);
@@ -270,7 +270,7 @@ void __fastcall Shadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner,
     BitmapList_Add(list, s->bottom, priority);
     BitmapList_Add(list, s->right, priority);
 }
-RE_HOOK(0x004AE810, Shadow_Create);
+RE_HOOK(0x004AE810, DropShadow_Create);
 
 void __fastcall Backdrop_UpdateShadow(BitmapList* ownerList, BitmapList* list, Backdrop* b, f32 offset)
 {

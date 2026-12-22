@@ -11,8 +11,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#define LIB_NAME(fn) "_" #fn
+#define STDCALL(fn, bytes) fn@bytes
+#else
+#define LIB_NAME(fn) #fn
+#define STDCALL(fn, bytes) fn       // src/linux
+#endif
 #define RE_LIB2(addr, fn) \
-    __asm__(".text\n.p2align 2\n.globl re_fn_" #addr "\nre_fn_" #addr ":\n\tjmp _" #fn "\n");
+    __asm__(".text\n.p2align 2\n.globl re_fn_" #addr "\nre_fn_" #addr ":\n\tjmp " LIB_NAME(fn) "\n");
 #define RE_LIB(addr, fn) RE_LIB2(addr, fn)
 #define KEEP __attribute__((used))
 
@@ -139,11 +146,11 @@ RE_LIB(0x0050596A, atoi)
 RE_LIB(0x00505A37, toupper)
 RE_LIB(0x00511206, _strupr)
 
-RE_LIB(0x004F2C94, DirectDrawEnumerateExA@12)
-RE_LIB(0x004F2C9A, DirectDrawCreate@12)
-RE_LIB(0x004F2CA0, DirectDrawCreateEx@16)
-RE_LIB(0x004F3FE0, DirectInputCreateA@16)
-RE_LIB(0x005111FA, DirectSoundCreate@12)
-RE_LIB(0x00511200, DirectSoundEnumerateA@8)
+RE_LIB(0x004F2C94, STDCALL(DirectDrawEnumerateExA, 12))
+RE_LIB(0x004F2C9A, STDCALL(DirectDrawCreate, 12))
+RE_LIB(0x004F2CA0, STDCALL(DirectDrawCreateEx, 16))
+RE_LIB(0x004F3FE0, STDCALL(DirectInputCreateA, 16))
+RE_LIB(0x005111FA, STDCALL(DirectSoundCreate, 12))
+RE_LIB(0x00511200, STDCALL(DirectSoundEnumerateA, 8))
 
 #endif

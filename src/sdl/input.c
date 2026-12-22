@@ -3,6 +3,8 @@
 // Force feedback is SDL's rumble instead (sdl/rumble.c), on every stick opened here.
 // A pad that SDL knows always looks as an Xbox pad does to DirectInput (gsys/input.h, PAD_A ...), whatever its driver
 // numbers its axes and buttons.
+// The native Linux build has all of DirectInput here: the keyboard and the mouse come from the window's events
+// (linux/window.c).
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,12 +15,18 @@
 #include <SDL3/SDL.h>
 
 #include "sdl/input.h"
+#ifndef _WIN32
+#include "linux/linux.h"
+// The data formats only have to be told apart from each other; the game passes their addresses on.
+const u8 c_dfDIMouse[1], c_dfDIKeyboard[1], c_dfDIJoystick[1];
+#endif
 
 enum { DI_OK_ = 0, DI_FAIL = (s32)0x80004005 };
 
 typedef struct Device {
     void** vtbl;
     LONG refs;
+    enum { JOYSTICK, MOUSE, KEYBOARD } kind;
     SDL_Joystick* joystick;
     SDL_Gamepad* pad;              // or NULL: `joystick` as it is
     s32 min[6], max[6], dead[6];   // of each axis; dead zone in 1/10000
@@ -83,6 +91,12 @@ static s32 __stdcall GetCapabilities(Device* d, u32* caps)   // DIDEVCAPS
     memset(caps, 0, size);
     caps[0] = size;
     caps[1] = 1;                   // attached
+    if (d->kind != JOYSTICK) {
+        caps[2] = d->kind == MOUSE ? 0x202 : 0x403;
+        caps[3] = d->kind == MOUSE ? 3 : 0;
+        caps[4] = d->kind == MOUSE ? 4 : 256;
+        return DI_OK_;
+    }
     caps[1] |= SDL_GetBooleanProperty(SDL_GetJoystickProperties(d->joystick), SDL_PROP_JOYSTICK_CAP_RUMBLE_BOOLEAN, false)
                    ? 0x100 : 0;    // DIDC_FORCEFEEDBACK
     caps[2] = 4;
@@ -97,6 +111,12 @@ static s32 __stdcall GetDeviceInfo(Device* d, u8* info)      // DIDEVICEINSTANCE
     const u32 size = *(u32*)info;
     memset(info, 0, size);
     *(u32*)info = size;
+    if (d->kind != JOYSTICK) {
+        *(u32*)(info + 0x24) = d->kind == MOUSE ? 0x202 : 0x403;     // traditional mouse, enhanced keyboard
+        strcpy((char*)info + 0x28, d->kind == MOUSE ? "Mouse" : "Keyboard");
+        strcpy((char*)info + 0x12c, d->kind == MOUSE ? "Mouse" : "Keyboard");
+        return DI_OK_;
+    }
     const SDL_JoystickType t = SDL_GetJoystickType(d->joystick);
     const u32 type = d->pad || t == SDL_JOYSTICK_TYPE_GAMEPAD ? 0x404 : t == SDL_JOYSTICK_TYPE_WHEEL ? 0x604 :
                      t == SDL_JOYSTICK_TYPE_FLIGHT_STICK ? 0x304 : 0x204;
@@ -112,7 +132,7 @@ static s32 __stdcall SetProperty(Device* d, uintptr_t property, const u32* p)   
     const u32 axis = p[2] / 4;
     if (property == 9 || p[3] != 1)                          // centring spring
         return DI_OK_;
-    if (axis >= (u32)(Axes(d) < 2 ? 2 : Axes(d)))
+    if (d->kind != JOYSTICK || axis >= (u32)(Axes(d) < 2 ? 2 : Axes(d)))
         return DI_FAIL;
     if (property == 4) {
         d->min[axis] = (s32)p[4];
@@ -186,6 +206,20 @@ static u32 HatAngle(u8 hat)        // hundredths of a degree, clockwise from up
 static s32 __stdcall GetDeviceState(Device* d, u32 size, void* out)
 {
     memset(out, 0, size);
+#ifndef _WIN32
+    if (d->kind == MOUSE) {
+        struct { s32 x, y, z; u8 buttons[4]; }* m = out;
+        linux_TakeMouse(&m->x, &m->y, &m->z);
+        for (int i = 0; i < 4; i++)
+            m->buttons[i] = linux_mouseButtons[i];
+        return DI_OK_;
+    }
+    if (d->kind == KEYBOARD) {
+        for (u32 i = 0; i < 256 && i < size; i++)
+            ((u8*)out)[i] = linux_keys[i];
+        return DI_OK_;
+    }
+#endif
     struct { s32 axis[6], slider[2]; u32 pov[4]; u8 buttons[32]; }* j = out;
     if (!SDL_JoystickConnected(d->joystick))
         return DI_FAIL;
@@ -196,7 +230,7 @@ static s32 __stdcall GetDeviceState(Device* d, u32 size, void* out)
             j->pov[i] = i == 0 ? HatAngle(PadHat(d->pad)) : 0xffffffffu;
         for (int i = 0; i < 10; i++)
             j->buttons[i] = SDL_GetGamepadButton(d->pad, s_padButtons[i]) ? 0x80 : 0;
-        // The triggers also as buttons 10 and 11 (PAD_LT, PAD_RT), pulled half way: the snowspeeder's air brakes.
+        // The triggers also as buttons 10 and 11 (PAD_LT, PAD_RT), pulled half way.
         j->buttons[10] = SDL_GetGamepadAxis(d->pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16384 ? 0x80 : 0;
         j->buttons[11] = SDL_GetGamepadAxis(d->pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16384 ? 0x80 : 0;
         return DI_OK_;
@@ -223,6 +257,11 @@ static s32 __stdcall CreateDevice(Input* di, const u32* guid, Device** out, void
     Device* d = calloc(1, sizeof *d);
     d->vtbl = s_deviceVtbl;
     d->refs = 1;
+    if (guid[0] == 0x6f1d2b60 || guid[0] == 0x6f1d2b61) {    // GUID_SysMouse, GUID_SysKeyboard
+        d->kind = guid[0] == 0x6f1d2b60 ? MOUSE : KEYBOARD;
+        *out = d;
+        return DI_OK_;
+    }
     d->pad = SDL_IsGamepad(guid[0]) ? SDL_OpenGamepad(guid[0]) : NULL;
     d->joystick = d->pad ? SDL_GetGamepadJoystick(d->pad) : SDL_OpenJoystick(guid[0]);
     if (!d->joystick) {
@@ -290,3 +329,11 @@ void* sdl_JoystickInput(void)
     return &input;
 }
 
+#ifndef _WIN32
+s32 WINAPI DirectInputCreateA(void* instance, u32 version, void** out, void* outer)
+{
+    (void)instance, (void)version, (void)outer;
+    *out = sdl_JoystickInput();
+    return DI_OK_;
+}
+#endif

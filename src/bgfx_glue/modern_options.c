@@ -17,6 +17,11 @@
 ModernOptions g_modernOptions;
 
 static char s_commandLine[16];
+#ifdef _WIN32
+enum { DEFAULT_API = -1 };      // Direct3D 7
+#else
+enum { DEFAULT_API = 1 };       // Vulkan (s_apis in modern_dev.c)
+#endif
 static int s_api = -1, s_apiKnown;
 
 static int Read(const char* variable, const char* name, char out[32])
@@ -85,10 +90,14 @@ int modern_ChosenApi(void)
         if (s_commandLine[0])
             lstrcpynA(v, s_commandLine, sizeof v);
         else if (!Read("RE_VIDEO", "Renderer", v))
-            return s_api;
+            return s_api = DEFAULT_API;
         s_api = modern_FindApi(v);
         if (s_api < 0 && lstrcmpiA(v, "d3d7") != 0)
             re_Log("modern: unknown renderer \"%s\", Direct3D 7 is used\n", v);
+#ifndef _WIN32
+        if (s_api < 0)                  // also "d3d7", which is only there on Windows
+            s_api = DEFAULT_API;
+#endif
     }
     return s_api;
 }

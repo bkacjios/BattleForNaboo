@@ -18,6 +18,9 @@
 #include "bgfx_glue/modern.h"
 #include "bgfx_glue/shaders/shaders.h"
 #include "bgfx_glue/modern_window.h"
+#ifdef __linux__
+#include "linux/native_window.h"
+#endif
 #include "gsys/gsys.h"
 
 #define g_hMainWnd RE_GLOBAL(0x005FB848, HWND)
@@ -34,8 +37,10 @@ static const struct Api {
     sizeof(fs_depth_##s), sizeof(vs_sun_##s), sizeof(fs_sun_##s)}
     API("OpenGL", "opengl", BGFX_RENDERER_TYPE_OPENGL, gl),
     API("Vulkan", "vulkan", BGFX_RENDERER_TYPE_VULKAN, vk),
+#ifdef _WIN32
     API("Direct3D 12", "d3d12", BGFX_RENDERER_TYPE_DIRECT3D12, dx12),
     API("Direct3D 11", "d3d11", BGFX_RENDERER_TYPE_DIRECT3D11, dx11),
+#endif
 };
 enum { API_COUNT = sizeof s_apis / sizeof *s_apis };
 
@@ -94,7 +99,7 @@ static u32 s_windowW, s_windowH, s_reset;
 static DWORD s_shown;                     // when the window last got a picture
 static int s_owed;                        // it has not got the newest one
 static bgfx_swap_chain_t s_chain;
-#if defined RE_ENHANCEMENTS && defined MODERN_HAS_WINDOWED
+#if defined RE_ENHANCEMENTS && defined MODERN_HAS_WINDOWED && defined _WIN32
 #define MODERN_EXCLUSIVE
 static int s_exclusive;                   // exclusive full screen was asked for, and not yet given back
 int* re_bgfx_exclusive(void);             // third_party/patches/bgfx-exclusive.patch: 1 it is, 0 not, -1 not done yet
@@ -440,7 +445,12 @@ static int StartApi(const struct Api* api)
     init.type = api->type;
     init.fallback = false;
     init.reset = s_reset = ResetFlags();
+#ifdef __linux__
+    init.platformData.type = linux_NativeWindow(&init.swapChain.ndt, &init.swapChain.nwh) ?
+        BGFX_NATIVE_WINDOW_HANDLE_TYPE_WAYLAND : BGFX_NATIVE_WINDOW_HANDLE_TYPE_DEFAULT;
+#else
     init.swapChain.nwh = g_hMainWnd;
+#endif
     init.swapChain.width = client.right > 0 ? (u32)client.right : 640;
     init.swapChain.height = client.bottom > 0 ? (u32)client.bottom : 480;
     s_chain = init.swapChain;

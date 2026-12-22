@@ -24,13 +24,13 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmdLine, int show)
     // The MSVC start-up sets the x87 to 53-bit precision, the MinGW one to 64-bit. New threads start with 53 bits.
     const unsigned short cw = 0x27f;
     __asm__ volatile("fldcw %0" : : "m"(cw));
-#ifdef RE_ENHANCEMENTS
+#if defined RE_ENHANCEMENTS && defined _WIN32
     // Real pixels: otherwise Windows scales the window up on monitors set to more than 100 %.
     BOOL(WINAPI * perMonitor)(HANDLE) = (void*)GetProcAddress(GetModuleHandleA("user32.dll"), "SetProcessDpiAwarenessContext");
     if (!perMonitor || !perMonitor((HANDLE)-4))         // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
         SetProcessDPIAware();
 #endif
-#ifdef RE_SDL
+#if defined RE_SDL && defined _WIN32     // on Linux src/linux/main.c does this
     // The game's folder is the EXE's, or its data_pc: no installer has to have set anything, whatever the current one is.
     char folder[MAX_PATH];
     const DWORD n = GetModuleFileNameA(NULL, folder, sizeof folder);

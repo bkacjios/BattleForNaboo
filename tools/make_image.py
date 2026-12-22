@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the standalone build's data object from an original BFN.EXE.
 
-    tools/make_image.py ORIGINAL.exe SRC_DIR OUT.S
+    tools/make_image.py ORIGINAL.exe SRC_DIR OUT.S [elf]
 
 OUT.S defines `re_image` (src/re/hook.h): the original .rdata, .data, the zeroed variables behind it and the import
 slots, in one piece. Every pointer in it (found through the original's relocation table) is written as a symbol, so the
@@ -12,7 +12,7 @@ linker can put it anywhere:
     to the original C library's internals  0xC0000000 + address: nothing uses them; following one is an access violation
 
 It also defines re_fn_0xADDR for each used entry of the EXE's jump table (0x401005 and up) as a jump to our function.
-The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
+With "elf" the object is for the native Linux build: plain symbol names. The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
 Requires: python3 -m pip install pefile.
 """
 import glob
@@ -33,7 +33,8 @@ IMPORTS = {
 
 
 def main():
-    if len(sys.argv) != 4:
+    elf = sys.argv[4:] == ["elf"]
+    if len(sys.argv) != (5 if elf else 4):
         sys.exit(__doc__)
     original, src, out = sys.argv[1:4]
     if not os.path.exists(original):
@@ -85,7 +86,7 @@ def main():
         for i in dll.imports:
             name = (i.name or b"").decode()
             if name in IMPORTS:
-                slots[i.address] = IMPORTS[name]
+                slots[i.address] = IMPORTS[name][1:].split("@")[0] if elf else IMPORTS[name]
                 seen.add(name)
     if set(IMPORTS) - seen:
         sys.exit("no import of %s" % ", ".join(sorted(set(IMPORTS) - seen)))
@@ -94,7 +95,7 @@ def main():
     with open(binary, "wb") as f:
         f.write(image[START - BASE:raw_end - BASE])
     lines = ["# Made by tools/make_image.py from an original EXE: copyrighted game data, do not publish.",
-             '.section .reimage, "dw"', ".balign 4096", ".globl re_image", "re_image:"]
+             '.section .data.reimage, "aw", %progbits' if elf else '.section .reimage, "dw"', ".balign 4096", ".globl re_image", "re_image:"]
     pos = START
     for at in sorted(words):
         if at > pos:
@@ -115,6 +116,8 @@ def main():
             sys.exit("the source uses the function at %#x, which nothing defines" % at)
         lines += [".globl re_fn_0x%08X" % at, "re_fn_0x%08X: jmp re_fn_0x%08X" % (at, target(at))]
         jumps += 1
+    if elf:
+        lines.append('.section .note.GNU-stack, "", %progbits')
     with open(out, "w") as f:
         f.write("\n".join(lines) + "\n")
     print("%s: %d bytes of original data, %s, %d jumps" % (

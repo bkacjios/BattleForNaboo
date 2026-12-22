@@ -97,9 +97,14 @@ static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8** mip, co
     }
 }
 
+// Forgets all textures, as d3dtex_Init: at a mode change the game has freed the records and the palettes already, with the
+// rest of its temporary memory.
 void modern_TexInit(void)
 {
-    modern_TexFreeAll();
+    memset(g_d3dTextures, 0, MAX_TEXTURES * sizeof g_d3dTextures[0]);
+    for (u32 i = 0; i < MAX_TEXTURES; i++)
+        g_d3dPalettes[i].rgb = NULL;
+    modern_TexFreeAll();                  // what is left: the renderer's own
 }
 
 void modern_TexFreeAll(void)

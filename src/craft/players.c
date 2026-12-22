@@ -369,6 +369,10 @@ RE_FUNC(0x005056EF, s32, __cdecl, crt_atexit, (void (__cdecl* fn)(void)));
 
 void __cdecl Players_Exit(void)
 {
+#ifdef RE_FIXES     // closed in a level: the memory manager has ended, and the craft's memory with it
+    if (!gsys_IsMemoryInitialized())
+        return;
+#endif
     for (u32 n = 0; n < 2; n++)
         Players_Remove(&g_Players, n);
 }

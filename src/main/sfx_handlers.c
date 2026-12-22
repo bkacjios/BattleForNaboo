@@ -1,4 +1,5 @@
 // The effect objects: expanding shock waves and flashes, sprites, smoke, dust and water.
+#include "world/move.h"
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/frame.h"
@@ -34,7 +35,7 @@ RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 
 #define g_Time             RE_GLOBAL(0x00543040, f32)
 #define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (u16 * hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
 RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
 RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, f32 a, u32 b));
 
@@ -1269,9 +1270,9 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
         Sfx_SpawnImpactGlows(body, NULL, 1.0f, NULL, room);
         return 2;
     }
-    u16 hit[10];
-    f32 height = Terrain_Probe(hit, pos->x, pos->z);
-    if (hit[0] != 3) {
+    WorldHit hit;
+    f32 height = Terrain_Probe(&hit, pos->x, pos->z);
+    if (hit.unk_00 != 3) {
         World_Unk_4A1C40(pos, 0, 0.02f, 0, -1);
         World_Unk_4A22A0(pos, g_GlowColor, 0.01f, 0);
         if (id == g_PlayerObjIds[0]) {
@@ -1292,7 +1293,7 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
         }
         return 0;
     }
-    HalVec3 spot = {*(const f32*)(hit + 2), height, *(const f32*)(hit + 6)};
+    HalVec3 spot = {hit.pos.x, height, hit.pos.z};
     Sfx_SpawnDustPuff(&spot, 0.01f, 0.6f);
     // The original also builds a frame along vel here and uses it for nothing.
     spot.y = (f32)((double)spot.y - 0.2f);

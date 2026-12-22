@@ -242,11 +242,14 @@ void __stdcall gsys_free(void* ptr)
     GsysMemBlockHeader* block = (GsysMemBlockHeader*)((u8*)ptr - 0x10);
     if (block->guard0 != kGuard || block->guard1 != kGuard) {
         gsys_ErrorPrintf("gsys_free(): Memory prologue has been damaged at address 0x%08x!\n", ptr);
+        re_Log("memory: prologue of %p damaged or freed twice, freed from %p", ptr, __builtin_return_address(0));
         return;
     }
     const u32* tail = (const u32*)((u8*)ptr + ((block->record->size + 15) & ~15u));
     if (tail[0] != kGuard || tail[1] != kGuard) {
         gsys_ErrorPrintf("gsys_free(): Memory epilogue has been damaged at address 0x%08x!\n", ptr);
+        re_Log("memory: epilogue of %p damaged or freed twice (size %u), freed from %p", ptr, block->record ? block->record->size : 0,
+               __builtin_return_address(0));
         return;
     }
     re_JunkForget(ptr);

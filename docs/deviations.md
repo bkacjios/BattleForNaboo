@@ -20,6 +20,14 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 | Program name | from the command line; cut at the first blank, which breaks folders with blanks | always `BFN` (`BFN.LOG`, `BFN_ENABLE_LOGFILE`) |
 | C library | MSVC 6 | MinGW's; `qsort` and `bsearch` are written like MSVC's, because the order of equal elements shows |
 
+## Native Linux (`src/linux`)
+
+| what | Windows | Linux |
+|---|---|---|
+| Window, keyboard, mouse | Windows, DirectInput | SDL |
+| Graphics | Direct3D 7 unless another one is chosen | Vulkan, or OpenGL (`RE_VIDEO=opengl`); no Direct3D |
+| Where the game is | the EXE's folder | `RE_GAME_DIR`, else the current folder, else the program's |
+
 ## SDL3 (`RE_SDL`)
 
 | what | original | RE_SDL |
@@ -66,6 +74,7 @@ What a player can see or hear, or what can crash or hang:
 | Lists written past their end: particle groups, speech choices, subtitle rows, bitmaps, text tiles, the texture pool, 3D sound groups | checked; the bitmap list grows | `QupaCreate`, `Script_SpeakOne`, `Subtitles_Show`, `BitmapList_Add`, `TextSet_Layout`, `TexPool_Get`, `s3dAddRunning` |
 | A word wider than the line makes the text layout run past the start of the text | the word is not wrapped | `TextSet_Layout` |
 | Missing models, objects, targets and views are used all the same | left out | `SphereCreate`, `SphereUpdate`, `ChunkCreate`, `Sfx_SurfaceHeight`, `Particle_Spawn`, `GroundShadow_Project`, `ModelGlow_Draw`, `Missile_PickTarget`, `AiSys_Create`, `AiSpawner_Spawn`, `hal_CompileObject` |
+| Closing the program in a level crashes: the craft is freed after the memory manager has ended | it ends quietly | `Players_Exit` |
 | Loops that may never end: unused lights, the gallery without entries, unknown display list commands, blank frames in one memory mode | they end | `LightSet_Animate`, `Gallery_InitMenu`, `d3d_ExecuteDL`, `Video_ShowBlankFrames` |
 | Joystick: the axes and the hat are those of the first one, whichever is selected; a centred hat counts as pressed | the selected one; nothing pressed | `Ctrl_Update`, `Ctrl_GetPovButtons`, `Ctrl_IsJoyButtonPressed` |
 | Menus: the records' yes/no line and the sliders keep their 640x480 size in other resolutions | scaled | `Records_UpdateMenu`, `Slider_Alloc` |

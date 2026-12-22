@@ -54,6 +54,6 @@ Backdrop* __fastcall Backdrop_Alloc(u32 flags, u16 tileW, u32 tileH);
 Backdrop* __fastcall Backdrop_LoadRaw(const char* name, u16 tileW, u32 tileH, u32 flag29);
 void __stdcall Shadow_CreateMaterials(f32 darkest);
 void __fastcall Backdrop_AddShadow(BitmapList* list, Backdrop* b, f32 size, u32 priority);
-void __fastcall Shadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority);
+void __fastcall DropShadow_Create(BitmapList* list, DropShadow* s, HalBitmap* owner, u32 width, u32 height, f32 size, u32 priority);
 void __fastcall Backdrop_UpdateShadow(BitmapList* ownerList, BitmapList* list, Backdrop* b, f32 offset);
 void __fastcall Shadow_Update(BitmapList* ownerList, BitmapList* list, DropShadow* s, f32 offset);

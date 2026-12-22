@@ -60,6 +60,17 @@ tools/run_game.sh --standalone                                   # or copy it in
 It takes the game's data from your copy of the original EXE and needs `python3` with `pefile`. Never publish it: it contains that
 data. It has some fixes and needs no disc; [Differences from the original](docs/deviations.md) lists them and their switches.
 
+### Native Linux
+
+```sh
+cmake -S . -B build-linux -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/i686-linux.cmake
+cmake --build build-linux                                        # build-linux/battle_for_naboo_re
+tools/run_linux.sh                                               # the game, without Wine; a number starts with that level
+```
+
+A 32-bit program over SDL3 and bgfx (Vulkan or OpenGL). Needs GCC with 32-bit libraries (`multilib` on Arch). The same standalone
+build otherwise: never publish it either.
+
 ## How it works
 
 `bfn_re.exe` is the original EXE plus one import: `bfn_re.dll`. When the DLL is loaded, it sends each original function that
