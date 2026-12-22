@@ -247,6 +247,9 @@
 0041cfb0	d3d_SetFlatColor		Rogue Squadron 0057a850, dx_glue/d3d_draw.c
 0041d170	d3d_OpQuadG		Rogue Squadron 0057a920, dx_glue/d3d_draw.c
 0041d230	d3d_DrawQuad		Rogue Squadron 0057a9b0, dx_glue/d3d_draw.c
+0041db30	d3d_SetDepthState		
+0041dba0	d3d_AlphaBlendOff		
+0041dbc0	d3d_AlphaBlendOn		
 0041dc10	d3d_SetFogColor		Rogue Squadron 0057b770, dx_glue/d3d.c
 0041dc60	d3d_SetFogRange		Rogue Squadron 0057b7b0, dx_glue/d3d.c
 0041dc90	d3d_ApplyFog		Rogue Squadron 0057b7d0, dx_glue/d3d.c
@@ -254,6 +257,7 @@
 0041ddc0	d3d_GetVendorQuirk		Rogue Squadron 0057b880, dx_glue/d3d_texture.c
 0041de10	d3d_EnumerateDevices		Rogue Squadron 0057b8c0, dx_glue/d3d_mode.c
 0041e220	d3d_SetMode		Rogue Squadron 0057bbf0, dx_glue/d3d_mode.c
+0041e7f0	d3d_EnumZBufferCallback		
 0041e860	d3d_ReleaseDevice		Rogue Squadron 0057c170, dx_glue/d3d.c
 0041e8a0	d3d_Init		Rogue Squadron 0057c1a0, dx_glue/d3d.c
 0041e960	d3d_Shutdown		Rogue Squadron 0057c240, dx_glue/d3d.c
@@ -262,18 +266,35 @@
 0041ea30	d3d_SetGamma		Rogue Squadron 0057c2e0, dx_glue/d3d.c
 0041eb40	d3d_LockFrameBuffer		Rogue Squadron 0057c3b0, dx_glue/d3d.c
 0041ec80	d3d_UnlockFrameBuffer		
+0041fcf0	d3dtex_GetPaletteData		
 0041fd20	d3dtex_FreePalette		Rogue Squadron 00571f70, dx_glue/d3d_texture.c
+0041fd70	d3dtex_UploadPalette		
 0041fda0	d3dtex_UploadPaletteEntries		Rogue Squadron 00571fb0, dx_glue/d3d_texture.c
+0041fe30	d3dtex_CopyPaletteRange		
+0041feb0	d3dtex_SetPaletteColours		
 0041ff20	d3dtex_CreatePalette		Rogue Squadron 00572080, dx_glue/d3d_texture.c
 004200d0	d3dtex_CreateSoftPalette		Rogue Squadron 005721e0, dx_glue/d3d_texture.c
+00420210	d3dtex_GetPaletteColours		
 004202d0	d3dtex_RotatePalette		Rogue Squadron 005722e0, dx_glue/d3d_texture.c
+00420490	d3dtex_GetPaletteIndex		
 004204c0	d3dtex_FreeTexture		Rogue Squadron 00572460, dx_glue/d3d_texture.c
 00420530	d3dtex_CreateTexture		Rogue Squadron 005724b0, dx_glue/d3d_texture.c
+004211d0	d3dtex_GetDDPalette		
+00421200	d3dtex_LockLevels		
+004212a0	LockLevelCallback		
+00421370	d3dtex_UnlockLevels		
+004213e0	UnlockLevelCallback		
 00421430	d3dtex_GetSize		Rogue Squadron 00572e40, dx_glue/d3d_texture.c
 00421480	d3dtex_FlagsEqual		Rogue Squadron 00572e80, dx_glue/d3d_texture.c
+004214c0	d3dtex_TexAnimBeginLock		
+00421550	d3dtex_TexAnimReadBack		
 00421670	d3dtex_TexAnimUnlock		Rogue Squadron 00572f10, dx_glue/d3d_texture.c
 004217b0	d3dtex_MaskToShiftBits		Rogue Squadron 00573010, dx_glue/d3d_texture.c
+00421830	d3dtex_LockSurface		
+004218b0	d3dtex_UnlockSurface		
 004218e0	d3dtex_GetPixelFormatDesc		Rogue Squadron 00573070, dx_glue/d3d_texture.c
+00421a10	d3dtex_GetFlags		
+00421a30	d3d_IsAlphaTestSupported		
 00421a50	d3dtex_Init		Rogue Squadron 00573190, dx_glue/d3d_texture.c
 00422240	d3dtex_SelectUVQuirkMode		Rogue Squadron 005739f0, dx_glue/d3d_texture.c
 00422630	d3dtex_FreeAll		Rogue Squadron 00573ce0, dx_glue/d3d_texture.c

@@ -196,3 +196,62 @@ u8 d3d_UnlockFrameBuffer(void)
     return surf->lpVtbl->Unlock(surf, NULL) == 0;
 }
 RE_HOOK(0x0041EC80, d3d_UnlockFrameBuffer);
+
+// z test and z write; nothing without a z buffer. The test is LESSEQUAL if the device has the ZTEST raster cap, else
+// LESS; off is ALWAYS.
+void __fastcall d3d_SetDepthState(u8 zTest, u8 zWrite)
+{
+    if (!g_d3d.useZBuffer)
+        return;
+    D3DDEVICEDESC7* caps = (D3DDEVICEDESC7*)g_d3d.caps;
+    u32 mask = (caps->dpcTriCaps.dwRasterCaps & D3DPRASTERCAPS_ZTEST) ? 0xfffffffcu : 0xfffffffau;
+    SetRS(D3DRENDERSTATE_ZFUNC, (zTest ? mask : 0u) + 8);
+    SetRS(D3DRENDERSTATE_ZWRITEENABLE, zWrite != 0);
+}
+RE_HOOK(0x0041DB30, d3d_SetDepthState);
+
+void d3d_AlphaBlendOff(void)
+{
+    SetRS(D3DRENDERSTATE_ALPHABLENDENABLE, 0);
+}
+RE_HOOK(0x0041DBA0, d3d_AlphaBlendOff);
+
+// Source alpha blending; the factors are left alone if the device cannot do them.
+void d3d_AlphaBlendOn(void)
+{
+    if (!g_d3d.noAdditive) {
+        SetRS(D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA);
+        SetRS(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    }
+    SetRS(D3DRENDERSTATE_ALPHABLENDENABLE, 1);
+}
+RE_HOOK(0x0041DBC0, d3d_AlphaBlendOn);
+
+// 1 = TI Permedia 2 (104c:3d07), 2 = NVIDIA Riva 128 (12d2:0018), else 0.
+u32 d3d_GetVendorQuirk(void)
+{
+    const DDDEVICEIDENTIFIER2* id = (const DDDEVICEIDENTIFIER2*)g_ddraw.ident;
+    u32 vendor = id->dwVendorId;
+    u32 device = id->dwDeviceId;
+    if (vendor == 0x104c)
+        return device == 0x3d07 ? 1 : 0;
+    if (vendor == 0x12d2)
+        return device == 0x18 ? 2 : 0;
+    return 0;
+}
+RE_HOOK(0x0041DDC0, d3d_GetVendorQuirk);
+
+// EnumZBufferFormats callback: keep the deepest z buffer format (with the TNT quirk only one of the display depth)
+// and copy it to `best`.
+HRESULT __stdcall d3d_EnumZBufferCallback(DDPIXELFORMAT* pf, void* best)
+{
+    if (pf->dwFlags & DDPF_ZBUFFER) {
+        u32 depth = pf->dwZBufferBitDepth;
+        if (g_d3d.zBufferDepth < depth && (!(g_d3d.flags & 0x80) || g_d3d.bpp == depth)) {
+            g_d3d.zBufferDepth = depth;
+            *(DDPIXELFORMAT*)best = *pf;
+        }
+    }
+    return 1;
+}
+RE_HOOK(0x0041E7F0, d3d_EnumZBufferCallback);

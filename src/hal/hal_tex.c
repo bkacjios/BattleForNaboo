@@ -3,36 +3,16 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "hal/hal.h"
+#include "dx_glue/d3d.h"
 
 #include <windows.h>
 #include <mmsystem.h>
 #include <string.h>
 
-RE_FUNC(0x0041FCF0, u32, __fastcall, d3dtex_GetPaletteData, (u16 palette));
-RE_FUNC(0x0041FD70, void, __fastcall, d3dtex_UploadPalette, (u16 palette));
-RE_FUNC(0x0041FE30, u8, __fastcall, d3dtex_CopyPaletteRange,
-        (u8* dst, const u8* src, u32 first, u32 count, u32 hasAlpha, u32 mode));
-RE_FUNC(0x0041FEB0, u8, __fastcall, d3dtex_SetPaletteColours,
-        (u16 palette, const u8* rgb, u32 first, u32 count, u32 hasAlpha, u32 mode));
-RE_FUNC(0x0041FF20, u16, __fastcall, d3dtex_CreatePalette, (u16 oldPalette, const u8* rgb, u32 count));
-RE_FUNC(0x00420210, u8, __fastcall, d3dtex_GetPaletteColours,
-        (u16 palette, u8* rgb, u32 first, u32 count, u32 hasAlpha));
-RE_FUNC(0x004202D0, u8, __fastcall, d3dtex_RotatePalette, (u16 palette, u8 first, u16 count, s8 dir));
 RE_FUNC(0x00421A50, void, __cdecl, d3dtex_Init, (void));
-RE_FUNC(0x00420490, u16, __fastcall, d3dtex_GetPaletteIndex, (u16 texture));
-RE_FUNC(0x004204C0, void, __fastcall, d3dtex_FreeTexture, (u16 texture));
 RE_FUNC(0x00420530, u16, __fastcall, d3dtex_CreateTexture,
         (u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags, u8 mipCount,
          u8 alphaPlaneShift, u32* colourKey, char* name));
-RE_FUNC(0x00421430, void, __fastcall, d3dtex_GetSize, (u16 texture, u16* width, u16* height));
-RE_FUNC(0x00421480, u8, __fastcall, d3dtex_FlagsEqual, (u16 texture, u16 flags));
-RE_FUNC(0x004214C0, void, __fastcall, d3dtex_TexAnimBeginLock, (u16 texture, HalTexLock* lock));
-RE_FUNC(0x00421550, void, __fastcall, d3dtex_TexAnimReadBack, (u8** dst, HalTexLock* lock));
-RE_FUNC(0x00421670, void, __fastcall, d3dtex_TexAnimUnlock, (HalTexLock* lock, u8* src));
-RE_FUNC(0x00421830, void*, __fastcall, d3dtex_LockSurface, (u16 texture));
-RE_FUNC(0x004218B0, void, __fastcall, d3dtex_UnlockSurface, (u16 texture));
-RE_FUNC(0x004218E0, void, __fastcall, d3dtex_GetPixelFormatDesc, (u16 texture, void* out));
-RE_FUNC(0x00422630, void, __cdecl, d3dtex_FreeAll, (void));
 RE_FUNC(0x0041ECC0, u8, __fastcall, d3dtex_ConvertImage,
         (u8* dst, u16 texture, u8** mip, const u8* palette, u32 shift, const u8* colourKey));
 
@@ -348,7 +328,7 @@ u8 __fastcall hal_TexAnimLockBuffer(u16 material, HalTexLock* lock, u8** buffer)
         lock->ownsBuffer = 0;
     }
     if (g_halDriverType == 1)
-        d3dtex_TexAnimReadBack(buffer, lock);
+        d3dtex_TexAnimReadBack((u8*)buffer, lock);
     return 1;
 }
 RE_HOOK(0x0040E530, hal_TexAnimLockBuffer);
@@ -439,7 +419,7 @@ RE_HOOK(0x0040E850, hal_TexGetPixelFormat);
 u32 __fastcall hal_PaletteGetData(u16 palette)
 {
     if (g_halDriverType == 1)
-        return d3dtex_GetPaletteData(palette);
+        return (u32)d3dtex_GetPaletteData(palette);
     return 0;
 }
 RE_HOOK(0x0040E890, hal_PaletteGetData);

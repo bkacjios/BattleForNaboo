@@ -7,7 +7,39 @@ struct IDirectDraw7;
 struct IDirectDrawSurface7;
 struct IDirect3D7;
 struct IDirect3DDevice7;
-struct D3DTexRecord;
+struct IDirectDrawPalette;
+struct _DDPIXELFORMAT;
+
+// Per texture record, one allocation for each entry of g_d3dTextures.
+typedef struct D3DTexRecord {
+    u32 flags;                  // +0x00 flags of the texture description
+    u16 palIdx;                 // +0x04 0xffff = none
+    u16 srcW;                   // +0x06 source size
+    u16 srcH;                   // +0x08
+    u8  unk_0a[0x26];
+    u32 colourKey;              // +0x30
+    u32 byteSize;               // +0x34 surface bytes
+    struct IDirectDrawSurface7* surface;    // +0x38
+    struct _DDPIXELFORMAT* pf;  // +0x3c
+} D3DTexRecord;
+
+// Palette slot of g_d3dPalettes.
+typedef struct D3DPaletteRec {
+    u8* rgb;                    // +0x00 RGB triplets, NULL = free
+    struct IDirectDrawPalette* ddpal;       // +0x04 NULL for a software palette
+    u16 count;                  // +0x08 16 or 256
+    u16 pad_0a;
+} D3DPaletteRec;
+
+// Pixel format of a texture surface: type 1 PAL4, 2 PAL8, 4 RGB, 8 luminance.
+typedef struct HalPixelFormatDesc {
+    u32 type;                   // +0x00
+    u8  bpp;                    // +0x04
+    u8  rShift, rBits;          // +0x05
+    u8  gShift, gBits;          // +0x07
+    u8  bShift, bBits;          // +0x09
+    u8  aShift, aBits;          // +0x0b
+} HalPixelFormatDesc;
 
 // Back end state at 0x0059E6C0.
 typedef struct D3DState {
@@ -84,5 +116,39 @@ void __fastcall d3d_ApplyFog(void);
 void d3d_Flip(void);
 void d3d_ReleaseDevice(void);
 RE_FUNC(0x0041E220, u8, __fastcall, d3d_SetMode, (s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync));
-RE_FUNC(0x004217B0, void, __fastcall, d3dtex_MaskToShiftBits, (u8* outShift, u8* outBits, u32 mask));
+RE_FUNC(0x004188B0, void, __fastcall, d3d_ReportError, (const char* what, s32 hr));
+
+_Static_assert(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
+_Static_assert(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
+
+#define g_d3dTextures RE_ARRAY(0x00594920, D3DTexRecord*)     // [0x800]
+#define g_d3dPalettes RE_ARRAY(0x005983E0, D3DPaletteRec)     // [0x800]
+
+void __fastcall d3dtex_MaskToShiftBits(u8* outShift, u8* outBits, u32 mask);
+u8* __fastcall d3dtex_GetPaletteData(u16 palette);
+void __fastcall d3dtex_FreePalette(u16 palette);
+void __fastcall d3dtex_UploadPalette(u16 palette);
+void __fastcall d3dtex_UploadPaletteEntries(u16 palette, u16 count);
+u8 __fastcall d3dtex_CopyPaletteRange(u8* dst, const u8* src, u8 first, u16 end, u8 hasAlpha, u32 mode);
+u8 __fastcall d3dtex_SetPaletteColours(u16 palette, const u8* rgb, u8 first, u16 end, u8 hasAlpha, u32 mode);
+u16 __fastcall d3dtex_CreatePalette(u16 palette, const u8* rgb, u16 count);
+u16 __fastcall d3dtex_CreateSoftPalette(u16 palette, const u8* rgb, u16 count);
+u8 __fastcall d3dtex_GetPaletteColours(u16 palette, u8* rgb, u8 first, u16 end, u8 hasAlpha);
+u8 __fastcall d3dtex_RotatePalette(u16 palette, u8 first, u16 count, s8 dir);
+u16 __fastcall d3dtex_GetPaletteIndex(u16 texture);
+void __fastcall d3dtex_FreeTexture(u16 texture);
+void __fastcall d3dtex_GetSize(u16 texture, u16* width, u16* height);
+u8 __fastcall d3dtex_FlagsEqual(u16 texture, u16 flags);
+void __fastcall d3dtex_TexAnimBeginLock(u16 texture, HalTexLock* lock);
+void __fastcall d3dtex_TexAnimReadBack(u8* dst, HalTexLock* lock);
+void __fastcall d3dtex_TexAnimUnlock(HalTexLock* lock, u8* src);
+void* __fastcall d3dtex_LockSurface(u16 texture);
+void __fastcall d3dtex_UnlockSurface(u16 texture);
+void __fastcall d3dtex_GetPixelFormatDesc(u16 texture, HalPixelFormatDesc* out);
+void d3dtex_FreeAll(void);
+u32 d3d_GetVendorQuirk(void);
+u8 d3d_IsAlphaTestSupported(void);
+void __fastcall d3d_SetDepthState(u8 zTest, u8 zWrite);
+void d3d_AlphaBlendOff(void);
+void d3d_AlphaBlendOn(void);
 // ghidra: on
