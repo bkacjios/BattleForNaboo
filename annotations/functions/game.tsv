@@ -398,6 +398,29 @@
 004b40a0	Results_UpdateLights	void __cdecl Results_UpdateLights(void)	
 004b4620	Results_SetCamera	void __cdecl Results_SetCamera(void)	
 004b4690	Results_MoveMedals	void __fastcall Results_MoveMedals(u8 place)	
+004bff20	Menu_Open	void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32 numRects, u32 numAnims, const Picture* pictures, const MenuLine* lines, const MenuRect* rects, MenuAnim* anims)	
+004c03f0	Menu_Close	void __cdecl Menu_Close(void)	
+004c04b0	Menu_StartMusic	void __fastcall Menu_StartMusic(s32 song)	
+004c0540	Menu_SoundDelayed	void __fastcall Menu_SoundDelayed(f32* delay)	
+004c0590	Menu_SoundCancel	void __cdecl Menu_SoundCancel(void)	
+004c05c0	Menu_SoundErase	void __cdecl Menu_SoundErase(void)	
+004c05f0	Menu_SoundConfirm	void __cdecl Menu_SoundConfirm(void)	
+004c0620	Menu_SoundType	void __cdecl Menu_SoundType(void)	
+004c0650	Menu_SoundMove	void __cdecl Menu_SoundMove(void)	
+004c0680	Menu_SoundToggle	void __cdecl Menu_SoundToggle(void)	
+004c06b0	Menu_SoundAccept	void __cdecl Menu_SoundAccept(void)	
+004c06e0	Menu_LoadFonts	void __fastcall Menu_LoadFonts(u8 exiting, u8 smallFont, u8 hudFont)	
+004c08e0	Menu_LoadPictures	void __cdecl Menu_LoadPictures(void)	
+004c0ba0	Menu_ReloadPictures	void __cdecl Menu_ReloadPictures(void)	
+004c0c80	Menu_LoadTextureSet	void __fastcall Menu_LoadTextureSet(const char* name, u8 create, u32 unused1, u32 tile, u32 unused3, u32 unused4)	
+004c0e30	Menu_PlacePicture	void __fastcall Menu_PlacePicture(u32 index, u32 picture, u32 rect, u32 priority, u16 cols, u16 rows, u32 flags, s16* positions)	
+004c0f40	Text_CreateLines	void __fastcall Text_CreateLines(u32 count, const MenuLine* lines)	
+004c0fe0	Text_FreeLines	void __cdecl Text_FreeLines(void)	
+004c1020	Text_PrintLine	void __fastcall Text_PrintLine(s32 line, const char* text, f32 scale, s32 appendTo)	
+004c1270	Text_LinkLines	HudSprite* __cdecl Text_LinkLines(void)	
+004c12f0	Menu_AnimateIn	void __cdecl Menu_AnimateIn(void)	
+004c1380	Menu_AnimateOut	void __cdecl Menu_AnimateOut(void)	
+004c13f0	Menu_Animate	u8 __fastcall Menu_Animate(u32 anim, f32* out, f32 scale)	
 004c15d0	Scroller_Run		Rogue Squadron 0043ec30, frontend/scroller.c
 004c2190	Scroller_SetMatrix		Rogue Squadron 0043f921, frontend/scroller.c
 004c2220	Scroller_BuildLetters		Rogue Squadron 0043f965, frontend/scroller.c
@@ -406,6 +429,8 @@
 004c2fe0	Scroller_StartFlyBy		Rogue Squadron 00440b40, frontend/scroller.c
 004c32f0	Hangar_ParseLabel		Rogue Squadron 00441360, frontend/select_craft.c
 004c33a0	Scroller_InitView		Rogue Squadron 0043f809, frontend/scroller.c
+004c6960	Menu_NopOpen	void __cdecl Menu_NopOpen(void)	
+004c6980	Menu_NopClose	void __cdecl Menu_NopClose(void)	
 004c7350	Medal_LoadRequirements		Rogue Squadron 0043e0f0, frontend/medals.c
 004c7410	Medal_CheckRequirements		Rogue Squadron 0043e29f, frontend/medals.c
 004c74a0	Medal_GetPercentDestroyed		Rogue Squadron 0043e1ed, frontend/medals.c

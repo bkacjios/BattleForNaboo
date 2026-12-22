@@ -50,27 +50,40 @@ enum { MENUANIM_LINEAR = 0, MENUANIM_SLOWDOWN = 1, MENUANIM_BOUNCE = 3, MENUANIM
 #define g_MenuDelta         RE_GLOBAL(0x0055604C, f32)
 #define g_MenuForward       RE_GLOBAL(0x00556054, u8)           // the direction of the animations
 
+enum { MENU_SOUND_NEVER = 0x4e6e6b28 };      // 1e9f: a delayed sound that is not waiting
+
 // ghidra: off
 x87_ret __cdecl Frontend_GetFrameDelta(void);
 x87_ret __stdcall Math_EaseInOut(f32 t);
-RE_FUNC(0x004BFF20, void, __fastcall, Menu_Open, (u32 mode, s32 song, u32 numPictures, u32 numLines, u32 numRects, u32 numAnims,
-        const Picture* pictures, const MenuLine* lines, const MenuRect* rects, MenuAnim* anims));
-RE_FUNC(0x004C03F0, void, __cdecl, Menu_Close, (void));
-RE_FUNC(0x004C0540, void, __fastcall, Menu_SoundDelayed, (f32* delay));
-RE_FUNC(0x004C0590, void, __cdecl, Menu_SoundCancel, (void));
-RE_FUNC(0x004C05F0, void, __cdecl, Menu_SoundConfirm, (void));
-RE_FUNC(0x004C0650, void, __cdecl, Menu_SoundMove, (void));
-RE_FUNC(0x004C0E30, void, __fastcall, Menu_PlacePicture, (u32 index, u32 picture, u32 rect, u32 priority, u16 cols, u16 rows,
-        u32 flags, s16* positions));
-RE_FUNC(0x004C1020, void, __fastcall, Text_PrintLine, (s32 line, const char* text, f32 scale, s32 appendTo));
-RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
-RE_FUNC(0x004C12F0, void, __cdecl, Menu_AnimateIn, (void));
-RE_FUNC(0x004C1380, void, __cdecl, Menu_AnimateOut, (void));
-RE_FUNC(0x004C13F0, u8, __fastcall, Menu_Animate, (u32 anim, f32* out, f32 scale));
 // ghidra: on
+void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32 numRects, u32 numAnims, const Picture* pictures,
+                          const MenuLine* lines, const MenuRect* rects, MenuAnim* anims);
+void __cdecl Menu_Close(void);
+void __cdecl Menu_NopOpen(void);
+void __cdecl Menu_NopClose(void);
+void __fastcall Menu_StartMusic(s32 song);
+void __fastcall Menu_SoundDelayed(f32* delay);
+void __cdecl Menu_SoundCancel(void);
+void __cdecl Menu_SoundErase(void);
+void __cdecl Menu_SoundConfirm(void);
+void __cdecl Menu_SoundType(void);
+void __cdecl Menu_SoundMove(void);
+void __cdecl Menu_SoundToggle(void);
+void __cdecl Menu_SoundAccept(void);
+void __fastcall Menu_LoadFonts(u8 exiting, u8 smallFont, u8 hudFont);
+void __cdecl Menu_LoadPictures(void);
+void __cdecl Menu_ReloadPictures(void);
+void __fastcall Menu_LoadTextureSet(const char* name, u8 create, u32 unused1, u32 tile, u32 unused3, u32 unused4);
+void __fastcall Menu_PlacePicture(u32 index, u32 picture, u32 rect, u32 priority, u16 cols, u16 rows, u32 flags, s16* positions);
+void __fastcall Text_CreateLines(u32 count, const MenuLine* lines);
+void __cdecl Text_FreeLines(void);
+void __fastcall Text_PrintLine(s32 line, const char* text, f32 scale, s32 appendTo);
+HudSprite* __cdecl Text_LinkLines(void);
+void __cdecl Menu_AnimateIn(void);
+void __cdecl Menu_AnimateOut(void);
+u8 __fastcall Menu_Animate(u32 anim, f32* out, f32 scale);
 
 // The shadow of the chosen text glows.
 #define TEXT_GLOW(line)     (g_Texts[line]->unk_2c[8])
 
 u8 __cdecl Title_Run(void);
-u8 __cdecl Results_Run(void);
