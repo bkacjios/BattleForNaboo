@@ -20,7 +20,7 @@
 004cedd0	ShadowObj_Handler	s32 __fastcall ShadowObj_Handler(u8* obj, u16 msg, void* data)	
 004cef00	ShadowObj_CreateFading	u32 __thiscall ShadowObj_CreateFading(u16 kind, f32 x, f32 z, u32 width, u32 length, f32 rate)	
 004cef80	ShadowObj_FadingHandler	s32 __fastcall ShadowObj_FadingHandler(u8* obj, u16 msg, void* data)	
-004d2240	Sfx_SpawnDebris	u32 __fastcall Sfx_SpawnDebris(u32 a, u32 b, u32 c, u32 d, u32 e, u16 f)	Rogue Squadron 0047f124, main/sfx_holger.c
+004d2240	Sfx_SpawnDebris	u32 __fastcall Sfx_SpawnDebris(const HalVec3* pos, const HalVec3* vel, f32 smokeRate, f32 size, f32 smokeLife, u16 room)	Rogue Squadron 0047f124, main/sfx_holger.c
 004d2db0	Sfx_SpawnShockwave	u32 __fastcall Sfx_SpawnShockwave(u32 type, const SfxTransform* transform, const u8* color, f32 startSize, f32 endSize, f32 duration)	Rogue Squadron 0047f9b6, main/sfx_holger.c
 004d3470	Sfx_SpawnFlashDefault	u32 __fastcall Sfx_SpawnFlashDefault(const HalVec3* pos, const HalVec3* up, const u8* color, f32 end, f32 duration)	Rogue Squadron 0047ff7d, main/sfx_holger.c
 004d4520	Sfx_SendMsg9	void __fastcall Sfx_SendMsg9(u32 id)	
@@ -140,3 +140,9 @@
 004d6990	Sfx_SpawnSmokeEmitter	ObjId __fastcall Sfx_SpawnSmokeEmitter(const HalVec3* pos, ObjId parent, f32 amount, f32 size, f32 seconds, f32 limit)	
 004d6be0	Sfx_SpawnDustPuff	ObjId __thiscall Sfx_SpawnDustPuff(const HalVec3* pos, f32 size, f32 rise)	
 004d34a0	Sfx_CreateTrail	ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 a, u32 b, u32 c, u8 d, u8 e)	
+004d2040	Craft_SpawnSmoke	ObjId __fastcall Craft_SpawnSmoke(ObjId id, const ObjFrame* frame, f32 life, f32 rate, f32 size)	
+004d22b0	Sfx_DebrisHandler	s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)	
+004d2a20	Sfx_RandomDownDir	void __fastcall Sfx_RandomDownDir(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 tiltX, s32 turnY)	
+004d2b30	Sfx_RandomDownDirFrom	void __fastcall Sfx_RandomDownDirFrom(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 base, s32 tiltX, s32 turnY)	
+004d2c50	Sfx_RandomScale	void __thiscall Sfx_RandomScale(HalVec3* v, f32 low, f32 high)	
+004d2cc0	Sfx_ScatterVector	void __fastcall Sfx_ScatterVector(HalVec3* out, const HalVec3* in, s32 range, f32 low, f32 high)	

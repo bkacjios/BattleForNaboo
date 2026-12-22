@@ -18,9 +18,9 @@ typedef struct SfxParams6 {
     u16 f;
 } SfxParams6;               // 0x18
 
-u32 __fastcall Sfx_SpawnDebris(u32 a, u32 b, u32 c, u32 d, u32 e, u16 f)
+u32 __fastcall Sfx_SpawnDebris(const HalVec3* pos, const HalVec3* vel, f32 smokeRate, f32 size, f32 smokeLife, u16 room)
 {
-    SfxParams6 params = {a, b, e, c, d, f};
+    DebrisParams params = {pos, vel, smokeLife, smokeRate, size, room};
     return Obj_Create((void*)RE_CODE(0x004D22B0), &params, 1, 15);
 }
 RE_HOOK(0x004D2240, Sfx_SpawnDebris);

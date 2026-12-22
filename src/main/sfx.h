@@ -3,7 +3,7 @@
 #pragma once
 #include "main/sfx_local.h"
 
-u32 __fastcall Sfx_SpawnDebris(u32 a, u32 b, u32 c, u32 d, u32 e, u16 f);
+u32 __fastcall Sfx_SpawnDebris(const HalVec3* pos, const HalVec3* vel, f32 smokeRate, f32 size, f32 smokeLife, u16 room);
 u32 __fastcall Sfx_SpawnShockwave(u32 type, const SfxTransform* transform, const u8* color, f32 startSize, f32 endSize,
                                   f32 duration);
 u32 __fastcall Sfx_SpawnFlashDefault(const HalVec3* pos, const HalVec3* up, const u8* color, f32 end, f32 duration);
@@ -33,3 +33,10 @@ void __thiscall Sfx_SpawnWaterSplash(const HalVec3* pos, f32 start, f32 end, f32
 ObjId __fastcall Sfx_SpawnSmokeEmitter(const HalVec3* pos, ObjId parent, f32 amount, f32 size, f32 seconds, f32 limit);
 ObjId __thiscall Sfx_SpawnDustPuff(const HalVec3* pos, f32 size, f32 rise);
 ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 a, u32 b, u32 c, u8 d, u8 e);
+ObjId __fastcall Craft_SpawnSmoke(ObjId id, const ObjFrame* frame, f32 life, f32 rate, f32 size);
+s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data);
+void __fastcall Sfx_RandomDownDir(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 tiltX, s32 turnY);
+void __fastcall Sfx_RandomDownDirFrom(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 base, s32 tiltX,
+                                      s32 turnY);
+void __thiscall Sfx_RandomScale(HalVec3* v, f32 low, f32 high);
+void __fastcall Sfx_ScatterVector(HalVec3* out, const HalVec3* in, s32 range, f32 low, f32 high);

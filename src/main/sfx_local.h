@@ -101,3 +101,33 @@ typedef struct TrailParams {
     u32 a, b, c;
     u8 d, e;
 } TrailParams;
+
+typedef struct DebrisParams {
+    const HalVec3* pos;
+    const HalVec3* vel;
+    f32 smokeLife;          // negative: the other kind of smoke
+    f32 smokeRate;
+    f32 size;
+    u16 room;
+} DebrisParams;
+
+typedef struct DebrisFx {
+    ObjBody body;           // frame and velocity
+    u8* inst;               // +30 model, or NULL: smoke only
+    HalVec3 axis;           // +34 of the tumbling
+    f32 spin;               // +40 degrees per second
+    f32 sinceBounce;        // +44
+    f32 bounce;             // +48 share of the speed kept
+    f32 gravity;            // +4c
+    f32 drag;               // +50
+    f32 life;               // +54 negative: bounces left
+    f32 size;               // +58
+    ObjId smoke;            // +5c
+} DebrisFx;
+
+// What the ground and room collision tests fill in.
+typedef struct TerrainHit {
+    u8 unk_00[0x10];
+    HalVec3 normal;         // +10
+    u8 unk_1c[0xc];
+} TerrainHit;

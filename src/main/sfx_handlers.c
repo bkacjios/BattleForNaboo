@@ -17,6 +17,16 @@
 #define g_ParticleTex      RE_GLOBAL(0x00559B84, u16*)
 #define g_ParticlePal      RE_GLOBAL(0x00559B88, u32*)
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
+#define g_HasTerrain       RE_GLOBAL(0x0054310C, u8)
+#define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
+
+RE_FUNC(0x00431B60, u8*, __fastcall, Model_CreateInst, (const char* name, u32 unused));
+RE_FUNC(0x00432430, void, __fastcall, Model_Free, (void* inst));
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
+RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
+        (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
+RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom,
+        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x00431F20, void, __fastcall, Model_InitInstance, (void* model, FxInst* inst));
@@ -510,3 +520,274 @@ ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 a, u32 b, u32 c, u8 d,
     return Obj_Create((void*)RE_CODE(0x004D3560), &p, 4, (u8)(obj->priority + 1));
 }
 RE_HOOK(0x004D34A0, Sfx_CreateTrail);
+
+// ---- debris and random vectors ----
+
+// Smoke that trails an object: grey puffs, or with a negative life the fire of an explosion.
+ObjId __fastcall Craft_SpawnSmoke(ObjId id, const ObjFrame* frame, f32 life, f32 rate, f32 size)
+{
+    ParticleParams p;
+    Particle_InitParams(&p, frame, 0);
+    p.flags |= PF_RANDOM_FLIP | PF_CLAMP_ANIM;
+    p.frames = g_ExplosionFrames;
+    p.colors = g_ParticlePal + 16;
+    p.numFrames = 11;
+    p.frameRate = 0x1E00;
+    p.numColors = 16;
+    if (life < 0.0f) {
+        p.flags &= ~PF_CLAMP_ANIM;
+        p.numFrames = 20;
+        p.frameRate = 0;
+        p.colors = NULL;
+        p.numColors = 0;
+        life = -life;
+    }
+    double scale = g_LevelHasRooms ? 0.25f : 1.0f;
+    p.sizeStart = (f32)(scale * size * 0.014285714f);
+    p.sizeEnd = (f32)(scale * size * 0.016666668f);
+    p.life = life;
+    p.unk_58 = 1.0f;
+    p.vel = (HalVec3){0.0f, 0.0f, 0.0f};
+    p.objFlags |= 0x09000000;
+    p.rate = rate;
+    p.spreadDir = 0;
+    p.spreadSide = 0;
+    p.spawnRadius = 0.0f;
+    p.drag = 0.8f;
+    ObjId emitter = Particle_CreateEmitter(&p);
+    if (id != 0xFFFF) {
+        HalVec3 offset = {0.0f, 0.0f, 0.0f};
+        Particle_AttachEmitter(emitter, id, &offset, 0.0f);
+    }
+    return emitter;
+}
+RE_HOOK(0x004D2040, Craft_SpawnSmoke);
+
+s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
+{
+    DebrisFx* d = obj->mem;
+    switch ((u16)msg) {
+    case MSG_CREATE: {
+        DebrisParams* p = data;
+        d->body.frame.pos = *p->pos;
+        d->body.vel = *p->vel;
+        d->body.frame.fwd = *p->vel;
+        d->body.frame.fwd.z = 0.0f;
+        if (d->body.frame.fwd.x > 0.0f || d->body.frame.fwd.x < 0.0f) {
+            d->spin = (f32)((double)hal_VecNormalize(&d->body.frame.fwd) * 360.0f);
+        } else {
+            d->body.frame.fwd = (HalVec3){0.0f, 0.0f, 1.0f};
+            d->spin = 360.0f;
+        }
+        d->body.frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
+        obj->frame = &d->body.frame;
+        d->axis = (HalVec3){-d->body.vel.z, 0.0f, d->body.vel.x};
+        if (!(d->axis.x > 0.0f || d->axis.x < 0.0f) && !(d->body.vel.x > 0.0f || d->body.vel.x < 0.0f))
+            d->axis.x = 1.0f;
+        hal_VecNormalize(&d->axis);
+        d->gravity = 20.0f;
+        d->drag = 0.0f;
+        d->bounce = 0.5f;
+        d->life = 2.0f;
+        d->sinceBounce = 0.0f;
+        double size = (double)p->size * 0.33333334f;
+        d->size = (f32)size;
+        if (size >= 0.0 && (Random_Next() & 3) != 0) {
+            d->inst = Model_CreateInst("debris1", 0);
+            *(u16*)(d->inst + 0xE) = p->room;
+            d->size = (f32)((double)*(const f32*)(*(u8**)d->inst + 0x3C) * d->size);
+        } else {
+            // Quirk: the parameters are changed.
+            if (!(d->size >= 0.0f))
+                p->size = -p->size;
+            d->gravity = 0.0f;
+            d->drag = 0.8f;
+            d->inst = NULL;
+            d->life = (f32)((double)d->life * 0.5f);
+        }
+        List_Insert(g_FadingList, obj);
+        f32 life = d->inst == NULL ? -p->smokeLife : p->smokeLife;
+        d->smoke = Craft_SpawnSmoke(obj->id, obj->frame, life, p->smokeRate, p->size);
+        break;
+    }
+    case MSG_DESTROY:
+        if (d->inst != NULL)
+            Model_Free(d->inst);
+        break;
+    case MSG_UPDATE: {
+        f32 dt = *(const f32*)data;
+        if (!(d->life < 0.0f)) {
+            double life = (double)d->life - dt;
+            d->life = (f32)life;
+            if (!(life >= 0.0)) {
+                Obj_Delete(obj->id);
+                break;
+            }
+        }
+        d->sinceBounce = (f32)((double)dt + d->sinceBounce);
+        HalVec3* pos = &d->body.frame.pos;
+        HalVec3* vel = &d->body.vel;
+        TerrainHit hit;
+        u8 bounce = 0;
+        if (g_LevelHasRooms) {
+            if (d->inst != NULL && *(u16*)(d->inst + 0xE) != 0xFFFF) {
+                HalVec3 move = {(f32)((double)dt * vel->x), (f32)((double)dt * vel->y), (f32)((double)dt * vel->z)};
+                if (World_HitRoom(*(u16*)(d->inst + 0xE), pos, &move, &hit, 0xFF)) {
+                    hit.normal.x = (f32)((double)hit.normal.x * -1.0f);
+                    hit.normal.y = (f32)((double)hit.normal.y * -1.0f);
+                    hit.normal.z = (f32)((double)hit.normal.z * -1.0f);
+                    bounce = 1;
+                }
+            } else if (pos->y > 0.0f) {
+                hit.normal = (HalVec3){0.0f, 1.0f, 0.0f};
+                bounce = 1;
+            }
+        } else if (g_HasTerrain) {
+            bounce = !((double)Terrain_Height(&hit, pos->x, pos->z) >= pos->y);
+        } else {
+            goto move;
+        }
+        if (bounce) {
+            HalVec3 dir;
+            double len = hal_VecNormalizeTo(&dir, vel);
+            double into = (double)dir.y * hit.normal.y + (double)dir.z * hit.normal.z + (double)dir.x * hit.normal.x;
+            into += into;
+            f32 dot = Stored(into);
+            if (into > 0.0) {
+                if (!(d->sinceBounce >= 0.25f)) {
+                    f32 x = vel->x, z = vel->z;
+                    if (!((double)z * z + (double)x * x >= 0.040000003f))
+                        len = 0.0;
+                }
+                double speed = len * d->bounce;
+                d->sinceBounce = 0.0f;
+                f32 s = Stored(speed);
+                if (!(speed >= 0.01f)) {
+                    *vel = (HalVec3){0.0f, 0.0f, 0.0f};
+                } else {
+                    if (!(d->life >= 0.0f)) {
+                        double life = (double)d->life + 1.0f;
+                        d->life = (f32)life;
+                        if (life >= 0.0) {
+                            d->life = 0.0f;
+                            return 1;
+                        }
+                    }
+                    vel->x = (f32)(((double)dir.x - (double)dot * hit.normal.x) * s);
+                    vel->y = (f32)(((double)dir.y - (double)dot * hit.normal.y) * s);
+                    vel->z = (f32)(((double)dir.z - (double)dot * hit.normal.z) * s);
+                }
+            }
+        }
+        if (g_LevelHasRooms && d->inst != NULL && *(u16*)(d->inst + 0xE) != 0xFFFF) {
+            HalVec3 to = {(f32)((double)dt * vel->x + pos->x), (f32)((double)dt * vel->y + pos->y),
+                          (f32)((double)dt * vel->z + pos->z)};
+            World_TrackRoom(*(u16*)(d->inst + 0xE), pos, &to, (u16*)(d->inst + 0xE), 0, 0, 1);
+        }
+    move:
+        pos->x = (f32)((double)dt * vel->x + pos->x);
+        pos->y = (f32)((double)dt * vel->y + pos->y);
+        pos->z = (f32)((double)dt * vel->z + pos->z);
+        double vy = (double)dt * d->gravity + vel->y;
+        vel->x = (f32)(vel->x - (double)dt * d->drag * vel->x);
+        vel->y = (f32)(vy - vy * d->drag * dt);
+        vel->z = (f32)(vel->z - (double)d->drag * vel->z * dt);
+        HalQuat turn;
+        hal_QuatFromUnitAxisAngle(&turn, &d->axis, (f32)((double)dt * d->spin));
+        HalVec3 v = d->body.frame.fwd;
+        hal_QuatRotateVector(&turn, &v, &d->body.frame.fwd);
+        v = d->body.frame.up;
+        hal_QuatRotateVector(&turn, &v, &d->body.frame.up);
+        Frame_Orthonormalize(&d->body.frame);
+        break;
+    }
+    case MSG_4:
+        if (d->inst != NULL) {
+            FxInst* inst = (FxInst*)d->inst;
+            Frame_ToMatrix(&inst->matrix, &d->body.frame, d->size);
+            Model_Draw(data, inst, &d->body.frame.pos, 1.0f, 3);
+        }
+        break;
+    }
+    return 1;
+}
+RE_HOOK(0x004D22B0, Sfx_DebrisHandler);
+
+// A random direction downwards and that times speed: the Y column of a matrix turned about x by up to range degrees,
+// then about y at random, then by the two optional angles, negated.
+void __fastcall Sfx_RandomDownDir(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 tiltX, s32 turnY)
+{
+    HalMatrix m;
+    s32 angle = range != 0 ? (s16)Random_Next() % range : 0;
+    hal_MtxSetRotX(&m, (f32)angle);
+    s32 turn = (s16)Random_Next();
+    hal_MtxRotateY(&m, (f32)turn);
+    if (tiltX != 0)
+        hal_MtxRotateX(&m, (f32)tiltX);
+    if (turnY != 0)
+        hal_MtxRotateY(&m, (f32)turnY);
+    double x = -(double)m.m[1];
+    dir->x = (f32)x;
+    dir->y = -m.m[4];
+    dir->z = -m.m[7];
+    velocity->x = (f32)(x * speed);
+    velocity->y = (f32)((double)speed * dir->y);
+    velocity->z = (f32)((double)speed * dir->z);
+}
+RE_HOOK(0x004D2A20, Sfx_RandomDownDir);
+
+// As Sfx_RandomDownDir with a smallest angle; either output may be NULL.
+void __fastcall Sfx_RandomDownDirFrom(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 base, s32 tiltX,
+                                      s32 turnY)
+{
+    HalMatrix m;
+    s32 angle = (range != 0 ? (s16)Random_Next() % range : 0) + base;
+    hal_MtxSetRotX(&m, (f32)angle);
+    s32 turn = (s16)Random_Next();
+    hal_MtxRotateY(&m, (f32)turn);
+    if (tiltX != 0)
+        hal_MtxRotateX(&m, (f32)tiltX);
+    if (turnY != 0)
+        hal_MtxRotateY(&m, (f32)turnY);
+    if (dir != NULL) {
+        dir->x = -m.m[1];
+        dir->y = -m.m[4];
+        dir->z = -m.m[7];
+    }
+    if (velocity != NULL) {
+        velocity->x = (f32)-((double)m.m[1] * speed);
+        velocity->y = (f32)-((double)m.m[4] * speed);
+        velocity->z = (f32)-((double)m.m[7] * speed);
+    }
+}
+RE_HOOK(0x004D2B30, Sfx_RandomDownDirFrom);
+
+// A random factor between low and high.
+static double RandomBetween(f32 low, f32 high)
+{
+    s32 r = (s16)(Random_Next() & 0xFFF);
+    return (double)r * ((double)high - low) * 0.00024420026f + low;
+}
+
+void __thiscall Sfx_RandomScale(HalVec3* v, f32 low, f32 high)
+{
+    double k = RandomBetween(low, high);
+    v->x = (f32)(k * v->x);
+    v->y = (f32)(k * v->y);
+    v->z = (f32)(k * v->z);
+}
+RE_HOOK(0x004D2C50, Sfx_RandomScale);
+
+// in, turned at random by up to range degrees about x and y and scaled by low to high.
+void __fastcall Sfx_ScatterVector(HalVec3* out, const HalVec3* in, s32 range, f32 low, f32 high)
+{
+    HalMatrix m;
+    f32 k = Stored(RandomBetween(low, high));
+    s32 angle = range != 0 ? (s16)Random_Next() % range : 0;
+    hal_MtxSetRotX(&m, (f32)angle);
+    angle = range != 0 ? (s16)Random_Next() % range : 0;
+    hal_MtxRotateY(&m, (f32)angle);
+    hal_MtxPreScale(&m, k, k, k);
+    hal_MtxRotateVector(&m, in, out);
+}
+RE_HOOK(0x004D2CC0, Sfx_ScatterVector);
