@@ -9,7 +9,7 @@
 
 #define g_SelectedLevel RE_GLOBAL(0x005430A5, u8)   // set by the menus
 
-// The calls at the game's start; the menus only follow if the title screen returns non-zero.
+// The calls at the start of the original's Game_ThreadMain; ours asks re_GetStartLevel.
 enum { COPYRIGHT_CALL = 0x0042C0FB, INTRO_CALL = 0x0042C100, TITLE_CALL = 0x0042C105 };
 
 static u8 s_level;
@@ -33,6 +33,12 @@ static void RedirectCall(uintptr_t call, void* target)
     memcpy((void*)(call + 1), &rel, 4);
     VirtualProtect((void*)call, 5, old, &old);
     FlushInstructionCache(GetCurrentProcess(), (void*)call, 5);
+}
+
+// 0 = none.
+u8 re_GetStartLevel(void)
+{
+    return s_level;
 }
 
 void re_InstallStartLevel(void)

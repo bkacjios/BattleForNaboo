@@ -266,6 +266,8 @@ void __stdcall Array_Construct(u8* array, s32 size, s32 count, CtorFn ctor)
 }
 RE_HOOK(0x0042C450, Array_Construct);
 
+u8 re_GetStartLevel(void);                  // re/startlevel.c
+
 // The game thread. Never returns.
 void __stdcall Game_ThreadMain(GsysThread* thread)
 {
@@ -290,10 +292,14 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
     Profile_Reset(0, "DBG");
     Nop_42C430();
     g_LoopFlags = 0;
-    Title_CopyrightPage();
-    Title_Logos();
-    if (Title_Run())
-        hal_ShutdownCommon();
+    if (re_GetStartLevel() != 0) {          // a test run
+        g_SelectedLevel = re_GetStartLevel();
+    } else {
+        Title_CopyrightPage();
+        Title_Logos();
+        if (Title_Run())
+            hal_ShutdownCommon();
+    }
 
     for (;;) {
         if (g_SelectedLevel == 21)
