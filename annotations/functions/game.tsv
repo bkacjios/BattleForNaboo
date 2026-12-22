@@ -37,12 +37,16 @@
 00430700	List_Next	ObjId __fastcall List_Next(u32* next)	
 00430780	List_FirstFrame	ObjFrame* __fastcall List_FirstFrame(ObjId list, u32* next)	
 00430820	List_NextFrame	ObjFrame* __fastcall List_NextFrame(u32* next)	
-004308a0	Frame_ToMatrix		Rogue Squadron 0046f260, main/object.c
-00430960	Frame_ToMatrixScaled		Rogue Squadron 0046f34a, main/object.c
-00430a20	Frame_FromMatrix		Rogue Squadron 0046f44c, main/object.c
-00430a70	Frame_Orthonormalize		Rogue Squadron 0046f4c8, main/object.c
-00430ba0	Frame_OrthonormalizeSnap		Rogue Squadron 0046f513, main/object.c
-00430d80	Frame_GetEuler		Rogue Squadron 0046f68a, main/object.c
+004308a0	Frame_ToMatrix	void __fastcall Frame_ToMatrix(HalMatrix* out, const ObjFrame* f, f32 scale)	Rogue Squadron 0046f260, main/object.c
+00430960	Frame_ToMatrixScaled	void __fastcall Frame_ToMatrixScaled(HalMatrix* out, const ObjFrame* f, const HalVec3* scale)	Rogue Squadron 0046f34a, main/object.c
+00430a20	Frame_FromMatrix	void __fastcall Frame_FromMatrix(ObjFrame* out, const HalMatrix* m)	Rogue Squadron 0046f44c, main/object.c
+00430a70	Frame_Orthonormalize	void __fastcall Frame_Orthonormalize(ObjFrame* f)	Rogue Squadron 0046f4c8, main/object.c
+00430ae0	Frame_OrthonormalizeUp	void __fastcall Frame_OrthonormalizeUp(ObjFrame* f)	
+00430ba0	Frame_OrthonormalizeSnap	void __fastcall Frame_OrthonormalizeSnap(ObjFrame* f)	Rogue Squadron 0046f513, main/object.c
+00430c60	Frame_RotateQuat	ObjFrame* __fastcall Frame_RotateQuat(ObjFrame* f, const HalQuat* q, u8 withVelocity)	
+00430cb0	Frame_Rotate	ObjFrame* __fastcall Frame_Rotate(ObjFrame* f, const HalVec3* axis, f32 deg, u8 withVelocity)	
+00430cf0	Frame_SetRotation	void __thiscall Frame_SetRotation(ObjFrame* f, f32 rx, f32 ry, f32 rz)	
+00430d80	Frame_GetEuler	void __fastcall Frame_GetEuler(const ObjFrame* f, f32* out)	Rogue Squadron 0046f68a, main/object.c
 00431070	Model_CompileNodeTree		Rogue Squadron 0046f9ba, main/object.c
 00431100	Model_LoadPackage		Rogue Squadron 0046fa6c, main/object.c
 00431b60	Model_CreateInst		Rogue Squadron 004706d7, main/object.c
