@@ -1,4 +1,4 @@
-// The level's machines. Their running states are in the update function at 0x461190.
+// The level's machines. Their running states are in level_machine_states.c.
 #include <string.h>
 #include "ai/level_machine.h"
 #include "ai/ai_local.h"
@@ -24,7 +24,6 @@
 #define g_MachineGunSize    ((const HalVec3*)0x00527918)
 #define g_MachineMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
-RE_FUNC(0x00461190, u8, __fastcall, AiMachine_Update_461190, (AiMachine* m, const FxUpdate* u));
 RE_FUNC(0x004A44C0, void, __fastcall, Anim_InitState, (u32* state, u32 table));
 RE_FUNC(0x004A44F0, void, __fastcall, Anim_LoadTable_4A44F0, (const char* model, u8* table, u32 n));
 RE_FUNC(0x004A4870, void, __fastcall, Anim_Start_4A4870, (u8* anim, u32 n, u32 mode, f32 speed, f32 a, f32 b));
@@ -205,7 +204,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         }
         AiMove_Update(m->ai, u->seconds);
         AiMachine_Sounds(m, (const ObjBody*)obj->frame, u);
-        if (AiMachine_Update_461190(m, u) && Ai_CheckDespawn(m->ai)) {
+        if (AiMachine_Update(m, u) && Ai_CheckDespawn(m->ai)) {
             if (m->effect != 0)
                 Fx_EffectUpdate_4DEC80(&m->effect, u);
             m->drawn = 0;

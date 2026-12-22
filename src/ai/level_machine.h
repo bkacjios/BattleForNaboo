@@ -65,6 +65,8 @@ void __cdecl AiMachine_Nop(void);
 void __fastcall AiMachine_Hit(GameObj* obj, AiMachine* m, void* hit);
 void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit);
 void __fastcall AiMachine_Init(GameObj* obj, u32 unused, void* param);
+u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u);
+void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds);
 u32 __fastcall AiMachine_Fire(GameObj* obj, s32 burst);
 void __thiscall AiMachine_Brake(ObjBody* body, f32 amount);
 void __fastcall AiMachine_Sounds(AiMachine* m, const ObjBody* body, const FxUpdate* u);

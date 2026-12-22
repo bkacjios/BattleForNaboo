@@ -359,6 +359,8 @@
 00460860	AiMachine_Die	void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)	
 00460f40	AiMachine_Init	void __fastcall AiMachine_Init(GameObj* obj, u32 unused, void* param)	
 00461010	AiMachine_Fire	u32 __fastcall AiMachine_Fire(GameObj* obj, s32 burst)	
+00461190	AiMachine_Update	u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)	
+00461f70	AiMachine_Effects	void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)	
 00462b90	AiMachine_Brake	void __thiscall AiMachine_Brake(ObjBody* body, f32 amount)	
 00462c60	AiMachine_Sounds	void __fastcall AiMachine_Sounds(AiMachine* m, const ObjBody* body, const FxUpdate* u)	
 0046f370	AiCallouts_Reset	void __cdecl AiCallouts_Reset(void)	
