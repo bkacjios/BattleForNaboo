@@ -10,7 +10,7 @@
 #define g_Obstacles       RE_GLOBAL(0x005499AC, const u8*)    // records of 0x1c bytes, position first
 #define g_PlayersObj      ((void*)RE_ADDR(0x0054C558))
 
-RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom,
+RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
         (u32 room, void* self, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
