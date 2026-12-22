@@ -13,7 +13,13 @@
 0052bd38	g_RoomHitsDepth	s32	
 0052bd68	g_SliderFillColour	u8[3]	
 0052bd6c	g_TextColour1	u8[3]	
-0052f214	g_BlankLine	char	one space
+0052f214	g_BlankText	char	one space
+0052f888	g_ControlPictures	Picture[6]	
+0052f900	g_ControlRects	MenuRect[6]	
+0052f960	g_ControlAnims	MenuAnim[8]	
+0052fa40	g_ControlLines	MenuLine[14]	
+0052fc70	g_DefaultKeys	u8	
+0052fca0	g_ControlItems	ControlItem	, then [3][BOTTOM_ITEMS] of the bottom
 0052fed0	g_ControlPresets	ControlPreset[]	
 00530108	g_SelectGamePictures	Picture[16]	
 005302a0	g_SelectGameRects	MenuRect[10]	
@@ -31,6 +37,7 @@
 00530bf0	g_LegalLines	char*[12]	
 00530c20	g_LegalLinesLoaded	char*[12]	used when the text table is loaded
 00531374	g_Alphabet	const char*	
+00533260	g_JoystickEnabled	u8	
 005423e8	g_TimersActive	u32	
 005423f0	g_Gravity	f32	
 00542d2e	g_ScreenHeight	u16	
@@ -41,6 +48,7 @@
 00542d54	g_LevelCounters	s32[0x80]	
 0054303c	g_TextTableLoaded	u8	
 00543040	g_Time	f32	
+00543049	g_Keys	u8	
 00543074	g_Cheats	u32	cheats
 0054307e	g_SpeechVolume	u8	
 00543082	g_CheatBits	u32	and more of them
@@ -133,6 +141,16 @@
 0054cec8	g_RoomHits	RoomHitList	
 005536d4	g_VisitedRooms	VisitedList	
 00553ed4	g_NumRoomHits	u32	
+00555d60	g_Device	u32	DEVICE_
+00555d64	g_ControlsResult	u8	
+00555d68	g_ValueSlider	Slider*	
+00555d6c	g_ValueText	char	
+00555d8c	g_Column	u32	
+00555d90	g_Answer	u32	0 yes
+00555d94	g_Leaving	u8	the texts fade to leave the page
+00555d98	g_NoName	char	
+00555db8	g_ValueFade	f32	from the list to the slider
+00555dbc	g_Row	u32	
 00555dd8	g_SelectGameResult	u8	nonzero: a game was chosen
 00555ddc	g_FirstQuestion	u32	the first question and the choices change places
 00555de0	g_DrumAngle	s32	-120, 0 or 120 degrees
