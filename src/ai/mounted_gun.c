@@ -2,9 +2,7 @@
 #include <string.h>
 #include "ai/mounted_gun.h"
 #include "ai/model_pose.h"
-#include "ai/ai_local.h"
-#include "ai/ai_move.h"
-#include "gsys/gsys.h"
+#include "ai/handler_local.h"
 #include "main/frame.h"
 #include "main/fx_misc.h"
 #include "main/light_set.h"
@@ -14,13 +12,9 @@
 #include "sound/sound.h"
 #include "weapons/explosions.h"
 
-#define g_HitList           RE_ARRAY(0x005430EC, ObjId)        // [4]
-#define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
-#define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_GunFireSound      RE_ARRAY(0x0051AEF8, u32)          // by AiMountedGun.kind
 #define g_GunDeathSound     RE_ARRAY(0x0051AF0C, u32)
 #define g_GunTurnSound      RE_ARRAY(0x0051AF20, u32)
-#define g_MachineMoveSounds        RE_ARRAY(0x00522774, MoveSound)
 #define g_GunMissileSize    RE_GLOBAL(0x00527B58, HalVec3)
 
 // The message 8 a gun sends to its new shot.
@@ -35,12 +29,6 @@ typedef struct GunShotMsg {
     u8 unk_18;
     u8 unk_19[3];
 } GunShotMsg;
-
-static inline u32 Gun_Bits(f32 f)
-{
-    union { f32 f; u32 u; } bits = { f };
-    return bits.u;
-}
 
 // The object's handler: load the model (6), create (1), destroy (2), update (3), draw (4), hit (5).
 u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
@@ -194,21 +182,7 @@ void __fastcall AiGunMount_Init(GameObj* obj, u32 unused, void* param)
         return;
     }
     Ai_InitFromActor(ai, (AiGunCallback)AiGunMount_Fire, 0, 350.0f, 450.0f, 0.0f);
-    switch (Ai_GetMode((AiRec*)(uintptr_t)obj->unk_10)) {
-    case 0:
-        List_Insert(g_ObjLists[4], obj);
-        List_Insert(g_HitList[2], obj);
-        break;
-    case 1:
-        List_Insert(g_ObjLists[1], obj);
-        List_Insert(g_HitList[1], obj);
-        break;
-    default:
-        List_Insert(g_ObjLists[4], obj);
-        List_Insert(g_HitList[3], obj);
-        break;
-    }
-    List_Insert(g_HitList[0], obj);
+    Handler_Enlist(obj, 4);
     g->state = 1;
     g->barrel = 0;
 }

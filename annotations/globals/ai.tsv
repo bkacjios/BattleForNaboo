@@ -6,6 +6,8 @@
 0051aef8	g_GunFireSound	u32	by AiMountedGun.kind
 0051af0c	g_GunDeathSound	u32	
 0051af20	g_GunTurnSound	u32	
+0051af68	g_DroneDiveSound	u32	by AiDrone.kind
+0051af74	g_DroneDeathSound	u32	
 0051afd4	g_CalloutGap	f32	15
 00521bbc	g_ShadeScale	f32	
 005220b4	g_LoopSounds	LoopSound	

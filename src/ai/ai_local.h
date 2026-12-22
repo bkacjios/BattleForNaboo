@@ -8,6 +8,7 @@
 #include "main/object.h"
 #include "main/random.h"
 #include "ai/ai.h"
+#include "ai/static_actor.h"
 #include "world/l3d.h"
 
 #define g_Level                 RE_GLOBAL(0x0054C4B8, LevelFile*)
@@ -47,8 +48,6 @@ RE_FUNC(0x004A2B40, void, __fastcall, Fx_Explosion_4A2B40,
 RE_FUNC(0x004D6E30, u32, __fastcall, Fx_Emitter_4D6E30, (const HalVec3* pos, ObjId obj, f32 a, f32 b, f32 c, f32 d));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
-RE_FUNC(0x0045A300, void*, __fastcall, StaticActor_GetRecord, (u32 id));   // 0x1c bytes, the position first
-RE_FUNC(0x0045A340, LevelActor*, __fastcall, StaticActor_Get, (u32 id));
 RE_FUNC(0x00469CD0, x87_ret, __fastcall, Frame_Angle_469CD0, (const ObjBody* from, const ObjFrame* to));
 
 #define g_LevelFlags            RE_ARRAY(0x00543110, u32)          // [4]
