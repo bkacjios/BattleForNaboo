@@ -406,7 +406,7 @@ typedef enum SynthVoiceFlags {
     VOICE_OWN_ADSR    = 0x200,     /* SETADSR */
     VOICE_PORTAMENTO  = 0x800,
     VOICE_PORTA_OFF   = 0x1000,
-    VOICE_FLAG_2000   = 0x2000,
+    VOICE_UPDATED     = 0x2000,    /* the voice was updated at least once */
     VOICE_VIBRATO     = 0x4000,
     VOICE_VIB_MODW    = 0x8000,    /* vibrato depth follows the modulation wheel */
     VOICE_ENVELOPE    = 0x10000,

@@ -164,17 +164,10 @@ u32  __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend);
 RE_FUNC(0x004F6D40, void, __cdecl, s3dHandle, (void));
 RE_FUNC(0x004F7450, void, __cdecl, s3dInit, (void));
 RE_FUNC(0x004F7480, void, __cdecl, s3dExit, (void));
-RE_FUNC(0x004F9B70, void, __cdecl, synthHandleVoices, (void));
-RE_FUNC(0x004FAA20, void, __fastcall, synthInit, (u32 rate));
-RE_FUNC(0x004F9430, void, __fastcall, synthSetBpm, (u32 bpm, u8 set));
-RE_FUNC(0x004FA670, void, __fastcall, synthVolume, (u8 vol, u16 timeMs, u8 group, u8 endAction, u32 seqId));
-RE_FUNC(0x004FA840, u8, __fastcall, synthIsFadeOutActive, (u8 group));
-RE_FUNC(0x004FAA00, void, __fastcall, synthSetVolGroupType, (u8 group, u8 type));
-RE_FUNC(0x004FC630, void, __fastcall, inpSetMidiCtrl, (u8 ctrl, u8 channel, u8 set, u8 value));
-RE_FUNC(0x004FC740, void, __fastcall, inpResetMidiCtrl, (u8 channel, u8 set));
-RE_FUNC(0x004FCB70, void, __fastcall, inpSetMidiLastNote, (u8 channel, u8 set, u8 note));
-RE_FUNC(0x004FCC20, u8, __fastcall, inpGetMidiPortaFlag, (u8 channel, u8 set));
-
+#define g_synthTrackVolume RE_ARRAY(0x00621760, u8)             // [64]
+#define g_synthDeltaTime   RE_GLOBAL(0x006288E0, u32)            // voice time per frame
+#define g_synthMono        RE_GLOBAL(0x006217A0, u8)
+#define g_synthGlobalVars  RE_ARRAY(0x006217C0, s16)            // [16] macro variables 16..31
 #define g_synthVoice       RE_ARRAY(0x006217E0, SYNTH_VOICE)    // [64]
 
 // hw.c: sample memory hooks, empty on PC
@@ -248,3 +241,58 @@ u32 __fastcall synthStartLayer(u32 idPrioMax, u16 allocId, u8 key, u8 vol, u8 pa
                                u16 step, u8 trackId, u8 vGroup, u8 studio);
 u32 __fastcall synthStartSound(u32 idPrioMax, u8 key, u8 vol, u8 pan, u8 midi, u8 midiSet, u16 step, u16 trackId,
                                u8 vGroup, s16 prioOffset, u8 studio);
+
+// util.c
+u32  __cdecl    sndRand(void);
+s16  __fastcall sndSin(u16 angle);
+void __fastcall sndMsToTime(u32* t);
+void __fastcall sndTicksToTime(u32* t, SYNTH_VOICE* sv);
+u32  __fastcall sndTimeToMs(u32 t);
+double __fastcall sndVolumeCurve(u32 vol);
+void __fastcall sndCalcGains(s16* left, s16* right, u32 vol, u32 pan, u32 span, s16* surround, u32 auxVol,
+                             s16* aux);
+u32  __fastcall sndSemitoneUp(u16 v);
+u32  __fastcall sndKeyToPitch(u8 key, u32 sampleInfo);
+
+// inp.c
+void __fastcall inpSetMidiCtrl(u8 ctrl, u8 channel, u8 set, u8 value);
+void __fastcall inpSetMidiCtrl14(u8 ctrl, u8 channel, u8 set, u32 value);
+void __fastcall inpResetMidiCtrl(u8 channel, u8 set);
+u16  __fastcall inpGetMidiCtrl(u8 ctrl, u8 channel, u8 set);
+void __fastcall inpCopyFXCtrl(u8 ctrl, SYNTH_VOICE* dst, SYNTH_VOICE* src);
+void __fastcall inpCopyFXCtrls(SYNTH_VOICE* dst, SYNTH_VOICE* src);
+void __fastcall inpSetMidiLastNote(u8 channel, u8 set, u8 note);
+u8   __fastcall inpGetMidiLastNote(u8 channel, u8 set);
+void __fastcall inpSetMidiPortaFlag(u8 channel, u8 set, u8 flag);
+u8   __fastcall inpGetMidiPortaFlag(u8 channel, u8 set);
+void __fastcall inpInit(SYNTH_VOICE* sv);
+u16  __fastcall inpGetExCtrlValue(SYNTH_VOICE* sv, const CTRL_DEST* dest);
+u16  __fastcall inpGetVolume(SYNTH_VOICE* sv);
+u16  __fastcall inpGetPanning(SYNTH_VOICE* sv);
+u16  __fastcall inpGetSurPanning(SYNTH_VOICE* sv);
+u16  __fastcall inpGetPitchBend(SYNTH_VOICE* sv);
+u16  __fastcall inpGetDoppler(SYNTH_VOICE* sv);
+u16  __fastcall inpGetModulation(SYNTH_VOICE* sv);
+u16  __fastcall inpGetPedal(SYNTH_VOICE* sv);
+u16  __fastcall inpGetPortamento(SYNTH_VOICE* sv);
+u16  __fastcall inpGetReverb(SYNTH_VOICE* sv);
+u8   __fastcall macTranslateCtrl(u8 ctrl);
+u32  __fastcall macGetCtrlValue(SYNTH_VOICE* sv, u8 ctrl);
+void __fastcall macSetCtrl(SYNTH_VOICE* sv, u8 ctrl, s16 value);
+
+// synth.c
+void __fastcall synthSetBpm(u32 bpm, u8 set);
+u32  __fastcall synthGetTicksPerSecond(SYNTH_VOICE* sv);
+void __fastcall synthStartPortamento(SYNTH_VOICE* sv);
+u32  __fastcall synthPortamentoPitch(SYNTH_VOICE* sv, u32 pitch);
+u32  __fastcall synthNoteToPitch(SYNTH_VOICE* sv, u32 note);
+void __cdecl    synthHandleVoices(void);
+void __fastcall synthVolume(u8 vol, u16 timeMs, u8 group, u8 endAction, u32 seqId);
+u8   __fastcall synthIsFadeOutActive(u8 group);
+void __fastcall synthVolume2(u8 vol, u16 timeMs, u8 group);
+void __fastcall synthSetVolGroupType(u8 group, u8 type);
+void __fastcall synthInit(u32 rate);
+
+// mac.c
+void __fastcall macHandle(SYNTH_VOICE* sv);
+s32  __fastcall synthKeyOffVoice(u32 vid);

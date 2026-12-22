@@ -13,7 +13,6 @@
 #define g_seqNotePool       RE_ARRAY(0x00560358, SEQ_NOTE)          // 256
 #define g_seqCur            RE_GLOBAL(0x00561B58, SEQ_INSTANCE*)
 #define g_seqInstance       RE_ARRAY(0x00561B60, SEQ_INSTANCE)      // 8
-#define g_synthTrackVolume  RE_ARRAY(0x00621760, u8)                // 64
 
 void __fastcall seqSetProgram(SEQ_INSTANCE* seq, u8 prog, u8 channel);
 void __fastcall seqCrossFade(SND_CROSSFADE* cf, u32* newSeqId, u8 unlocked);
