@@ -1,5 +1,6 @@
 // Native Linux build: kernel objects and waiting, critical sections, threads, multimedia timers, time, memory.
 #include "linux.h"
+#include "linux/guard.h"
 
 #if defined(__GLIBC__)
 #include <execinfo.h>
@@ -261,8 +262,21 @@ static void EndWait(void* arg)   // s_lock held; also when the thread is termina
     pthread_mutex_unlock(&s_lock);
 }
 
+// For tests: RE_SPEED=N lets the game's time pass N times as fast.
+static unsigned Speed(void)
+{
+    static unsigned speed;
+    if (!speed) {
+        const char* v = getenv("RE_SPEED");
+        const int n = v ? atoi(v) : 1;
+        speed = n > 1 && n <= 16 ? (unsigned)n : 1;
+    }
+    return speed;
+}
+
 static struct timespec Deadline(DWORD ms)
 {
+    ms /= Speed();
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
     t.tv_sec += ms / 1000;
@@ -522,7 +536,7 @@ uint64_t linux_Ms(void)
 {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    return (uint64_t)t.tv_sec * 1000 + (uint64_t)t.tv_nsec / 1000000;
+    return ((uint64_t)t.tv_sec * 1000000 + (uint64_t)t.tv_nsec / 1000) * Speed() / 1000;
 }
 
 __attribute__((noreturn)) static DWORD WINAPI TimerThread(LPVOID unused)
@@ -545,7 +559,8 @@ __attribute__((noreturn)) static DWORD WINAPI TimerThread(LPVOID unused)
             t.fn(t.id, 0, t.user, 0, 0);
             pthread_mutex_lock(&s_timerLock);
         } else if (next) {
-            const struct timespec until = {(time_t)(next->due / 1000), (long)(next->due % 1000) * 1000000};
+            const uint64_t due = next->due * 1000 / Speed() + 1;       // microseconds
+            const struct timespec until = {(time_t)(due / 1000000), (long)(due % 1000000) * 1000};
             pthread_cond_timedwait(&s_timerWake, &s_timerLock, &until);
         } else {
             pthread_cond_wait(&s_timerWake, &s_timerLock);
@@ -605,7 +620,7 @@ BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* c)
 {
     struct timespec t;
     clock_gettime(CLOCK_MONOTONIC, &t);
-    c->QuadPart = (LONGLONG)t.tv_sec * 10000000 + t.tv_nsec / 100;
+    c->QuadPart = ((LONGLONG)t.tv_sec * 10000000 + t.tv_nsec / 100) * Speed();
     return TRUE;
 }
 
@@ -662,11 +677,13 @@ int WINAPI GetDateFormatA(DWORD locale, DWORD flags, const SYSTEMTIME* t, const 
 void* WINAPI HeapAlloc(HANDLE heap, DWORD flags, size_t size)
 {
     (void)heap;
+    if (linux_GuardOn())
+        return linux_GuardAlloc(size);
     return flags & HEAP_ZERO_MEMORY ? calloc(1, size) : malloc(size);
 }
-BOOL WINAPI HeapFree(HANDLE heap, DWORD flags, void* p) { (void)heap, (void)flags; free(p); return TRUE; }
-void* WINAPI VirtualAlloc(void* at, size_t size, DWORD type, DWORD protect) { (void)at, (void)type, (void)protect; return calloc(1, size); }
-BOOL WINAPI VirtualFree(void* p, size_t size, DWORD type) { (void)size, (void)type; free(p); return TRUE; }
+BOOL WINAPI HeapFree(HANDLE heap, DWORD flags, void* p) { (void)heap, (void)flags; linux_GuardOn() ? linux_GuardFree(p) : free(p); return TRUE; }
+void* WINAPI VirtualAlloc(void* at, size_t size, DWORD type, DWORD protect) { (void)at, (void)type, (void)protect; return linux_GuardOn() ? linux_GuardAlloc(size) : calloc(1, size); }
+BOOL WINAPI VirtualFree(void* p, size_t size, DWORD type) { (void)size, (void)type; linux_GuardOn() ? linux_GuardFree(p) : free(p); return TRUE; }
 HGLOBAL WINAPI GlobalAlloc(UINT flags, size_t size) { return flags & GMEM_ZEROINIT ? calloc(1, size) : malloc(size); }
 void* WINAPI GlobalLock(HGLOBAL h) { return h; }
 BOOL WINAPI GlobalUnlock(HGLOBAL h) { (void)h; return TRUE; }

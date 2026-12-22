@@ -7,6 +7,7 @@
 #include <signal.h>
 #include <ucontext.h>
 
+#include "linux/guard.h"
 #include "linux/sdl_window.h"
 
 static DWORD WINAPI KeyThread(LPVOID arg)
@@ -36,6 +37,7 @@ static void OnCrash(int sig, siginfo_t* info, void* context)
     const ucontext_t* c = context;
     signal(sig, SIG_DFL);                   // happens again on return, for good
     re_Log("crash: signal %d at %p, eip %08x", sig, info->si_addr, (unsigned)c->uc_mcontext.gregs[REG_EIP]);
+    linux_ExplainAddress(info->si_addr);
     void* stack[40];
     const int n = backtrace(stack, 40);
     for (int i = 0; i < n; i++)

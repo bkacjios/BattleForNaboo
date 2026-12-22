@@ -79,6 +79,12 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         f->phase = (f32)phase;
         if (!(phase < 2.0f))
             f->phase = (f32)(phase - 2.0f);
+#ifdef RE_FIXES
+        // Quirk: only once in the original. After a frame of over a third of a second the phase can still be 2 or more,
+        // and the object comes from behind the table: the random crash in level 18.
+        while (f->phase >= 2.0f)
+            f->phase -= 2.0f;
+#endif
         ModelInst* inst = obj->inst;
         HalObject* shown = g_FlapperObjects[(s32)f->phase + f->kind * 2];
         RE_AT((u8*)inst->nodes[0].draw.objects + 4, HalObject*) = shown;

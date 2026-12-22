@@ -2,7 +2,9 @@
 # Runs the native Linux build (build-linux) with the files in ../work/game/data_pc.
 #   tools/run_linux.sh [--headless SECONDS] [--shot SEC,SEC...] [--keys SEC:SCANCODE[:HOLD_MS],...] [LEVEL]
 # --headless: on a virtual screen of its own, without sound, at low priority, ended after SECONDS. It then uses copies of the
-#   settings and saved games, not the player's. Everything it writes is in ../work/linux-test.
+#   settings and saved games, not the player's. Everything it writes is in RE_TEST_DIR, else ../work/linux-test.
+# To find memory errors: RE_GUARD=1 (a read or write outside a memory block or in a freed one crashes at once, and the log
+#   says whose block it was), RE_JUNK=1 (new memory is filled with C5). RE_SPEED=2-16: game time runs that much faster.
 # LEVEL 1-19 starts with that level. RE_VIDEO, RE_RESOLUTION, RE_AA ... : docs/deviations.md.
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
@@ -21,7 +23,7 @@ if [ -z "$SECONDS_MAX" ]; then
     export RE_GAME_DIR=$GAME
     exec "$EXE"
 fi
-OUT=$ROOT/work/linux-test
+OUT=${RE_TEST_DIR:-$ROOT/work/linux-test}
 mkdir -p "$OUT"
 rm -f "$OUT"/shot.* "$OUT/bfn_hooks.log"
 ln -sf "$GAME/data.bin" "$GAME/data.hdr" "$OUT/"

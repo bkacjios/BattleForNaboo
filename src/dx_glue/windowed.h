@@ -12,7 +12,7 @@ static inline int windowed_Enabled(void) { return 0; }
 int windowed_Enabled(void);                     // env RE_WINDOWED (read once)
 int windowed_Fullscreen(void);                  // over the whole screen, borderless or not
 enum { DISPLAY_WINDOW, DISPLAY_BORDERLESS, DISPLAY_FULLSCREEN, DISPLAYS };   // RE_ENHANCEMENTS
-#ifdef RE_ENHANCEMENTS
+#if defined RE_ENHANCEMENTS || defined __linux__
 int windowed_Display(void);                     // one of these
 int windowed_ClientSize(u32* w, u32* h);        // what the pictures are to fill, once the player is done with a change; 0: not in a window
 void windowed_SetDisplay(int display);          // change and save it

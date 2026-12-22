@@ -62,6 +62,8 @@ What a player can see or hear, or what can crash or hang:
 |---|---|---|
 | A new object when all 192 are in use and none can be given up is taken from in front of the free list; nor does anything check that a list node is left | the object is not created | `Obj_Create`, `List_Create`, `List_Insert` |
 | "No object" is also the first id of the last list node, so it can find an object that has nothing to do with it; deleting by an old id deletes whatever has the node now | the last node never gets that id; old ids are refused | `Node_InitPool`, `Obj_Delete` |
+| The random crash in level 18: after a frame of over a third of a second a flapping enemy takes its picture from behind the table of its pictures, and the renderer reads address 0x30 | it stays within the table | `AiFlapper_Handler` |
+| Scenery in view but too far away takes a model instance without being counted; with more than 128 in view, instances that are about to be drawn are freed | such scenery waits | `StaticActors_Draw` |
 | Rooms: portals that reach behind the camera are clipped to the middle of the screen, from leftover values | clipped where they cross the camera's plane | `Portal_Project` |
 | Rooms: only 32 of the 64 places for rooms still to be visited can be told apart; the table of visible rooms clears its time stamps in the wrong place; no check for a free object | 64; the right place; the room is left out | `src/main/room.c`, `src/main/room_cache.c` |
 | Craft that fall apart explode at the origin of the map instead of where they are | at the craft | `AiMove_StartCrash`, `AiMove_UpdateCrash` |
@@ -93,11 +95,6 @@ menu's reflection in `src/main/score.c`, `Ai_SelectTarget`, `ThrustDust`, `Stati
 `grpListReverse`, `mcmdSendFlag`, `mcmdSetupLfo`, `sndStreamFree`, `sndUpdateEmitter`.
 
 Oddities that do no harm, and those that belong to how the game plays, stay as they are.
-
-## Known problems
-
-- Level 18 can crash at random, in the original too: the renderer gets an object whose memory has been given back
-  (`hal_DrawObject`). The cause is not known yet, and none of the fixes above is known to cure it.
 
 ## Enhancements (`RE_ENHANCEMENTS`)
 

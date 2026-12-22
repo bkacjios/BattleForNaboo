@@ -320,6 +320,9 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt)
     }
     const u16* p = g_StaticBuckets->list[g_StaticBuckets->slot[0]];
     s32 left = *p++;
+#ifdef RE_FIXES
+    u32 touched = 0;
+#endif
     for (; left > 0; left--, p++) {
         u32 index = *p;
         StaticActor* s = &g_StaticTable[index];
@@ -329,6 +332,13 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt)
         if (mask == 0)
             continue;
         LevelActor* a = g_StaticActors[index];
+#ifdef RE_FIXES
+        // Quirk: actors in view but too far away take a slot and do not count as drawn. With more in view than there are
+        // slots, the original frees instances that this frame is going to draw.
+        if (a->unk_49[0] == 0 && touched >= STATIC_NUM_SLOTS)
+            continue;
+        touched++;
+#endif
         if (a->unk_49[0] == 0 && !StaticActor_TakeSlot(*p))
             continue;
         StaticSlots_Touch(g_StaticPool->lru, a->unk_49[0] - 1, STATIC_NUM_SLOTS);

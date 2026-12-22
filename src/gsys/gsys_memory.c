@@ -43,6 +43,7 @@ void __fastcall gsys_FreePageList(GsysMemPage** list)
         for (int i = 0; i < 256; i++) {
             GsysMemRecord* rec = &page->rec[i];
             if (rec->size != 0) {
+                re_JunkForget((u8*)rec->block + 0x10);
                 g_GsysMem.availBytes += rec->size;
                 g_GsysMem.freeBytes += rec->size;
 #ifdef RE_FIXES
