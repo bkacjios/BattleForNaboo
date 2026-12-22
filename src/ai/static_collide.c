@@ -639,7 +639,7 @@ u8 __fastcall StaticActor_HitSegment(u32 index, const HalVec3* from, const HalVe
             hit->normal = *step;
             if (mask & 4) {
                 long double x = hit->normal.x, y = hit->normal.y, z = hit->normal.z;
-                long double inv = 1.0f / __builtin_sqrtl(z * z + y * y + x * x);
+                long double inv = 1.0f / __builtin_sqrtl(x * x + y * y + z * z);
                 hit->normal.x = hal_Rounded(inv * hit->normal.x);
                 hit->normal.y = hal_Rounded(inv * hit->normal.y);
                 hit->normal.z = hal_Rounded(inv * hit->normal.z);
