@@ -1,0 +1,139 @@
+// MusyX library cross-file declarations for src/musyx/*.c. All library state lives in EXE globals.
+// The library is __fastcall throughout.
+#pragma once
+#include "re/hook.h"
+#include "musyx/types.h"
+
+// Microsoft C runtime.
+RE_FUNC(0x00504C03, void*, __cdecl, crt_malloc, (u32 size));
+RE_FUNC(0x00504CB5, void, __cdecl, crt_free, (void* ptr));
+
+// gsm.c
+void __fastcall Gsm_Init(GSM_DEC* d, u8* src, s16* outRing, u32 outRingLen);
+void __fastcall Gsm_Pump(GSM_DEC* d);
+u32  __fastcall Gsm_Consume(GSM_DEC* d, u32 n);
+void __fastcall Gsm_StartPlayback(GSM_DEC* d);
+void __fastcall Gsm_Finish(GSM_DEC* d);
+
+// stream.c. The callback gets the part of the ring buffer to refill, in up to two pieces.
+typedef u8(__fastcall* SND_STREAM_CALLBACK)(s16* buf1, u32 len1, s16* buf2, u32 len2, u32 user);
+s32  __fastcall sndStreamAlloc(u8 prio, s16* buffer, u32 numSamples, u32 freq, u8 vol, u8 pan, u8 span, u8 auxa,
+                               u8 auxb, SND_STREAM_CALLBACK cb, u32 user);
+u32  __fastcall sndStreamAllocLength(u32 numSamples);
+void __fastcall sndStreamMixParameter(s32 stid, u8 vol, u8 pan, u8 span, u8 auxa);
+void __fastcall sndStreamFree(s32 stid);
+
+// sal.c: the software mixer's voices
+#define g_salVoices      RE_ARRAY(0x0061C860, SAL_VOICE)
+
+u8   __fastcall salInit(u32 numVoices, u32 rate, u32 auxEnable, u32 quality);
+void __cdecl    salExit(void);
+void __fastcall salMemSet(void* dst, u8 value, u32 n);
+void __fastcall salMix(u32 numSamples, s16* out);
+void __fastcall salSetReverb(const SAL_REVERB* reverb);
+void __cdecl    salDisableReverb(void);
+u8   __fastcall salIsActive(u8 v);
+void __fastcall salSetupSample(u8 v, const SND_SAMPLE_INFO* info, u8 resetADSR);
+void __fastcall salSetPitch(u8 v, u16 pitch);
+void __fastcall salStart(u8 v);
+void __fastcall salStop(u8 v);
+void __fastcall salOff(u8 v);
+void __fastcall salSetGains(u8 v, s16 left, s16 right, s16 surround, s16 aux);
+void __fastcall salSetADSR(u8 v, const u16* adsr);
+void __fastcall salSetRelease(u8 v, u16 releaseMs);
+void __fastcall salKeyOff(u8 v);
+void __fastcall salVoiceBreak(u8 v);
+u32  __fastcall salGetPos(u8 v);
+
+// sal_mix.c
+void __cdecl salMixVoiceMMX(SalMixParams* p);
+void __cdecl salMixVoiceQ0(SalMixParams* p);
+void __cdecl salMixVoiceQ1(SalMixParams* p);
+void __cdecl salMixVoiceQ2(SalMixParams* p);
+void __cdecl salMixVoiceQ3(SalMixParams* p);
+void __cdecl salBusInitMMX(u32 n);
+void __cdecl salBusInitFloat(u32 n);
+void __fastcall salOutMMX(s16* out, u32 n);
+void __cdecl salOutFloat(s16* out, u32 n);
+void __fastcall salReverbMMX(u32 n);
+
+// Library globals used by more than one file.
+#define g_sndActive        RE_GLOBAL(0x00569B44, u8)
+#define g_synthNumVoices   RE_GLOBAL(0x006288E4, u8)
+#define g_synthOutputRate  RE_GLOBAL(0x00628B0C, u32)
+#define g_hwActive         RE_GLOBAL(0x00628B2C, u8)
+
+// hw.c: locking, start-up and the voice interface of the synth layer
+void __cdecl    hwInitCriticalSection(void);
+void __cdecl    hwDeleteCriticalSection(void);
+void __cdecl    hwDisableIrq(void);
+void __cdecl    hwEnableIrq(void);
+u8   __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 quality);
+u8   __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unused, u32 auxEnable, u32 quality);
+u8   __fastcall hwReinit(u32* rate, u16 voices, u32 auxEnable, u32 quality);
+void __cdecl    hwExit(void);
+void __cdecl    hwSuspendExit(void);
+u8   __fastcall hwIsActive(u8 v);
+void __fastcall hwInitSamplePlayback(u8 v, u32 unused, const SND_SAMPLE_INFO* info, u8 resetADSR);
+void __fastcall hwFastRelease(u8 v, u8 keyOffNow);
+void __fastcall hwBreak(u8 v);
+void __fastcall hwSetADSR(u8 v, const u16* adsr);
+void __fastcall hwStart(u8 v);
+void __fastcall hwKeyOff(u8 v);
+void __fastcall hwSetPitch(u8 v, u16 pitch);
+void __fastcall hwSetVolume(u8 v, u32 vol, u32 pan, u32 span, u32 auxVol);
+void __fastcall hwStopIfActive(u8 v);
+void __fastcall hwOff(u8 v);
+void __fastcall hwSetReverb(u32 unused, const SAL_REVERB* reverb);
+void __cdecl    hwDisableReverb(void);
+u32  __fastcall hwGetPos(u8 v);
+void __fastcall hwFlushStream(s16* buf, u32 n);
+void __fastcall hwCopyLoopGuard(s16* buf, u32 numSamples);
+void __fastcall hwSetSuspended(u8 suspended);
+u32  __cdecl    hwFreqToPitch(u32 freq);
+
+// hwd.c: the driver layer between hw.c and the mixer
+void __fastcall hwdMix(u32 numSamples, s16* out);
+u8   __fastcall hwdIsActive(u8 v);
+void __fastcall hwdSetADSR(u8 v, const u16* adsr);
+void __fastcall hwdSetRelease(u8 v, u16 releaseMs);
+void __fastcall hwdSetupSample(u8 v, const SND_SAMPLE_INFO* info, u8 resetADSR);
+void __fastcall hwdSetPitch(u8 v, u16 pitch);
+void __fastcall hwdStart(u8 v);
+void __fastcall hwdStop(u8 v);
+void __fastcall hwdKeyOff(u8 v);
+void __fastcall hwdBreak(u8 v);
+void __fastcall hwdSetVolume(u8 v, u32 vol, u32 pan, u32 span, u32 auxVol);
+void __fastcall salCalcVolume(f32* left, f32* right, f32* surround, f32* aux, u32 vol, u32 pan, u32 span, u32 auxVol);
+void __fastcall hwdOff(u8 v);
+void __fastcall hwdSetReverb(const SAL_REVERB* reverb);
+void __cdecl    hwdDisableReverb(void);
+u32  __fastcall hwdGetPos(u8 v);
+u8   __fastcall hwdInit(u32 voices, u32 rate, u32 format, u32 unused, u32 x, u32 auxEnable, u32 quality);
+void __cdecl    hwdExit(void);
+
+// stream.c
+void __cdecl streamInit(void);
+void __cdecl streamHandle(void);
+void __cdecl streamFixGuards(void);
+
+// ds.c (the DirectSound output)
+RE_FUNC(0x004F4EE0, u8, __fastcall, ds_InitDirectSound,
+        (void* hwnd, u32* rate, u8* stereo, u8* bits, u32* x, void* info, u32 quality));
+RE_FUNC(0x004F4AD0, u8, __fastcall, ds_CreateBuffers,
+        (u32* rate, u8* stereo, u8* bits, u32* x, void* info, u32 quality));
+RE_FUNC(0x004F51B0, void, __cdecl, ds_ReleaseBuffers, (void));
+RE_FUNC(0x004F5230, void, __cdecl, ds_Shutdown, (void));
+
+// Not ported yet (synth, sequencer, 3D sound).
+RE_FUNC(0x004F5AB0, void, __cdecl, dataInit, (void));
+RE_FUNC(0x004F6D40, void, __cdecl, s3dHandle, (void));
+RE_FUNC(0x004F7450, void, __cdecl, s3dInit, (void));
+RE_FUNC(0x004F7480, void, __cdecl, s3dExit, (void));
+RE_FUNC(0x004F8230, void, __cdecl, seqHandle, (void));
+RE_FUNC(0x004F8F40, void, __cdecl, seqInit, (void));
+RE_FUNC(0x004F9B70, void, __cdecl, synthHandleVoices, (void));
+RE_FUNC(0x004FAA20, void, __fastcall, synthInit, (u32 rate));
+RE_FUNC(0x004FB750, void, __cdecl, sndResetState, (void));
+RE_FUNC(0x004FC110, s32, __fastcall, voiceBlock, (u8 prio));
+RE_FUNC(0x004FC190, void, __fastcall, voiceUnblock, (s32 voice));
