@@ -115,6 +115,7 @@
 005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
 00549ae8	g_Type1AnimTime	f32	by player
 00549db4	g_FlapperObjects	HalObject*	two per kind
+00549dd0	g_CoreParts	CorePart[5]	
 00549e18	g_CalloutUsers	u8[6]	objects of each set
 00549e20	g_CalloutTime	f32	since the last line
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
