@@ -999,7 +999,7 @@ RE_HOOK(0x004D6010, Sfx_PerpendicularVector);
 // count copies of the model's object, each with its polygons in one of the colours (16 bit).
 void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)
 {
-    u8* model = (u8*)Model_Find(name);
+    u8* model = (u8*)Model_FindSimple(name);
     u8* obj = (u8*)*(void**)(*(u8**)(model + 0x18) + 4);
     u32 size = *(u32*)(obj - 4);
     out[0] = gsys_malloc(count * 0x50, 0);

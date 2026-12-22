@@ -82,7 +82,7 @@ void __cdecl Sfx_Init(void)
     if (g_StartLevel == 0x14)
         Model_LoadPackage("genrc/sfx2", NULL, 0, 0, 0, 0, 0);
     for (s32 i = 0; i < 4; i++)
-        g_ShockModels[i] = (u8*)Model_Find(g_ShockModelNames[i]);
+        g_ShockModels[i] = (u8*)Model_FindSimple(g_ShockModelNames[i]);
     Sfx_CreateColorCopies(g_ShockFrames, g_ShockModelNames[2], g_ExplosionFrames, 0x14);
     g_StripLink[2] = 0;
     g_StripLink[1] = 0;
@@ -183,10 +183,10 @@ void __cdecl Sfx_InitWater(void)
     g_SmokeForce.accel.y = (f32)((double)g_Gravity * 0.5f);
     Sfx_Unk_4D9980();
     Model_LoadPackage("genrc/wtrspr", NULL, 0, 0, 0, 0, 0);
-    g_WaterModel = (u8*)Model_Find("wtrspray");
+    g_WaterModel = (u8*)Model_FindSimple("wtrspray");
     Texture_LoadSet("genrc/wtrspr_ANM", "waterspray", g_WaterFrames, 0, 0, NULL);
     Sfx_CreateColorCopies(g_WaterCopies, "wtrspray", g_WaterFrames, 6);
-    g_WakeModel = (u8*)Model_Find("wake");
+    g_WakeModel = (u8*)Model_FindSimple("wake");
     Sfx_CreateColorCopies(g_WakeCopies, "wake", g_WaterFrames, 6);
     g_WaterLoaded = 1;
     if (g_StartLevel == 1 || g_StartLevel == 0xF)

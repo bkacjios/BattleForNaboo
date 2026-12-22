@@ -32,9 +32,9 @@ RE_HOOK(0x004DDB60, Dsphere_AddHit);
 void __cdecl Dsphere_Init(void)
 {
     Model_LoadPackage("feds/dsphere", NULL, 1, 0x100000, 0, 0, 0);
-    g_DsphereModel = (u8*)Model_Find("dsphere");
+    g_DsphereModel = (u8*)Model_FindSimple("dsphere");
     *(u32*)(g_DsphereModel + 0x64) = 0;
-    u8* hit = (u8*)Model_Find("dsphit");
+    u8* hit = (u8*)Model_FindSimple("dsphit");
     g_DspherePool = gsys_malloc(4 * 0xA8, 0);
     u8* e = g_DspherePool;
     for (s32 i = 0; i < 4; i++, e += 0xA8) {
