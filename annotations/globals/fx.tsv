@@ -14,12 +14,20 @@
 00542f58	g_Mouse	GsysMouseState	
 005433a8	g_Joysticks	GsysJoystickState[]	
 00543858	g_Unk_543858	u32	
+005448ec	g_Unk_5448ec	u8*	records of 0x28 bytes
 0054c700	g_GameConfig	u8*	
 00559718	g_Unk_559718	u32	
 0055971c	g_RandomSeed	s32	
 00559740	g_Fireworks	FireworkState	
 005597d0	g_SlotTimes	f32[]	6 slots of 0x14 bytes
 005598f0	g_Sparks	FireworkSparks*	
+00559960	g_ScrollSets	FxScrollSet[]	[4]
+005599ac	g_Unk_5599ac	u32	
+005599b0	g_Unk_5599b0	u32	
+00559b80	g_ParticleFree	u16	
+00559b84	g_ParticleTex	void*	
+00559b88	g_ParticlePal	u8*	
+00559bb4	g_Particles	Particle*	[128]
 0055d830	g_Unk_55d830	u32[]	
 0055d83c	g_MousePrevButtons	u8	
 0055d840	g_Timers	CtrlTimerRow[]	
@@ -45,3 +53,4 @@
 0055e0dc	g_MouseAccum	f32[]	[3]
 0055e0e8	g_MouseDecay	f32[]	[3]
 0055e0f4	g_ToggleHeld	u8	
+00604d02	g_MaterialSlots	u16[]	texture slot of a material, stride 0x24 bytes

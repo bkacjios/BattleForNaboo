@@ -1,0 +1,272 @@
+// Four sets of up to 16 meshes that share a material whose texture scrolls and whose alpha pulses.
+#include "re/hook.h"
+#include "main/fx_scroll.h"
+
+#include <math.h>
+#include <string.h>
+
+#define g_ScrollSets     RE_ARRAY(0x00559960, FxScrollSet)   // [4]
+#define g_Unk_5599ac     RE_GLOBAL(0x005599AC, u32)
+#define g_Unk_5599b0     RE_GLOBAL(0x005599B0, u32)
+#define g_MaterialSlots  RE_ARRAY(0x00604D02, u16)       // texture slot of a material, stride 0x24 bytes
+#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8*)      // records of 0x28 bytes
+
+// The meshes: nodes are chained by their first word; a tree node has its next sibling at +8 and at +c the list head.
+static void SetItemByte17(u8* item, u8 value)
+{
+    for (u8* p = *(u8**)(**(u8***)(item + 0x1C) + 4); p != NULL; p = *(u8**)p)
+        p[0x17] = value;
+    FxScroll_SetNodesByte17(item + 0x10, value, 1);
+}
+
+void __fastcall FxScroll_GetOffset(u32* a, u32* b)
+{
+    *a = g_Unk_5599ac;
+    *b = g_Unk_5599b0;
+}
+RE_HOOK(0x004DEDD0, FxScroll_GetOffset);
+
+// Sets the alpha of the last set's meshes.
+void __fastcall FxScroll_SetAlpha(u8 alpha)
+{
+    for (int i = 0; i < 16; i++) {
+        u8* item = g_ScrollSets[3].items[i];
+        if (item != NULL)
+            SetItemByte17(item, alpha);
+    }
+}
+RE_HOOK(0x004DEDF0, FxScroll_SetAlpha);
+
+void __fastcall FxScroll_SetNodesByte17(u8* node, u8 value, u8 all)
+{
+    while (node != NULL) {
+        for (u8* p = **(u8***)(node + 0xC); p != NULL; p = *(u8**)p)
+            p[0x17] = value;
+        node = *(u8**)(node + 8);
+        if (all == 0)
+            break;
+    }
+}
+RE_HOOK(0x004DEE40, FxScroll_SetNodesByte17);
+
+void __cdecl FxScroll_Reset(void)
+{
+    memset(g_ScrollSets, 0, 4 * sizeof(FxScrollSet));
+}
+RE_HOOK(0x004DEE80, FxScroll_Reset);
+
+void __cdecl FxScroll_Shutdown(void)
+{
+    memset(g_ScrollSets, 0, 4 * sizeof(FxScrollSet));
+}
+RE_HOOK(0x004DEEB0, FxScroll_Shutdown);
+
+// Creates the material of set 1-4 and resets the set's animation. 0xffff for another number.
+u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, u32* tex, u16 set)
+{
+    static void(__fastcall* const init[4])(FxScrollSet*) = {
+        FxScroll_InitSet1, FxScroll_InitSet2, FxScroll_InitSet3, FxScroll_InitSet4,
+    };
+    u32 i = set - 1u;
+    if (i > 3)
+        return 0xFFFF;
+    tex[0x30 / 4] |= 0x10000000;
+    tex[1] = tex[0];
+    u16 material = hal_MaterialCreateAuto(desc, (const HalTexInfo*)tex, 0);
+    g_ScrollSets[i].material = material;
+    init[i](&g_ScrollSets[i]);
+    return material;
+}
+RE_HOOK(0x004DEEE0, FxScroll_CreateMaterial);
+
+void __fastcall FxScroll_InitSet1(FxScrollSet* set)
+{
+    set->speedU = 0.1f;
+    set->v = 0;
+    set->u = 0;
+    set->speedV = 0.2f;
+    set->speedAlpha = 0.5f;
+    set->unk_6c = 0x80;
+    set->alpha = 0xFF;
+}
+RE_HOOK(0x004DF020, FxScroll_InitSet1);
+
+void __fastcall FxScroll_InitSet2(FxScrollSet* set)
+{
+    set->speedU = 0.4f;
+    set->v = 0;
+    set->u = 0;
+    set->speedV = 0.2f;
+    set->speedAlpha = 1.0f;
+    set->alpha = 0xFF;
+}
+RE_HOOK(0x004DF060, FxScroll_InitSet2);
+
+void __fastcall FxScroll_InitSet3(FxScrollSet* set)
+{
+    set->speedU = 0.1f;
+    set->v = 0;
+    set->u = 0;
+    set->speedV = 0.04f;
+    set->unk_60 = 1.0f;
+    set->unk_6c = 0x80;
+}
+RE_HOOK(0x004DF0A0, FxScroll_InitSet3);
+
+void __fastcall FxScroll_InitSet4(FxScrollSet* set)
+{
+    set->speedU = 0.1f;
+    set->v = 0;
+    set->u = 0;
+    set->speedV = 0.04f;
+    set->unk_60 = 1.0f;
+    set->unk_6c = 0x80;
+}
+RE_HOOK(0x004DF0E0, FxScroll_InitSet4);
+
+void __fastcall FxScroll_SetNodesByte1C(u8* node, u8 value, u8 all)
+{
+    while (node != NULL) {
+        for (u8* p = **(u8***)(node + 0xC); p != NULL; p = *(u8**)p)
+            p[0x1C] = value;
+        node = *(u8**)(node + 8);
+        if (all == 0)
+            break;
+    }
+}
+RE_HOOK(0x004DF2F0, FxScroll_SetNodesByte1C);
+
+// Changes the flag words at +8 and +c of every element of a list.
+void __fastcall FxScroll_SetListFlags(u32* list, u32 set1, u32 clear1, u32 set2, u32 clear2)
+{
+    for (; list != NULL; list = (u32*)(uintptr_t)list[0]) {
+        list[2] = (list[2] & ~clear1) | set1;
+        list[3] = (list[3] & ~clear2) | set2;
+    }
+}
+RE_HOOK(0x004DF330, FxScroll_SetListFlags);
+
+void __fastcall FxScroll_SetNodesFlags(u8* node, u32 set1, u32 clear1, u32 set2, u32 clear2)
+{
+    for (; node != NULL; node = *(u8**)(node + 8)) {
+        u32* list = **(u32***)(node + 0xC);
+        if (list != NULL)
+            FxScroll_SetListFlags(list, set1, clear1, set2, clear2);
+    }
+}
+RE_HOOK(0x004DF380, FxScroll_SetNodesFlags);
+
+void __fastcall FxScroll_AddItem(FxScrollSet* set, u8* item)
+{
+    if (set->count >= 16)
+        return;
+    for (int i = 0; i < 16; i++) {
+        if (set->items[i] == NULL) {
+            set->items[i] = item;
+            set->count++;
+            return;
+        }
+    }
+}
+RE_HOOK(0x004DF3D0, FxScroll_AddItem);
+
+void __fastcall FxScroll_RemoveFromSet(u32 unused, u8* item, u16 set)
+{
+    FxScroll_RemoveItem(&g_ScrollSets[set], item);
+}
+RE_HOOK(0x004DF410, FxScroll_RemoveFromSet);
+
+void __fastcall FxScroll_RemoveItem(FxScrollSet* set, u8* item)
+{
+    if (set->count == 0)
+        return;
+    for (int i = 0; i < 16; i++) {
+        if (set->items[i] == item) {
+            set->items[i] = NULL;
+            set->count--;
+            return;
+        }
+    }
+}
+RE_HOOK(0x004DF450, FxScroll_RemoveItem);
+
+void __stdcall FxScroll_Update(f32 dt)
+{
+    for (int i = 0; i < 4; i++) {
+        FxScrollSet* set = &g_ScrollSets[i];
+        if (set->material == 0 || set->count == 0)
+            continue;
+        u16 slot = g_MaterialSlots[set->material * 0x12];
+        if (*(u32*)(g_Unk_5448ec + slot * 0x28 + 0xC) == 0)
+            continue;
+        switch (i) {
+        case 0: FxScroll_UpdateSet1(set, dt); break;
+        case 1: FxScroll_UpdateSet2(set, dt); break;
+        case 2: FxScroll_UpdateSet3(set, dt); break;
+        case 3: FxScroll_UpdateSet4(set, dt); break;
+        }
+    }
+}
+RE_HOOK(0x004DF490, FxScroll_Update);
+
+static double Fsin(double x)
+{
+    __asm__("fsin" : "=t"(x) : "0"(x));
+    return x;
+}
+
+// phase += dt * speed, wrapped at 1. With `atOne` a sum of exactly 1 wraps too.
+static void Advance(f32* phase, f32 speed, f32 dt, bool atOne)
+{
+    double sum = (double)dt * speed + *phase;
+    *phase = (f32)sum;
+    if (atOne ? !(sum < 1.0) : sum > 1.0)
+        *phase = (f32)fmod((f32)sum, 1.0);
+}
+
+static void SetSetAlpha(FxScrollSet* set, u8 alpha)
+{
+    if (alpha == set->alpha)
+        return;
+    set->alpha = alpha;
+    for (int i = 0; i < 16; i++) {
+        if (set->items[i] != NULL)
+            SetItemByte17(set->items[i], alpha);
+    }
+}
+
+void __thiscall FxScroll_UpdateSet1(FxScrollSet* set, f32 dt)
+{
+    Advance(&set->phaseU, set->speedU, dt, true);
+    set->u = (s32)(set->phaseU * 1024.0f);
+    Advance(&set->phaseV, set->speedV, dt, false);
+    set->v = (s32)(Fsin(set->phaseV * 6.2831854820251465) * 80.0f);
+    Advance(&set->phaseAlpha, set->speedAlpha, dt, true);
+    SetSetAlpha(set, (u8)(200 - (u8)(s32)(Fsin(set->phaseAlpha * 3.1415927410125732) * 30.0f)));
+}
+RE_HOOK(0x004DF570, FxScroll_UpdateSet1);
+
+void __thiscall FxScroll_UpdateSet2(FxScrollSet* set, f32 dt)
+{
+    Advance(&set->phaseV, set->speedV, dt, false);
+    set->v = (s32)(Fsin(set->phaseV * 6.2831854820251465) * 80.0f);
+    Advance(&set->phaseU, set->speedU, dt, true);
+    set->u = (s32)(set->phaseU * 1024.0f);
+    Advance(&set->phaseAlpha, set->speedAlpha, dt, true);
+    SetSetAlpha(set, (u8)(0xFF - (u8)(s32)(Fsin(set->phaseAlpha * 3.1415927410125732) * 60.0f)));
+}
+RE_HOOK(0x004DF6E0, FxScroll_UpdateSet2);
+
+void __thiscall FxScroll_UpdateSet3(FxScrollSet* set, f32 dt)
+{
+    Advance(&set->phaseV, set->speedV, dt, true);
+    set->v = (s32)(set->phaseV * 1024.0f);
+}
+RE_HOOK(0x004DF850, FxScroll_UpdateSet3);
+
+void __thiscall FxScroll_UpdateSet4(FxScrollSet* set, f32 dt)
+{
+    Advance(&set->phaseV, set->speedV, dt, true);
+    set->v = (s32)(set->phaseV * 1024.0f);
+}
+RE_HOOK(0x004DF8C0, FxScroll_UpdateSet4);
