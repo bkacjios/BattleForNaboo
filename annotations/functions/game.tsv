@@ -429,6 +429,12 @@
 004c2fe0	Scroller_StartFlyBy		Rogue Squadron 00440b40, frontend/scroller.c
 004c32f0	Hangar_ParseLabel		Rogue Squadron 00441360, frontend/select_craft.c
 004c33a0	Scroller_InitView		Rogue Squadron 0043f809, frontend/scroller.c
+004c3570	Wheel_Create	void __stdcall Wheel_Create(f32 x, f32 y, f32 tilt, f32 scale)	
+004c3880	Wheel_Free	void __cdecl Wheel_Free(void)	
+004c38c0	Wheel_PlaceLetter	void __fastcall Wheel_PlaceLetter(u8 letter, f32 scale)	
+004c3b30	Wheel_SetPlace	void __stdcall Wheel_SetPlace(f32 x, f32 y, f32 tilt, f32 scale)	
+004c3ba0	Wheel_Update	u8 __fastcall Wheel_Update(u8 input, u8 pulse, f32 visibility)	
+004c4080	Wheel_SetAlpha	void __stdcall Wheel_SetAlpha(f32 alpha)	
 004c5ac0	Save_Init	void __cdecl Save_Init(void)	
 004c5be0	Profile_Reset	void __fastcall Profile_Reset(u8 slot, const char* name)	
 004c5c70	Save_Load	void __fastcall Save_Load(u8 slot)	

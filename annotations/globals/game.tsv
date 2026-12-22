@@ -17,7 +17,8 @@
 00523508	g_WholeScreen	RoomRect	
 0052bd38	g_RoomHitsDepth	s32	RoomHits_Begin may be nested
 0052bd3c	g_SpeechPackages	const char*	
-0052bd7c	g_CreditsColour	u8	
+0052bd5c	g_BackColour	u32	
+0052bd7c	g_FrontColour	u32	
 0052bdcc	g_JoyMenuButtons	MenuButton[8]	
 0052be18	g_PictureNextId	u32	
 0052be24	g_CreditsScript	char*	
@@ -41,6 +42,9 @@
 00530f40	g_MenuModes	MenuMode	
 00531040	g_MenuMode	u32	~0: no menu is open
 00531048	g_MenuReverb	SAL_REVERB	
+00531300	g_WheelLightDir	HalVec3	
+00531330	g_WheelLight	HalLight	
+00531374	g_Alphabet	const char*	
 005319d8	g_RankingNames	const char*[10]	of the ranking before anyone has played
 00531a3c	g_CheatCrcs	u32[27]	
 00532d6c	g_DrawCount	u8	
@@ -329,6 +333,7 @@
 0055604c	g_MenuDelta	f32	
 00556050	g_Song	s32	
 00556058	g_Pictures	const Picture*	
+00556ee0	g_Wheel	Wheel*	
 0055708c	g_SaveReset	u8	the callback asks for an empty saved game
 00557090	g_Save	SaveData*	
 00557094	g_SaveThread	u32	0: saves are written right away
