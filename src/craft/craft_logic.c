@@ -26,7 +26,7 @@
 #define g_StartDelay     RE_GLOBAL(0x00542D50, f32)
 #define g_Unk_543074     RE_GLOBAL(0x00543074, u32)    // cheats
 #define g_CheatBits      RE_GLOBAL(0x00543082, u32)    // and more of them
-#define g_LoopFlags      RE_GLOBAL(0x005430F4, u32)
+#define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
 #define g_Unk_543100     RE_GLOBAL(0x00543100, f32)    // seconds since the craft appeared
 #define g_Unk_54381c     RE_GLOBAL(0x0054381C, u8)
 #define g_LevelData      RE_GLOBAL(0x00544914, RoomLevel*)
@@ -304,11 +304,11 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     RE_AT((u8*)obj + 0xc, ModelInst*) = inst;
     inst = RE_AT(v + 0x30, ModelInst*);
     long double scale = (long double)RE_AT((u8*)inst->def + 0x3c, f32) * 0.008f;
-    VF(0x30c) = (f32)scale;
+    VF(0x30c) = hal_Rounded(scale);
     if (CU(0x118) == 0xb)
-        VF(0x30c) = (f32)(scale * 0.4f);
+        VF(0x30c) = hal_Rounded(scale * 0.4f);
     if (CU(0x118) == 2 && (g_Unk_543074 & 0x80000))
-        VF(0x30c) = (f32)((long double)VF(0x30c) * 1.2f);
+        VF(0x30c) = hal_Rounded((long double)VF(0x30c) * 1.2f);
     VF(0x310) = (f32)((long double)RE_AT((u8*)inst->def + 0x50, f32) * VF(0x30c));
     List_Insert(g_ObjLists[0], obj);
     List_Insert(g_HitList, obj);
