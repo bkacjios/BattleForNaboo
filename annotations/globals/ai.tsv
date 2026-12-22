@@ -1,4 +1,5 @@
 #addr	name	type	comment
+00521bbc	g_ShadeScale	f32	
 005220b4	g_LoopSounds	LoopSound	
 00522774	g_MoveSounds	MoveSound	
 0052360c	g_AiSkill	s32	index of the two tables below
@@ -9,6 +10,7 @@
 00523678	g_CamModeSwitch	u32[]	by mode: 0x45 no switch
 00527628	g_SongInfo	SongInfo	
 00527820	g_LevelReverb	const SAL_REVERB*	by level
+005278a0	g_TreeSizes	f32[5]	half a node of a level, 1 = the whole tree
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00543074	g_Unk_543074	u32	
@@ -16,6 +18,12 @@
 00543100	g_Unk_543100	u32	
 00543108	g_LevelResGroup	s32	
 0054310c	g_HasGround	u8	
+00543120	g_Map	u8*	GroundMap, the light direction at +0x34
+00543124	g_CellLists	u16*	
+00543128	g_MapScaleX	f32	
+00543130	g_MapScaleZ	f32	
+00543134	g_MapOriginX	f32	
+0054313c	g_MapOriginZ	f32	
 005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
 00543298	g_GameThreadId	u32	
 005432a0	g_CamViews	CamView[]	
@@ -56,7 +64,34 @@
 005492c0	g_ReverbLevel	f32	0 to 1
 00549318	g_MusicFlags	u32	
 0054931c	g_Music	MusicChannel[3]	: main, queued, jingle
-005499ac	g_StaticActorTable	const u8*	0x1c per entry, u16 room at +14
+005493a0	g_CellColumn1	s32	
+005493a4	g_StaticBuckets	StaticBuckets*	
+005493a8	g_StaticPool	StaticPool*	
+005493ac	g_CellRow	s32	
+005493b0	g_SweepHalfX	f32[5]	by tree level: half a node, in t of the step
+005493c4	g_SweepHalfZ	f32	
+005493d8	g_ScenerySounds	ScenerySound[16]	
+00549958	g_SweepMaxT	f32	
+0054995c	g_CellRow0	s32	
+00549960	g_SweepHit	CollideHit*	
+00549964	g_SweepFrom	const HalVec3*	
+00549968	g_SweepRadius	f32	
+0054996c	g_SweepStep	const HalVec3*	
+00549970	g_StaticShapes	StaticShapeCache*	
+00549978	g_TreeMinX	f32	
+0054997c	g_TreeMinZ	f32	
+00549980	g_TreeSizeX	f32	
+00549984	g_TreeSizeZ	f32	
+00549988	g_TreeInvX	f32	
+0054998c	g_TreeInvZ	f32	
+00549990	g_SweepStamp32	u32	
+00549994	g_SweepVisited	u16*	per static actor
+00549998	g_TreeNodes	u16*	
+0054999c	g_RoomLists	u16*	per room the offset of its list, 0xffff none
+005499a0	g_CellRow1	s32	
+005499a4	g_CellColumn	s32	
+005499a8	g_CellColumn0	s32	
+005499ac	g_StaticTable	StaticActor*	0x1c per entry, u16 room at +14
 00549e3c	g_Unk_549E3C	f32	the time the vector below is for
 00549e50	g_Unk_549E50	u32[]	[3]
 00549e7c	g_Unk_549E7C	u8	
