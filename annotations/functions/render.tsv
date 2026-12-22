@@ -166,7 +166,17 @@
 00410550	hal_SplineEval		
 004105d0	hal_SplineSegment		
 00410710	hal_Mtx44MulVec4		
+004107d0	hal_EmitMaterial		
+004108b0	hal_EmitBlendOpaque		
+004109a0	hal_EmitBlendTrans		
 00410a80	light_ShadeVertices		Rogue Squadron 00581510, hal/light.c
+00411230	light_SetVertexArrays		
+00411270	light_SetMatrix		
+004112a0	light_InitPool		
+004112f0	light_FreeObjectLights		
+00411360	light_Add		
+004113d0	light_TransformAll		
+00411420	light_Transform		
 004188b0	d3d_ReportError		Rogue Squadron 00577af0, dx_glue/d3d_mode.c
 00419e40	d3d_Flip		Rogue Squadron 00578c10, dx_glue/d3d.c
 00419eb0	d3d_ExecuteDL		Rogue Squadron 00578c60, dx_glue/d3d_exec.c

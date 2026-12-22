@@ -123,6 +123,22 @@ typedef struct HalTexLock {
     u32 texIdx;                 /* +0x10 */
 } HalTexLock;                   /* 0x14 */
 
+// ---------------------------------------------------------------- lights (light.c)
+
+/* A light: 0 ambient, 1 directional, 2 point, 3 and 4 radial (inverse square falloff to a radius). */
+typedef struct HalLight {
+    struct HalLight *next;      /* +0x00 */
+    struct HalLight *prev;      /* +0x04 */
+    u8   type;                  /* +0x08 */
+    u8   unk_09[3];
+    HalVec3 pos;                /* +0x0c */
+    HalVec3 dir;                /* +0x18 */
+    HalVec3 color;              /* +0x24 */
+    f32  range;                 /* +0x30 0 = no range limit (point); radius (radial) */
+    HalVec3 xf;                 /* +0x34 direction (type 1) or position, in object space */
+    f32  rangeXf;               /* +0x40 range in object space; squared radius for types 3 and 4 */
+} HalLight;                     /* 0x44 */
+
 // ghidra: off
 /* Angle and length functions return in st0 with the precision the FPU has; keep it in C. */
 #ifdef __i386__
@@ -250,3 +266,21 @@ u8 __fastcall hal_TexUnlockSurface(u16 material);
 void __fastcall hal_TexGetPixelFormat(u16 material, void* out);
 u32 __fastcall hal_PaletteGetData(u16 palette);
 u8 __fastcall hal_PaletteUpload(u16 palette);
+
+// ---------------------------------------------------------------- lights (light.c)
+
+void __fastcall light_SetVertexArrays(const void* verts, void* vertsExtra, u8 vertsFloat, const void* normals,
+                                      u8 normalsFloat);
+void __fastcall light_SetMatrix(const HalMatrix* m);
+void __cdecl light_InitPool(void);
+void __cdecl light_FreeObjectLights(void);
+void __fastcall light_Add(const HalLight* src, u8 viewLight);
+void __cdecl light_TransformAll(void);
+void __fastcall light_Transform(HalLight* light, const HalMatrix* m);
+void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* colors, const u16* normalIdx, u32 flags);
+
+// ---------------------------------------------------------------- display-list state (hal_state.c)
+
+u8* __fastcall hal_EmitMaterial(u8* dl, u16 material, u8 flags);
+u8* __fastcall hal_EmitBlendOpaque(u8* dl, u32 objectFlags, u16 material, u8 materialFlags);
+u8* __fastcall hal_EmitBlendTrans(u8* dl, u32 objectFlags, u16 material, u8 materialFlags);
