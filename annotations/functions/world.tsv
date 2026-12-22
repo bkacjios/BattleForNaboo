@@ -4,8 +4,13 @@
 0047d2e0	Box_SweepEdges	u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face)	world/ground.c
 0047d8d0	Ground_Sweep	u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask)	world/ground.c
 0047dc30	Ground_SweepCells	u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 radius, s32 count, const u16* lists, const u16* dirs, WorldHit* hit, u32 mask)	world/ground.c
+0047e3b0	Sky_Handler	u32 __fastcall Sky_Handler(void* obj, u32 msg, ModelView* views)	world/weather.c
+0047eae0	Sky_BuildDome	void __fastcall Sky_BuildDome(u8* sky)	world/weather.c
 0047f210	Sky_LinkVisible	void __fastcall Sky_LinkVisible(const u8* view, void* ring)	world/sky.c
 0047f2e0	Vec_FromAngles	void __fastcall Vec_FromAngles(HalVec3* out, u32 unused, f32 unused2, f32 pitch, f32 yaw, f32 roll)	world/sky.c
+0047f380	Sky_StartWeather	void __fastcall Sky_StartWeather(u8* sky)	world/weather.c
+0047f510	Weather_Create	u8* __fastcall Weather_Create(u8 rain)	world/weather.c
+0047f9b0	Sky_UpdateSounds	void __thiscall Sky_UpdateSounds(u8* sky, f32 dt)	world/weather.c
 0047fe80	LevelParams_StopSound	void __fastcall LevelParams_StopSound(const u8* vars)	world/level_params.c
 0047fef0	Level_Change	void __fastcall Level_Change(u32 level)	world/level_params.c
 0047ffd0	Sky_Nothing_47FFD0	u32 __cdecl Sky_Nothing_47FFD0(void)	world/sky.c
