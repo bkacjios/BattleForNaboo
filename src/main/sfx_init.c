@@ -6,6 +6,7 @@
 #include "main/hal_helper.h"
 #include "main/particle.h"
 #include "main/fireworks.h"
+#include "main/model.h"
 #include "main/random.h"
 #include "main/sfx.h"
 
@@ -44,9 +45,6 @@
 #define g_GlowFreeCount    RE_GLOBAL(0x00558810, u8)
 #define g_SparkPool        RE_GLOBAL(0x00558594, void*)
 
-RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,
-        (const char* name, const f32* tint, u32 flags, u32 set1, u32 clear1, u32 set2, u32 clear2));
-RE_FUNC(0x00432660, u8*, __fastcall, Model_Find, (const char* name));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x004DDD90, void, __cdecl, Sfx_Unk_4DDD90, (void));
 RE_FUNC(0x004D9980, void, __cdecl, Sfx_Unk_4D9980, (void));
@@ -84,7 +82,7 @@ void __cdecl Sfx_Init(void)
     if (g_StartLevel == 0x14)
         Model_LoadPackage("genrc/sfx2", NULL, 0, 0, 0, 0, 0);
     for (s32 i = 0; i < 4; i++)
-        g_ShockModels[i] = Model_Find(g_ShockModelNames[i]);
+        g_ShockModels[i] = (u8*)Model_Find(g_ShockModelNames[i]);
     Sfx_CreateColorCopies(g_ShockFrames, g_ShockModelNames[2], g_ExplosionFrames, 0x14);
     g_StripLink[2] = 0;
     g_StripLink[1] = 0;
@@ -185,10 +183,10 @@ void __cdecl Sfx_InitWater(void)
     g_SmokeForce.accel.y = (f32)((double)g_Gravity * 0.5f);
     Sfx_Unk_4D9980();
     Model_LoadPackage("genrc/wtrspr", NULL, 0, 0, 0, 0, 0);
-    g_WaterModel = Model_Find("wtrspray");
+    g_WaterModel = (u8*)Model_Find("wtrspray");
     Texture_LoadSet("genrc/wtrspr_ANM", "waterspray", g_WaterFrames, 0, 0, NULL);
     Sfx_CreateColorCopies(g_WaterCopies, "wtrspray", g_WaterFrames, 6);
-    g_WakeModel = Model_Find("wake");
+    g_WakeModel = (u8*)Model_Find("wake");
     Sfx_CreateColorCopies(g_WakeCopies, "wake", g_WaterFrames, 6);
     g_WaterLoaded = 1;
     if (g_StartLevel == 1 || g_StartLevel == 0xF)

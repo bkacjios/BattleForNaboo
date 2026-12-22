@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "hal/hal.h"
 #include "main/object.h"
+#include "main/model.h"
 #include "main/dsphere.h"
 
 #define g_DsphereModel     RE_GLOBAL(0x00559958, u8*)
@@ -12,9 +13,6 @@
 // Obj handlers are compared by address, so the original's thunk stays the handler.
 #define DSPHERE_HANDLER    RE_CODE(0x00402536)
 
-RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,
-        (const char* name, const f32* tint, u32 flags, u32 set1, u32 clear1, u32 set2, u32 clear2));
-RE_FUNC(0x00432660, u8*, __fastcall, Model_Find, (const char* name));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 
 // Takes the first free one of the six slots.
@@ -34,9 +32,9 @@ RE_HOOK(0x004DDB60, Dsphere_AddHit);
 void __cdecl Dsphere_Init(void)
 {
     Model_LoadPackage("feds/dsphere", NULL, 1, 0x100000, 0, 0, 0);
-    g_DsphereModel = Model_Find("dsphere");
+    g_DsphereModel = (u8*)Model_Find("dsphere");
     *(u32*)(g_DsphereModel + 0x64) = 0;
-    u8* hit = Model_Find("dsphit");
+    u8* hit = (u8*)Model_Find("dsphit");
     g_DspherePool = gsys_malloc(4 * 0xA8, 0);
     u8* e = g_DspherePool;
     for (s32 i = 0; i < 4; i++, e += 0xA8) {

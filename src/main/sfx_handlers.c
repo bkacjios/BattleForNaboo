@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/frame.h"
+#include "main/model.h"
 #include "main/random.h"
 #include "main/sfx.h"
 #include "main/sfx_local.h"
@@ -22,8 +23,6 @@
 #define g_HasTerrain       RE_GLOBAL(0x0054310C, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 
-RE_FUNC(0x00431B60, u8*, __fastcall, Model_CreateInst, (const char* name, u32 unused));
-RE_FUNC(0x00432430, void, __fastcall, Model_Free, (void* inst));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
 #define g_LevelData        RE_GLOBAL(0x00544914, u8*)
 #define g_GlowData         RE_GLOBAL(0x00558590, const u8*)
@@ -41,23 +40,13 @@ RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, con
 RE_FUNC(0x004D7470, void, __fastcall, Sfx_GetObjectExtents, (ObjId id, HalVec3* half, HalVec3* center));
 RE_FUNC(0x004D9620, void, __fastcall, Sfx_Unk_4D9620,
         (u32 a, const ObjBody* body, u32 b, u32 c, f32 rate, const void* d, u32 e));
-RE_FUNC(0x00433730, s32, __fastcall, Model_GetLocatorFrameEx,
-        (u8 * inst, const char* name, s32 n, u32* group, ObjFrame* out, void* mtx, s32 mtxValid));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
-RE_FUNC(0x004333D0, void, __fastcall, Model_SetRenderFlags, (void* inst, u32 unused, u32 flags, u32 a, u32 b, u32 c));
-RE_FUNC(0x004321B0, void, __fastcall, Model_SetAlphaColor, (void* inst, const u8* rgba));
-RE_FUNC(0x00432000, u8*, __fastcall, Model_CloneSingleInst, (const char* name));
-RE_FUNC(0x00432660, u8*, __fastcall, Model_Find, (const char* name));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
 RE_FUNC(0x004A8F90, void, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
-RE_FUNC(0x00431F20, void, __fastcall, Model_InitInstance, (void* model, FxInst* inst));
-RE_FUNC(0x00432B40, s32, __fastcall, View_AddObject, (FxView* view, const HalVec3* pos, f32 radius));
-RE_FUNC(0x00432D10, void, __fastcall, Model_Draw,
-        (FxView* view, FxInst* inst, const HalVec3* pos, f32 radius, u32 flags));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (FxInst* inst, const u8* color));
 RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
 
@@ -79,7 +68,7 @@ s32 __fastcall Sfx_ShockwaveHandler(GameObj* obj, s32 msg, void* data)
         fx->transform = *p->transform;
         obj->frame = &fx->transform.frame;
         fx->type = p->type;
-        Model_InitInstance(g_ShockModels[(u8)fx->type], &fx->inst);
+        Model_InitSimpleInst((ModelDef*)g_ShockModels[(u8)fx->type], (ModelInst*)&fx->inst);
         fx->inst.obj.flags = (fx->inst.obj.flags & 0xF93FFFFF) | 0x09100000;
         u8 type = (u8)fx->type;
         fx->startSize = (f32)((double)g_ShockSizes[type] * p->startSize);
@@ -135,7 +124,7 @@ s32 __fastcall Sfx_ShockwaveHandler(GameObj* obj, s32 msg, void* data)
         HalMatrix turn;
         hal_MtxSetRotY(&turn, fx->angle);
         hal_MtxMul(&fx->inst.matrix, &turn, &fx->inst.matrix);
-        Model_Draw(view, &fx->inst, &fx->transform.frame.pos, (f32)((double)s + s), 3);
+        Model_Draw((ModelView*)view, (ModelInst*)&fx->inst, &fx->transform.frame.pos, (f32)((double)s + s), 3);
         break;
     }
     }
@@ -249,7 +238,7 @@ s32 __fastcall Sfx_SpriteHandler(GameObj* obj, s32 msg, void* data)
     case MSG_4: {
         FxView* view = data;
         f32 size = fx->width > fx->height ? fx->width : fx->height;
-        if (!View_AddObject(view, &fx->pos, size))
+        if (!Model_SphereVisibleViews((ModelView*)view, &fx->pos, size))
             break;
         fx->sprite.pos[0] = (s16)(s32)(((double)fx->pos.x - view->eye->x) * 256.0f);
         fx->sprite.pos[1] = (s16)(s32)(((double)fx->pos.y - view->eye->y) * 256.0f);
@@ -358,7 +347,7 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         FxInst* inst = (FxInst*)s;
         hal_MtxSetTranslation(&inst->matrix, s->pos.x, s->pos.y, s->pos.z);
         s->sprite.material = g_SmokeFrames[(s32)s->frame % 8];
-        View_AddObject(data, &s->pos, 1.0f);
+        Model_SphereVisibleViews((ModelView*)data, &s->pos, 1.0f);
         break;
     }
     }
@@ -618,7 +607,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         double size = (double)p->size * 0.33333334f;
         d->size = (f32)size;
         if (size >= 0.0 && (Random_Next() & 3) != 0) {
-            d->inst = Model_CreateInst("debris1", 0);
+            d->inst = (u8*)Model_CreateInst("debris1", NULL);
             *(u16*)(d->inst + 0xE) = p->room;
             d->size = (f32)((double)*(const f32*)(*(u8**)d->inst + 0x3C) * d->size);
         } else {
@@ -637,7 +626,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
     }
     case MSG_DESTROY:
         if (d->inst != NULL)
-            Model_Free(d->inst);
+            Model_FreeInst((ModelInst*)d->inst);
         break;
     case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
@@ -730,7 +719,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         if (d->inst != NULL) {
             FxInst* inst = (FxInst*)d->inst;
             Frame_ToMatrix(&inst->matrix, &d->body.frame, d->size);
-            Model_Draw(data, inst, &d->body.frame.pos, 1.0f, 3);
+            Model_Draw((ModelView*)data, (ModelInst*)inst, &d->body.frame.pos, 1.0f, 3);
         }
         break;
     }
@@ -832,8 +821,8 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
             largest = d->scale.z;
         d->type = (u8)p->type;
         if (d->type >= 1 && d->type <= 3) {
-            d->inst = Model_CloneSingleInst("wtrspray");
-            Model_SetRenderFlags(d->inst, 0, 0x9010000, 0, 0, 0);
+            d->inst = (u8*)Model_CloneSingleInst("wtrspray");
+            Model_SetFlags((ModelInst*)d->inst, NULL, 0x9010000, 0, 0, 0);
             d->body.frame.pos = *p->pos;
             d->body.frame.fwd = (HalVec3){0.0f, 0.0f, 1.0f};
             d->body.frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
@@ -845,7 +834,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
                 *(u32*)d->color = *(const u32*)p->color;
             else
                 *(u32*)d->color = 0xFFFFFFFF;
-            Model_SetAlphaColor(d->inst, d->color);
+            Model_SetCloneColour((ModelInst*)d->inst, d->color);
             d->radius = (f32)((double)largest * *(const f32*)(*(u8**)d->inst + 0x50));
             if (d->type == 2 || d->type == 3) {
                 d->spin = p->spin;
@@ -856,8 +845,8 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
                 d->width = (f32)((double)d->scale.x + d->grow);
             }
         } else if (d->type == 0) {
-            d->inst = Model_CreateInst("wtrspray", 0);
-            Model_SetRenderFlags(d->inst, 0, 0x9010000, 0, 0, 0);
+            d->inst = (u8*)Model_CreateInst("wtrspray", NULL);
+            Model_SetFlags((ModelInst*)d->inst, NULL, 0x9010000, 0, 0, 0);
             d->body = *(const ObjBody*)Obj_GetFrame(d->owner);
             d->body.frame.pos.y = Terrain_Height(NULL, d->body.frame.pos.x, d->body.frame.pos.z);
             d->body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
@@ -875,7 +864,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
     }
     case MSG_DESTROY:
         if (d->inst != NULL && d->type <= 3)
-            Model_Free(d->inst);
+            Model_FreeInst((ModelInst*)d->inst);
         break;
     case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
@@ -890,7 +879,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
             d->scale.x = (f32)(grown + d->scale.x);
             d->scale.z = (f32)(grown + d->scale.z);
             d->color[3] = (u8)(s32)(255.0f - time * 255.0f);
-            Model_SetAlphaColor(d->inst, d->color);
+            Model_SetCloneColour((ModelInst*)d->inst, d->color);
             if (d->type == 2 || d->type == 3) {
                 double angle = (double)d->endAngle * d->rate * dt + d->angle;
                 d->angle = (f32)angle;
@@ -940,12 +929,12 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
         FxInst* inst = (FxInst*)d->inst;
         if (d->type >= 1 && d->type <= 3) {
             Frame_ToMatrixScaled(&inst->matrix, &d->body.frame, &d->scale);
-            Model_Draw(data, inst, &d->body.frame.pos, d->radius, 3);
+            Model_Draw((ModelView*)data, (ModelInst*)inst, &d->body.frame.pos, d->radius, 3);
         } else if (d->type == 0) {
             HalVec3 scale = {d->scale.x, (f32)((double)d->scale.y * d->width), d->scale.z};
             if (d->width > 0.0f) {
                 Frame_ToMatrixScaled(&inst->matrix, &d->body.frame, &scale);
-                Model_Draw(data, inst, &d->body.frame.pos, d->radius, 3);
+                Model_Draw((ModelView*)data, (ModelInst*)inst, &d->body.frame.pos, d->radius, 3);
             }
         }
         break;
@@ -1010,7 +999,7 @@ RE_HOOK(0x004D6010, Sfx_PerpendicularVector);
 // count copies of the model's object, each with its polygons in one of the colours (16 bit).
 void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)
 {
-    u8* model = Model_Find(name);
+    u8* model = (u8*)Model_Find(name);
     u8* obj = (u8*)*(void**)(*(u8**)(model + 0x18) + 4);
     u32 size = *(u32*)(obj - 4);
     out[0] = gsys_malloc(count * 0x50, 0);
@@ -1144,7 +1133,7 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         double grow = __builtin_sinl((long double)g->time * 1.5707963705062866);
         HalVec3 scale = {(f32)(grow * g->scale.x), (f32)(grow * g->scale.y), (f32)(grow * g->scale.z)};
         FxView* view = data;
-        if (!View_AddObject(view, &g->body.frame.pos, (f32)(grow * g->radius)))
+        if (!Model_SphereVisibleViews((ModelView*)view, &g->body.frame.pos, (f32)(grow * g->radius)))
             break;
         Frame_ToMatrixScaled(&g->link.matrix, &g->body.frame, &scale);
         g->link.next = view->instances;
@@ -1423,7 +1412,7 @@ ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 a, const char* n
     if (obj == NULL || obj->inst == NULL)
         return 0xFFFF;
     TrailSpawnParams p;
-    if (!Model_GetLocatorFrameEx((u8*)obj->inst, name, n & 0xFF, &p.group, &p.frame, NULL, 0))
+    if (!Model_GetLocatorFrameEx((ModelInst*)obj->inst, name, n & 0xFF, &p.group, &p.frame, NULL, 0))
         return 0xFFFF;
     p.locator = (u8)n;
     p.obj = id;

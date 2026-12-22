@@ -3,6 +3,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
+#include "main/model.h"
 #include "main/particle.h"
 #include "main/object.h"
 #include "main/frame.h"
@@ -18,7 +19,6 @@
 #define g_Player         RE_GLOBAL(0x0054C708, ObjId)
 #define g_TestForce      RE_GLOBAL(0x00559B90, ParticleForce)
 
-RE_FUNC(0x00432B40, s32, __fastcall, View_AddObject, (FxView* view, const HalVec3* pos, f32 radius));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 
 enum { MSG_EMITTER_GET = 0x1000, PARTICLES = 128, NO_PARTICLE = 0xFFFF };
@@ -219,7 +219,7 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         e->time = 0.0f;
         if (e->obj.prims != NULL) {
             hal_MtxSetTranslation(&e->matrix, e->p.pos.x, e->p.pos.y, e->p.pos.z);
-            if (View_AddObject(view, &e->p.pos, e->p.radius)) {
+            if (Model_SphereVisibleViews((ModelView*)view, &e->p.pos, e->p.radius)) {
                 e->next = view->instances;
                 view->instances = &e->next;
             }
