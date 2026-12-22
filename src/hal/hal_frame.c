@@ -6,11 +6,7 @@
 #include "gsys/gsys.h"
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
-
-RE_FUNC(0x00419E20, u8, __cdecl, hal_IsRenderReady, (void));
-RE_FUNC(0x00419E40, void, __cdecl, d3d_Flip, (void));
-RE_FUNC(0x00419EB0, void, __fastcall, d3d_ExecuteDL, (u8* dl));
-RE_FUNC(0x0041DDA0, void, __cdecl, d3d_EndScene, (void));
+#include "dx_glue/d3d.h"
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
@@ -395,7 +391,7 @@ void __cdecl hal_EndFrame(void)
         ReleaseSemaphore(g_halRenderSemaphore, 1, NULL);
         gsys_AppThreadDone();
     }
-    if (g_halDriverType == 1 && hal_IsRenderReady()) {
+    if (g_halDriverType == 1 && d3d_IsRenderReady()) {
         d3d_Flip();
         hal_TimerStopFlip();
         hal_TimerStartFlip();

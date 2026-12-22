@@ -4,27 +4,12 @@
 #include "gsys/gsys.h"
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
+#include "dx_glue/d3d.h"
 
 #include <windows.h>
 #include <string.h>
 #include <x86intrin.h>
 
-
-// Back end.
-RE_FUNC(0x0041DC10, void, __fastcall, d3d_SetFogColor, (u32 r, u32 g, u32 b));
-RE_FUNC(0x0041DC60, void, __stdcall, d3d_SetFogRange, (f32 start, f32 end));
-RE_FUNC(0x0041DD80, void, __cdecl, d3d_BeginFrame, (void));
-RE_FUNC(0x0041DDC0, u32, __cdecl, d3d_GetVendorQuirk, (void));
-RE_FUNC(0x0041E8A0, u8, __fastcall, d3d_Init, (u32 width, u32 height, u32 colorDepth, u32 top, u32 bottom, u32 a9, u32 a10));
-RE_FUNC(0x0041E220, u8, __fastcall, d3d_SetMode, (u32 width, u32 height, u32 colorDepth, u32 top, u32 bottom, u32 a9));
-RE_FUNC(0x0041E960, void, __cdecl, d3d_Shutdown, (void));
-RE_FUNC(0x0041E9A0, void, __cdecl, d3d_Suspend, (void));
-RE_FUNC(0x0041E9E0, void, __cdecl, d3d_Resume, (void));
-RE_FUNC(0x0041EA30, u8, __stdcall, d3d_SetGamma, (f32 gamma));
-RE_FUNC(0x0041EB40, u8, __fastcall, d3d_LockFrameBuffer, (u8 back, HalFrameBufferInfo* info));
-RE_FUNC(0x0041EC80, u8, __cdecl, d3d_UnlockFrameBuffer, (void));
-RE_FUNC(0x00421A10, u32, __fastcall, d3dtex_GetRecordFlags, (u32 handle));
-RE_FUNC(0x00421A30, u8, __cdecl, d3dtex_GetByte_59e836, (void));
 
 // Other HAL files.
 
@@ -422,7 +407,7 @@ RE_HOOK(0x00406AE0, hal_EmitRenderMode);
 u8 __fastcall hal_MaterialHasFlag30(u16 handle)
 {
     if (g_halDriverType == 1)
-        return (d3dtex_GetRecordFlags(handle) >> 30) & 1;
+        return (d3dtex_GetFlags(handle) >> 30) & 1;
     return 0;
 }
 RE_HOOK(0x00406C20, hal_MaterialHasFlag30);
@@ -432,7 +417,7 @@ u8 __cdecl hal_Unk_406c60(void)
     if (g_halDriverType == 0)
         return 1;
     if (g_halDriverType == 1)
-        return d3dtex_GetByte_59e836();
+        return d3d_IsAlphaTestSupported();
     return 0;
 }
 RE_HOOK(0x00406C60, hal_Unk_406c60);

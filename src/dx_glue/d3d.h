@@ -183,10 +183,40 @@ _Static_assert(offsetof(DDrawState, helCaps) == 0x5bc, "DDrawState");
 #define g_d3d   RE_GLOBAL(0x0059E6C0, D3DState)
 #define g_ddraw RE_GLOBAL(0x005906A0, DDrawState)
 
+// d3d.c
 f32 __stdcall d3d_NormalizeZ(f32 z);
+void __fastcall d3d_SetFogColor(u8 r, u8 g, u8 b);
+void __stdcall d3d_SetFogRange(f32 start, f32 end);
 void __fastcall d3d_ApplyFog(void);
 void d3d_Flip(void);
 void d3d_ReleaseDevice(void);
+u8 __fastcall d3d_Init(u16 width, u16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync, u32 unused);
+void d3d_Shutdown(void);
+void d3d_Suspend(void);
+void d3d_Resume(void);
+u8 __stdcall d3d_SetGamma(f32 gamma);
+u8 __fastcall d3d_LockFrameBuffer(u8 back, HalFrameBufferInfo* info);
+u8 d3d_UnlockFrameBuffer(void);
+void __fastcall d3d_SetDepthState(u8 zTest, u8 zWrite);
+void d3d_AlphaBlendOff(void);
+void d3d_AlphaBlendOn(void);
+void d3d_BeginFrame(void);
+void d3d_EndScene(void);
+u32 d3d_GetVendorQuirk(void);
+
+// d3d_exec.c
+s32 __thiscall d3d_SetProjection(struct IDirect3DDevice7* device, f32 nearV, f32 farV);
+u8 d3d_IsRenderReady(void);
+void __fastcall d3d_DrawFrameDL(u8* dl);
+u8 __fastcall d3d_ExecuteDL(u8* dl);
+void __fastcall d3d_SetViewport(u8* cmd);
+void __fastcall d3d_ClearBorders(u16 x0, u16 y0, u16 x1, u16 y1);
+void __fastcall d3d_Clear(const u8* cmd);
+
+// d3d_texture.c
+u32 __fastcall d3dtex_GetFlags(u16 texture);
+u8 d3d_IsAlphaTestSupported(void);
+
 RE_FUNC(0x0041E220, u8, __fastcall, d3d_SetMode, (s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync));
 RE_FUNC(0x004188B0, void, __fastcall, d3d_ReportError, (const char* what, s32 hr));
 

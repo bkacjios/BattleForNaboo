@@ -11,13 +11,13 @@
 #define g_halViewHeight  RE_GLOBAL(0x005F54C2, s16)
 #define g_halTopBorder   RE_GLOBAL(0x005F54C4, s16)
 
-#define g_triVerts       RE_ARRAY(0x0053A500, D3DTLVert)     // [4] scratch for triangles and quads
-#define g_clipMatrix     RE_ARRAY(0x0053A888, f32)           // 4x4, rows give x, y, z, w
-#define g_rectVerts      RE_ARRAY(0x0053A8C8, D3DTLVert)     // [4]
-#define g_clipListA      RE_ARRAY(0x0053A948, u32)           // [10] vertex indices, ended by -1
-#define g_clipListB      RE_ARRAY(0x0053A970, u32)           // [10]
-#define g_clipVertsOut   RE_ARRAY(0x0053A998, D3DTLVert)     // the clipped polygon
-#define g_clipPlaneBits  RE_ARRAY(0x0051E0C8, u8)            // [6] {0x20, 2, 4, 8, 0x10, 1}
+#define g_d3dTriVerts       RE_ARRAY(0x0053A500, D3DTLVert)     // [4] scratch for triangles and quads
+#define g_d3dClipMatrix     RE_ARRAY(0x0053A888, f32)           // 4x4, rows give x, y, z, w
+#define g_d3dRectVerts      RE_ARRAY(0x0053A8C8, D3DTLVert)     // [4]
+#define g_d3dClipListA      RE_ARRAY(0x0053A948, u32)           // [10] vertex indices, ended by -1
+#define g_d3dClipListB      RE_ARRAY(0x0053A970, u32)           // [10]
+#define g_d3dClipVertsOut   RE_ARRAY(0x0053A998, D3DTLVert)     // the clipped polygon
+#define g_d3dClipPlaneBits  RE_ARRAY(0x0051E0C8, u8)            // [6] {0x20, 2, 4, 8, 0x10, 1}
 
 #define g_d3dModulateR   RE_GLOBAL(0x0059E83B, u8)
 #define g_d3dModulateG   RE_GLOBAL(0x0059E83C, u8)
@@ -50,7 +50,7 @@ static inline void DrawVerts(D3DPRIMITIVETYPE type, D3DTLVert* verts, u32 count)
 // is not handled.
 void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat)
 {
-    const f32* m = g_clipMatrix;
+    const f32* m = g_d3dClipMatrix;
     D3DClipVert* clip = CLIP_VERTS;
     D3DTLVert* tl = TL_VERTS;
     const f32* fv = verts;
@@ -171,7 +171,7 @@ void __fastcall d3d_DrawRect2D(const u8* rgba, u8 useDepth, f32 x0, f32 y0, f32 
         }
     }
 
-    D3DTLVert* q = g_rectVerts;
+    D3DTLVert* q = g_d3dRectVerts;
     x87 top = g_halTopBorder;
     q[0].x = x0;
     q[1].x = x1;
@@ -287,13 +287,13 @@ void __fastcall d3d_DrawTriangle(u32 i0, u32 i1, u32 i2, u8 textured, u8 gouraud
     if (ca | cb | cc) {
         if (ca & cb & cc)
             return;
-        g_clipListA[0] = i0;
-        g_clipListA[1] = i1;
-        g_clipListA[2] = i2;
+        g_d3dClipListA[0] = i0;
+        g_d3dClipListA[1] = i1;
+        g_d3dClipListA[2] = i2;
         d3d_ClipTriangle(textured, gouraud);
         return;
     }
-    D3DTLVert* t = g_triVerts;
+    D3DTLVert* t = g_d3dTriVerts;
     t[0] = TL_VERTS[i0];
     t[1] = TL_VERTS[i1];
     t[2] = TL_VERTS[i2];
@@ -323,17 +323,17 @@ void __fastcall d3d_DrawQuad(u32 i0, u32 i1, u32 i2, u32 i3, u8 textured, u8 gou
     if (ca | cb | cc | cd) {
         if (ca & cb & cc & cd)
             return;
-        g_clipListA[0] = i0;
-        g_clipListA[1] = i1;
-        g_clipListA[2] = i2;
+        g_d3dClipListA[0] = i0;
+        g_d3dClipListA[1] = i1;
+        g_d3dClipListA[2] = i2;
         d3d_ClipTriangle(textured, gouraud);
-        g_clipListA[0] = i0;
-        g_clipListA[1] = i2;
-        g_clipListA[2] = i3;
+        g_d3dClipListA[0] = i0;
+        g_d3dClipListA[1] = i2;
+        g_d3dClipListA[2] = i3;
         d3d_ClipTriangle(textured, gouraud);
         return;
     }
-    D3DTLVert* t = g_triVerts;
+    D3DTLVert* t = g_d3dTriVerts;
     t[0] = TL_VERTS[i0];
     t[1] = TL_VERTS[i1];
     t[2] = TL_VERTS[i2];
@@ -350,20 +350,20 @@ void __fastcall d3d_DrawQuad(u32 i0, u32 i1, u32 i2, u32 i3, u8 textured, u8 gou
 }
 RE_HOOK(0x0041D230, d3d_DrawQuad);
 
-// Sutherland-Hodgman clip of the triangle in g_clipListA against the six planes, going back and forth between the two
+// Sutherland-Hodgman clip of the triangle in g_d3dClipListA against the six planes, going back and forth between the two
 // index lists. New vertices are taken behind the loaded ones (numVerts is not advanced) and computed from the inside
 // end p of the edge towards the outside end q. The result is drawn as a fan.
 void __fastcall d3d_ClipTriangle(u8 textured, u8 gouraud)
 {
     u32 next = g_d3d.numVerts;
     u32 count = 0;
-    u32* dst = g_clipListA;
+    u32* dst = g_d3dClipListA;
 
-    g_clipListA[3] = 0xffffffff;
+    g_d3dClipListA[3] = 0xffffffff;
     for (int plane = 0; plane < 6; plane++) {
-        u8 bit = g_clipPlaneBits[plane];
-        u32* src = (plane & 1) ? g_clipListB : g_clipListA;
-        dst = (plane & 1) ? g_clipListA : g_clipListB;
+        u8 bit = g_d3dClipPlaneBits[plane];
+        u32* src = (plane & 1) ? g_d3dClipListB : g_d3dClipListA;
+        dst = (plane & 1) ? g_d3dClipListA : g_d3dClipListB;
         if (src[0] == 0xffffffff)
             return;
         count = 0;
@@ -491,8 +491,8 @@ void __fastcall d3d_ClipTriangle(u8 textured, u8 gouraud)
             TL_VERTS[dst[i]].color = g_d3d.flatColor;
     }
     for (u32 i = 0; i < count; i++)
-        g_clipVertsOut[i] = TL_VERTS[dst[i]];
-    DrawVerts(D3DPT_TRIANGLEFAN, g_clipVertsOut, count);
+        g_d3dClipVertsOut[i] = TL_VERTS[dst[i]];
+    DrawVerts(D3DPT_TRIANGLEFAN, g_d3dClipVertsOut, count);
 }
 RE_HOOK(0x0041BFB0, d3d_ClipTriangle);
 

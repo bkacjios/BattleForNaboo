@@ -234,19 +234,19 @@
 00418890	hal_Crc32		
 004188b0	d3d_ReportError		Rogue Squadron 00577af0, dx_glue/d3d_mode.c
 00419e40	d3d_Flip		Rogue Squadron 00578c10, dx_glue/d3d.c
-00419eb0	d3d_ExecuteDL		Rogue Squadron 00578c60, dx_glue/d3d_exec.c
-0041b4d0	d3d_TransformVertices		Rogue Squadron 005796b0, dx_glue/d3d_draw.c
-0041b780	d3d_ProjectVertex		Rogue Squadron 005798d0, dx_glue/d3d_draw.c
-0041b940	d3d_DrawRect2D		Rogue Squadron 00579a30, dx_glue/d3d_draw.c
-0041bcf0	d3d_OpTriG		Rogue Squadron 00579d10, dx_glue/d3d_draw.c
-0041bd80	d3d_DrawTriangle		Rogue Squadron 00579d80, dx_glue/d3d_draw.c
-0041bfb0	d3d_ClipTriangle		Rogue Squadron 00579f40, dx_glue/d3d_draw.c
-0041c670	d3d_SetVertexColors		Rogue Squadron 0057a4a0, dx_glue/d3d_draw.c
-0041cd00	d3d_OpTriGT		Rogue Squadron 0057a730, dx_glue/d3d_draw.c
-0041ce80	d3d_OpTriFT		Rogue Squadron 0057a7e0, dx_glue/d3d_draw.c
-0041cfb0	d3d_SetFlatColor		Rogue Squadron 0057a850, dx_glue/d3d_draw.c
-0041d170	d3d_OpQuadG		Rogue Squadron 0057a920, dx_glue/d3d_draw.c
-0041d230	d3d_DrawQuad		Rogue Squadron 0057a9b0, dx_glue/d3d_draw.c
+00419eb0	d3d_ExecuteDL	u8 __fastcall d3d_ExecuteDL(u8* dl)	Rogue Squadron 00578c60, dx_glue/d3d_exec.c
+0041b4d0	d3d_TransformVertices	void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat)	Rogue Squadron 005796b0, dx_glue/d3d_draw.c
+0041b780	d3d_ProjectVertex	void __cdecl d3d_ProjectVertex(D3DTLVert* out, D3DClipVert* c)	Rogue Squadron 005798d0, dx_glue/d3d_draw.c
+0041b940	d3d_DrawRect2D	void __fastcall d3d_DrawRect2D(const u8* rgba, u8 useDepth, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32 v0, f32 u1, f32 v1, f32 z, f32 rhw)	Rogue Squadron 00579a30, dx_glue/d3d_draw.c
+0041bcf0	d3d_OpTriG	void __fastcall d3d_OpTriG(const D3DCmdTriG* cmd)	Rogue Squadron 00579d10, dx_glue/d3d_draw.c
+0041bd80	d3d_DrawTriangle	void __fastcall d3d_DrawTriangle(u32 i0, u32 i1, u32 i2, u8 textured, u8 gouraud)	Rogue Squadron 00579d80, dx_glue/d3d_draw.c
+0041bfb0	d3d_ClipTriangle	void __fastcall d3d_ClipTriangle(u8 textured, u8 gouraud)	Rogue Squadron 00579f40, dx_glue/d3d_draw.c
+0041c670	d3d_SetVertexColors	void __fastcall d3d_SetVertexColors(D3DTLVert** verts, const u8* rgba, u32 flags, const u16* vertexIdx, const u16* normalIdx)	Rogue Squadron 0057a4a0, dx_glue/d3d_draw.c
+0041cd00	d3d_OpTriGT	void __fastcall d3d_OpTriGT(const D3DCmdTriGT* cmd)	Rogue Squadron 0057a730, dx_glue/d3d_draw.c
+0041ce80	d3d_OpTriFT	void __fastcall d3d_OpTriFT(const D3DCmdTriFT* cmd)	Rogue Squadron 0057a7e0, dx_glue/d3d_draw.c
+0041cfb0	d3d_SetFlatColor	void __fastcall d3d_SetFlatColor(const u8* rgba, u32 flags, const u16* vertexIdx, const u16* normalIdx)	Rogue Squadron 0057a850, dx_glue/d3d_draw.c
+0041d170	d3d_OpQuadG	void __fastcall d3d_OpQuadG(const D3DCmdQuadG* cmd)	Rogue Squadron 0057a920, dx_glue/d3d_draw.c
+0041d230	d3d_DrawQuad	void __fastcall d3d_DrawQuad(u32 i0, u32 i1, u32 i2, u32 i3, u8 textured, u8 gouraud)	Rogue Squadron 0057a9b0, dx_glue/d3d_draw.c
 0041db30	d3d_SetDepthState		
 0041dba0	d3d_AlphaBlendOff		
 0041dbc0	d3d_AlphaBlendOn		
@@ -310,3 +310,14 @@
 00427380	hal_MemCopy		Rogue Squadron 00584550, hal/hal.c
 0042bb80	hal_TimerStart		Rogue Squadron 00573d10, hal/hal.c
 0042bb92	hal_TimerLap		Rogue Squadron 00573d22, hal/hal.c
+00419b20	d3d_SetProjection	int __thiscall d3d_SetProjection(IDirect3DDevice7* device, f32 nearV, f32 farV)	projection that maps z to w only
+00419e20	d3d_IsRenderReady	u8 __cdecl d3d_IsRenderReady(void)	
+00419e90	d3d_DrawFrameDL	void __fastcall d3d_DrawFrameDL(u8* dl)	jumps to d3d_ExecuteDL
+0041d520	d3d_OpQuadF	void __fastcall d3d_OpQuadF(const D3DCmdQuadF* cmd)	DL opcode 0x32
+0041d570	d3d_OpQuadGT	void __fastcall d3d_OpQuadGT(const D3DCmdQuadGT* cmd)	DL opcode 0x31
+0041d700	d3d_OpQuadFT	void __fastcall d3d_OpQuadFT(const D3DCmdQuadFT* cmd)	DL opcode 0x33
+0041d840	d3d_SetViewport	void __fastcall d3d_SetViewport(u8* cmd)	DL opcode 4
+0041d980	d3d_ClearBorders	void __fastcall d3d_ClearBorders(u16 x0, u16 y0, u16 x1, u16 y1)	
+0041da70	d3d_Clear	void __fastcall d3d_Clear(const u8* cmd)	DL opcode 3
+0041dd80	d3d_BeginFrame	void __cdecl d3d_BeginFrame(void)	empty
+0041dda0	d3d_EndScene	void __cdecl d3d_EndScene(void)	empty

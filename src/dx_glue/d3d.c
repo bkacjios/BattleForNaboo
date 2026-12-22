@@ -228,6 +228,16 @@ void d3d_AlphaBlendOn(void)
 RE_HOOK(0x0041DBC0, d3d_AlphaBlendOn);
 
 // 1 = TI Permedia 2 (104c:3d07), 2 = NVIDIA Riva 128 (12d2:0018), else 0.
+void d3d_BeginFrame(void)
+{
+}
+RE_HOOK(0x0041DD80, d3d_BeginFrame);
+
+void d3d_EndScene(void)
+{
+}
+RE_HOOK(0x0041DDA0, d3d_EndScene);
+
 u32 d3d_GetVendorQuirk(void)
 {
     const DDDEVICEIDENTIFIER2* id = (const DDDEVICEIDENTIFIER2*)g_ddraw.ident;

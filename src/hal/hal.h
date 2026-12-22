@@ -461,6 +461,8 @@ void __fastcall hal_DLChainAlloc(HalDLChain* chain);
 void __fastcall hal_DLAppendChain(const HalDLChain* chain);
 void __cdecl hal_TimerStart(u32* stopwatch);
 u32 __cdecl hal_TimerLap(u32* stopwatch);
+void __cdecl hal_TimerStartRender(void);
+void __cdecl hal_TimerStopRender(void);
 void __cdecl hal_TimerStartFrame(void);
 void __cdecl hal_TimerStopFrame(void);
 void __cdecl hal_TimerStartFlip(void);
