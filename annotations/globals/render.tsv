@@ -1,1 +1,9 @@
 #addr	name	type	comment
+0051e048	g_quatNextAxis	u8[4]	
+0051e050	g_unitDiagonal	HalVec3	
+0051e05c	g_splineBasis	f32[16]	
+00539570	g_cotFovKey	f32	
+00539574	g_cotFovVal	f32	
+005f54c0	g_halWidth	s16	
+005f54c6	g_halModeHeight	s16	
+005f54c8	g_halAspect	f32	

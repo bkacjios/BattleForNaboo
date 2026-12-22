@@ -82,21 +82,41 @@
 0040ea20	Math_Acos		Rogue Squadron 00568110, hal/hal_misc.c
 0040ea50	Math_Atan2		Rogue Squadron 00568130, hal/hal_misc.c
 0040ebe0	Mtx44_Perspective		Rogue Squadron 00568270, hal/hal_misc.c
+0040ec70	hal_MtxMul		
+0040ed50	hal_Mtx44MulMtx		
 0040ede0	hal_MtxInverse		Rogue Squadron 00568400, hal/hal_misc.c
 0040ef90	hal_MtxIdentity		Rogue Squadron 00568550, hal/hal_misc.c
 0040efd0	hal_MtxAddTranslation		Rogue Squadron 00568580, hal/hal_misc.c
 0040f010	hal_MtxSetTranslation		Rogue Squadron 005685b0, hal/hal_misc.c
+0040f060	hal_MtxPreScale		
+0040f100	hal_MtxSetScale		
+0040f150	hal_MtxRotateX		
+0040f210	hal_MtxSetRotX		
+0040f280	hal_MtxRotateY		
+0040f340	hal_MtxSetRotY		
+0040f3b0	hal_MtxRotateZ		
+0040f470	hal_MtxSetRotZ		
 0040f4e0	hal_MtxTransformPoint		Rogue Squadron 00568950, hal/hal_misc.c
 0040f580	hal_MtxRotateVector		Rogue Squadron 005689d0, hal/hal_misc.c
 0040f620	hal_VecLength		Rogue Squadron 00568a50, hal/hal_misc.c
 0040f660	hal_VecNormalize		Rogue Squadron 00568a80, hal/hal_misc.c
+0040f6d0	hal_VecNormalizeTo		
 0040f750	hal_VecDot		Rogue Squadron 00568b00, hal/hal_misc.c
 0040f780	hal_VecCross		Rogue Squadron 00568b20, hal/hal_misc.c
+0040f820	hal_VecCross2D		
 0040f840	hal_QuatFromAxisIndex		Rogue Squadron 00568bb0, hal/hal_misc.c
 0040f910	hal_QuatFromAxisAngle		Rogue Squadron 00568c50, hal/hal_misc.c
 0040f9d0	hal_QuatFromUnitAxisAngle		Rogue Squadron 00568ce0, hal/hal_misc.c
+0040fa10	hal_QuatMul		
 0040fab0	hal_QuatRotateVector		Rogue Squadron 00568d90, hal/hal_misc.c
+0040fb90	hal_QuatToMtx		
+0040fd00	hal_QuatFromMtx		quaternion of a rotation matrix
+0040fec0	hal_QuatSlerp		
+00410040	hal_MtxMulQuat		
 00410080	hal_SphereInView		Rogue Squadron 00569100, hal/hal_misc.c
+00410550	hal_SplineEval		
+004105d0	hal_SplineSegment		
+00410710	hal_Mtx44MulVec4		
 00410a80	light_ShadeVertices		Rogue Squadron 00581510, hal/light.c
 004188b0	d3d_ReportError		Rogue Squadron 00577af0, dx_glue/d3d_mode.c
 00419e40	d3d_Flip		Rogue Squadron 00578c10, dx_glue/d3d.c
