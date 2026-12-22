@@ -1,6 +1,41 @@
 #addr	name	type	comment
+005220b4	g_LoopSounds	LoopSound[]	
+00528130	g_LevelParams	LevelParams[]	
+00528bf0	g_CraftModels	uint	
+0052b670	g_CraftUnk_52b670	u8[]	per craft type
+0052b76c	g_CraftUnk_52b76c	u8[]	per craft type
+0052b7c0	g_CraftModelName	const char*	by craft type
+0052b7f0	g_CraftModelAlt	const char*[2]	with the cheat: any level, level 5
+0052fed0	g_ControlPresets	ControlPreset[]	
+00542d34	g_StartLevel	u8	
+00542d35	g_LevelHasRooms	u8	
+00542d50	g_StartDelay	f32	
+00542d54	g_LevelCounters	int[128]	
+00543074	g_Unk_543074	u32	cheats
+00543082	g_CheatBits	u32	and more of them
+005430a8	g_ObjLists	ObjId	
+005430d4	g_LaserList	u32	
+005430d8	g_BombList	u32	
+005430ec	g_HitList	ObjId	
+005430fc	g_InCutscene	u8	
+00543100	g_Unk_543100	f32	seconds since the craft appeared
 00543108	g_LevelResGroup	s32	resource group of the current level
+0054310c	g_HasGround	u8	
+00543110	g_LevelFlags	uint[4]	
 00543298	g_GameThreadId	u32	
+00543810	g_PlayerShots	uint	
+00543814	g_PlayerHits	u32	
+0054381c	g_Unk_54381c	u8	
+00543854	g_LoopFlags	u32	LOOP_*
+00544914	g_LevelData	RoomLevel*	
+00549158	g_Listener	HalVec3	
+0054a164	g_Unk_54a164	void*	
+0054a1c8	g_SplineSlot	int	
+0054a1cc	g_SplineNext	ushort	
+0054a1d0	g_SplineLength	uint	
+0054a1d8	g_SplineCache	SplineRecord[64]	
+0054bdd8	g_SplineData	uchar*	
+0054bddc	g_SplineTags	uint[64]	
 0054c4b8	g_Level	LevelFile*	
 0054c4bc	g_LevelMinX	float	
 0054c4c0	g_LevelMinZ	float	
@@ -8,8 +43,8 @@
 0054c4c8	g_LevelMaxZ	float	
 0054c4cc	g_LevelCellsX	int	
 0054c4d0	g_LevelCellsZ	int	
-0054c4e0	g_SpawnCenter	HalVec3	
 0054c4d8	g_SpawnWaiting	ushort	
+0054c4e0	g_SpawnCenter	HalVec3	
 0054c4f8	g_SpawnFreeHead	ushort	
 0054c500	g_NumStaticActors	uint	
 0054c504	g_SpawnGrid	SpawnGrid*	
@@ -20,48 +55,29 @@
 0054c528	g_SpawnNodes	SpawnNode*	
 0054c52c	g_StaticActors	LevelActor**	
 0054c530	g_GroupDepth	int	
-00542d54	g_LevelCounters	int[128]	
-00543110	g_LevelFlags	uint[4]	
-0054a1c8	g_SplineSlot	int	
-0054a1cc	g_SplineNext	ushort	
-0054a1d0	g_SplineLength	uint	
-0054a1d8	g_SplineCache	SplineRecord[64]	
-0054bdd8	g_SplineData	uchar*	
-0054bddc	g_SplineTags	uint[64]	
-00528bf0	g_CraftModels	uint	
 0054c550	g_ImageNameCount	u16	
-00555fe4	g_HudFont	Font*	
-00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
-0052b670	g_CraftUnk_52b670	u8[]	per craft type
-0052b76c	g_CraftUnk_52b76c	u8[]	per craft type
-005430a8	g_ObjLists	uint[]	
-00543810	g_PlayerShots	uint	
-0054c708	g_PlayerObjIds	uint[2]	
+0054c558	g_Players	Players	
+0054c690	g_DefaultHeight	f32	the height where there is no ground at all
+0054c700	g_PlayerCraft	CraftVars*	
+0054c708	g_PlayerObjIds	u32	
+0054c778	g_CraftRecords	CraftVars[2]	
+0054c9c0	g_Unk_54c9c0	u8	the falling craft has exploded
 0054ca58	g_WeaponModels	uint[14]	
 0054ca90	g_BombSpriteId	ushort	
 0054ca94	g_WeaponLightsPal	byte*	
 0054ca98	g_WeaponInfo	WeaponInfo*	
-0054c558	g_Players	Players	
-0052fed0	g_ControlPresets	ControlPreset[]	
-0054c778	g_CraftRecords	CraftVars[2]	
-00528130	g_LevelParams	LevelParams[]	
-0054a164	g_Unk_54a164	void*	
-005220b4	g_LoopSounds	LoopSound[]	
-0054ccb8	g_Debris	DebrisState*	
-0054ccc0	g_LoopSoundBits	byte	
-0054ce00	g_ExplosionCount	uint	
-005430d4	g_LaserList	u32	
-005430d8	g_BombList	u32	
-005430ec	g_HitList	u32	
-00543814	g_PlayerHits	u32	
-00549158	g_Listener	HalVec3	
 0054cab0	g_FlySlotCount	u8	
 0054cab8	g_FlyEmitters	u8[]	[288]
 0054cbd8	g_FlySlots	u8[]	[4]
 0054ccb0	g_LaserTextures	u16[]	[4]
+0054ccb8	g_Debris	DebrisState*	
+0054ccc0	g_LoopSoundBits	byte	
 0054cce4	g_GlowColor2	u8[]	[64]
 0054cd24	g_IonFrames	u16[]	[6]
 0054cd70	g_ExploFrames	u16[]	[20]
 0054cd98	g_ExploHiFrames	u16[]	[19]
 0054cdc0	g_GlowRamp	u8[]	[64]
+0054ce00	g_ExplosionCount	uint	
 0054ce14	g_PuffFrame	u16	
+00555fe4	g_HudFont	Font*	
+00555fe8	g_HudFontHigh	Font*	characters from 0x80 on

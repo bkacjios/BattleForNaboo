@@ -13,8 +13,9 @@ typedef struct WorldHit {
     HalVec3 normal;             /* +0x10 */
     f32 t;                      /* +0x1c fraction of the step before the contact */
     f32 dist;                   /* +0x20 */
-    u8 unk_24[0x14];
-} WorldHit;
+    u8 unk_24[0x10];
+} WorldHit;                     /* 0x34 */
+_Static_assert(sizeof(WorldHit) == 0x34, "WorldHit");
 
 // Result of Segment_HitSphere.
 typedef struct SphereHit {
