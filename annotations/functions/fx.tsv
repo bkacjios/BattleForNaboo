@@ -72,10 +72,10 @@
 004df8c0	FxScroll_UpdateSet4	void __thiscall FxScroll_UpdateSet4(FxScrollSet* set, f32 dt)	
 004df930	Particle_InitPool	void __cdecl Particle_InitPool(void)	
 004dfa10	Particle_FreePool	void __cdecl Particle_FreePool(void)	
-004dfa50	Particle_CreateEmitter	void __fastcall Particle_CreateEmitter(void* params)	Rogue Squadron 00473344, main/particle.c
+004dfa50	Particle_CreateEmitter	ObjId __fastcall Particle_CreateEmitter(ParticleParams* params)	Rogue Squadron 00473344, main/particle.c
 004dfa80	Particle_DeleteEmitter	void __fastcall Particle_DeleteEmitter(u32 emitter)	
-004dfaa0	Particle_AddForce	void __fastcall Particle_AddForce(u32 emitter, void* force)	Rogue Squadron 0047337b, main/particle.c
-004dfb20	Particle_AttachEmitter	void __fastcall Particle_AttachEmitter(u32 emitter, u32 parent, const HalVec3* offset, f32 unk)	Rogue Squadron 00473404, main/particle.c
+004dfaa0	Particle_AddForce	void __fastcall Particle_AddForce(u32 emitter, const ParticleForce* force)	Rogue Squadron 0047337b, main/particle.c
+004dfb20	Particle_AttachEmitter	void __fastcall Particle_AttachEmitter(u32 emitter, u32 parent, const HalVec3* offset, f32 velInherit)	Rogue Squadron 00473404, main/particle.c
 004dfbb0	Particle_SetEmitterPos	void __fastcall Particle_SetEmitterPos(u32 emitter, const HalVec3* pos)	
 004dfc20	Particle_GetEmitter	ParticleEmitter* __fastcall Particle_GetEmitter(u32 emitter)	
 004e1090	Secondary_InitPalette	void __cdecl Secondary_InitPalette(void)	
@@ -125,3 +125,8 @@
 004f2940	Ctrl_Nop	void __cdecl Ctrl_Nop(void)	
 004f2960	Ctrl_LatchInputs	void __cdecl Ctrl_LatchInputs(void)	
 004f29f0	Ctrl_UpdateLatches	void __cdecl Ctrl_UpdateLatches(void)	
+004e0e40	Particle_InitParams	void __fastcall Particle_InitParams(ParticleParams* p, const ObjFrame* frame, u32 unused)	
+004dfc60	Particle_EmitterHandler	s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)	
+004e0230	Particle_Spawn	u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list, const HalVec3* offset)	
+004e0810	Particle_UpdateList	void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32 seconds, HalSprite** sprites, FxView* view)	
+004e0f60	Particle_CreateTestEmitter	void __fastcall Particle_CreateTestEmitter(ObjId obj)	
