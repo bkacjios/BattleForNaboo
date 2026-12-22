@@ -5,6 +5,7 @@
 00523638	g_AiSidePairs	u8[]	pairs of g_ObjLists indices, ended by 0xff
 00523648	g_DefaultBody	ObjBody	
 00523678	g_CamModeSwitch	u32[]	by mode: 0x45 no switch
+00543074	g_Unk_543074	u32	
 005431e8	g_SkyUnk	f32	field +0xa8 of the sky node
 005432a0	g_CamViews	CamView[]	
 0054381d	g_StatsByte15	u8	
@@ -34,3 +35,4 @@
 00555ed8	g_BorderTime0	f32	
 00555ee0	g_BorderTime1	f32	
 0055b654	g_Unk_55B654	u8	
+0055d888	g_Analog	f32[9]	CtrlAnalogRow[3]

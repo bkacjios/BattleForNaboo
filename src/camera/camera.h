@@ -28,9 +28,10 @@ typedef struct Camera {
     HalVec3 unk_10c;
     HalVec3 unk_118;
     f32 unk_124;
-    u32 unk_128;
-    f32 unk_12c;
-    f32 unk_130;
+    u8 unk_128;                 /* +0x128 chase: 1 the boost view is over */
+    u8 unk_129[3];
+    f32 unk_12c;                /* +0x12c chase: swing to the side, degrees */
+    f32 unk_130;                /* +0x130 chase: distance, 5.5 to 9 */
     f32 unk_134;                /* +0x134 speed of the following moves */
     f32 unk_138;                /* +0x138 its limit */
     f32 unk_13c;                /* +0x13c its last change */
@@ -41,10 +42,10 @@ typedef struct Camera {
     f32 unk_158;
     f32 unk_15c;
     f32 radius;                 /* +0x160 */
-    u32 unk_164;
+    f32 unk_164;                /* +0x164 chase: seconds without a free way */
     f32 unk_168;
-    u32 unk_16c;
-    u32 unk_170;
+    f32 unk_16c;
+    f32 unk_170;                /* +0x170 chase: seconds behind the craft, up to unk_16c */
     u16 room;                   /* +0x174 */
     u16 unk_176;
     f32 unk_178;

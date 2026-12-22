@@ -183,10 +183,24 @@
 0044bfb0	Camera_ClearAll	void __cdecl Camera_ClearAll(void)	camera/camera.c
 0044c020	Camera_Nop	void __cdecl Camera_Nop(void)	camera/camera.c
 0044c040	Camera_UpdatePlanes	void __fastcall Camera_UpdatePlanes(Camera* cam, u32 unused, u32 unused2)	camera/camera.c
+0044c450	Camera_Update	void __stdcall Camera_Update(f32 dt)	camera/camera_view.c
+0044c840	Camera_Get	Camera* __fastcall Camera_Get(u32 player)	camera/camera_view.c
+0044c870	Camera_SetupView	CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY, u32 w, u32 h)	camera/camera_view.c
+0044ce10	Camera_Follow	u8 __fastcall Camera_Follow(Camera* cam, const ObjFrame* frame, f32 wanted, f32 dt, u32 notBehind)	camera/camera_view.c
+0044d180	Camera_FollowRate	u8 __fastcall Camera_FollowRate(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind)	camera/camera_view.c
+0044d630	Camera_FollowSmooth	u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind)	camera/camera_view.c
+0044dcf0	Camera_AimAt	void __fastcall Camera_AimAt(Camera* cam, const HalVec3* at, f32 roll)	camera/camera_math.c
+0044de60	Camera_AlignTo	void __fastcall Camera_AlignTo(Camera* cam, const ObjFrame* to, HalQuat* quat)	camera/camera_math.c
+0044e1b0	Camera_TurnTo	void __fastcall Camera_TurnTo(Camera* cam, const ObjFrame* to, f32 t, HalQuat* quat)	camera/camera_math.c
+0044e380	Camera_LevelTo	void __fastcall Camera_LevelTo(Camera* cam, ObjFrame* f, const ObjFrame* to, f32 t, f32 roll, HalQuat* quat)	camera/camera_math.c
+0044e7c0	Camera_EaseTo	void __fastcall Camera_EaseTo(Camera* cam, const ObjFrame* to, u32 limit)	camera/camera_math.c
+0044f370	Mtx_FromEuler	void __thiscall Mtx_FromEuler(HalMatrix* m, f32 a, f32 b, f32 c)	camera/camera_math.c
 0044f490	Camera_InitDefault	void __fastcall Camera_InitDefault(Camera* cam)	camera/camera_modes.c
+0044f560	Camera_UpdateFree	void __fastcall Camera_UpdateFree(Camera* cam, u8 first, f32 dt)	
 0044f8a0	Camera_InitMode1	void __fastcall Camera_InitMode1(Camera* cam)	camera/camera_modes.c
 0044fac0	Camera_InitMode2	void __fastcall Camera_InitMode2(Camera* cam)	camera/camera_modes.c
 0044fc20	Camera_InitMode3	void __fastcall Camera_InitMode3(Camera* cam)	camera/camera_modes.c
+0044fd80	Camera_UpdateChase	void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)	
 004518a0	Camera_InitMode4	void __fastcall Camera_InitMode4(Camera* cam)	camera/camera_modes.c
 00451af0	Camera_InitMode5	void __fastcall Camera_InitMode5(Camera* cam)	camera/camera_modes.c
 004523e0	Camera_InitMode7	void __fastcall Camera_InitMode7(Camera* cam)	camera/camera_modes.c
@@ -194,18 +208,6 @@
 00453520	Camera_InitMode12	void __fastcall Camera_InitMode12(Camera* cam)	camera/camera_modes.c
 00453c50	Camera_InitMode10	void __fastcall Camera_InitMode10(Camera* cam)	camera/camera_modes.c
 00453e60	Camera_InitMode8	void __fastcall Camera_InitMode8(Camera* cam)	camera/camera_modes.c
-00454a40	Camera_InitMode9	void __fastcall Camera_InitMode9(Camera* cam)	camera/camera_modes.c
-0044c450	Camera_Update	void __stdcall Camera_Update(f32 dt)	camera/camera_view.c
-0044c840	Camera_Get	Camera* __fastcall Camera_Get(u32 player)	camera/camera_view.c
-0044c870	Camera_SetupView	CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY, u32 w, u32 h)	camera/camera_view.c
-0044ce10	Camera_Follow	u8 __fastcall Camera_Follow(Camera* cam, const ObjFrame* frame, f32 wanted, f32 dt, u32 notBehind)	camera/camera_view.c
-0044d180	Camera_FollowRate	u8 __fastcall Camera_FollowRate(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind)	camera/camera_view.c
-0044d630	Camera_FollowSmooth	u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind)	camera/camera_view.c
 004547a0	Camera_Unk4547A0	void __fastcall Camera_Unk4547A0(u32 player, u32 v, const void* p)	
+00454a40	Camera_InitMode9	void __fastcall Camera_InitMode9(Camera* cam)	camera/camera_modes.c
 0045a380	StaticActor_GetPos	void __fastcall StaticActor_GetPos(u32 id, HalVec3* out)	
-0044dcf0	Camera_AimAt	void __fastcall Camera_AimAt(Camera* cam, const HalVec3* at, f32 roll)	camera/camera_math.c
-0044de60	Camera_AlignTo	void __fastcall Camera_AlignTo(Camera* cam, const ObjFrame* to, HalQuat* quat)	camera/camera_math.c
-0044e1b0	Camera_TurnTo	void __fastcall Camera_TurnTo(Camera* cam, const ObjFrame* to, f32 t, HalQuat* quat)	camera/camera_math.c
-0044e380	Camera_LevelTo	void __fastcall Camera_LevelTo(Camera* cam, ObjFrame* f, const ObjFrame* to, f32 t, f32 roll, HalQuat* quat)	camera/camera_math.c
-0044e7c0	Camera_EaseTo	void __fastcall Camera_EaseTo(Camera* cam, const ObjFrame* to, u32 limit)	camera/camera_math.c
-0044f370	Mtx_FromEuler	void __thiscall Mtx_FromEuler(HalMatrix* m, f32 a, f32 b, f32 c)	camera/camera_math.c

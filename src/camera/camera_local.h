@@ -110,6 +110,44 @@ static inline u32 Cam_Read32(const u8* p, u32 off)
     return v;
 }
 
+// The variables of a craft object (CraftVars.unk_6c); only what the cameras read.
+typedef struct CamCraft {
+    ObjBody body;               // +00
+    u8* unk_30;                 // +30 u16 at +0e: the room
+    u8 unk_34[0x34];
+    HalQuat quat;               // +68
+    f32 unk_78;                 // +78 speed
+    f32 unk_7c;                 // +7c
+    u8 unk_80[0xa0];
+    HalVec3 unk_120;            // +120 an up vector
+    u8 unk_12c[0x278];
+    f32 unk_3a4;                // +3a4
+} CamCraft;
+
+// The joystick state Camera.unk_17c points to.
+typedef struct CamPad {
+    u32 buttons;
+    s16 x, y;
+    u8 unk_08[0x12];
+    u8 present;                 // +1a
+} CamPad;
+
+// Zero, as the original tests it (a NaN counts as zero).
+static inline u8 Cam_IsZero(const HalVec3* v)
+{
+    return !__builtin_islessgreater(v->x, 0.0f) && !__builtin_islessgreater(v->y, 0.0f)
+           && !__builtin_islessgreater(v->z, 0.0f);
+}
+
+static inline HalVec3 Cam_Add(const HalVec3* a, const HalVec3* b)
+{
+    HalVec3 r;
+    r.x = hal_Rounded((long double)a->x + b->x);
+    r.y = hal_Rounded((long double)a->y + b->y);
+    r.z = hal_Rounded((long double)a->z + b->z);
+    return r;
+}
+
 // to - from, stored as floats.
 static inline HalVec3 Cam_Delta(const HalVec3* to, const HalVec3* from)
 {
