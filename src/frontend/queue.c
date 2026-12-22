@@ -76,14 +76,12 @@ u32 __fastcall Input_Buttons(u32 player)
 }
 RE_HOOK(0x004AEB50, Input_Buttons);
 
-#ifndef RE_ENHANCEMENTS
 // A mouse axis may step again half a second after its last step.
 static void ExpireStep(u32* time)
 {
     if (*time != 0 && fabsl((long double)(game_timeGetTime() - *time)) > 500.0)
         *time = 0;
 }
-#endif
 
 // The same for all players. The mouse works as cursor keys.
 u32 __fastcall Input_ReadDevices(u8 player)
