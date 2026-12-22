@@ -38,3 +38,4 @@ s32 __fastcall Spline_FindSegment(const SplineSet* set, SplinePoint* user, f32 a
 x87_ret __thiscall Spline_EvalSeries(const f32* coef, f32 span, f32 x);
 // ghidra: on
 void __fastcall Spline_Eval(const SplineSet* set, SplinePoint* out, f32 at);
+void __fastcall Spline_EvalThrough(const SplineSet* set, SplinePoint* out, f32 at);

@@ -225,3 +225,110 @@ void __fastcall Spline_Eval(const SplineSet* set, SplinePoint* out, f32 at)
     hal_VecNormalize(&out->up);
 }
 RE_HOOK(0x00480600, Spline_Eval);
+
+// The cubic and the rest of the Catmull-Rom polynomial.
+static inline void Cubic_Through(long double p0, long double p1, long double p2, long double p3, long double* a,
+                                 long double* b)
+{
+    *a = ((p1 * 3.0f - p0) - p2 * 3.0f) + p3;
+    *b = (((p0 + p0) - p1 * 5.0f) + p2 * 4.0f) - p3;
+}
+
+// The same for a spline through its control points (Catmull-Rom).
+void __fastcall Spline_EvalThrough(const SplineSet* set, SplinePoint* out, f32 at)
+{
+    s32 seg = Spline_FindSegment(set, out, at);
+    const u8* rec = Spline_Get(set, out, seg);
+    const HalVec3* p = (const HalVec3*)rec;
+    const f32* knots = set->knots;
+    f32 into = hal_Rounded((long double)at - knots[seg]);
+    f32 span = hal_Rounded((long double)knots[seg + 1] - knots[seg]);
+    f32 u = hal_Rounded((long double)Spline_EvalSeries((const f32*)(rec + 0x30), span, into) * 0.5f);
+
+    f32 p0[3] = { p[0].x, p[0].y, p[0].z }, p1[3] = { p[1].x, p[1].y, p[1].z };
+    f32 p2[3] = { p[2].x, p[2].y, p[2].z }, p3[3] = { p[3].x, p[3].y, p[3].z };
+
+    f32* pos = &out->pos.x;
+    for (s32 i = 0; i < 3; i++) {
+        long double a, b;
+        Cubic_Through(p0[i], p1[i], p2[i], p3[i], &a, &b);
+        long double v = a * u;
+        v = ((v + v) + b) * u;
+        v = v + v;
+        pos[i] = hal_Rounded(((v + p2[i]) - p0[i]) * u + p1[i]);
+    }
+
+    f32 tan[3];
+    long double tanZ = 0;
+    for (s32 i = 0; i < 3; i++) {
+        long double a, b;
+        Cubic_Through(p0[i], p1[i], p2[i], p3[i], &a, &b);
+        long double v = (a * u * 3.0f + b) * u;
+        v = v + v;
+        long double t = v + ((long double)p2[i] - p0[i]) * 0.5f;
+        tan[i] = hal_Rounded(t);
+        if (i == 2)
+            tanZ = t;
+    }
+
+    long double inv = 1.0f / __builtin_sqrtl((tanZ * tan[2] + (long double)tan[1] * tan[1]) +
+                                             (long double)tan[0] * tan[0]);
+    f32 invR = hal_Rounded(inv);
+    f32 inv2 = hal_Rounded(inv * invR);
+    long double nx = (long double)invR * tan[0];
+    out->fwd.x = hal_Rounded(nx);
+    long double nyw = (long double)invR * tan[1];
+    f32 ny = hal_Rounded(nyw);
+    out->fwd.y = ny;
+    f32 nz = hal_Rounded((long double)invR * tan[2]);
+    out->fwd.z = nz;
+    out->dir.x = hal_Rounded(nx);
+    out->dir.z = nz;
+    out->dir.y = ny;
+
+    long double qx = 0, qzw = 0;
+    f32 qy = 0, qz = 0;
+    for (s32 i = 0; i < 3; i++) {
+        long double a, b;
+        Cubic_Through(p0[i], p1[i], p2[i], p3[i], &a, &b);
+        long double v = a * u * 6.0f + b;
+        if (i == 0)
+            qx = v;
+        else if (i == 1)
+            qy = hal_Rounded(v);
+        else {
+            qzw = v;
+            qz = hal_Rounded(v);
+        }
+    }
+    long double dot = ((qzw * tan[2] + (long double)qy * tan[1]) + qx * tan[0]) * inv2;
+    f32 dx = hal_Rounded(dot * tan[0]);
+    f32 dy = hal_Rounded(dot * tan[1]);
+    f32 dz = hal_Rounded(dot * tan[2]);
+    long double cx = (qx - dx) * inv2;
+    out->turn.x = hal_Rounded(cx);
+    out->turn.y = hal_Rounded(((long double)qy - dy) * inv2);
+    long double cz = ((long double)qz - dz) * inv2;
+    out->turn.z = hal_Rounded(cz);
+
+    f32 angle = hal_Rounded(((long double)nz * cx - nx * cz) * out->bank * 0.5f);
+    long double s = __builtin_sinl(angle);
+    f32 c = hal_Rounded(__builtin_cosl(angle));
+    long double y = ny;
+    long double nx2 = nx * nx;
+    long double restw = 1.0f - (long double)c;
+    f32 rest = hal_Rounded(restw);
+    long double zw = restw * nz;
+    f32 zrest = hal_Rounded(zw);
+    f32 xz = hal_Rounded(zw * nx);
+    f32 ys = hal_Rounded(y * s);
+    out->up.x = hal_Rounded(((1.0f - nx2) * c + nx2) * nz - ((long double)ys + xz) * nx);
+    long double py = ((long double)rest * y * nx + (long double)nz * s) * nz;
+    long double q = y * zrest - nx * s;
+    out->up.y = hal_Rounded(py - q * nx);
+    long double nz2 = (long double)nz * nz;
+    long double r = ((long double)xz - ys) * nz;
+    out->up.z = hal_Rounded(r - ((1.0f - nz2) * c + nz2) * nx);
+    hal_VecNormalize(&out->up);
+}
+RE_HOOK(0x00480E50, Spline_EvalThrough);
