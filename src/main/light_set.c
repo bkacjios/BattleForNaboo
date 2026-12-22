@@ -415,8 +415,8 @@ void __fastcall Light_RoomColour(const u8* room, u8* rgb, const HalVec3* pos)
             struct {
                 u8 unk_00[0x10];
                 HalVec3 normal;
-                u8 unk_1c[0x14];
-            } hit;
+                u8 unk_1c[0x18];
+            } hit;                                  // a WorldHit
             Terrain_Probe(&hit, pos->x, pos->z);
             const f32* sun = (const f32*)(g_Terrain + 0x34);
             shade = ((long double)hit.normal.z * sun[2] + (long double)hit.normal.y * sun[1] +

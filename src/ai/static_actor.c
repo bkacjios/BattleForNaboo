@@ -151,7 +151,7 @@ void __cdecl StaticActors_InitTable(void)
         if (!g_LevelHasRooms) {
             long double k = 255.0f;
             if (g_HasGround) {
-                u8 ground[0x30];
+                u8 ground[0x34];        // a WorldHit
                 Static_TerrainHeight(ground, s->pos.x, s->pos.z);
                 const f32* n = (const f32*)(ground + 0x10);
                 const f32* light = (const f32*)(g_Map + 0x34);
@@ -612,7 +612,7 @@ void __fastcall StaticActor_Shade(u8* actor, const HalVec3* pos, u16 room)
     }
     long double k = 255.0f;
     if (g_HasGround) {
-        u8 ground[0x30];
+        u8 ground[0x34];        // a WorldHit
         Static_TerrainHeight(ground, pos->x, pos->z);
         const f32* n = (const f32*)(ground + 0x10);
         const f32* light = (const f32*)(g_Map + 0x34);

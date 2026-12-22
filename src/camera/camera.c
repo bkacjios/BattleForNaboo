@@ -5,7 +5,7 @@
 void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3* pos)
 {
     if (g_HasGround)
-        Ground_SetStart((const ObjFrame*)pos);
+        Ground_SetStart(pos);
     g_Cameras[player * 2 + slot].body.frame.pos = *pos;
 }
 RE_HOOK(0x0044A050, Camera_SetPos);
@@ -297,7 +297,7 @@ void __fastcall Camera_Start(u32 player, u8 mode, ObjId target)
     *saved = g_Cameras[player * 2];
     Cam_SetConfig32(player, 0x340, mode);
     if (g_HasGround)
-        Ground_SetStart(&saved->body.frame);
+        Ground_SetStart(&saved->body.frame.pos);
 }
 RE_HOOK(0x0044ADB0, Camera_Start);
 

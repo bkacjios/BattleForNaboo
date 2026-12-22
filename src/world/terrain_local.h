@@ -74,4 +74,4 @@ void __fastcall Terrain_LightCell(u32* out, u8 single, s32 stride, s32 cx, s32 c
 void __fastcall Terrain_AddLight(const GroundLight* light);
 void __fastcall Terrain_AddLightToCell(const GroundLight* light, s32 cx, s32 cz);
 void __fastcall Terrain_MoveWindow(DrawView* views);
-void __fastcall Ground_SetStart(const ObjFrame* frame);
+void __fastcall Ground_SetStart(const HalVec3* pos);

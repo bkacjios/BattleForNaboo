@@ -109,7 +109,8 @@ RE_FUNC(0x004AA2C0, void, __cdecl, Speech_Unk_4AA2C0, (void));
 RE_FUNC(0x004AA300, void, __cdecl, Speech_Unk_4AA300, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
-RE_FUNC(0x004AEB70, u32, __cdecl, Input_ReadDevices, (void));
+#define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
+RE_FUNC(0x004AEB70, u32, __fastcall, Input_ReadDevices, (u8 joystick));
 RE_FUNC(0x004E8E30, void, __cdecl, Unk_4E8E30_SaveSettings, (void));
 RE_FUNC(0x004E8EA0, void, __cdecl, Unk_4E8EA0_RestoreSettings, (void));
 RE_FUNC(0x004E6630, void, __stdcall, Unk_4E6630_Set, (f32 value));
@@ -347,7 +348,7 @@ static void Turn(Hangar* h, f32 dt)
 // Reads the stick and starts a turn of the carousel.
 static void Choose(Hangar* h)
 {
-    u32 buttons = Input_ReadDevices();
+    u32 buttons = Input_ReadDevices(g_Joystick);
     f32 x = 0.0f;
     if (buttons & 0x800000)
         x = -1.0f;

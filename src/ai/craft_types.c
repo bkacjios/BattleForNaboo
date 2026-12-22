@@ -719,7 +719,7 @@ RE_HOOK(0x0045D6B0, CraftType8_Spray);
 static inline void ThrustDust(GameObj* obj, u8* vars, f32 dt, f32 reach, f32 scale, f32 speed, f32 nearLife,
                               f32 farLife)
 {
-    u8 ground[0x30];
+    u8 ground[0x34];            // a WorldHit
     const ObjFrame* frame = obj->frame;
 #ifdef RE_FIXES
     if (!g_HasGround)

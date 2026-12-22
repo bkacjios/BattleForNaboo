@@ -296,7 +296,7 @@ void __fastcall Terrain_FillMap(s32 lod)
 RE_HOOK(0x00477C00, Terrain_FillMap);
 
 // Before a level is played, and when the camera jumps.
-void __fastcall Ground_SetStart(const ObjFrame* frame)
+void __fastcall Ground_SetStart(const HalVec3* pos)
 {
     if (!g_TerrainFilled) {
         const GroundMap* map = g_Map;
@@ -328,10 +328,9 @@ void __fastcall Ground_SetStart(const ObjFrame* frame)
         g_TerrainFilled = 1;
     }
     if (g_LowMemory) {
-        const f32* p = (const f32*)frame;
         f32 at[2];
-        at[0] = hal_Rounded(((long double)g_MapOriginX + p[0]) * g_MapScaleX * 0.25f);
-        at[1] = hal_Rounded(((long double)g_MapOriginZ + p[2]) * g_MapScaleZ * 0.25f);
+        at[0] = hal_Rounded(((long double)g_MapOriginX + pos->x) * g_MapScaleX * 0.25f);
+        at[1] = hal_Rounded(((long double)g_MapOriginZ + pos->z) * g_MapScaleZ * 0.25f);
         Terrain_FillWindow(at);
     }
 }

@@ -176,7 +176,7 @@ RE_FUNC(0x0046F750, void, __fastcall, Unk_46F750, (DrawView* views));
 RE_FUNC(0x00472A30, void, __cdecl, Ground_Load, (void));
 RE_FUNC(0x00472DF0, void, __cdecl, Ground_Free, (void));
 RE_FUNC(0x00476DB0, void, __fastcall, Terrain_MoveWindow, (DrawView* views));
-RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const ObjFrame* frame));
+RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const HalVec3* pos));
 RE_FUNC(0x00478F70, void, __cdecl, Terrain_SwapLitCells, (void));
 RE_FUNC(0x0047A490, void, __stdcall, Water_Scroll, (f32 dt));
 RE_FUNC(0x004A1560, void, __cdecl, Debris_DrawPending, (void));
@@ -452,7 +452,7 @@ void __cdecl GameLoop_Init(void)
     if (g_LevelHasRooms)
         Room_SetStart((const ObjFrame*)(g_StartActor + 0x10));
     if (g_HasGround)
-        Ground_SetStart((const ObjFrame*)(g_StartActor + 0x10));
+        Ground_SetStart((const HalVec3*)(g_StartActor + 0x10));
     Stream_StartThread();
     Music_StartLevel();
     Unk_44BFB0();

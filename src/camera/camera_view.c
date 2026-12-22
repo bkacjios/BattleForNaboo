@@ -73,11 +73,11 @@ void __stdcall Camera_Update(f32 dt)
         dz -= v.z;
         long double dx = (long double)prev.x - v.x;
         if (Cam_Fsqrt(dx * dx + dz * dz) > (long double)limit)
-            Ground_SetStart((const ObjFrame*)&v);
+            Ground_SetStart(&v);
     }
     Camera_UpdatePlanes(saved, 0, 0);
     if (started && g_HasGround)
-        Ground_SetStart((const ObjFrame*)&saved->eye);
+        Ground_SetStart(&saved->eye);
 }
 RE_HOOK(0x0044C450, Camera_Update);
 

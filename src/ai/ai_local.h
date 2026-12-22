@@ -35,8 +35,8 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 typedef struct AiTerrainHit {
     u8 unk_00[0x10];
     HalVec3 normal;             // +10
-    u8 unk_1c[0xc];
-} AiTerrainHit;
+    u8 unk_1c[0x18];
+} AiTerrainHit;                 // 0x34, as WorldHit
 
 // Not ported yet. The height of the ground at x, z (y points down); hit may be NULL.
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (AiTerrainHit* hit, f32 x, f32 z));

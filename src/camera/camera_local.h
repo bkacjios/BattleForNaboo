@@ -52,7 +52,7 @@ typedef struct CamHit {
 } CamHit;
 
 RE_FUNC(0x0045A380, void, __fastcall, StaticActor_GetPos, (ObjId id, ObjFrame* out));
-RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const ObjFrame* frame));
+RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const HalVec3* pos));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
 RE_FUNC(0x00455610, void, __cdecl, Unk_455610, (void));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (CamHit* hit, f32 x, f32 z));

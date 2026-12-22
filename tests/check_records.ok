@@ -1,0 +1,1 @@
+src/world/sphere_sweep.c World_RamObjects Sphere_SweepSphere hit    # a ModelHit; nothing behind it is written
