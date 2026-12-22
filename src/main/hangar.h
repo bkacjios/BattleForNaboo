@@ -30,16 +30,21 @@ typedef struct Hangar {
     u32 flags;                       // +038
     u32 numCrafts;                   // +03c
     HangarCraft crafts[HANGAR_CRAFTS]; // +040
-    u32 unk_1f0[3];
+    f32 spin;                        // +1f0 of the craft on show, degrees
+    u32 current;                     // +1f4 the craft in front
+    u32 next;                        // +1f8 and the one the carousel turns to
     HalLight* lights;                // +1fc
     u8 unk_200[4];
     u8 unk_204;
     u8 unk_205[0x220 - 0x205];
-    u32 unk_220[3];
+    f32 ambient[3];                  // +220
     u8 unk_22c[0x240 - 0x22c];
     HalLight light;                  // +240
-    u8 unk_284[0x39c - 0x284];
-    f32 unk_39c;
+    u8 unk_284[0x394 - 0x284];
+    f32 turnLeft;                    // +394 degrees the carousel still has to turn
+    u8 turnBack;                     // +398
+    u8 unk_399[3];
+    f32 turn;                        // +39c the whole carousel, degrees
     u8 doorGroup[2];                 // +3a0 "enta1", "enta2"; 0xff = none
     u8 unk_3a2[2];
     u8 door[2][0x30];                // +3a4
@@ -49,14 +54,14 @@ typedef struct Hangar {
     u8 waitGroup[2];                 // +468 "entw1", "entw2"
     u8 unk_46a[2];
     u8 wait[2][0x30];                // +46c
-    u8 unk_4cc;
+    u8 ready;                        // +4cc the craft models are loaded
     u8 unk_4cd[3];
-    u32 unk_4d0;
+    f32 pulse;                       // +4d0 0..1
 } Hangar;                            // 0x4d4
 _Static_assert(sizeof(Hangar) == 0x4d4, "Hangar");
 _Static_assert(__builtin_offsetof(Hangar, light) == 0x240, "Hangar");
 _Static_assert(__builtin_offsetof(Hangar, doorGroup) == 0x3a0, "Hangar");
-_Static_assert(__builtin_offsetof(Hangar, unk_4cc) == 0x4cc, "Hangar");
+_Static_assert(__builtin_offsetof(Hangar, ready) == 0x4cc, "Hangar");
 
 u8 __fastcall Hangar_CraftFits(const u8* obj, u32 wingman);
 u32 __cdecl Hangar_Count(void);
@@ -71,6 +76,24 @@ void __fastcall Hangar_SetUpCarousel(Hangar* h);
 void __fastcall Hangar_Add(u8* actor);
 void __cdecl Hangar_Clear(void);
 void __cdecl Hangar_LoadArrows(void);
+
+// The hangar's screen.
+void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight);
+void __cdecl Hangar_Close(void);
+void __fastcall Hangar_Update(const f32* dt);
+void __fastcall Hangar_Draw(ModelView* views);
+void __cdecl Hangar_InitRise(void);
+void __cdecl Hangar_SetRise(void);
+void __cdecl Hangar_InitDrop(void);
+void __cdecl Hangar_SetDrop(void);
+void __cdecl Hangar_LoadPreview(void);
+void __cdecl Hangar_LoadPreviewSmall(void);
+void __cdecl Hangar_LoadPreviewFull(void);
+void __cdecl Hangar_FreePreview(void);
+void __cdecl Hangar_StartDeparture(void);
+void __stdcall Hangar_UpdateDeparture(f32 dt);
+u8 __stdcall Hangar_ShrinkPreview(f32 dt);
+void __fastcall Hangar_DrawScene(ModelView* views);
 void __cdecl Hangar_Nop9F20(void);
 void __cdecl Hangar_InitAll(void);
 void __cdecl Hangar_Reset(void);

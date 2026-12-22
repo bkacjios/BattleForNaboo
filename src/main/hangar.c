@@ -30,7 +30,6 @@
 #define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, const char*)
 #define g_CarouselAxis      ((const HalVec3*)0x00532E18)
 #define g_DefaultFrame      RE_ARRAY(0x00532E40, u32)         // [12]
-#define g_Const51C330       RE_GLOBAL(0x0051C330, u32)
 #define g_Const51C334       RE_GLOBAL(0x0051C334, u32)
 
 #define h_Hangars           ((Hangar*)0x0055B9A8)
@@ -43,7 +42,6 @@
 
 RE_FUNC(0x004C7650, u8, __fastcall, Medals_AtLeast, (u8 medal, u8 upTo, const u8* medals));
 RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (void* node, u32 value));
-RE_FUNC(0x004EC080, void, __cdecl, Hangar_LoadPreview, (void));
 RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
 
 // Whether a craft may be flown from where the hangar's actor stands, by the level's rules.
@@ -245,9 +243,9 @@ void __fastcall Hangar_SetUpCarousel(Hangar* h)
     u32 k = 1, saved = 0;
     h->numCrafts = 0;
     h->unk_204 = 0;
-    h->unk_220[0] = g_Const51C330;
-    h->unk_220[1] = g_Const51C330;
-    h->unk_220[2] = g_Const51C330;
+    h->ambient[0] = RE_GLOBAL(0x0051C330, f32);
+    h->ambient[1] = RE_GLOBAL(0x0051C330, f32);
+    h->ambient[2] = RE_GLOBAL(0x0051C330, f32);
     HalLight* light = &h->light;
     light->type = 1;
     light->dir = (HalVec3){ 1.0f, 1.0f, -1.0f };
@@ -303,7 +301,7 @@ void __fastcall Hangar_SetUpCarousel(Hangar* h)
             angle += step;
         }
     }
-    h->unk_4cc = 1;
+    h->ready = 1;
 }
 RE_HOOK(0x004E96A0, Hangar_SetUpCarousel);
 
@@ -335,7 +333,8 @@ void __fastcall Hangar_Add(u8* actor)
     }
     h->numCrafts = 0;
     h->flags |= 1;
-    h->unk_1f0[0] = h->unk_1f0[1] = h->unk_1f0[2] = 0;
+    h->spin = 0.0f;
+    h->current = h->next = 0;
 }
 RE_HOOK(0x004E99C0, Hangar_Add);
 

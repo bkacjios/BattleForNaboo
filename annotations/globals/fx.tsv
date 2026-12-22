@@ -1,8 +1,36 @@
 #addr	name	type	comment
 0051c060	g_EntryInit	u32[]	[15]
+0051c334	g_Const51C334	u32	
+005216bc	g_StartCraft	u8	
+0052b76c	g_CraftClass	u8	
+0052b7c0	g_CraftModel	const char*[1]	
+0052b7f0	g_CraftModelAlt	const char*	
+0052b7f4	g_CraftModelAlt5	const char*	
+00531b5c	g_HealthRampOver	u8[16]	
+00531b64	g_HealthRamps	u8[]	
+00531b74	g_HealthRampLow	u8[16]	
+00531b8c	g_ChargeColours	u8[8]	
 00531b94	g_LevelFlags	u8[]	[level][4]
+00531be4	g_Menu0	HudMenuItem[]	
+00531c34	g_Menu1	HudMenuItem[]	
+00531c70	g_Menu2	HudMenuItem[]	
+00531cf0	g_Menu3	HudMenuItem[]	
+00531d28	g_MenuLight	u8[]	
+00531d84	g_MenuLightDir	f32[3]	
 00532058	g_HudIconKeys	u8[]	pairs (key, ?), ended by 0xff
+00532060	g_RadarPalette	u8[]	
+00532090	g_HeightShades	u8[16]	
+00532168	g_ShadowQuads	u8[160]	
+00532560	g_ShockSizes	f32[]	by type
+00532570	g_GlowTypes	GlowType[]	
+005328f8	g_GlowPulses	GlowPulse[6]	
 00532bf0	g_TextureNames	const char*[]	[10]
+00532d72	g_HangarCraftsB	u16	
+00532d9a	g_HangarCraftsA	u16	, a bit per craft
+00532dc2	g_HangarCraftsC	u16	
+00532dec	g_HangarStartCraft	u8	
+00532e34	g_Unk532E34	u8	
+00532e40	g_DefaultFrame	u32[12]	
 00533260	g_JoystickEnabled	u8	
 00533261	g_MouseEnabled	u8	
 00533262	g_KeyboardEnabled	u8	
@@ -12,33 +40,84 @@
 00533270	g_Keyboard	GsysKeyboardState*	
 00533404	g_PadNames	const char*[]	pads with their own default bindings
 00533410	g_PadBinds	u16[]	
+005423f0	g_Gravity	f32	
 005424fc	g_JoyInfo	GsysJoystickInfo[]	
 00542a20	g_KeyState	GsysKeyboardState	
+00542d2e	g_ScreenHeight	u16	
+00542d34	g_StartLevel	u8	
+00542d35	g_LevelHasRooms	u8	
+00542d50	g_StartDelay	f32	
 00542f58	g_Mouse	GsysMouseState	
-00543074	g_Unk_543074	u32	
+00543040	g_Time	f32	
+00543074	g_Unk543074	u32	
+0054307c	g_Volumes	u8[3]	
+00543082	g_CheatBits	u8	
+0054309c	g_Unk54309C	u8	
 005430d0	g_FadingList	u32	
 005430e0	g_ShadowList	u32	
-0054310c	g_Unk_54310c	u8	
+0054310c	g_HasGround	u8	
 005433a8	g_Joysticks	GsysJoystickState[]	
+00543418	g_LowMemory	u8	
+0054381b	g_Unk54381B	u8	
+0054381e	g_QuitRequest	u8	
+0054381f	g_Unk54381F	u8	
+00543854	g_LoopFlags	u32	
 00543858	g_Unk_543858	u32	
+005438c8	g_QuitResult	u8	
 005438cb	g_LevelFlagCount	u8	
 005448ec	g_Unk_5448ec	u8*	records of 0x28 bytes
+00544914	g_LevelData	u8*	+10: rooms of 0x40 bytes; bytes +5..+a the room light
+00548928	g_Camera	ObjFrame	player 0, slot 0
+0054c500	g_NumStaticActors	u32	
+0054c52c	g_StaticActors	u8**	
 0054c694	g_ConfigFlags	u8	
+0054c695	g_ConfigByte1	u8	
 0054c700	g_GameConfig	u8*	
+0054c708	g_PlayerObjIds	u32	
+0054cd30	g_GlowColor	u8[4]	
+0054ce04	g_SmokeFrames	u16[]	[8]
+00555f4c	g_Texts	HudSprite**	
+005570b8	g_ChromePhase	f32	
 005570bc	g_HudObject	u32	
 005570d0	g_HudValue	u32	
+005570d4	g_RadarAlpha	f32	alpha of the radar pointer
 005570e0	g_AlertTime	f32	
 005570e4	g_AlertOn	u32	
+005570e8	g_MapRows	u32	of the terrain height map
 005570ec	g_AlertBlink	u32	
+005570f0	g_MapColumns	u32	
 005570f4	g_ListCount	s16	
+005570f8	g_MarkerNear	f32	
+005570fc	g_MarkerFar	f32	
 00557100	g_HudIcons	u16[]	one per pair
 00557110	g_Radar	Radar*	
 00557114	g_List	u32[]	[32]
+005571b8	g_ShadowProbes	u16	
+005571c0	g_ShadowTransform	ObjFrame*	
 00557e28	g_ShadowTextures	u16[]	[16] material per kind, 0xffff = not loaded
+00557e4c	g_ShadowMask	u16	
+00557e50	g_ShadowFrame	u32	
+00558130	g_GlowSlots	GlowSlot[64]	
+00558370	g_GlowSets	GlowSet[32]	
+00558590	g_GlowData	u8*	vertex tables of the glow primitives, uv data at +800
+00558594	g_GlowFrames	void*	
+005587a8	g_GlowSpriteCount	u32	
+005587ac	g_ShockModels	void*[]	[4] models of the shock wave types
+005587bc	g_ShockFrames	void*[]	[20]
+0055880c	g_GlowCamera	const ObjFrame*	
+00558810	g_GlowSlotFreeCount	u8	
+00558818	g_GlowSprites	HalSprite[64]	
+00559318	g_GlowStamp	u32	
+0055931c	g_GlowFrameFreeCount	u16	
+00559320	g_GlowFrameFree	u16*	
+00559328	g_GlowSetCount	u32	
+0055932c	g_GlowSlotFree	u8[64]	
 00559718	g_Unk_559718	u32	
 0055971c	g_RandomSeed	s32	
+00559728	g_WaterLoaded	u8	
 00559740	g_Fireworks	FireworkState	
 005597d0	g_SlotTimes	f32[]	6 slots of 0x14 bytes
+00559870	g_DustForce	ParticleForce	
 005598f0	g_Sparks	FireworkSparks*	
 00559960	g_ScrollSets	FxScrollSet[]	[4]
 005599ac	g_Unk_5599ac	u32	
@@ -46,6 +125,7 @@
 00559b80	g_ParticleFree	u16	
 00559b84	g_ParticleTex	u16*	
 00559b88	g_ParticlePal	u8*	
+00559b90	g_TestForce	ParticleForce	
 00559bb4	g_Particles	Particle*	[128]
 00559bc4	g_QupaColors	u8[]	8 ramps of 64 RGBA colours
 0055a3c4	g_QupaRampA	u16[]	[64][2]
@@ -77,56 +157,3 @@
 0055e0e8	g_MouseDecay	f32[]	[3]
 0055e0f4	g_ToggleHeld	u8	
 00604d02	g_MaterialSlots	u16[]	texture slot of a material, stride 0x24 bytes
-005587ac	g_ShockModels	void*[]	[4] models of the shock wave types
-005587bc	g_ShockFrames	void*[]	[20]
-00532560	g_ShockSizes	f32[]	by type
-0054ce04	g_SmokeFrames	u16[]	[8]
-00559728	g_WaterLoaded	u8	
-00559870	g_DustForce	ParticleForce	
-005423f0	g_Gravity	f32	
-00559b90	g_TestForce	ParticleForce	
-00544914	g_LevelData	u8*	+10: rooms of 0x40 bytes; bytes +5..+a the room light
-00558590	g_GlowData	u8*	vertex tables of the glow primitives, uv data at +800
-0054cd30	g_GlowColor	u8[4]	
-00532060	g_RadarPalette	u8[]	
-00532090	g_HeightShades	u8[16]	
-005570d4	g_RadarAlpha	f32	alpha of the radar pointer
-005570e8	g_MapRows	u32	of the terrain height map
-005570f0	g_MapColumns	u32	
-005570f8	g_MarkerNear	f32	
-005570fc	g_MarkerFar	f32	
-005571b8	g_ShadowProbes	u16
-005571c0	g_ShadowTransform	ObjFrame*
-00557e4c	g_ShadowMask	u16
-00557e50	g_ShadowFrame	u32
-00532168	g_ShadowQuads	u8[160]
-0054c695	g_ConfigByte1	u8	
-00531b74	g_HealthRampLow	u8[16]	
-00531b5c	g_HealthRampOver	u8[16]	
-00531b64	g_HealthRamps	u8[]	
-00531b8c	g_ChargeColours	u8[8]	
-00531be4	g_Menu0	HudMenuItem[]	
-00531c34	g_Menu1	HudMenuItem[]	
-00531c70	g_Menu2	HudMenuItem[]	
-00531cf0	g_Menu3	HudMenuItem[]	
-0054307c	g_Volumes	u8[3]	
-005438c8	g_QuitResult	u8	
-0054381e	g_QuitRequest	u8	
-005570b8	g_ChromePhase	f32	
-00531d28	g_MenuLight	u8[]	
-00531d84	g_MenuLightDir	f32[3]	
-00555f4c	g_Texts	HudSprite**	
-00558130	g_GlowSlots	GlowSlot[64]	
-00558370	g_GlowSets	GlowSet[32]	
-00558594	g_GlowFrames	void*	
-00559318	g_GlowStamp	u32	
-0055931c	g_GlowFrameFreeCount	u16	
-00559320	g_GlowFrameFree	u16*	
-00559328	g_GlowSetCount	u32	
-0055932c	g_GlowSlotFree	u8[64]	
-00558810	g_GlowSlotFreeCount	u8	
-00558818	g_GlowSprites	HalSprite[64]	
-005587a8	g_GlowSpriteCount	u32	
-0055880c	g_GlowCamera	const ObjFrame*	
-005328f8	g_GlowPulses	GlowPulse[6]	
-00532570	g_GlowTypes	GlowType[]	
