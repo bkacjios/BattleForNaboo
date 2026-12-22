@@ -35,6 +35,8 @@ among the launcher's settings counts.
 |---|---|---|
 | Display | exclusive full screen, the monitor changes its resolution | borderless over the monitor. Alt+Enter or F11 switches to a window and back. `RE_WINDOWED=1` starts in a window, `RE_WINDOWED=0` is the original's full screen |
 | Resolution | what the launcher stored, from the first 32 modes of the graphics card; without the launcher 640x480 | the launcher's choice in 32-bit colour; without one the monitor's resolution, best detail and 32-bit textures. `RE_RESOLUTION=1920x1080` sets any size of at least 640x480. With Direct3D 7 at most 2048 pixels, which larger monitors get in their own shape |
+| Wide screens | the 4:3 picture is stretched to the width | missions, cutscenes and the hangar show more at the sides. The display keeps its shape: craft and ammunition stay at the left edge, the radar at the right one. Menus, texts and logos keep 4:3 in the middle, menus with black sides. 5:4 modes are as in the original |
+| Ground in view | lists for 100 rows of the map, written past their end by a very wide view | 1024 rows |
 | Focus | the game stops when it loses the focus | it goes on, with sound, and takes no input until it has the focus again |
 | Mouse | the game has it all the time | only in missions that are not paused |
 | Alt+F4 | a key of the game | ends the game, like the close button |

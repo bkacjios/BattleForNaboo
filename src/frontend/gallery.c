@@ -13,6 +13,7 @@
 #include "main/speech.h"
 #include "musyx/lib.h"
 #include "sound/sound.h"
+#include "dx_glue/screen_size.h"
 
 RE_FUNC(0x0040CF70, u8, __fastcall, hal_SetDefaultRenderMode, (u8 mode));
 RE_FUNC(0x0040CFA0, u8, __cdecl, hal_Stub_40cfa0, (void));
@@ -317,7 +318,11 @@ void __fastcall Gallery_Run(u32 kind)
     Backdrop* backdrop = Backdrop_Load(team ? "team" : time ? "time" : "conc00", 2, 0x40, 0x20, 0, 0);
     g_GalleryBackdrop = backdrop;
     HalBitmap* bm = backdrop->bitmap;
+#ifdef RE_ENHANCEMENTS
+    bm->x = (f32)-(screen_LayoutWidth() / 2);
+#else
     bm->x = (f32)-((s16)g_AppDescriptor.video.width / 2);
+#endif
     bm->y = (f32)-((s16)g_AppDescriptor.video.height / 2);
     bm->scaleX = hal_Rounded((long double)bm->scaleX * g_MenuScaleX);
     bm->scaleY = hal_Rounded((long double)bm->scaleY * g_MenuScaleY);

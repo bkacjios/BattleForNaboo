@@ -6,6 +6,7 @@
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
 #include "frontend/fonts.h"
+#include "dx_glue/screen_size.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -203,7 +204,11 @@ RE_HOOK(0x00485710, Text_Create);
 // In units of a 320x224 screen.
 void __thiscall Text_SetScale(TextBitmap* text, f32 x, f32 y)
 {
+#ifdef RE_ENHANCEMENTS
+    text->bm.scaleX = (f32)((long double)screen_LayoutWidth() * x * 0.003125f);
+#else
     text->bm.scaleX = (f32)((long double)(s32)(s16)g_AppDescriptor.video.width * x * 0.003125f);
+#endif
     text->bm.scaleY = (f32)((long double)(s32)(s16)g_AppDescriptor.video.height * y * 0.004464286f);
 }
 RE_HOOK(0x004857D0, Text_SetScale);

@@ -56,8 +56,8 @@ static void ChooseScreen(int chosen)
     if (windowed_Enabled())
         g_AppDescriptor.video.bpp = g_AppDescCopy.video.bpp = 32;
     if (g_RegDisplay[0] == 0) {
-        g_DetailLevel = getenv("T_D") ? 1 : 2;
-        g_HighColorTextures = getenv("T_H") ? 0 : 1;
+        g_DetailLevel = 2;
+        g_HighColorTextures = 1;
     }
 }
 #endif

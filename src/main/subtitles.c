@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "frontend/fonts.h"
 #include "main/speech.h"
+#include "dx_glue/screen_size.h"
 
 #include <string.h>
 
@@ -152,7 +153,11 @@ void __fastcall Subtitles_Show(u16 line, s32 speech)
     char* text = Text_Get(line, 1);
     g_Subtitles->speech = speech;
     g_Subtitles->page = -1;
+#ifdef RE_ENHANCEMENTS
+    f32 scale = hal_Rounded((long double)screen_LayoutWidth() * 0.0015625f);
+#else
     f32 scale = hal_Rounded((long double)g_ScreenWidth * 0.0015625f);
+#endif
     Font_SetSpacing(g_SmallFont, 1, 0);
     s32 length = strlen(text);
     f32 margin = hal_Rounded((long double)scale * 8.0f);

@@ -1,5 +1,6 @@
 // Camera setup, blending and collision (0x44A050-0x44C3E0). The modes themselves start at 0x44F490.
 #include "camera/camera_local.h"
+#include "dx_glue/screen_size.h"
 
 void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3* pos)
 {
@@ -617,7 +618,13 @@ void __fastcall Camera_UpdatePlanes(Camera* cam, u32 unused, u32 unused2)
     cam->eye = *pos;
 
     long double half = (long double)cam->fov * 0.5f * 0.017453292f;
+#ifdef RE_ENHANCEMENTS
     HalVec3 q = { -1.0f, -0.7f, 0.0f };
+    if (screen_SideWidth() > 0)
+        q.x = -0.75f * screen_Aspect(RE_GLOBAL(0x00542D2C, u16), RE_GLOBAL(0x00542D2E, u16));  // the same margin at the sides
+#else
+    HalVec3 q = { -1.0f, -0.7f, 0.0f };
+#endif
     q.z = hal_Rounded(0.7f / (Cam_Fsin(half) / Cam_Fcos(half)));
     HalVec3 n, r;
     hal_VecNormalizeTo(&n, &q);

@@ -5,6 +5,7 @@
 #include "world/l3d.h"
 #include "world/l3d_local.h"
 #include "world/level_params.h"
+#include "dx_glue/screen_size.h"
 
 #define g_LevelParams      RE_ARRAY(0x00528130, LevelParams)
 #define g_AppDescriptor    RE_GLOBAL(0x00521590, AppDescriptor)
@@ -106,7 +107,11 @@ RE_HOOK(0x004804D0, LevelParams_GetBriefing);
 
 u16 __cdecl Screen_GetWidth(void)
 {
+#ifdef RE_ENHANCEMENTS
+    return (u16)screen_LayoutWidth();
+#else
     return g_ScreenWidth;
+#endif
 }
 RE_HOOK(0x00480550, Screen_GetWidth);
 

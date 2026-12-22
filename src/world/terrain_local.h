@@ -6,6 +6,10 @@
 #include "main/gameloop.h"
 #include "world/terrain.h"
 
+#ifdef RE_ENHANCEMENTS
+enum { GROUND_SPAN_ROWS = 1024 };                               // rows of the lists of what to draw
+#endif
+
 #define g_SecondPass        RE_GLOBAL(0x005423EC, u8)           // the level has water to draw
 #define g_Map               RE_GLOBAL(0x00543120, GroundMap*)
 #define g_MapScaleX         RE_GLOBAL(0x00543128, f32)

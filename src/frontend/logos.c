@@ -10,6 +10,13 @@
 #include "main/object.h"
 #include "main/speech.h"
 #include "main/texpool.h"
+#include "dx_glue/screen_size.h"
+
+#ifdef RE_ENHANCEMENTS
+#define LAYOUT_WIDTH(view) screen_LayoutWidth()     // of a 4:3 picture in the middle
+#else
+#define LAYOUT_WIDTH(view) (view)->width
+#endif
 
 #include <math.h>
 #include <string.h>
@@ -190,7 +197,7 @@ void __fastcall Title_DrawBorder(u8 which, HalView* view)
     if (which > 1 || !view)
         return;
     if (g_LogoFirst) {
-        const long double x = (long double)view->width * 0.0015625f * -128.0f;
+        const long double x = (long double)LAYOUT_WIDTH(view) * 0.0015625f * -128.0f;
         const long double scale = (long double)g_ScreenHeight * 0.0020833334f;
         g_LogoFromX = (f32)x;
         g_LogoToZ = 0.0f;
@@ -205,7 +212,7 @@ void __fastcall Title_DrawBorder(u8 which, HalView* view)
         HalBitmap* bm = g_LogoPicture->bitmap;
         bm->flags |= 3;
         memset(bm->rgba[0], 255, 4);
-        bm->scaleX = hal_Rounded((long double)view->width * 0.0015625f);
+        bm->scaleX = hal_Rounded((long double)LAYOUT_WIDTH(view) * 0.0015625f);
         bm->scaleY = hal_Rounded((long double)view->height * 0.0020833334f);
         const long double span = (long double)g_BorderTime1 - g_BorderTime0;
         const f32 spanStored = hal_Rounded(span);
@@ -238,7 +245,7 @@ void __fastcall Title_DrawBorder(u8 which, HalView* view)
         f5->rgba[0][2] = 255;
         f5->rgba[0][3] = g_F5Time < 0.1f ? 0 : 255;
 
-        const long double sx = (long double)view->width * 0.0015625f * 1.595f;
+        const long double sx = (long double)LAYOUT_WIDTH(view) * 0.0015625f * 1.595f;
         const f32 sy = hal_Rounded((long double)view->height * 0.0020833334f * 1.025f);
         factor->x = hal_Rounded(sx * -140.0f);
         factor->y = hal_Rounded((long double)sy * -42.0f);

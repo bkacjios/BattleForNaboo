@@ -6,6 +6,7 @@
 #include "main/hal_helper.h"
 #include "main/room.h"
 #include "main/texpool.h"
+#include "dx_glue/screen_size.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -905,7 +906,12 @@ HalNode* __fastcall Room_FindVisible(DrawView* view)
     fx half = (fx)halView->fovDeg * 0.008726646f;
     g_ProjScale = hal_Rounded(cosl(half) / sinl(half));
     g_ProjAspect = hal_Rounded((fx)(halView->height * g_ScreenWidth)
+#ifdef RE_ENHANCEMENTS
+                               / ((fx)(g_BorderBottom + g_BorderTop + g_ScreenHeight) * halView->width
+                                  * screen_Aspect(g_ScreenWidth, g_ScreenHeight)));
+#else
                                / ((fx)(g_BorderBottom + g_BorderTop + g_ScreenHeight) * halView->width * 1.3333334f));
+#endif
     g_OpenUsed = 0;
     if (room == NO_ROOM)
         return NULL;

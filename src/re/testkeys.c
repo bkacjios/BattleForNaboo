@@ -126,8 +126,11 @@ static DWORD WINAPI ClockThread(LPVOID arg)
     return 0;
 }
 
+void re_InstallMemoryCheck(void);
+
 void re_InstallTestKeys(void)
 {
+    re_InstallMemoryCheck();
     if (getenv("RE_CLOCK") != NULL) {
         AddVectoredExceptionHandler(1, LogCrash);
         CloseHandle(CreateThread(NULL, 0, ClockThread, NULL, 0, NULL));

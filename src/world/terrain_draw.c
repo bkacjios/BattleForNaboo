@@ -400,7 +400,11 @@ void __fastcall Terrain_FindSpans(const u8* draw, const s32* outline, const f32 
     }
 
     s32 first = top - g_Map->rows + 4;                          // rows outside the map
+#ifdef RE_ENHANCEMENTS
+    first = first <= 3 ? 3 : first < GROUND_SPAN_ROWS - 8 ? first : GROUND_SPAN_ROWS - 8;
+#else
     first = first <= 3 ? 3 : first < 100 ? first : 100;
+#endif
     s32 last = top + 3 < row - 1 ? top + 3 : row - 1;
     if (last <= 0)
         last = 0;

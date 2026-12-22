@@ -226,10 +226,18 @@ void __cdecl Ground_Load(void)
     g_GroundFlags = flags | 0x80020000;
     hal_ClearObjectViewFlags(g_SkyObject);
     if (g_HasGround) {
+#ifdef RE_ENHANCEMENTS
+        // A wide view covers more rows than the 100 and 56 of the original, which wrote past the end then.
+        g_SpansNear = gsys_malloc(GROUND_SPAN_ROWS * 4 * 4, 0);
+        g_SpansWater = g_SpansNear + GROUND_SPAN_ROWS * 4;
+        g_SpansFar[0] = g_SpansNear + GROUND_SPAN_ROWS * 8;
+        g_SpansFar[1] = g_SpansNear + GROUND_SPAN_ROWS * 12;
+#else
         g_SpansNear = gsys_malloc(0x4e0, 0);
         g_SpansWater = g_SpansNear + 0x190;
         g_SpansFar[0] = g_SpansNear + 0x320;
         g_SpansFar[1] = g_SpansNear + 0x400;
+#endif
         Unk54a164_Alloc();
         Terrain_MakeCornerOrder();
         Terrain_LoadMap();

@@ -26,6 +26,7 @@
 #include "main/speech.h"
 #include "sound/sound.h"
 #include "dx_glue/windowed.h"
+#include "dx_glue/screen_size.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -213,7 +214,11 @@ RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 s32 __fastcall App_GetVideoSize(s32 which)
 {
     if (which == 0)
+#ifdef RE_ENHANCEMENTS
+        return screen_LayoutWidth();            // the callers place pictures by it
+#else
         return RE_GLOBAL(0x005215A2, s16);
+#endif
     if (which == 1)
         return RE_GLOBAL(0x005215A4, s16);
     return 0;

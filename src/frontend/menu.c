@@ -15,6 +15,12 @@
 #include "main/texpool.h"
 #include "musyx/lib.h"
 #include "sound/sound.h"
+#include "dx_glue/screen_size.h"
+
+#ifdef RE_ENHANCEMENTS
+RE_FUNC(0x0040BE50, u8, __fastcall, hal_SetViewRect, (u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b));
+RE_FUNC(0x0040BED0, u8, __cdecl, hal_ClearViewRect, (void));
+#endif
 
 RE_FUNC(0x0042B2A0, void, __fastcall, SpeechPlayer_Init, (u32 flags));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
@@ -279,7 +285,11 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
         g_MenuMode = mode;
         g_AppDescriptor.video.width = g_ScreenWidth;
         const u16 screenH = g_ScreenHeight;
+#ifdef RE_ENHANCEMENTS
+        g_MenuScaleX = hal_Rounded((long double)screen_LayoutWidth() / m->width);
+#else
         g_MenuScaleX = hal_Rounded((long double)g_ScreenWidth / m->width);
+#endif
         g_MenuScaleY = hal_Rounded((long double)screenH / (m->height + m->borderTop + m->borderBottom));
         if (mode == 1 || mode == 2 || mode == 3) {
             g_MenuScaleX = hal_Rounded((long double)g_MenuScaleX * 1.015625f);
@@ -324,6 +334,14 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
             BitmapList_Remove(g_MenuBitmaps, g_MenuBitmaps->entries[0].bm);
     }
 
+#ifdef RE_ENHANCEMENTS
+    // The pages are 4:3. Pictures wait beside them before they slide in: black bars over the sides of a wide screen.
+    if (screen_SideWidth() > 0)
+        hal_SetViewRect(0, (s16)screen_SideWidth(), -1, (s16)(g_ScreenWidth - screen_SideWidth()), (s16)g_AppDescriptor.video.height,
+                        0, 0, 0);
+    else
+        hal_ClearViewRect();
+#endif
     hal_SetBorderColor(0, 0, 0);
     hal_SetDefaultRenderMode(1);
     hal_Stub_40cfa0();

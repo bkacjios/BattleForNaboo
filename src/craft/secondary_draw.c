@@ -4,6 +4,15 @@
 #include "re/hook.h"
 #include "main/object.h"
 #include "craft/secondary.h"
+#include "dx_glue/screen_size.h"
+
+#ifdef RE_ENHANCEMENTS
+#define LAYOUT_WIDTH(view) screen_LayoutWidth()
+#define INV_ASPECT (1.0f / RE_GLOBAL(0x005F54C8, f32))      // g_halAspect
+#else
+#define LAYOUT_WIDTH(view) (view)->width
+#define INV_ASPECT 0.75f
+#endif
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
 #define g_GameConfig      RE_GLOBAL(0x0054C700, u8*)
@@ -30,7 +39,7 @@ static void Project(const HalView* view, f32 focal, HalVec3* p)
 {
     HalVec3 v;
     hal_MtxTransformPoint(&view->view, p, &v);
-    p->x = hal_Rounded((long double)focal * v.x / v.z * 0.75f);
+    p->x = hal_Rounded((long double)focal * v.x / v.z * INV_ASPECT);
     p->y = hal_Rounded((long double)focal * v.y / v.z);
     p->z = v.z;
 }
@@ -41,7 +50,7 @@ static void Place(const HalView* view, HudElement* e, f32 x, f32 y, f32 sx, f32 
     HalBitmap* bm = (HalBitmap*)e;
     bm->x = (f32)((long double)(view->width / 2) * x - (long double)sx * half);
     bm->y = (f32)((long double)(view->height / 2) * y - (long double)sy * half);
-    bm->scaleX = (f32)((long double)view->width * 0.003125f);
+    bm->scaleX = (f32)((long double)LAYOUT_WIDTH(view) * 0.003125f);
     bm->scaleY = (f32)((long double)view->height * 0.004166667f);
 }
 
@@ -73,7 +82,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
     Secondary* s = &g_Secondaries[unit & 0xFF];
     s32 level = *(const s32*)(g_GameConfig + 0x118);
     f32 scale = 2.0f;
-    f32 sx = hal_Rounded((long double)(*viewRef)->width * 0.0015625f);
+    f32 sx = hal_Rounded((long double)LAYOUT_WIDTH(*viewRef) * 0.0015625f);
     f32 sy = hal_Rounded((long double)(*viewRef)->height * 0.0020833334f);
     if (level == 7)
         scale = 3.2f;
@@ -120,7 +129,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
         if (!(t.z < 0.1f)) {
             HalVec3 mark;
             mark.z = t.z;
-            mark.x = hal_Rounded((long double)focal * t.x / t.z * 0.75f);
+            mark.x = hal_Rounded((long double)focal * t.x / t.z * INV_ASPECT);
             mark.y = hal_Rounded((long double)focal * t.y / t.z);
             if (!(fabsl(mark.x) > (double)1.1f) && !(fabsl(mark.y) > (double)1.1f)) {
                 long double size = (long double)focal * 3.0f / t.z;
@@ -129,7 +138,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
                 else if (size > 5.0f)
                     size = 5.0f;
                 f32 sizeY = hal_Rounded((*viewRef)->height * size * 0.0020833334f);
-                long double sizeX = size * (*viewRef)->width * 0.0015625f;
+                long double sizeX = size * LAYOUT_WIDTH(*viewRef) * 0.0015625f;
                 for (int i = 0; i < 5; i++) {
                     const u8* corner = &g_MarkerCorners[i * 2];
                     const f32* off = &g_MarkerOffsets[i * 2];
@@ -138,7 +147,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
                                   (long double)corner[0] * sx);
                     bm->y = (f32)((long double)((*viewRef)->height / 2) * mark.y + (long double)sizeY * off[1] -
                                   (long double)corner[1] * sy);
-                    bm->scaleX = (f32)((long double)(*viewRef)->width * 0.003125f);
+                    bm->scaleX = (f32)((long double)LAYOUT_WIDTH(*viewRef) * 0.003125f);
                     bm->scaleY = (f32)((long double)(*viewRef)->height * 0.004166667f);
                     Link(*viewRef, &s->hud[3 + i]);
                 }
@@ -157,7 +166,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
         hal_MtxTransformPoint(&(*viewRef)->view, &s->aim, &mark);
         if (!(mark.z > (*viewRef)->zNear) || !(mark.z < (*viewRef)->zFar))
             return;
-        mark.x = hal_Rounded((long double)focal * mark.x / mark.z * 0.75f);
+        mark.x = hal_Rounded((long double)focal * mark.x / mark.z * INV_ASPECT);
         mark.y = hal_Rounded((long double)focal * mark.y / mark.z);
         if (!(fabsl(mark.x) < (double)1.1f) || !(fabsl(mark.y) < (double)1.1f))
             return;

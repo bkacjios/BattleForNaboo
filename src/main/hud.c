@@ -8,6 +8,7 @@
 #include "main/random.h"
 #include "frontend/menu.h"
 #include "gsys/gsys.h"
+#include "dx_glue/screen_size.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -75,7 +76,11 @@ static void SetRadarColour(Hud* hud, long double alignment)
 
 static void PlaceCraftIcon(Hud* hud, u32 scaled)
 {
+#ifdef RE_ENHANCEMENTS
+    f32 sx = (f32)((long double)screen_LayoutWidth() * 0.0025f);
+#else
     f32 sx = (f32)((long double)g_ScreenWidth * 0.0025f);
+#endif
     f32 sy = (f32)((long double)g_ScreenHeight * 0.002232143f);
     HudSprite* icon = &hud->sprites[2];
     Hud_SetSprite(hud, 2, &hud->craftIcon, NULL, 0.0f, 0.0f, 0.7f, scaled);
@@ -294,6 +299,9 @@ static void UpdateAmmo(Hud* hud)
     s->indices = &hud->ammoDigits[ammo < 10 ? 1 : 0];
     s->count = ammo >= 10 ? 2 : 1;
     s->x = (f32)((long double)App_GetVideoSize(0) * (s->count == 1 ? -0.29325f : -0.30574998f));
+#ifdef RE_ENHANCEMENTS
+    s->x -= (f32)screen_SideWidth();
+#endif
 }
 
 static void Update(Hud* hud, const f32* dt)
@@ -368,6 +376,12 @@ static void Draw(Hud* hud, ModelView* views)
     HalView* view = *(HalView**)views;
     if (!g_InCutscene) {
         Radar_Update(hud->radar);
+#ifdef RE_ENHANCEMENTS
+        // To the right edge like its frame. The view is view->height high at tan(fov / 2) * depth to each side.
+        HalMatrix* at = &hud->radarNode->data->local;
+        const long double half = (long double)view->fovDeg * 0.008726646f;
+        at->t.x += (f32)(2.0L * screen_SideWidth() / view->height * at->t.z * __builtin_sinl(half) / __builtin_cosl(half));
+#endif
         if (!(g_LoopFlags & 0x300) || g_RadarAlpha > 0.0f) {
             hud->radarNode->next = views->lists[5];
             views->lists[5] = hud->radarNode;

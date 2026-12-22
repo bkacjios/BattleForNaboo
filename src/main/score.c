@@ -11,6 +11,7 @@
 #include "craft/secondary.h"
 #include "musyx/lib.h"
 #include "gsys/gsys.h"
+#include "dx_glue/screen_size.h"
 
 #include <math.h>
 #include <string.h>
@@ -175,6 +176,10 @@ void __fastcall Hud_SetSprite(Hud* hud, u32 index, u16* indices, s16 (*verts)[2]
         s->x = (f32)((long double)px * sx);
         s->y = (f32)((long double)py * sy);
     }
+#ifdef RE_ENHANCEMENTS
+    if (px != 0.0f)                         // wide screens: the left part to the left edge, the radar to the right one
+        s->x += (f32)(px < 0.0f ? -screen_SideWidth() : screen_SideWidth());
+#endif
     memset((u8*)hud + 0x3a4 + index * 4, 0xFF, 4);
 }
 RE_HOOK(0x004C8E90, Hud_SetSprite);
