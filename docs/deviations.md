@@ -33,6 +33,50 @@ among the launcher's settings counts.
 | See-through texture edges | coloured outline when smoothed (bluish around trees) | clean edges |
 | Lighting | on the CPU, per vertex | `RE_LIGHTING` (`Lighting`): `vertex` does the same on the GPU, `pixel` per pixel. The ground's light is worked out by the game per vertex and stays as it is |
 
+## Bug fixes (`RE_FIXES`)
+
+What a player can see or hear, or what can crash or hang:
+
+| bug in the original | fix | where |
+|---|---|---|
+| A new object when all 192 are in use and none can be given up is taken from in front of the free list; nor does anything check that a list node is left | the object is not created | `Obj_Create`, `List_Create`, `List_Insert` |
+| "No object" is also the first id of the last list node, so it can find an object that has nothing to do with it; deleting by an old id deletes whatever has the node now | the last node never gets that id; old ids are refused | `Node_InitPool`, `Obj_Delete` |
+| Rooms: portals that reach behind the camera are clipped to the middle of the screen, from leftover values | clipped where they cross the camera's plane | `Portal_Project` |
+| Rooms: only 32 of the 64 places for rooms still to be visited can be told apart; the table of visible rooms clears its time stamps in the wrong place; no check for a free object | 64; the right place; the room is left out | `src/main/room.c`, `src/main/room_cache.c` |
+| Craft that fall apart explode at the origin of the map instead of where they are | at the craft | `AiMove_StartCrash`, `AiMove_UpdateCrash` |
+| Blue light uses the green of the surface's colour | blue | `light_ShadeVertices` |
+| Of several opaque sprites with one texture only one is drawn | all | `hal_BuildSpriteDL` |
+| A tinted model's quads take their fourth corner's colour from the first | from the fourth | `Model_SetCloneColour` |
+| The sky dome reads a vertex past the end of each quad | the first one again | `Sky_BuildDome` |
+| Sweeps over the ground read outside the map and write past a list of 100 cells | they end there | `Ground_Sweep`, `Ground_HitSegment`, `StaticCells_Has` |
+| Collision shapes made from models: written past their end if an object has several meshes, mixed up if the model has several objects, and never freed | counted, kept apart, freed | `CollideMesh_Add`, `CollideMesh_Remove` |
+| Lists written past their end: particle groups, speech choices, subtitle rows, bitmaps, text tiles, the texture pool, 3D sound groups | checked; the bitmap list grows | `QupaCreate`, `Script_SpeakOne`, `Subtitles_Show`, `BitmapList_Add`, `TextSet_Layout`, `TexPool_Get`, `s3dAddRunning` |
+| A word wider than the line makes the text layout run past the start of the text | the word is not wrapped | `TextSet_Layout` |
+| Missing models, objects, targets and views are used all the same | left out | `SphereCreate`, `SphereUpdate`, `ChunkCreate`, `Sfx_SurfaceHeight`, `Particle_Spawn`, `GroundShadow_Project`, `ModelGlow_Draw`, `Missile_PickTarget`, `AiSys_Create`, `AiSpawner_Spawn`, `hal_CompileObject` |
+| Loops that may never end: unused lights, the gallery without entries, unknown display list commands, blank frames in one memory mode | they end | `LightSet_Animate`, `Gallery_InitMenu`, `d3d_ExecuteDL`, `Video_ShowBlankFrames` |
+| Joystick: the axes and the hat are those of the first one, whichever is selected; a centred hat counts as pressed | the selected one; nothing pressed | `Ctrl_Update`, `Ctrl_GetPovButtons`, `Ctrl_IsJoyButtonPressed` |
+| Menus: the records' yes/no line and the sliders keep their 640x480 size in other resolutions | scaled | `Records_UpdateMenu`, `Slider_Alloc` |
+| Accented letters read in front of the character tables | they do not | `Font_AdjustAdvances`, `src/main/lngm.c` |
+| Sound: a clipped right sample takes the left one's sign (crackle), pans to the left go wrong, layered sounds take their pan from the wrong table, reverb starts with leftovers | right | `salOutFloat`, `mac_SlidePan`, `synthStartSound`, `salSetReverb` |
+| Speech at 16000 Hz writes past its static buffers | larger buffers | `src/musyx/speech_player.c` |
+| Threads: messages are taken from a queue without its lock, a full queue is overwritten, a failed thread stays in the list | locked, refused, taken out | `src/gsys/gsys_thread.c` |
+| A search for files that has ended leaves the file system locked for the other threads | unlocked | `gsys_FindNext` |
+| Memory: the arena's back links are wrong after a split or a merge, large blocks are never given back to Windows, a failed allocation is written to | right links, given back, returns NULL | `src/gsys/gsys_arena.c`, `src/gsys/gsys_memory.c` |
+| Smaller reads and writes at the wrong place, and values read before they are set | right place, or set | below the table |
+
+The last row: `Texture_LoadSet`, `JpegDec_ParseDHT`, `Spline_Get`, `hal_SplineEval`, `hal_BlitRGB24To32`, `d3d_TransformVertices`,
+`Menu_ReloadPictures`, `Controls_UpdateChoose`, `BitmapList_Remove`, `TextTable_Load`, `TextTable_Free`, `Model_CloneSingleInst`, the
+menu's reflection in `src/main/score.c`, `Ai_SelectTarget`, `ThrustDust`, `StaticActor_Get`, `StaticActor_GetRecord`,
+`StaticActor_GetBoxes`, `resthread_DoLoad`, `gsys_FFPlayEffect`, `PcRegistry_ReadValue`, `dataAddSampleReference`,
+`grpListReverse`, `mcmdSendFlag`, `mcmdSetupLfo`, `sndStreamFree`, `sndUpdateEmitter`.
+
+Oddities that do no harm, and those that belong to how the game plays, stay as they are.
+
+## Known problems
+
+- Level 18 can crash at random, in the original too: the renderer gets an object whose memory has been given back
+  (`hal_DrawObject`). The cause is not known yet, and none of the fixes above is known to cure it.
+
 ## Enhancements (`RE_ENHANCEMENTS`)
 
 | what | original | RE_ENHANCEMENTS |

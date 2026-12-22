@@ -92,7 +92,7 @@ u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect)
 RE_HOOK(0x004249D0, gsys_FFCreateDefaultEffect);
 
 // Start the joystick's default effect for params[0] ms; returns an effect id or -1.
-// (Quirk kept: the 12 byte data block leaks when no slot is free.)
+// Quirk: the 12 byte data block leaks when no slot is free.
 int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params)
 {
     if (joystick < g_JoystickCount && g_Joysticks[joystick].ffAvailable != 0 && g_FFDisabled == 0) {
@@ -114,6 +114,10 @@ int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params)
                     return g_FFEffects[slot].id;
                 gsys_FFFreeEffectSlot(g_FFEffects[slot].id);
             }
+#ifdef RE_FIXES
+            else
+                gsys_free(data);
+#endif
         }
     }
     return -1;

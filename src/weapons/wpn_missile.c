@@ -141,6 +141,10 @@ s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32
     q.unk_28 = 0xffff;
     q.unk_2c = 1;
     s32 n = Ai_FindBestTarget(&q);
+#ifdef RE_FIXES
+    if (n == 0)
+        return 0;
+#endif
     if (n > 0 && n < count) {
         for (s32 i = 0; i < count - n; i++)
             q.found[n + i] = q.found[i];

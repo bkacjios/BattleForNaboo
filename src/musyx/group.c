@@ -85,6 +85,18 @@ void __fastcall grpListReverse(const u16* list, const void* pool, u8 type, u8 re
     do e++;
     while (*e != 0xffff);
     e--;
+#ifdef RE_FIXES
+    while (e >= list) {
+        if (e > list && (e[-1] & 0x8000)) {
+            for (s32 id = *e; id >= (e[-1] & 0x3fff); id--)
+                grpObject((u16)id, pool, type, remove);
+            e -= 2;
+        } else {
+            grpObject(*e, pool, type, remove);
+            e--;
+        }
+    }
+#else
     u32 offset = (u32)((const u8*)e - (const u8*)list);
     while (e != list) {
         if ((s32)(offset & ~1u) > 2 && (e[-1] & 0x8000)) {
@@ -103,6 +115,7 @@ void __fastcall grpListReverse(const u16* list, const void* pool, u8 type, u8 re
             offset -= 2;
         }
     }
+#endif
 }
 RE_HOOK(0x004F5EB0, grpListReverse);
 

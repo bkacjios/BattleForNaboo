@@ -201,6 +201,10 @@ void __fastcall TextSet_Layout(u16 set, HalBitmap* bm, u16 maxChars, char* text,
         } else if (c <= 4) {
             colour = c - 1;
         } else {
+#ifdef RE_FIXES
+            if (tiles + n >= t->tiles + t->count * t->maxChars)     // the end of the set's memory
+                break;
+#endif
             tiles[n] = (u16)(Font_GetMaterial(t->font, c) | (colour << 14));
             pos[n * 2] = (s16)pen;
             pos[n * 2 + 1] = (s16)(penY - t->font->table->glyphs[c].yOffset);
@@ -213,11 +217,24 @@ void __fastcall TextSet_Layout(u16 set, HalBitmap* bm, u16 maxChars, char* text,
                     break;
                 }
                 // Quirk: a word that is wider than the line makes this run past the start.
+#ifdef RE_FIXES
+                s32 back = at, less = n;
+                do {
+                    back--;
+                    less--;
+                } while (back > 0 && text[back] != ' ' && text[back] != '\n');
+                if (back > 0 && text[back] == ' ') {
+                    at = back;
+                    n = less;
+                    text[at] = '\n';
+                }
+#else
                 do {
                     at--;
                     n--;
                 } while (text[at] != ' ');
                 text[at] = '\n';
+#endif
             }
         }
     }
@@ -347,6 +364,15 @@ void __fastcall BitmapList_Add(BitmapList* list, HalBitmap* bm, u8 priority)
 {
     if (FindBitmap(list, bm) < list->count)
         return;
+#ifdef RE_FIXES
+    if (list->count >= list->max) {
+        BitmapEntry* more = gsys_malloc(list->max * 2 * sizeof(BitmapEntry), 0);
+        memcpy(more, list->entries, list->count * sizeof(BitmapEntry));
+        gsys_free(list->entries);
+        list->entries = more;
+        list->max *= 2;
+    }
+#endif
     u8 at = 0;
     while (at < list->count && list->entries[at].priority < priority)
         at++;
@@ -367,6 +393,10 @@ void __fastcall BitmapList_Remove(BitmapList* list, HalBitmap* bm)
 {
     if (list->count == 0)
         return;
+#ifdef RE_FIXES
+    if (FindBitmap(list, bm) >= list->count)
+        return;
+#endif
     for (u8 i = FindBitmap(list, bm); i < list->count - 1; i++) {
         list->entries[i].bm = list->entries[i + 1].bm;
         list->entries[i].priority = list->entries[i + 1].priority;

@@ -242,7 +242,12 @@ static void QupaCreate(GameObj* obj, const void* data)
     const QupaDef* def = *param;
     prim->type = 0x10a3;
     prim->material = g_ParticleTex[14];
+#ifdef RE_FIXES
+    const u8 groups = (u8)def->groups > 4 ? 4 : (u8)def->groups;
+    prim->points = (u16)(groups << 5);
+#else
     prim->points = (u16)(def->groups << 5);
+#endif
     prim->colorB = def->colorB;
     prim->colorC = def->colorB;
     memcpy(prim->color, def->color, 4);
@@ -256,7 +261,11 @@ static void QupaCreate(GameObj* obj, const void* data)
     prim->accel[0] = (s16)(s32)((long double)def->accel.x * 256.0f);
     prim->accel[1] = (s16)(s32)((long double)def->accel.y * 256.0f);
     prim->accel[2] = (s16)(s32)((long double)def->accel.z * 256.0f);
+#ifdef RE_FIXES
+    fx->count = groups;
+#else
     fx->count = (u8)def->groups;
+#endif
     fx->scale.x = def->scaleX;
     fx->scale.z = def->scaleZ;
     fx->scale.y = def->scaleY;
@@ -579,9 +588,16 @@ static void ChunkCreate(GameObj* obj, const ChunkParams* p)
     name[8] = (char)('1' + (s16)Random_Next() % 7);
     ModelInst* inst = Model_CreateInst(name, NULL);
     fx->inst = inst;
+#ifdef RE_FIXES
+    if (inst != NULL) {
+        inst->unk_0e = p->room;
+        fx->size = hal_Rounded((long double)*(const f32*)((const u8*)inst->def + 0x3c) * fx->size);
+    }
+#else
     inst->unk_0e = p->room;
     // Quirk: no test for a missing model.
     fx->size = hal_Rounded((long double)*(const f32*)((const u8*)inst->def + 0x3c) * fx->size);
+#endif
     List_Insert(g_FadingList, obj);
 }
 

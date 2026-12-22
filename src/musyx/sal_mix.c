@@ -265,7 +265,11 @@ void __cdecl salOutFloat(s16* out, u32 n)
         else
             *out++ = (s16)lrintf(*l);
         if ((rbits & 0x7fffffff) > g_salClipBits)
+#ifdef RE_FIXES
+            *out++ = rbits < 0 ? (s16)0x8000 : (s16)0x7fff;
+#else
             *out++ = lbits < 0 ? (s16)0x8000 : (s16)0x7fff;
+#endif
         else
             *out++ = (s16)lrintf(*r);
         l++;

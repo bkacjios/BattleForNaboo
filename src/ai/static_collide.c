@@ -533,7 +533,11 @@ RE_HOOK(0x00458FE0, StaticCells_Build);
 u8 __fastcall StaticCells_Has(u16 index, s32 column, s32 row)
 {
     const GroundMap* map = (const GroundMap*)g_Map;
+#ifdef RE_FIXES
+    if (column < 0 || column >= map->width || row < 0 || row >= map->height)
+#else
     if (column < 0 || column > map->width || row < 0 || row > map->height)
+#endif
         return 0;
     u16 list = map->cells[map->width * row + column].list;
     if (list == 0)

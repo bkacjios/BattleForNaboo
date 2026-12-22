@@ -144,8 +144,12 @@ void __fastcall salSetReverb(const SAL_REVERB* reverb)
     g_salReverbCopy = *reverb;
     u32 samples = (u32)g_salReverbCopy.delayMs * 44100u / 1000u;
     u32 length = (samples + g_salChunk - 1) / g_salChunk * g_salChunk;
+#ifdef RE_FIXES
+    salMemSet(g_salBusAux[0], 0, (length < g_salAuxCount * g_salChunk ? length : g_salAuxCount * g_salChunk) * 2);
+#else
     // Quirk: the value and the length of this call are swapped: nothing is cleared.
     salMemSet(g_salBusAux[0], (u8)(length * 2), 0);
+#endif
     g_salReverbLength = length;
     g_salAuxIdx = 0;
     g_salReverb = &g_salReverbCopy;

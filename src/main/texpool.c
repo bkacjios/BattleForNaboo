@@ -94,6 +94,10 @@ u16 __fastcall TexPool_Get(const TexDesc* desc)
         if (g_PoolTextures[i].id == 0 && slot == POOL_SIZE)
             slot = i;
     }
+#ifdef RE_FIXES
+    if (slot == POOL_SIZE)
+        return 0;
+#endif
     g_PoolCount++;
     HalMaterial material;
     memset(&material, 0, sizeof material);

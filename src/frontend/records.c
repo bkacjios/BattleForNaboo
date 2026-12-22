@@ -325,7 +325,11 @@ void __fastcall Records_UpdateMenu(u32* state, u32* bottom)
     HudSprite* text = g_Texts[LINE_ERASE + item];
     // Quirk: unlike yes and no below, not scaled to the screen
     text->y = hal_Rounded((long double)((s32)g_HudFont->table->unk_800[8] - 6)
+#ifdef RE_FIXES
+                              * g_RecordLines[LINE_ERASE + item].scaleY * 0.100000024f * g_MenuScaleY
+#else
                               * g_RecordLines[LINE_ERASE + item].scaleY * 0.100000024f
+#endif
                           + text->y);
 }
 RE_HOOK(0x004B6DF0, Records_UpdateMenu);

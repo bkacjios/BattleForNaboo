@@ -636,7 +636,11 @@ Slider* __fastcall Slider_Alloc(s16 x, s16 y)
         bm->x = sx;
         bm->y = sy;
         bm->scaleX = g_MenuScaleX;
+#ifdef RE_FIXES
+        bm->scaleY = g_MenuScaleY;
+#else
         bm->scaleY = g_MenuScaleX;          // Quirk: not the y scale
+#endif
         bm->flags |= HALBM_TRANS | HALBM_COLOUR;
         bm->tiles = &slider->material;
         bm->cols = 1;

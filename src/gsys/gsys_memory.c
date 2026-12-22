@@ -45,8 +45,15 @@ void __fastcall gsys_FreePageList(GsysMemPage** list)
             if (rec->size != 0) {
                 g_GsysMem.availBytes += rec->size;
                 g_GsysMem.freeBytes += rec->size;
+#ifdef RE_FIXES
+                if (rec->flags & GSYS_MEM_VIRTUAL)
+                    VirtualFree(rec->block, 0, MEM_RELEASE);
+                else
+                    HeapFree(GetProcessHeap(), 0, rec->block);
+#else
                 // Quirk: blocks from VirtualAlloc go to HeapFree too, which fails for them: they leak.
                 HeapFree(GetProcessHeap(), 0, rec->block);
+#endif
                 g_GsysMem.heapBytes -= rec->heapSize;
             }
         }
@@ -169,7 +176,14 @@ void* __stdcall gsys_malloc(u32 size, u32 flags)
         flags |= GSYS_MEM_VIRTUAL;
     GsysMemPage** list = (flags & (GSYS_MEM_ALT_LIST | GSYS_MEM_PERM)) ? &g_GsysMem.permList : &g_GsysMem.tempList;
     void* p = gsys_AllocBlock(list, size, flags, __builtin_return_address(0));
+#ifdef RE_FIXES
+    if (p == NULL) {
+        LeaveCriticalSection(g_GsysCS);
+        return NULL;
+    }
+#else
     // Quirk: no check for a failed allocation.
+#endif
     if (flags & GSYS_MEM_FILL_FF)
         memset(p, 0xFF, size);
     else

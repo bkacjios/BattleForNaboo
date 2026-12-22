@@ -155,7 +155,7 @@ Backdrop* __fastcall Backdrop_Alloc(u32 flags, u16 tileW, u32 tileH)
 }
 RE_HOOK(0x004ADEA0, Backdrop_Alloc);
 
-// "backdrop/<name>" is a BackdropFile. Quirk: Backdrop.file still points to it when it has been freed.
+// "backdrop/<name>" is a BackdropFile. Backdrop.file still points to it when it has been freed, but nobody reads it then.
 Backdrop* __fastcall Backdrop_LoadRaw(const char* name, u16 tileW, u32 tileH, u32 flag29)
 {
     Backdrop* b = gsys_malloc(sizeof(Backdrop), 0);

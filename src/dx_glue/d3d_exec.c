@@ -657,8 +657,15 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             block = block->next;
             p = block->data;
             break;
+#ifdef RE_FIXES
+        default:                                // damaged list
+            g_d3d.device->lpVtbl->EndScene(g_d3d.device);
+            hal_TimerStopRender();
+            return 1;
+#else
         default:
             break;
+#endif
         }
     }
 }

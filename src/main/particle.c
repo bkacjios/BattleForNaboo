@@ -301,10 +301,18 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
     } else {
         hal_QuatRotateVector(&turn, &e->p.vel, &p->vel);
     }
+#ifdef RE_FIXES
+    if (vel != NULL) {
+        p->vel.x = hal_Rounded((double)p->vel.x + vel->x);
+        p->vel.y = (f32)((double)vel->y + p->vel.y);
+        p->vel.z = (f32)((double)vel->z + p->vel.z);
+    }
+#else
     if (vel != NULL)
         p->vel.x = hal_Rounded((double)p->vel.x + vel->x);
     p->vel.y = (f32)((double)vel->y + p->vel.y);
     p->vel.z = (f32)((double)vel->z + p->vel.z);
+#endif
 
     s32 r = (s16)Random_Next() % 100;
     double life = (double)r * e->p.lifeVar * 0.01f + e->p.life;

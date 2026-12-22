@@ -721,6 +721,10 @@ static inline void ThrustDust(GameObj* obj, u8* vars, f32 dt, f32 reach, f32 sca
 {
     u8 ground[0x30];
     const ObjFrame* frame = obj->frame;
+#ifdef RE_FIXES
+    if (!g_HasGround)
+        return;
+#endif
     long double d = (long double)Terrain_Height_473270(ground, frame->pos.x, frame->pos.z) - frame->pos.y;
     f32* timer = (f32*)(vars + 0x43c);
     long double t = (long double)*timer - dt;

@@ -115,7 +115,11 @@ u32 __fastcall synthStartSound(u32 idPrioMax, u8 key, u8 vol, u8 pan, u8 midi, u
         u16 sub = e->id;
         if (sub == 0xffff) return 0xffffffff;
         if (e->pan & 0x80) pan = 0x80;
+#ifdef RE_FIXES
+        else pan = (u8)Clamp(e->pan + pan - 0x40, 0x7f);
+#else
         else pan = (u8)Clamp(map[key].pan + pan - 0x40, 0x7f);     // Quirk: indexed with bit 7 of the key
+#endif
         u8 newKey = (u8)Clamp((key & 0x7f) + e->transpose, 0x7f);
         prio = Clamp(prio + e->prioOffset, 0xff);
         u32 packed = (u32)sub << 16 | (u32)prio << 8 | (u8)idPrioMax;

@@ -23,7 +23,11 @@ PvsCache* __fastcall PvsCache_Create(RoomLevel* level, u8 number, u16 slots)
     cache->rowSize = (level->header->numRooms + 7) >> 3;
     memset(cache->roomSlot, SLOT_NONE, sizeof cache->roomSlot);
     cache->used = 0;
+#ifdef RE_FIXES
+    memset(cache->stamps, 0, sizeof cache->stamps);
+#else
     memset(cache->stamps, 0, 0x40);         // Quirk: into slotRoom
+#endif
     sprintf(name, "level/m%02d/pvsd", number);
     cache->res = gsys_LoadResource(g_GameThreadId, NULL, g_LevelResGroup, name, 0);
     sprintf(name, "level/m%02d/pvsl", number);
@@ -75,7 +79,11 @@ u8* __fastcall PvsCache_Get(RoomLevel* level, PvsCache* cache, u16 room)
     }
     cache->stamps[slot] = cache->clock++;
     if (cache->clock == 0)
+#ifdef RE_FIXES
+        memset(cache->stamps, 0, sizeof cache->stamps);
+#else
         memset(cache->stamps, 0, 0x40);     // Quirk: into slotRoom
+#endif
     return cache->rows + cache->rowSize * slot;
 }
 RE_HOOK(0x0043B0A0, PvsCache_Get);

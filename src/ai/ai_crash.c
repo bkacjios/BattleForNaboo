@@ -88,8 +88,15 @@ void __fastcall AiMove_StartCrash(AiRec* ai, const ObjId* srcId, u32 spinMask)
         return;
     }
     HalVec3 centre;
+#ifdef RE_FIXES
+    f32 r2 = AiCrash_Sphere(obj->inst, &centre);
+    centre.x = hal_Rounded((long double)centre.x + ai->body.frame.pos.x);
+    centre.y = hal_Rounded((long double)centre.y + ai->body.frame.pos.y);
+    centre.z = hal_Rounded((long double)centre.z + ai->body.frame.pos.z);
+#else
     f32 r2 = AiCrash_Sphere(obj->inst, &centre);
     // Quirk: the explosion is at the sphere's centre in model space.
+#endif
     Fx_Explosion_4A2B40(&centre, 5, AiCrash_Size(r2, 0.5f), 0.1f, 0.05f, 0.1f, -1);
     m->done = 1;
 }
@@ -172,6 +179,11 @@ void __thiscall AiMove_UpdateCrash(AiRec* ai, f32 dt)
         if (frame->fwd.y < -0.7f) {
             HalVec3 centre;
             f32 r2 = AiCrash_Sphere(obj->inst, &centre);
+#ifdef RE_FIXES
+            centre.x = hal_Rounded((long double)centre.x + frame->pos.x);
+            centre.y = hal_Rounded((long double)centre.y + frame->pos.y);
+            centre.z = hal_Rounded((long double)centre.z + frame->pos.z);
+#endif
             Fx_Explosion_4A2B40(&centre, 5, AiCrash_Size(r2, 0.5f), 0.1f, 0.05f, 0.1f, -1);
             m->done = 1;
         } else {

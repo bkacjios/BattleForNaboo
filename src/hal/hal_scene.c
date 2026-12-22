@@ -24,8 +24,10 @@
 // Quirk: an object with a fixed depth reads the fog distances through a null view.
 void __fastcall hal_CompileObject(HalObject* obj)
 {
+#ifndef RE_FIXES
     if (obj->flags & HALOBJ_FIXEDDEPTH)
         hal_SetFogDistance(NULL, obj->fogDist);
+#endif
     if (obj->flags & (HALOBJ_SPRITES | HALOBJ_PREBUILT))
         return;
     obj->flags = (obj->flags & ~(u32)HALOBJ_CACHED) | HALOBJ_CACHE;

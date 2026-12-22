@@ -370,6 +370,10 @@ u8 __fastcall Ground_HitSegment(const HalVec3* pos, const HalVec3* move, WorldHi
     u8 byX = 1;
     for (;;) {
         byX = byX ? tx <= tz : tx < tz;                     // which way out of the cell comes first; a tie: as before
+#ifdef RE_FIXES
+        if (numCells == 100 || cx < 0 || cx >= map->width || cz < 0 || cz >= map->height)
+            goto done;
+#endif
         const MapCell* cell = &map->cells[map->width * cz + cx];
         const f32 yOut = byX ? yx : yz;
         lists[numCells] = cell->list;

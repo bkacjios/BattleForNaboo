@@ -113,9 +113,17 @@ void __fastcall hal_BuildSpriteDL(const HalMatrix* modelView, HalObject* obj, co
         dl = EmitSpriteHeader(dl, obj, view);
         for (int bucket = first; bucket <= lastBucket; bucket++) {
             if (g_halSortKeys[bucket] == g_halSortStampInit) {
+#ifdef RE_FIXES
+                for (const HalSortNode* n = g_halSortKeyHeads[bucket]; n != NULL; n = n->next) {
+                    const HalSprite* spr = (const HalSprite*)n->poly;
+                    dl = hal_EmitSurface(dl, spr->material, obj->flags, 0);
+                    dl = hal_EmitSprite(dl, spr, modelView);
+                }
+#else
                 const HalSprite* spr = (const HalSprite*)g_halSortKeyHeads[bucket]->poly;
                 dl = hal_EmitSurface(dl, spr->material, obj->flags, 0);
                 dl = hal_EmitSprite(dl, spr, modelView);
+#endif
             }
         }
         dl[0] = 0x00;

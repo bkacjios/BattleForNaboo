@@ -440,6 +440,10 @@ x87_ret __fastcall Sfx_SurfaceHeight(const GameObj* obj, const HalVec3* pos, u8 
     const u8* inst = (const u8*)obj->inst;
     if ((const HalVec3*)obj->frame == pos)
         return Ground_Height(pos, inst != NULL ? *(const u16*)(inst + 0xe) : 0xFFFF, NULL);
+#ifdef RE_FIXES
+    if (inst == NULL)
+        return Ground_Height(pos, 0xFFFF, NULL);
+#endif
     // Quirk: no test for a missing model. The room found is written over the low half of the probe argument.
     u16 room = probe;
     World_TrackRoom(*(const u16*)(inst + 0xe), &obj->frame->pos, pos, &room, 0, 0, 1);

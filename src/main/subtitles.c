@@ -189,6 +189,10 @@ void __fastcall Subtitles_Show(u16 line, s32 speech)
         text[end] = saved;
         while (text[end] == '\n' || text[end] == ' ')
             end++;
+#ifdef RE_FIXES
+        if (count == SUB_PAGES - 1)
+            break;
+#endif
         if (text[end] == '\0')
             break;
         text += end;

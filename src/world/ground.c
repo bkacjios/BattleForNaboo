@@ -416,6 +416,10 @@ u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius,
     // Quirk: a step through more than 100 cells overruns these, and the first cell is not checked against the map.
     u16 dirs[100], lists[100];
     s32 count = 0;
+#ifdef RE_FIXES
+    if (ix < 0 || ix >= g_Map->width || iz < 0 || iz >= g_Map->height)
+        return 0;
+#endif
     for (;;) {
         u16 walk;
         if (tx <= tz) {
@@ -427,7 +431,11 @@ u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius,
                 dirs[count] = walk;
                 lists[count] = list;
                 count++;
+#ifdef RE_FIXES
+                if (tx > 1.0f || count == 100) {
+#else
                 if (tx > 1.0f) {
+#endif
                     out = true;
                     break;
                 }
@@ -456,7 +464,11 @@ u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius,
             dirs[count] = walk;
             lists[count] = list;
             count++;
+#ifdef RE_FIXES
+            if (tz > 1.0f || count == 100) {
+#else
             if (tz > 1.0f) {
+#endif
                 out = true;
                 break;
             }

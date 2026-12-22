@@ -495,6 +495,11 @@ ModelInst* __fastcall Model_CloneSingleInst(const char* name)
     inst->def = def;
     inst->lodDist = g_ModelLodDist;
     inst->flags = INSTF_CLONE | INSTF_SINGLE;
+#ifdef RE_FIXES
+    inst->unk_0e = 0xffff;
+    inst->unk_0a = 0;
+    inst->alpha = 0;
+#endif
     inst->lod = 0;
     inst->sphereSlot = 0;
     node->node.children = NULL;
@@ -550,7 +555,11 @@ void __fastcall Model_SetCloneColour(ModelInst* inst, const u8* rgba)
             ScaleColour(d + 4, s + 4, scale);
             ScaleColour(d + 8, s + 8, scale);
             if (*(u8*)dst & HALPOLY_QUAD)
+#ifdef RE_FIXES
+                ScaleColour(d + 12, s + 12, scale);
+#else
                 ScaleColour(d + 12, s, scale);
+#endif
         }
         u32 size = (dst[1] >> 22) & 0xfc;
         dst = (u32*)((u8*)dst + size);

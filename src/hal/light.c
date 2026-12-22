@@ -179,7 +179,11 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                 case LIGHT_AMBIENT:
                     red = hal_Rounded((x87)matR * l->color.x + red);
                     green = hal_Rounded((x87)matG * l->color.y + green);
+#ifdef RE_FIXES
+                    blue = hal_Rounded((x87)matB * l->color.z + blue);
+#else
                     blue = hal_Rounded((x87)matG * l->color.z + blue);      // Quirk: the green material colour
+#endif
                     break;
 
                 case LIGHT_DIRECTIONAL: {

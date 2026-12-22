@@ -122,7 +122,15 @@ u32 __stdcall gsys_CreateThread(u16 msgSlots, u32 stackSize, u8 priority, void* 
     if (proc != NULL && !SetThreadPriority(t->hThread, gsys_MapPriority(t->priority))) {
         gsys_ErrorPrintf("gsys_CreateThread(): Failed to set thread priority!\n");
         TerminateThread(t->hThread, 0);
+#ifdef RE_FIXES
+        GsysThread** link = &g_ThreadList;
+        while (*link != t)
+            link = &(*link)->next;
+        *link = t->next;
+        gsys_free(t);
+#else
         gsys_free(t);   // Quirk: it stays in the list.
+#endif
         id = 0;
     }
     LeaveCriticalSection(g_ThreadCS);
@@ -266,10 +274,21 @@ RE_HOOK(0x00429EE0, gsys_ThreadStub_429ee0);
 s32 __fastcall gsys_QueuePut(GsysMsgQueue* q, GsysMsg* msg, u32 flags, u8 atHead)
 {
     (void)flags;
+#ifdef RE_FIXES
+    if (q->count >= q->capacity)
+        return -1;
+    if (atHead == 0) {
+        q->slots[(s32)(q->head + q->count) % (s32)q->capacity] = msg;
+    } else {
+        q->head = (s32)(q->head + q->capacity - 1) % (s32)q->capacity;
+        q->slots[q->head] = msg;
+    }
+#else
     if (atHead == 0)
         q->slots[(s32)(q->head + q->count) % (s32)q->capacity] = msg;
     else
         q->slots[q->head] = msg;
+#endif
     q->count++;
     return 0;
 }
@@ -283,6 +302,17 @@ static GsysMsg* QueueTake(GsysMsgQueue* q)
     return msg;
 }
 
+#ifdef RE_FIXES
+// The next message under the queue's semaphore, NULL if there is none.
+static GsysMsg* TakeLocked(GsysThread* t)
+{
+    LONG prev;
+    WaitForSingleObject(t->hAccessSem, INFINITE);
+    GsysMsg* msg = t->queue.count != 0 ? QueueTake(&t->queue) : NULL;
+    ReleaseSemaphore(t->hAccessSem, 1, &prev);
+    return msg;
+}
+#endif
 // gsys_QueuePut under the queue's semaphore. Returns 0 when the semaphore could not be released.
 static bool PutLocked(GsysThread* to, GsysMsg* msg, u32 flags, u8 atHead, s32* result)
 {
@@ -343,6 +373,10 @@ GsysMsg* __stdcall gsys_GetMsg(u32 id)
     GsysMsg* msg = NULL;
     if (t->queue.count != 0)
         msg = QueueTake(&t->queue);
+#ifdef RE_FIXES
+    if (msg != NULL)
+        WaitForSingleObject(t->hMsgSem, 0);     // counted down with it
+#endif
     if (!ReleaseSemaphore(t->hAccessSem, 1, &prev)) {
         gsys_ErrorPrintf("gsys_SendMsg(): Could not clear semaphore!\n");
         return NULL;
@@ -359,8 +393,17 @@ GsysMsg* __stdcall gsys_WaitMsg(u32 id)
         gsys_ErrorPrintf("gsys_WaitMsg(): Cannot get message for thread #%d. It does not exist!\n", id);
         return NULL;
     }
+#ifdef RE_FIXES
+    GsysMsg* msg;
+    do {
+        WaitForSingleObject(t->hMsgSem, INFINITE);
+        msg = TakeLocked(t);
+    } while (msg == NULL);
+    return msg;
+#else
     WaitForSingleObject(t->hMsgSem, INFINITE);
     return QueueTake(&t->queue);
+#endif
 }
 RE_HOOK(0x0042A210, gsys_WaitMsg);
 
@@ -373,9 +416,13 @@ GsysMsg* __stdcall gsys_WaitMsgTimeout(u32 id, u32 ms)
     }
     if (WaitForSingleObject(t->hMsgSem, ms) == WAIT_TIMEOUT)
         return NULL;
+#ifdef RE_FIXES
+    return TakeLocked(t);
+#else
     if (t->queue.count == 0)
         return NULL;
     return QueueTake(&t->queue);
+#endif
 }
 RE_HOOK(0x0042A290, gsys_WaitMsgTimeout);
 
@@ -486,13 +533,24 @@ u8 __stdcall gsys_SendWaitHandshake(u32 from, u32 to, GsysMsg* msg, u32 flags)
 
     for (;;) {
         WaitForSingleObject(src->hMsgSem, INFINITE);
+#ifdef RE_FIXES
+        GsysMsg* got = TakeLocked(src);
+        if (got == NULL)
+            continue;
+#else
         GsysMsg* got = QueueTake(&src->queue);
+#endif
         if (got->serial == msg->serial)
             return 1;
         // Some other message: put it back. Quirk: it is msg that goes into the queue, so the other one is lost and the next
         // round takes msg for the reply.
         do {
+#ifdef RE_FIXES
+            Sleep(1);                           // let the replying thread run
+            if (!PutLocked(src, got, 1, 0, &r)) {
+#else
             if (!PutLocked(src, msg, 1, 0, &r)) {
+#endif
                 gsys_ErrorPrintf("gsys_SendWaitHandshake(): Could not clear semaphore!\n");
                 return 0;
             }

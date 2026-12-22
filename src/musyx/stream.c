@@ -104,11 +104,19 @@ RE_HOOK(0x004F4400, sndStreamMixParameter);
 // Quirk: stid is not checked against -1.
 void __fastcall sndStreamFree(s32 stid)
 {
+#ifdef RE_FIXES
+    if (!g_sndActive || stid == -1)
+        return;
+    hwDisableIrq();
+    if (g_sndStreams[stid].active == 1) {
+        g_sndStreams[stid].active = 0;
+#else
     if (!g_sndActive)
         return;
     hwDisableIrq();
     if (g_sndStreams[stid].active == 1) {
         g_sndStreams[stid].active = 0;
+#endif
         voiceUnblock(stid);
     }
     hwEnableIrq();

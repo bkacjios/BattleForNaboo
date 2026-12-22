@@ -148,7 +148,11 @@ void __fastcall Font_AdjustAdvances(Font* font, const char* pairs)
 {
     // Quirk: characters from 0x80 on index in front of the table.
     for (; pairs[0] != 0; pairs += 2)
+#ifdef RE_FIXES
+        font->table->glyphs[(u8)pairs[0]].advance += pairs[1];
+#else
         font->table->glyphs[(s8)pairs[0]].advance += pairs[1];
+#endif
 }
 RE_HOOK(0x00485580, Font_AdjustAdvances);
 

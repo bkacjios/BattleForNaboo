@@ -28,7 +28,11 @@
 #define g_halTimerHook      RE_GLOBAL(0x00628B38, void*)
 
 // Samples of the static stream buffers: the size SpeechPlayer_Play computes for 8000 Hz.
+#ifdef RE_FIXES
+#define SPEECH_STATIC_SAMPLES 0x1180    // 16000 Hz; the original has 0x10E0
+#else
 #define SPEECH_STATIC_SAMPLES 0x10E0
+#endif
 
 void __fastcall SpeechPlayer_ApplyPumpBoost(GSM_DEC* d)
 {
@@ -365,9 +369,14 @@ void __cdecl SpeechPlayer_Exit(void)
     SpeechPlayer_WaitAllIdle();
     g_speechActive = 0;
     SpeechPlayer_Unlock(SpeechPlayer_Lock());
+#ifdef RE_FIXES
+    if (g_speechBankEntries != NULL && g_speechOwnsBank)
+        crt_free(g_speechBank);
+#else
     // Quirk: this is the entry table, 4 bytes into the bank.
     if (g_speechBankEntries != NULL && g_speechOwnsBank)
         crt_free(g_speechBankEntries);
+#endif
     if (g_speechFlags & SPEECH_STATIC_BUFFERS)
         for (s32 i = 0; i < SPEECH_NUM_SLOTS; i++)
             crt_free(g_speechBuffers[i]);

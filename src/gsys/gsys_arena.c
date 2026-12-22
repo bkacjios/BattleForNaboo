@@ -59,14 +59,26 @@ void* __fastcall gsys_ArenaAllocBlock(u32 size, void* owner)
         if (block->next == NULL)
             return NULL;
     }
+#ifdef RE_FIXES
+    if (block->size == bytes) {
+        block->owner = owner;
+        g_ArenaFree -= bytes;
+        return block + 1;
+    }
+#endif
     // Split. Quirk: the prev of the old successor should be rest, not block. Also, an exact fit leaves a block of size 0.
     GsysArenaBlock* rest = (GsysArenaBlock*)((u8*)block + bytes);
     rest->size = block->size - bytes;
     rest->prev = block;
     rest->owner = NULL;
     rest->next = block->next;
+#ifdef RE_FIXES
+    block->next->prev = rest;
+    block->size = bytes;
+#else
     block->next->prev = block;
     block->size = bytes;
+#endif
     block->owner = owner;
     block->next = rest;
     g_ArenaFree -= bytes;
@@ -94,15 +106,25 @@ void __fastcall gsys_ArenaFreeBlock(void* ptr)
     block->owner = NULL;
     if (next->owner == NULL) {
         block->size += next->size;
+#ifdef RE_FIXES
+        if (next->next != NULL) {
+            block->next = next->next;
+            next->next->prev = block;
+        } else
+#else
         if (next->next != NULL)
             block->next = next->next;
         else
+#endif
             next->prev = block;     // the sentinel stays
     }
     GsysArenaBlock* prev = block->prev;
     if (prev != NULL && prev->owner == NULL) {
         prev->size += block->size;
         block->prev->next = block->next;
+#ifdef RE_FIXES
+        block->next->prev = prev;
+#endif
     }
 }
 RE_HOOK(0x00423200, gsys_ArenaFreeBlock);

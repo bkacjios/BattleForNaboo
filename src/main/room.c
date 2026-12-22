@@ -312,6 +312,12 @@ void __fastcall Room_Build(RoomLevel* level, u16 room)
         level->roomObject[room] = 0xffff;
         return;
     }
+#ifdef RE_FIXES
+    if (level->freeObjects < 2) {       // the room stays invisible until others are given up
+        level->roomObject[room] = 0xffff;
+        return;
+    }
+#endif
     HalMesh meshes[2];
     memset(meshes, 0, sizeof meshes);
     u32 ids[2];
@@ -618,12 +624,26 @@ static void Extend(RoomRect* rect, fx x, fx y)
         rect->maxY = hal_Rounded(y);
 }
 
+#ifdef RE_FIXES
+// The point where an edge from a to b crosses the plane just in front of the camera.
+static void ExtendByCrossing(RoomRect* rect, const HalVec3* a, const HalVec3* b)
+{
+    const fx zNear = 1e-05f;
+    fx t = (zNear - a->z) / ((fx)b->z - a->z);
+    fx scale = (fx)g_ProjScale / zNear;
+    Extend(rect, hal_Rounded((((fx)b->x - a->x) * t + a->x) * g_ProjAspect * scale),
+           (((fx)b->y - a->y) * t + a->y) * scale);
+}
+#endif
 // The area of the screen that a portal covers. Returns 0 if it is not on the screen.
 u8 __fastcall Portal_Project(u32 unused, const HalMatrix* view, const RoomPortal* portal, RoomRect* out)
 {
     (void)unused;
     RoomRect rect = { 1.0f, -1.0f, 1.0f, -1.0f };
     s32 firstInFront = 0, lastInFront = 0;
+#ifdef RE_FIXES
+    HalVec3 firstPoint = { 0.0f, 0.0f, 0.0f }, lastPoint = { 0.0f, 0.0f, 0.0f };
+#endif
     const u16* vert = portal->verts;
     u16 index;
     do {
@@ -642,15 +662,30 @@ u8 __fastcall Portal_Project(u32 unused, const HalMatrix* view, const RoomPortal
         // Quirk: where an edge crosses the plane of the camera, the original forgets to set x and y before it clips the
         // edge, and takes what is on the stack: mostly small integers and pointers, which are almost 0 as a float. So the
         // clipped point is in the middle of the screen. This takes 0.
+#ifdef RE_FIXES
+        if (vert == portal->verts) {
+            firstInFront = inFront;
+            firstPoint = v;
+        } else if (inFront != lastInFront) {
+            ExtendByCrossing(&rect, &lastPoint, &v);
+        }
+        lastPoint = v;
+#else
         if (vert == portal->verts)
             firstInFront = inFront;
         else if (inFront != lastInFront)
             Extend(&rect, 0.0f, 0.0f);
+#endif
         lastInFront = inFront;
         vert++;
     } while ((index & 0x8000) == 0);
+#ifdef RE_FIXES
+    if (firstInFront != lastInFront)
+        ExtendByCrossing(&rect, &lastPoint, &firstPoint);
+#else
     if (firstInFront != lastInFront)
         Extend(&rect, 0.0f, 0.0f);
+#endif
     if (!(rect.maxY > -1.0f) || !(rect.minY < 1.0f) || !(rect.maxX > -1.0f) || !(rect.minX < 1.0f))
         return 0;
     *out = rect;
@@ -661,7 +696,11 @@ RE_HOOK(0x0043E4F0, Portal_Project);
 // The mask of an id, made with a 32 bit shift. Quirk: that leaves 31 ids of the 64, and id 31 also takes all higher ones.
 static u64 IdMask(s32 id)
 {
+#ifdef RE_FIXES
+    return 1ull << (id & 63);
+#else
     return (s64)(s32)(1u << (id & 31));
+#endif
 }
 
 // Returns -1 if all are used.
@@ -681,7 +720,11 @@ RE_HOOK(0x0043E880, Open_AllocId);
 s32 __fastcall Open_FreeId(s32 id)
 {
     if (id != 64) {
+#ifdef RE_FIXES
+        u64 mask = ~IdMask(id);
+#else
         u64 mask = (s64)(s32)~(1u << (id & 31));
+#endif
         g_OpenUsed &= mask;
         if (g_OpenUsed == 0)
             return 1;

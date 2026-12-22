@@ -119,8 +119,15 @@ GalleryMenu* __fastcall Gallery_InitMenu(u8 kind)
         if (strlen(m->texts[i]) != 0)
             m->mask |= 1u << i;
     // Quirk: a kind without items would never leave this loop.
+#ifdef RE_FIXES
+    while (m->selected < count && (!(m->mask & (1u << (m->selected & 31))) || m->ids[m->selected] == 0))
+        m->selected++;
+    if (m->selected >= count)
+        m->selected = 0;
+#else
     while (!(m->mask & (1u << (m->selected & 31))) || m->ids[m->selected] == 0)
         m->selected++;
+#endif
 
     Gallery_PlaceItems(m, (1u << (count & 31)) - 1, 1);
 

@@ -189,6 +189,10 @@ u8 __fastcall dataAddSampleReference(u16 id, SDIR_ENTRY* sdir)
     u32 i;
     for (i = 0; i < (u32)g_dataNumSDirs; i++)
         if (g_dataSDirs[i].entries == sdir) break;
+#ifdef RE_FIXES
+    if (i == (u32)g_dataNumSDirs)
+        return 0;
+#endif
     for (SDIR_ENTRY* e = sdir; e->id != 0xffff; e++) {
         if (e->id != id) continue;
         if (e->refCount == 0) {

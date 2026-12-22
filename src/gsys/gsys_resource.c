@@ -89,8 +89,13 @@ u8 __fastcall resthread_DoLoad(s32* outSlot)
     while (i < 16 && g_ResSlots[i].used != 0)
         i++;
     GsysResSlot* slot = &g_ResSlots[i];
+#ifdef RE_FIXES
+    if (i == 16) {
+        gsys_ErrorPrintf("gsys_LoadResource(): Out of resource handles!\n");
+#else
     if (slot->used != 0) {
         gsys_ErrorPrintf("gsys_LoadResource(): Out of resource handles!\n");
+#endif
         *outSlot = -1;
         return 1;
     }

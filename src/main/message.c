@@ -37,6 +37,10 @@ static void Node_Free(u32 index)
     g_NodesPending[g_NodesPendingCount] = (u16)index;
     g_NodesPendingCount++;
     Node(index)->generation = (Node(index)->generation + 1) & 0x7fff;
+#ifdef RE_FIXES
+    if (index == NUM_NODES - 1 && Node(index)->generation == 0)
+        Node(index)->generation = 1;
+#endif
     Node(index)->obj = NULL;
 }
 
@@ -52,6 +56,10 @@ void __cdecl Node_InitPool(void)
         Node(i)->generation = 0;
     }
     Node(NUM_NODES - 1)->next = NODE_NIL;
+#ifdef RE_FIXES
+    // NODE_NIL names the last node in its generation 0: "no object" would find whatever object gets that node.
+    Node(NUM_NODES - 1)->generation = 1;
+#endif
     // 0 and 1: head and end of the list of all objects. 2: a list of its own.
     Node(0)->prev = NODE_NIL;
     Node(0)->next = 1;
@@ -78,12 +86,24 @@ void __cdecl Node_ShutdownPool(void)
 }
 RE_HOOK(0x0042F5B0, Node_ShutdownPool);
 
+#ifdef RE_FIXES
+// The last free node stays: Node_FreePending adds behind it.
+static bool NodeLeft(void)
+{
+    return Node(g_NodeFreeHead)->next != NODE_NIL;
+}
+#endif
+
 // A new empty list: a lone head node. Deleting the owner, if any, frees it.
 // Quirk: here and in List_Insert nothing checks whether a node is left.
 ObjId __fastcall List_Create(GameObj* owner)
 {
     if (owner != NULL && owner->numGroups >= MAX_OBJ_GROUPS)
         return NODE_NIL;
+#ifdef RE_FIXES
+    if (!NodeLeft())
+        return NODE_NIL;
+#endif
     u16 node = g_NodeFreeHead;
     ObjId id = NodeId(node);
     g_NodeFreeHead = Node(node)->next;
@@ -109,6 +129,10 @@ ObjId __fastcall List_Insert(ObjId list, GameObj* obj)
             return NODE_NIL;
         priority = obj->priority;
     }
+#ifdef RE_FIXES
+    if (!NodeLeft())
+        return NODE_NIL;
+#endif
     u16 node = g_NodeFreeHead;
     ObjId id = NodeId(node);
     g_NodeFreeHead = Node(node)->next;
@@ -267,6 +291,10 @@ ObjId __fastcall Obj_Create(void* handler, void* params, u16 flags, u8 priority)
 {
     if (g_ObjFreeTop < 0)
         Obj_DeleteLowestPriority();
+#ifdef RE_FIXES
+    if (g_ObjFreeTop < 0 || !NodeLeft())
+        return NODE_NIL;
+#endif
     GameObj* obj = g_ObjFreeStack[g_ObjFreeTop];
     g_ObjFreeTop--;
     obj->mem = NULL;
@@ -362,7 +390,11 @@ RE_HOOK(0x004300B0, Obj_DeleteLowestPriority);
 // Any node of the object will do. Quirk: the generation in the id is not checked.
 void __fastcall Obj_Delete(ObjId id)
 {
+#ifdef RE_FIXES
+    GameObj* obj = Obj_Get(id);
+#else
     GameObj* obj = Node(id & NODE_INDEX)->obj;
+#endif
     if (obj == NULL)
         return;
     if (obj->lock != 0) {

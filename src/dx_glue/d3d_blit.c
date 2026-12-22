@@ -718,7 +718,11 @@ void* __fastcall hal_BlitRGB24To32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, const u8* ke
     if (srcH < dstH) {
         const u8* lastRow = d - (u32)dstW * 4;
         for (u32 y = srcH; y < dstH; y++) {
+#ifdef RE_FIXES
+            memcpy(d, lastRow, (u32)dstW * 4);
+#else
             memcpy(d, lastRow, (u32)dstW * 2);
+#endif
             d += (u32)dstW * 4;
         }
     }

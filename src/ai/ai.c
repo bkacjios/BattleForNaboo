@@ -384,7 +384,12 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             }
             break;
         default:
+#ifdef RE_FIXES
+            count = 0;
+            break;
+#else
             break;   // Quirk: the lists of the pass before, or none set
+#endif
         }
 
         best = NODE_NIL;

@@ -182,7 +182,11 @@ void __fastcall Sky_BuildDome(u8* sky)
                     RE_AT(vb, u32) = a0;
                     RE_AT(vb + 4, u32) = a1;
                     // Quirk: the vertex after the last one is read for j = 3.
+#ifdef RE_FIXES
+                    const u32* b = (const u32*)(verts + index[(j + 1) & 3] * 4);
+#else
                     const u32* b = (const u32*)(verts + index[j + 1] * 4);
+#endif
                     RE_AT(vb + 0x10, u32) = b[0];
                     RE_AT(vb + 0x14, u32) = b[1];
                     RE_AT(vb + 8, u32) = b[0];

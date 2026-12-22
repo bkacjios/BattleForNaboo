@@ -885,7 +885,11 @@ static void DrawScreen(ModelView* views, Hud* hud)
         g_ChromePhase = (f32)((long double)g_ChromePhase + *(const f32*)((const u8*)views + 0x290));
         hud->chrome->object->lights = (struct HalLight*)g_MenuLight;
         long double t = (long double)g_ChromePhase * 0.800000011920929;
+#ifdef RE_FIXES
+        static HalVec3 env;
+#else
         HalVec3 env; // Quirk: the renderer keeps the pointer past the end of this call
+#endif
         env.x = (f32)(__builtin_sinl(t) * 0.0625f);
         env.y = (f32)(__builtin_cosl(t) * 0.0625f);
         env.z = (f32)(__builtin_sinl((long double)g_ChromePhase * 1.100000023841858) * 0.0625f);

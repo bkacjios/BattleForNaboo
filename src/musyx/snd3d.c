@@ -374,9 +374,15 @@ u8 __fastcall sndUpdateEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SN
     if (em->room != room) {
         u32 vid = em->vid;
         if (vid != 0xffffffff) {
+#ifdef RE_FIXES
+            if (RoomStudio(room) != 0xff) {
+                u32 id = vidGetInternalId(vid);
+                if (id != 0xffffffff) hwSetVoiceStudio((u8)id, RoomStudio(room));
+#else
             if (room->studio != 0xff) {                 // Quirk: no check for room == NULL
                 u32 id = vidGetInternalId(vid);
                 if (id != 0xffffffff) hwSetVoiceStudio((u8)id, room->studio);
+#endif
             } else {
                 synthFXKeyOff(vid);
                 em->vid = 0xffffffff;
@@ -541,11 +547,19 @@ void __fastcall s3dAddRunning(SND_EMITTER* em, f32 vol)
     for (g = 0; g < g_s3dNumGroups; g++)
         if (em->groupId == g_s3dGroups[g].groupId) break;
     if (g == g_s3dNumGroups) {
+#ifdef RE_FIXES
+        if (g_s3dNumGroups == 0x20)
+            return;
+#endif
         g_s3dGroups[g].startList = NULL;
         g_s3dGroups[g].runList = NULL;
         g_s3dGroups[g].groupId = em->groupId;
         g_s3dNumGroups++;
     }
+#ifdef RE_FIXES
+    if (g_s3dNumRunNodes == 0x20)
+        return;
+#endif
     S3D_RUN_NODE* prev = NULL;
     S3D_RUN_NODE* cur;
     for (cur = g_s3dGroups[g].runList; cur && !(cur->vol > vol); cur = cur->next) prev = cur;

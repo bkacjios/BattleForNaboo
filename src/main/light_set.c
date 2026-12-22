@@ -351,8 +351,15 @@ void __stdcall LightSet_Animate(f32 dt)
         LightEntry* next = e->next;
         u8 dead = 0;
         u32 flags = e->flags;
+#ifdef RE_FIXES
+        if (!(flags & LIGHTE_USED)) {
+            e = next;
+            continue;
+        }
+#else
         if (!(flags & LIGHTE_USED))
             continue;   // Quirk: would never end; every entry in the list is used
+#endif
         if (!(flags & LIGHTE_OWNED) && e->owner != 0xFFFF) {
             GameObj* obj = Obj_Get(e->owner);
             if (obj != NULL) {

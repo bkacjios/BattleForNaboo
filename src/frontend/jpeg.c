@@ -266,8 +266,12 @@ u8 __fastcall JpegDec_ParseDHT(JpegDec* d)
         h->counts = counts;
         h->values = d->cursor;
         h->numValues = total;
+#ifdef RE_FIXES
+        d->cursor += total;
+#else
         for (u8 i = 0; i < total; i++)
             d->cursor++;
+#endif
         u8 code = JpegDec_BuildHuffSizes(d, table, counts);
         if (code == JPEG_OK)
             code = JpegDec_BuildHuffCodes(d, table);

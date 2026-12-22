@@ -704,12 +704,18 @@ RE_HOOK(0x00410080, hal_SphereInView);
 void __fastcall hal_SplineEval(const HalSpline* spline, HalVec3* out, f32 t)
 {
     const f32* times = spline->times;
+#ifdef RE_FIXES
+    int i = 1;
+    while (t >= times[i])
+        i++;
+#else
     int i = 0;
     if (t >= times[0]) {
         do
             i++;
         while (t >= times[i]);
     }
+#endif
     hal_SplineSegment(spline, i + 2, (t - times[i - 1]) / (times[i] - times[i - 1]), out);
 }
 RE_HOOK(0x00410550, hal_SplineEval);

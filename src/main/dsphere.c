@@ -261,6 +261,10 @@ static void SphereCreate(GameObj* obj, const u8* data)
         if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
             // Quirk: no test for a missing linked actor.
             const LevelActor* other = L3d_GetById(*(const u16*)(data + 0x80));
+#ifdef RE_FIXES
+            if (other == NULL)
+                other = actor;
+#endif
             fx->offset.x = hal_Rounded((long double)other->pos.x - actor->pos.x);
             fx->offset.y = hal_Rounded((long double)other->pos.y - actor->pos.y);
             fx->offset.z = hal_Rounded((long double)other->pos.z - actor->pos.z);
@@ -360,8 +364,13 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
             fx->state = DS_UP;
             fx->grow = 1.0f;
             // Quirk: no test for a missing model.
+#ifdef RE_FIXES
+            if (target != NULL && target->inst != NULL)
+                ((ModelInst*)target->inst)->flags |= 0x10;
+#else
             if (target != NULL)
                 ((ModelInst*)target->inst)->flags |= 0x10;
+#endif
         }
         SphereScale(fx);
         break;

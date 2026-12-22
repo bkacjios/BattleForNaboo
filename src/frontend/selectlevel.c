@@ -309,7 +309,7 @@ RE_HOOK(0x004BE490, SelectLevel_UpdateSpeech);
 void __cdecl SelectLevel_ShowMedal(void)
 {
     u32 level = g_LevelShown;
-    // Quirk: one more from level 12 on, where the other places add it from 13 on
+    // level 12 goes on in level 13, which has the medal
     if (level >= 12)
         level++;
     const u32 medal = g_Medals[level & 0xffff];

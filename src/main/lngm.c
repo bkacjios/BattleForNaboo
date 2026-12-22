@@ -32,8 +32,13 @@ RE_HOOK(0x0042B650, CompareKeys);
 // The runtime's character classes. Quirk: indexed with a signed char, so characters from 0x80 up read the data in front
 // of the table, and some of them count as digits.
 #define g_CtypeTable RE_GLOBAL(0x00534AB0, const u16*)
+#ifdef RE_FIXES
+static bool IsDigit(char c) { return (g_CtypeTable[(u8)c] & 4) != 0; }
+static bool IsHexDigit(char c) { return (g_CtypeTable[(u8)c] & 0x80) != 0; }
+#else
 static bool IsDigit(char c) { return (g_CtypeTable[(s8)c] & 4) != 0; }
 static bool IsHexDigit(char c) { return (g_CtypeTable[(s8)c] & 0x80) != 0; }
+#endif
 static int ToLower(char c) { return c >= 'A' && c <= 'Z' ? c + 0x20 : c; }
 static u8 HexValue(char c) { return (u8)(IsDigit(c) ? c - '0' : ToLower(c) - 'a' + 10); }
 
@@ -107,7 +112,11 @@ u32 __fastcall TextTable_Load(const char* fileName)
     fseek(f, 0, SEEK_END);
     s32 size = ftell(f);
     fseek(f, 0, SEEK_SET);
+#ifdef RE_FIXES
+    g_TextBuffer = (char*)crt_malloc(size + 1);
+#else
     g_TextBuffer = (char*)crt_malloc(size);
+#endif
     fread(g_TextBuffer, size, 1, f);
     fclose(f);
     if (magic == TEXT_MAGIC) {
@@ -115,6 +124,9 @@ u32 __fastcall TextTable_Load(const char* fileName)
         for (s32 i = 0; i < size; i++)
             g_TextBuffer[i] = g_TextBuffer[i + 4] ^ TEXT_KEY;
     }
+#ifdef RE_FIXES
+    g_TextBuffer[size] = 0;
+#endif
 
     char* end = g_TextBuffer + size;
     char* p = g_TextBuffer;
@@ -155,6 +167,10 @@ void __cdecl TextTable_Free(void)
         crt_free(g_TextBuffer);
     if (g_TextLines != NULL)
         crt_free(g_TextLines);
+#ifdef RE_FIXES
+    g_TextBuffer = NULL;
+    g_TextLines = NULL;
+#endif
 }
 RE_HOOK(0x0042B6A0, TextTable_Free);
 

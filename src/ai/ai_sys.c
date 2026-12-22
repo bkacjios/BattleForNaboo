@@ -135,7 +135,11 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
         ((AiInitFn)init)(obj, vars, param);
 
     // Quirk: cond is used unchecked, and both branches do the same.
+#ifdef RE_FIXES
+    s32 mode = cond != NULL ? *(const s32*)(cond + 0x18) : 3;
+#else
     s32 mode = *(const s32*)(cond + 0x18);
+#endif
     if (g_StartLevel == 0x13) {
         if (mode == 1)
             ai->flags |= AIF_UNK_20;
@@ -416,6 +420,10 @@ u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)
         pick = n;
     } else {
         if (which < 0) {
+#ifdef RE_FIXES
+            if (n == 0)
+                return 0;
+#endif
             if (n <= 1)
                 pick = 0;   // Quirk: with no actor at all this is an unset pointer
             else

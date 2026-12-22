@@ -412,8 +412,15 @@ u8 __stdcall gsys_FindNext(GsysFind* find)
 
     EnterCriticalSection(g_FileCS);
     g_FileError = GSYS_FERR_NONE;
+#ifdef RE_FIXES
+    if (!find->active) {
+        LeaveCriticalSection(g_FileCS);
+        return 0;
+    }
+#else
     if (!find->active)
         return 0;   // Quirk: the file system stays locked, for the other threads.
+#endif
     if (!(u8)FindNextFileA(find->hFind, &data)) {
         if (GetLastError() == ERROR_NO_MORE_FILES) {
             FindClose(find->hFind);

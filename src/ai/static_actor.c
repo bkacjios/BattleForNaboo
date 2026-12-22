@@ -460,17 +460,29 @@ RE_HOOK(0x0045A270, StaticActor_Damage);
 // Quirk: index == g_NumStaticActors passes here and in StaticActor_Get.
 StaticActor* __fastcall StaticActor_GetRecord(u32 id)
 {
+#ifdef RE_FIXES
+    if (!(id & 0x80000000) || (id & 0xffff) >= g_NumStaticActors)
+        return NULL;
+    return &g_StaticTable[id & 0xffff];
+#else
     if (!(id & 0x80000000) || (id & 0xffff) > g_NumStaticActors)
         return NULL;
     return &g_StaticTable[id & 0xffff];
+#endif
 }
 RE_HOOK(0x0045A300, StaticActor_GetRecord);
 
 LevelActor* __fastcall StaticActor_Get(u32 id)
 {
+#ifdef RE_FIXES
+    if (!(id & 0x80000000) || (id & 0xffff) >= g_NumStaticActors)
+        return NULL;
+    return g_StaticActors[id & 0xffff];
+#else
     if (!(id & 0x80000000) || (id & 0xffff) > g_NumStaticActors)
         return NULL;
     return g_StaticActors[id & 0xffff];
+#endif
 }
 RE_HOOK(0x0045A340, StaticActor_Get);
 
@@ -529,6 +541,9 @@ u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox** out)
     u32 start = cache->used;
     if ((s32)(start + n) > (s32)cache->capacity)
         start = 0;
+#ifdef RE_FIXES
+    cache->used = start;
+#endif
     s->shapes = (u32)(stamps[start] + 1) << 16 | (u32)n << 8 | start;
     // Quirk: after a wrap `used` keeps growing, so from then on every model goes to the start.
     g_StaticShapes->used += (u16)n;

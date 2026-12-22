@@ -481,7 +481,15 @@ void __fastcall CollideMesh_Remove(ObjId object)
             prev->next = mesh->next;
         else
             g_CollideMeshes = mesh->next;
+#ifdef RE_FIXES
+        if (mesh->polys != NULL)
+            gsys_free(mesh->polys);
+        if (mesh->verts != NULL)
+            gsys_free(mesh->verts);
+        gsys_free(mesh);
+#else
         crt_delete(mesh);
+#endif
         g_CollideMeshCount--;
         return;
     }
@@ -511,7 +519,13 @@ void __fastcall CollideMesh_Add(ObjId object, const ModelInst* inst)
         for (u32 left = lod->numNodes; left > 0; left--, list++) {
             for (; *list != NULL; list++) {
                 if (!HasName(def, *list)) {
+#ifdef RE_FIXES
+                    for (const HalMesh* prims = (*list)->prims; prims != NULL; prims = prims->next)
+                        if (prims->polys != NULL)
+                            numPolys += prims->numPolys;
+#else
                     numPolys += ((const HalMesh*)(*list)->prims)->numPolys;
+#endif
                     numVerts += (*list)->numVerts;
                 }
             }
@@ -526,6 +540,9 @@ void __fastcall CollideMesh_Add(ObjId object, const ModelInst* inst)
     mesh->max.x = mesh->max.y = mesh->max.z = -999999.0f;
 
     CollidePoly* poly = mesh->polys;
+#ifdef RE_FIXES
+    HalVec3* verts = mesh->verts;       // of the object
+#endif
     if (lod != NULL) {
         HalObject* const* list = lod->objects;
         for (u32 node = 0; node < lod->numNodes; node++, list++) {
@@ -550,8 +567,13 @@ void __fastcall CollideMesh_Add(ObjId object, const ModelInst* inst)
                             local.y = src[1] * 0.00390625f;
                             local.z = src[2] * 0.00390625f;
                             hal_MtxTransformPoint(&m, &local, &v);
+#ifdef RE_FIXES
+                            verts[indices[i]] = v;
+                            poly->verts[i] = &verts[indices[i]];
+#else
                             mesh->verts[indices[i]] = v;
                             poly->verts[i] = &mesh->verts[indices[i]];
+#endif
                             if (v.x < mesh->min.x)
                                 mesh->min.x = v.x;
                             else if (v.x > mesh->max.x)
@@ -575,6 +597,9 @@ void __fastcall CollideMesh_Add(ObjId object, const ModelInst* inst)
                         prim = (const u32*)((const u8*)prim + ((prim[1] >> 22) & 0xfc));
                     }
                 }
+#ifdef RE_FIXES
+                verts += obj->numVerts;
+#endif
             }
         }
     }

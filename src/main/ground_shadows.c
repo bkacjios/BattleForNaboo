@@ -310,6 +310,10 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
         } else {
             g_ProbeFrame = g_FrameCount;
         }
+#ifdef RE_FIXES
+        if (view == NULL)
+            look = 0;
+#endif
         if (look) {
             g_Probes = (u16)(count + 1);
             // Quirk: the view is read here without the check above.

@@ -301,6 +301,10 @@ RE_HOOK(0x004FE250, mcmdSetPriority);
 u8 __fastcall mcmdSendFlag(SYNTH_VOICE* sv, MAC_CMD* c)
 {
     (void)sv;
+#ifdef RE_FIXES
+    if (Byte(c, 1) >= 16)
+        return 0;
+#endif
     g_synthGlobalVars[Byte(c, 1)] = Byte(c, 2);
     return 0;
 }
@@ -482,6 +486,10 @@ u8 __fastcall mcmdSetupLfo(SYNTH_VOICE* sv, MAC_CMD* c)
     u32 period = Half(c, 1);
     u32 i = Byte(c, 1);
     sndMsToTime(&period);
+#ifdef RE_FIXES
+    if (i >= 2)
+        return 0;
+#endif
     SYNTH_LFO* lfo = &sv->lfo[i];
     if (lfo->period) lfo->time = 0;
     lfo->period = period;
@@ -529,7 +537,11 @@ void __fastcall mac_SlidePan(SYNTH_VOICE* sv, MAC_CMD* c, u32 num)
     sv->pan[num] = start;
     sv->panTarget[num] = start + width;
     u32 step = width;
+#ifdef RE_FIXES
+    if (sv->panTime[num]) step = (u32)((s32)width / (s32)ms);
+#else
     if (sv->panTime[num]) step = width / ms;        // Quirk: unsigned, wrong for a negative width
+#endif
     sv->panStep[num] = (s32)step;
 }
 RE_HOOK(0x004FE8C0, mac_SlidePan);

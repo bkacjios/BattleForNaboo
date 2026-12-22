@@ -56,6 +56,10 @@ void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat)
     const f32* fv = verts;
     const s16* sv = verts;
     u32 left = count;
+#ifdef RE_FIXES
+    if (left == 0)
+        return;
+#endif
     do {
         x87 x, y, z;
         if (isFloat) {

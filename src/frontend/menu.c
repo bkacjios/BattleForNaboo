@@ -189,6 +189,10 @@ void __cdecl Menu_ReloadPictures(void)
         for (const Picture* q = p; q->numTiles != 0; q++)
             tile += q->numTiles;
     // Quirk: a page whose pictures are not in the list of its mode reads from address 0 here.
+#ifdef RE_FIXES
+    if (p == NULL)
+        return;
+#endif
     for (u32 done = 0; p->numTiles != 0; p++) {
         if (!(p->flags & 0x20000)) {
             if (p->tileW != 0) {

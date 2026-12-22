@@ -35,7 +35,11 @@ void* __fastcall Spline_Get(const void* set, void* user, s32 index)
 
     for (s32 i = 0; i < 64; i++) {
         if (g_SplineCache[i].offset == offset) {
+#ifdef RE_FIXES
+            *handle = g_SplineTags[i];
+#else
             *handle = g_SplineTags[64 - i];    // Quirk: the tag of another entry, or what follows the table.
+#endif
             return &g_SplineCache[i];
         }
     }

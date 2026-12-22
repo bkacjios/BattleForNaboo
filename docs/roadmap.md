@@ -7,7 +7,7 @@ can be left out, so that the original's behaviour stays available.
 |---|---|---|
 | Standalone EXE without the original program | `RE_STANDALONE` | plays |
 | No disc needed | `RE_NO_CD` | done |
-| Fixes for the original's bugs | `RE_FIXES` | started |
+| Fixes for the original's bugs | `RE_FIXES` | done for the bugs found so far; a random crash in level 18 is left |
 | Direct3D 11/12, OpenGL and Vulkan over bgfx | `RE_MODERN_RENDERER` | draws the game on all four; off by default |
 | Antialiasing, texture filters, per-pixel lighting | `RE_MODERN_RENDERER` | done |
 | Sun shadows, ambient occlusion | `RE_MODERN_RENDERER` | in progress |

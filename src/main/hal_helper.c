@@ -77,7 +77,11 @@ u16* __fastcall Texture_LoadSet(const char* resName, const char* nameFmt, u16* i
     // Count the records. Quirk: unsigned, so a set shorter than 16 bytes is walked far past its end.
     s32 count = 0;
     BitmapRes* rec = (BitmapRes*)data;
+#ifdef RE_FIXES
+    for (u32 off = 0; off + 0x10 < size; count++) {
+#else
     for (u32 off = 0; off < size - 0x10; count++) {
+#endif
         off += (rec->size + 7) & ~3u;
         rec = (BitmapRes*)(data + off);
     }

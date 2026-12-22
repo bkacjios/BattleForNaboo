@@ -133,8 +133,14 @@ u8 __fastcall Script_SpeakOne(const u8* cmd)
 {
     if ((g_LoopFlags & LOOP_CUTSCENES) || U16(cmd + 2) == 0)
         return 0;
+#ifdef RE_FIXES
+    if (g_NumSpeechChoices < 8)
+        g_SpeechChoices[g_NumSpeechChoices++] = U16(cmd + 2) - 1;
+    s32 count = g_NumSpeechChoices;
+#else
     g_SpeechChoices[g_NumSpeechChoices++] = U16(cmd + 2) - 1;
     s32 count = g_NumSpeechChoices;
+#endif
     s32 pick = (s32)(Random_Float() * count);
     if (pick >= count)
         pick = count - 1;

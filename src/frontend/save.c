@@ -86,8 +86,10 @@ void __fastcall Video_ShowBlankFrames(s32 frames)
         hal_RenderView(&view);
         hal_TerminateFrameDL();
         hal_EndFrame();
+#ifndef RE_FIXES
         if (gsys_GetMemoryModel() == 1)
             i = 0;
+#endif
     }
 }
 RE_HOOK(0x004C6700, Video_ShowBlankFrames);

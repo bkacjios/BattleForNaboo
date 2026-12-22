@@ -130,6 +130,10 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         ModelGlow_Free(inst);
         return;
     }
+#ifdef RE_FIXES
+    if (inst->unk_0a == 0)
+        return;
+#endif
 
     const GlowSet* set = &g_GlowSets[slot->set];
     u32 count = g_GlowSpriteCount;
