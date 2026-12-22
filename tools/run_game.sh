@@ -9,7 +9,9 @@
 #   --timeout SEC  end the game after SEC seconds
 #   --shot SEC     screenshots at these times, as work/logs/<run>.<SEC>s.png
 #   --record       with --headless: the sound goes to work/logs/<run>.wav
-#   LEVEL          1-19: straight into that level (the game's own command line argument)
+#   --keys KEYS    with --headless: key presses SEC:SCANCODE[:MS],... (src/re/testkeys.c)
+#   LEVEL          1-19: straight into that level, without intro and menus. With --original this runs bfn_re.dll
+#                  with every function switched back, because the game itself has no such option.
 #
 # RE_DISABLE=all or RE_DISABLE=name,name runs the original code of those functions (src/re/hook.c).
 # Logs in work/logs/<run>.*: .game.log the game's own log, .re.log bfn_re.dll, .wine.log Wine.
@@ -24,6 +26,7 @@ while [ $# -gt 0 ]; do
         --timeout)  TIMEOUT="$2"; HEADLESS=1; shift ;;
         --shot)     SHOT="$2"; HEADLESS=1; shift ;;
         --record)   RECORD=1; HEADLESS=1 ;;
+        --keys)     export RE_KEYS="$2"; HEADLESS=1; shift ;;
         --) shift; break ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
@@ -32,7 +35,10 @@ done
 [ -f "$WORK/wineprefix/system.reg" ] || { echo "run tools/setup_wine.sh first" >&2; exit 1; }
 exec 8>"$WORK/game.lock"; flock 8      # one run at a time: they share the game folder and the prefix
 
-if [ $MODE = original ]; then EXE=bfn.exe NAME=BFN; else
+LEVEL="${1:-}"
+[ -z "$LEVEL" ] || export RE_LEVEL="$LEVEL"
+[ -z "$LEVEL" ] || [ $MODE = hooked ] || export RE_DISABLE=all
+if [ $MODE = original ] && [ -z "$LEVEL" ]; then EXE=bfn.exe NAME=BFN; else
     EXE=bfn_re.exe NAME=BFN_RE
     cp "$ROOT/decomp/build/bfn_re.dll" "$GAME/" || exit 1
     [ "$GAME/$EXE" -nt "$ROOT/decomp/tools/patch_exe.py" ] || python3 "$ROOT/decomp/tools/patch_exe.py" "$GAME/bfn.exe" "$GAME/$EXE" || exit 1
@@ -66,13 +72,13 @@ if [ $HEADLESS = 1 ]; then
     mkdir -p "$WORK/headless/config"
     printf 'pcm.!default { type null }\nctl.!default { type null }\n' > "$WORK/headless/asound.conf"
     [ $RECORD = 0 ] || printf 'pcm.!default { type plug slave.pcm rec }\npcm.nul { type null }\npcm.rec { type file slave.pcm nul file "%s" format wav }\nctl.!default { type null }\n' "$LOG.wav" > "$WORK/headless/asound.conf"
-    export -f play; export LOG EXE SHOT TIMEOUT HEADLESS WORK GAME; export LEVEL="${1:-}"
+    export -f play; export LOG EXE SHOT TIMEOUT HEADLESS WORK GAME
     # Its own session bus and settings: it must not talk to the desktop's KWin.
     env -u WAYLAND_DISPLAY -u DISPLAY XDG_CONFIG_HOME="$WORK/headless/config" timeout -k 2 $((TIMEOUT + 15)) dbus-run-session -- \
         kwin_wayland --virtual --width 1024 --height 768 --xwayland --no-lockscreen --socket "bfn-$$" \
         --exit-with-session "$ROOT/decomp/tools/headless_play.sh" 2>"$LOG.kwin.log"
 else
-    play "$@"
+    play
 fi
 [ -f "$NAME.LOG" ] && mv "$NAME.LOG" "$LOG.game.log"
 [ -f bfn_hooks.log ] && mv bfn_hooks.log "$LOG.re.log"

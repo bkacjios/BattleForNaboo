@@ -3,6 +3,9 @@
 
 #include <windows.h>
 
+void re_InstallStartLevel(void);
+void re_InstallTestKeys(void);
+
 // PE TimeDateStamp of BFN.exe (PC 1.0, 2001-02-08).
 static const DWORD kGameTimestamp = 0x3A8347FB;
 
@@ -25,6 +28,8 @@ BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID reserved)
         return TRUE;
     }
     int n = InstallHooks();
+    re_InstallStartLevel();
+    re_InstallTestKeys();
     re_Log("bfn_re: %d hook(s) installed", n);
     return TRUE;
 }

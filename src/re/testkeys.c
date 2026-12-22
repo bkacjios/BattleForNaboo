@@ -1,0 +1,45 @@
+// RE_KEYS="SEC:SCANCODE[:HOLD_MS],...": key presses for unattended test runs, e.g. "8:28,10:28:200" (28 = Enter, 57 = Space,
+// 200 = Up). SEC counts from the start and may have a fraction.
+#include "re/hook.h"
+
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static void SendKey(int scan, bool up)
+{
+    INPUT in = { .type = INPUT_KEYBOARD };
+    in.ki.wScan = (WORD)(scan & 0x7f);
+    in.ki.dwFlags = KEYEVENTF_SCANCODE | (scan & 0x80 ? KEYEVENTF_EXTENDEDKEY : 0) | (up ? KEYEVENTF_KEYUP : 0);
+    SendInput(1, &in, sizeof in);
+}
+
+static DWORD WINAPI KeyThread(LPVOID arg)
+{
+    DWORD start = GetTickCount();
+    for (const char* p = arg; p != NULL; p = strchr(p, ',')) {
+        if (*p == ',')
+            p++;
+        double sec;
+        int scan, hold = 150;
+        if (sscanf(p, "%lf:%d:%d", &sec, &scan, &hold) < 2)
+            break;
+        DWORD at = start + (DWORD)(sec * 1000.0);
+        while ((LONG)(at - GetTickCount()) > 0)
+            Sleep(5);
+        SendKey(scan, false);
+        Sleep(hold);
+        SendKey(scan, true);
+    }
+    return 0;
+}
+
+void re_InstallTestKeys(void)
+{
+    const char* env = getenv("RE_KEYS");
+    if (env == NULL || *env == 0)
+        return;
+    CloseHandle(CreateThread(NULL, 0, KeyThread, _strdup(env), 0, NULL));
+    re_Log("bfn_re: test keys %s", env);
+}
