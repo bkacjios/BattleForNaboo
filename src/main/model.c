@@ -4,6 +4,8 @@
 #include "main/fx_scroll.h"
 #include "main/frame.h"
 #include "main/model.h"
+#include "main/room.h"
+#include "main/texpool.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -36,11 +38,6 @@
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
-RE_FUNC(0x00439BA0, void, __cdecl, Model_Lock, (void));             // empty in the released game
-RE_FUNC(0x00439BC0, void, __cdecl, Model_Unlock, (void));           // empty in the released game
-RE_FUNC(0x0043A5E0, void, __fastcall, Texture_ReduceColours, (HalTexInfo* tex));
-RE_FUNC(0x0043A700, u8, __fastcall, Texture_HalveSize, (HalTexInfo* tex));
-RE_FUNC(0x0043CE20, u8, __fastcall, Room_InstVisible, (ModelInst* inst, const HalVec3* pos, f32 radius));
 RE_FUNC(0x00459750, void, __fastcall, Model_SetAlpha, (ModelInst* inst, u8 alpha));
 RE_FUNC(0x004A36A0, void, __fastcall, Model_PrepareUnk40, (ModelDef* def));
 RE_FUNC(0x004DF120, void, __fastcall, FxScroll_AddDef, (ModelDef* def, u32 set));   // empty in the released game
@@ -115,9 +112,9 @@ void __fastcall Model_CompileNodeTree(ModelNode* node, ModelObjectName* names)
     for (; node != NULL; node = (ModelNode*)node->node.next) {
         for (HalObject* o = node->node.data->objects; o != NULL; o = o->next) {
             if (!IsNamedObject(names, o)) {
-                Model_Lock();
+                Nop_439BA0();
                 hal_CompileObject(o);
-                Model_Unlock();
+                Nop_439BC0();
             }
         }
         if (node->node.children != NULL)
@@ -314,9 +311,9 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
                 HalObject** p = lod->objects;
                 for (s32 group = 0; group < lod->numNodes; group++, p++) {
                     for (; *p != NULL; p++) {
-                        Model_Lock();
+                        Nop_439BA0();
                         hal_CompileObject(*p);
-                        Model_Unlock();
+                        Nop_439BC0();
                     }
                     if (l == 4)
                         break;

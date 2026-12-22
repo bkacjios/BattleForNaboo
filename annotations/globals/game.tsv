@@ -1,13 +1,20 @@
 #addr	name	type	comment
 00521590	g_AppDescriptor	AppDescriptor	
+005215c4	g_BorderTop	u16	g_AppDescriptor +34
+005215c6	g_BorderBottom	u16	
 005215dc	g_RegDetailLevel	u32	0-2
 005215e0	g_AppFirstPreInit	u8	
 005216bc	g_StartCraft	u8[20]	by level
 005216d0	g_LevelCutscenes	s8	[4] number + 1, -1 ends
+00521bc0	g_NoRoomColour	u8[3]	
 00522d14	g_ScriptSounds	u32[11]	[3]
 005233d8	g_TextSets	TextSet*[9]	
 00523490	g_ModelLodDist	f32[5]	default
 005234b8	g_ProjectionAxes	s32[3]	[2] by the largest axis of the normal
+005234d4	g_CheckerColours	u8[3]	[2][4]
+00523508	g_WholeScreen	RoomRect	
+00532d6c	g_DrawCount	u8	
+00532d6d	g_LastDrawCount	u8	
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
 005423dc	g_TextBuffer	char*	
 005423e0	g_TextLineCount	s32	
@@ -134,8 +141,42 @@
 00544680	g_PolyNormal	HalVec3	
 0054468c	g_ModelSphereFree	u8	
 00544710	g_PolyHitPos	HalVec3	
+005448e4	g_PoolTextures	PoolTexture*[0]	
+005448e8	g_PoolRes	s32	
 005448f0	g_StreamState	u16	what the thread is doing, for debugging
+005448f4	g_PoolCount	u32	
+005448f8	g_CheckerMips	u8*	
+00544908	g_ProjAspect	f32	
+0054490c	g_VisibleRooms	u16*	ends at 0xffff
+00544910	g_BuildPoint	u32	
+00544914	g_LevelData	RoomLevel*	
+00544918	g_OpenDist	f32	by id: distance squared
+00544a18	g_RoomRectIndex	u16	
+00545c18	g_RoomSeen	u32	a bit for each room
+00545d38	g_RoomStart	RoomStart*	
+00545d3c	g_BuildPolys0	u32*	of 0x4000 bytes
+00545d40	g_RoomCamera	HalMatrix	
+00545d70	g_BuildTexCoords	s16*	three for each point
+00545d74	g_CameraPos	const HalVec3*	
+00545d7c	g_RoomRects	RoomRect*	in the same order
+00545d80	g_BuildRoom	u32	
+00545d88	g_OpenPortals	u64	the portals that face the camera
+00545f88	g_PointCache	PointCache*	
+00545f8c	g_Open	u32	room << 16 | id
+0054608c	g_RoomOpenId	u8	id + 1, 0 = not open
 0054698c	g_NumStreaming	u16	
+00546990	g_BuildSurfaces	u32*	
+00546994	g_RoomMaterials	u16	slots in the texture pool
+00547198	g_OpenRects	RoomRect	
+00547598	g_OpenKnown	u64	the ids whose order to this one is known
+00547798	g_RoomView	HalMatrix	the inverse
+005477c8	g_ProjScale	f32	
+005477cc	g_BuildPolys1	u32*	0x2000
+005477d0	g_OpenUsed	u64	the ids
+005477d8	g_MaxVisible	u16	
+005477e0	g_BuildPoints	u16*	
+005477e4	g_MaxObjects	u16	
+005477e8	g_OpenBehind	u64	the ids that have to be visited first
 005483b8	g_SpeechChoices	u16[8]	for Script_SpeakOne
 00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
 00548556	g_NumSpeechChoices	u16	
@@ -147,6 +188,8 @@
 0055b618	g_LightSet	u8*	
 0055b6fc	g_Unk_55B6FC	f32	
 0055b704	g_Unk_55B704	f32	
+00594920	g_halTexRecords	const u16*	
 0059e76c	g_MaxTextureWidth	u32	0 = no limit
 0059e770	g_MaxTextureHeight	u32	
 005f5288	g_BeforeFlipFn	void*	
+00604d02	g_MaterialSlots	u16	texture handle of a material, stride 0x24 bytes

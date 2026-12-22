@@ -8,6 +8,8 @@
 #include "main/fx_scroll.h"
 #include "main/collide.h"
 #include "main/gameloop.h"
+#include "main/room.h"
+#include "main/texpool.h"
 #include "main/hal_helper.h"
 #include "main/lngm.h"
 #include "main/model.h"
@@ -154,15 +156,6 @@ RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* p, s32 n));
 RE_FUNC(0x0048ACD0, void, __thiscall, Players_Remove, (void* p, s32 n));
 RE_FUNC(0x0048DFF0, void, __fastcall, Craft_GetHudFrame, (u8* config, f32* out));
 RE_FUNC(0x004E2C70, void, __fastcall, Craft_DrawHud, (u8 unit, DrawView* views, f32* frame));
-RE_FUNC(0x00439AA0, void, __cdecl, Room_InitGlobal, (void));
-RE_FUNC(0x00439B60, void, __cdecl, Nop_439B60, (void));
-RE_FUNC(0x00439B80, void, __cdecl, Nop_439B80, (void));
-RE_FUNC(0x00439BA0, void, __cdecl, Nop_439BA0, (void));
-RE_FUNC(0x00439BC0, void, __cdecl, Nop_439BC0, (void));
-RE_FUNC(0x0043A9C0, void, __fastcall, Room_Load, (u32 level));
-RE_FUNC(0x0043AE90, void, __fastcall, Room_SetStart, (const ObjFrame* frame));
-RE_FUNC(0x0043AED0, void, __cdecl, Room_Free, (void));
-RE_FUNC(0x0043D240, HalNode*, __fastcall, Room_Draw, (DrawView* views));
 RE_FUNC(0x0043F420, u32, __fastcall, Script_Run, (u8* script, u8 a, u32 b, u32 c));
 // AI, camera, songs
 RE_FUNC(0x004417D0, void, __cdecl, Ai_Update, (void));
@@ -315,7 +308,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
         hal_SetEnvCentre(&envCentre, 4.0f);
         Node_InitPool();
         Obj_InitPool();
-        Room_InitGlobal();
+        TexPool_Init();
         Model_InitSystem(g_ModelChromeMaterial, g_ModelEnvMaterial);
         TextSet_ResetAll();
         g_Stats.lives = 3;

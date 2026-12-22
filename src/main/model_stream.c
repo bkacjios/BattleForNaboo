@@ -4,6 +4,8 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/model.h"
+#include "main/room.h"
+#include "main/texpool.h"
 
 #include <string.h>
 
@@ -55,9 +57,6 @@ RE_FUNC(0x00401BE0, void, __fastcall, Game_Sleep401BE0, (u32 ms));
 RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
-RE_FUNC(0x00439BA0, void, __cdecl, Model_Lock, (void));             // empty in the released game
-RE_FUNC(0x00439BC0, void, __cdecl, Model_Unlock, (void));           // empty in the released game
-RE_FUNC(0x0043BE60, void, __cdecl, Room_StreamStep, (void));        // empty in the released game
 
 static StreamModel* GetModel(s32 i)
 {
@@ -100,7 +99,7 @@ RE_HOOK(0x00434850, Stream_StartThread);
 // Drops the geometry of a model.
 static void __fastcall Stream_Unload(StreamModel* s)
 {
-    Model_Lock();
+    Nop_439BA0();
     for (s32 l = 0; l < 5; l++) {
         ModelLod* lod = s->def->lods[l];
         if (lod == NULL)
@@ -117,7 +116,7 @@ static void __fastcall Stream_Unload(StreamModel* s)
     }
     s->flags &= 0xfff6;
     s->def->flags &= 0x7fff;
-    Model_Unlock();
+    Nop_439BC0();
 }
 RE_HOOK(0x004351D0, Stream_Unload);
 
@@ -314,7 +313,7 @@ RE_HOOK(0x00434E10, Stream_Request);
 // Reads the geometry into the buffer and builds the display lists from it.
 static void __fastcall Stream_Load(StreamModel* s)
 {
-    Model_Lock();
+    Nop_439BA0();
     g_StreamState |= 0x200;
     s32 slot = gsys_LoadResource(g_GameThreadId, NULL, g_LevelResGroup, s->resName, 0);
     g_StreamState &= ~0x200;
@@ -342,7 +341,7 @@ static void __fastcall Stream_Load(StreamModel* s)
     g_StreamState |= 0x800;
     gsys_UnloadResource(g_GameThreadId, slot);
     g_StreamState &= ~0x800;
-    Model_Unlock();
+    Nop_439BC0();
 
     for (s32 l = 0; l < 5; l++) {
         ModelLod* lod = s->def->lods[l];
@@ -355,9 +354,9 @@ static void __fastcall Stream_Load(StreamModel* s)
                 if (IsNamedObject(s->def->objectNames, o))
                     continue;
                 o->flags |= HALOBJ_CACHE;
-                Model_Lock();
+                Nop_439BA0();
                 hal_CompileObject(o);
-                Model_Unlock();
+                Nop_439BC0();
                 o->prims = NULL;
                 o->verts = NULL;
                 o->normals = NULL;
