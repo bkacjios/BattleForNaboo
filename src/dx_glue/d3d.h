@@ -204,6 +204,9 @@ void d3d_BeginFrame(void);
 void d3d_EndScene(void);
 u32 d3d_GetVendorQuirk(void);
 
+// d3d_error.c
+void __fastcall d3d_ReportError(const char* what, s32 hr);
+
 // d3d_exec.c
 s32 __thiscall d3d_SetProjection(struct IDirect3DDevice7* device, f32 nearV, f32 farV);
 u8 d3d_IsRenderReady(void);
@@ -218,7 +221,6 @@ u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);
 
 RE_FUNC(0x0041E220, u8, __fastcall, d3d_SetMode, (s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync));
-RE_FUNC(0x004188B0, void, __fastcall, d3d_ReportError, (const char* what, s32 hr));
 
 _Static_assert(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
 _Static_assert(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");

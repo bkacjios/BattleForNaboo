@@ -232,7 +232,6 @@
 004187d0	hal_Crc32Update		
 00418840	hal_Crc32BuildTable		
 00418890	hal_Crc32		
-004188b0	d3d_ReportError		Rogue Squadron 00577af0, dx_glue/d3d_mode.c
 00419e40	d3d_Flip		Rogue Squadron 00578c10, dx_glue/d3d.c
 00419eb0	d3d_ExecuteDL	u8 __fastcall d3d_ExecuteDL(u8* dl)	Rogue Squadron 00578c60, dx_glue/d3d_exec.c
 0041b4d0	d3d_TransformVertices	void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat)	Rogue Squadron 005796b0, dx_glue/d3d_draw.c
@@ -321,3 +320,4 @@
 0041da70	d3d_Clear	void __fastcall d3d_Clear(const u8* cmd)	DL opcode 3
 0041dd80	d3d_BeginFrame	void __cdecl d3d_BeginFrame(void)	empty
 0041dda0	d3d_EndScene	void __cdecl d3d_EndScene(void)	empty
+004188b0	d3d_ReportError	void __fastcall d3d_ReportError(const char* what, int hr)	
