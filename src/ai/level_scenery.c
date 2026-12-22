@@ -216,14 +216,18 @@ static void Scenery_Corners(const ModelInst* inst, const HalMatrix* m, HalVec3* 
     hal_MtxTransformPoint(m, (const HalVec3*)(inst->def->unk_68 + 0xc), hi);
 }
 
-// The corners' difference, each axis by the length of its column of the matrix.
-static void Scenery_Size(const HalMatrix* m, const HalVec3* lo, const HalVec3* hi, HalVec3* size)
+// The size of the model's own box, each axis by the length of its column of the matrix.
+static void Scenery_Size(const ModelInst* inst, const HalMatrix* m, HalVec3* size, s32 back)
 {
+    const HalVec3* lo = (const HalVec3*)(inst->def->unk_68);
+    const HalVec3* hi = (const HalVec3*)(inst->def->unk_68 + 0xc);
     const f32* f = (const f32*)m;
     f32* out = &size->x;
     for (s32 i = 0; i < 3; i++) {
-        long double length = __builtin_sqrtl((long double)f[i] * f[i] + (long double)f[i + 3] * f[i + 3]
-                                             + (long double)f[i + 6] * f[i + 6]);
+        s32 first = i >= back ? 6 : 0; // the order of the sum shows at the lower precisions
+        long double length = __builtin_sqrtl((long double)f[i + first] * f[i + first]
+                                             + (long double)f[i + 3] * f[i + 3]
+                                             + (long double)f[i + 6 - first] * f[i + 6 - first]);
         out[i] = (f32)(((long double)(&hi->x)[i] - (&lo->x)[i]) * length);
     }
 }
@@ -241,7 +245,7 @@ void __fastcall Scenery_LocalBox(const ModelInst* inst, const ObjFrame* frame, H
     const HalMatrix* m = &inst->nodes[0].draw.local;
     HalVec3 lo, hi;
     Scenery_Corners(inst, m, &lo, &hi);
-    Scenery_Size(m, &lo, &hi, size);
+    Scenery_Size(inst, m, size, 3);
     if (centre != NULL) {
         Scenery_Middle(&lo, &hi, centre);
         HalMatrix placed, inverse;
@@ -263,7 +267,7 @@ void __fastcall Scenery_Box(const ModelInst* inst, ObjBody* out)
     hal_VecNormalize(&out->frame.fwd);
     out->frame.up = (HalVec3){ f[1], f[4], f[7] };
     hal_VecNormalize(&out->frame.up);
-    Scenery_Size(m, &lo, &hi, &out->vel);
+    Scenery_Size(inst, m, &out->vel, 1);
     Scenery_Middle(&lo, &hi, &out->frame.pos);
 }
 RE_HOOK(0x0046CDF0, Scenery_Box);
