@@ -3,15 +3,13 @@
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
 #include "main/particle.h"
+#include "main/object.h"
 
 #define g_Particles      RE_GLOBAL(0x00559BB4, Particle*)     // [128]
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
 #define g_ParticleTex    RE_GLOBAL(0x00559B84, u16*)
 #define g_ParticlePal    RE_GLOBAL(0x00559B88, u8*)
 
-RE_FUNC(0x0042FB70, s32, __fastcall, msg_SendToList, (u32 list, s32 msg, void* data));
-RE_FUNC(0x0042FE60, u32, __fastcall, Obj_Create, (void* handler, void* params, u16 flags, u8 priority));
-RE_FUNC(0x00430130, void, __fastcall, Obj_Delete, (u32 id));
 
 enum { MSG_EMITTER_GET = 0x1000, PARTICLES = 128 };
 

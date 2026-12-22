@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/shadows.h"
+#include "main/object.h"
 
 #define g_ShadowTextures  RE_ARRAY(0x00557E28, u16)         // [16] material per kind, 0xffff = not loaded
 #define g_ShadowList      RE_GLOBAL(0x005430E0, u32)
@@ -12,9 +13,6 @@ RE_FUNC(0x00484A80, u8*, __fastcall, Data_LoadResourceEx, (const char* name, u32
 RE_FUNC(0x00484B00, void, __fastcall, Bitmap_Relocate, (void* base, void* bitmap));
 RE_FUNC(0x004CE250, void, __fastcall, Shadow_InitGeometry, (Shadow * shadow, u16 material));
 RE_FUNC(0x004CE3D0, void, __fastcall, Shadow_Project, (const f32* transform, u32 unused, Shadow* shadow, u32 mask, u32 flags));
-RE_FUNC(0x0042FE60, u32, __fastcall, Obj_Create, (void* handler, void* params, u16 flags, u8 priority));
-RE_FUNC(0x00430130, void, __fastcall, Obj_Delete, (u32 id));
-RE_FUNC(0x0042F6C0, u32, __fastcall, List_Insert, (u32 list, void* obj));
 
 // Loads a shadow bitmap; asking for kind 0 also loads kinds 1 to 3.
 void __fastcall Shadow_LoadTexture(u32 kind)
@@ -100,7 +98,7 @@ typedef struct FadingParams {
 } FadingParams;
 
 // Projects a new shadow and files its object in the list.
-static void Attach(u8* obj, ShadowObj* mem, Shadow* shadow, const f32* transform, u32 list)
+static void Attach(GameObj* obj, ShadowObj* mem, Shadow* shadow, const f32* transform, u32 list)
 {
     Shadow_Project(transform, 0, shadow, 0xFFFF, 0);
     shadow->flags = (shadow->flags & 0xF9FFFFFF) | 0x08000000;
@@ -110,16 +108,16 @@ static void Attach(u8* obj, ShadowObj* mem, Shadow* shadow, const f32* transform
     List_Insert(list, obj);
 }
 
-s32 __fastcall ShadowObj_Handler(u8* obj, u16 msg, void* data)
+s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data)
 {
-    ShadowObj* mem = *(ShadowObj**)(obj + 4);
+    ShadowObj* mem = obj->mem;
     switch (msg) {
     case 1: {
         const ShadowParams* params = data;
         Shadow* shadow = Shadow_Create((u8)params->kind, params->width, params->length);
         mem->shadow = shadow;
         if (shadow == NULL) {
-            Obj_Delete(*(u32*)(obj + 0x14));
+            Obj_Delete(obj->id);
             break;
         }
         shadow->unk_010 = 0.0f;
@@ -165,9 +163,9 @@ u32 __thiscall ShadowObj_CreateFading(u16 kind, f32 x, f32 z, u32 width, u32 len
 }
 RE_HOOK(0x004CEF00, ShadowObj_CreateFading);
 
-s32 __fastcall ShadowObj_FadingHandler(u8* obj, u16 msg, void* data)
+s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
 {
-    ShadowObj* mem = *(ShadowObj**)(obj + 4);
+    ShadowObj* mem = obj->mem;
     switch (msg) {
     case 1: {
         const FadingParams* params = data;
@@ -176,7 +174,7 @@ s32 __fastcall ShadowObj_FadingHandler(u8* obj, u16 msg, void* data)
         Shadow* shadow = Shadow_Create((u8)params->kind, params->width, params->length);
         mem->shadow = shadow;
         if (shadow == NULL) {
-            Obj_Delete(*(u32*)(obj + 0x14));
+            Obj_Delete(obj->id);
             break;
         }
         shadow->unk_010 = 0.0f;
@@ -193,7 +191,7 @@ s32 __fastcall ShadowObj_FadingHandler(u8* obj, u16 msg, void* data)
         double alpha = (double)mem->alpha - (double)mem->rate * *(const f32*)data;
         mem->alpha = (f32)alpha;
         if (!(alpha > 0.0))
-            Obj_Delete(*(u32*)(obj + 0x14));
+            Obj_Delete(obj->id);
         else
             mem->shadow->alpha = (f32)alpha;
         break;

@@ -1,6 +1,7 @@
 // The radar: timers, the tracked list and the texture upload. Loading, updating and drawing are still original.
 #include "re/hook.h"
 #include "main/radar.h"
+#include "main/object.h"
 
 #include <math.h>
 #include <string.h>
@@ -15,7 +16,6 @@
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c    RE_GLOBAL(0x0054310C, u8)
 
-RE_FUNC(0x00430420, u8*, __fastcall, Obj_Get, (u32 id));
 RE_FUNC(0x004CC410, void, __fastcall, Radar_DrawTerrainRow, (Radar * radar, s32 row));
 RE_FUNC(0x004CC610, void, __fastcall, Radar_DrawRoomRow, (Radar * radar, s32 row));
 
@@ -105,13 +105,13 @@ void __fastcall Radar_Alert(const u8* data)
     u32 id = *(const u32*)(data + 0x38);
     if (id == 0xFFFF)
         return;
-    u8* obj = Obj_Get(id);
+    GameObj* obj = Obj_Get(id);
     if (obj == NULL)
         return;
     g_AlertTime = 2.0f;
     g_AlertOn = 1;
     g_AlertBlink = 1;
-    obj[0x19] |= 1;
+    obj->flags |= 0x100;
 }
 RE_HOOK(0x004CDFE0, Radar_Alert);
 

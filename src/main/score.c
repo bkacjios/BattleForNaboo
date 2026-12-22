@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "main/score.h"
 #include "main/radar.h"
+#include "main/object.h"
 
 #define g_GameConfigs    RE_ARRAY(0x0054C700, u8*)         // [2] players
 #define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
@@ -13,8 +14,6 @@
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
 
-RE_FUNC(0x0042FB70, s32, __fastcall, msg_SendToList, (u32 list, s32 msg, void* data));
-RE_FUNC(0x0042FE60, u32, __fastcall, Obj_Create, (void* handler, void* params, u16 flags, u8 priority));
 
 void __thiscall Hud_ScaleSprite(HudSprite* sprite, f32 scale)
 {

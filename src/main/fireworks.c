@@ -4,6 +4,7 @@
 #include "gsys/gsys.h"
 #include "main/fireworks.h"
 #include "main/random.h"
+#include "main/object.h"
 
 #include <string.h>
 
@@ -14,8 +15,6 @@
 #define g_SlotTimes     RE_ARRAY(0x005597D0, f32)       // 6 slots of 0x14 bytes
 #define g_EntryInit     RE_ARRAY(0x0051C060, u32)       // [15]
 
-RE_FUNC(0x0042FB70, s32, __fastcall, msg_SendToList, (u32 list, s32 msg, void* data));
-RE_FUNC(0x0042FE60, u32, __fastcall, Obj_Create, (void* handler, void* params, u16 flags, u8 priority));
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
 
 static f32 RandomByte(void)

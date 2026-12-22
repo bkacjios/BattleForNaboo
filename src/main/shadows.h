@@ -1,6 +1,7 @@
 // Projected shadows: the shadow records and the objects that keep one on the ground.
 // ghidra: 89
 #pragma once
+#include "main/object.h"
 #include "hal/hal.h"
 
 typedef struct Shadow {
@@ -24,5 +25,5 @@ void __fastcall Shadow_LoadTexture(u32 kind);
 Shadow* __thiscall Shadow_Create(u8 kind, u32 width, u32 length);
 void __fastcall ShadowObj_Create(const f32* position, u16 kind, u32 width, u32 length);
 u32 __thiscall ShadowObj_CreateFading(u16 kind, f32 x, f32 z, u32 width, u32 length, f32 rate);
-s32 __fastcall ShadowObj_Handler(u8* obj, u16 msg, void* data);
-s32 __fastcall ShadowObj_FadingHandler(u8* obj, u16 msg, void* data);
+s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data);
+s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data);
