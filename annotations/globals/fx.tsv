@@ -85,3 +85,6 @@
 00559870	g_DustForce	ParticleForce	
 005423f0	g_Gravity	f32	
 00559b90	g_TestForce	ParticleForce	
+00544914	g_LevelData	u8*	+10: rooms of 0x40 bytes; bytes +5..+a the room light
+00558590	g_GlowData	u8*	vertex tables of the glow primitives, uv data at +800
+0054cd30	g_GlowColor	u8[4]	

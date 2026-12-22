@@ -151,3 +151,6 @@
 004d5f80	Sfx_RandomUnitVector	HalVec3* __fastcall Sfx_RandomUnitVector(HalVec3* out)	
 004d6010	Sfx_PerpendicularVector	void __fastcall Sfx_PerpendicularVector(HalVec3* out, const HalVec3* in)	
 004d1ec0	Sfx_CreateColorCopies	void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)	
+004d4660	Sfx_GlowHandler	s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)	
+004d4ed0	Sfx_SpawnRing	void __fastcall Sfx_SpawnRing(const ObjBody* body, const HalVec3* scale, f32 seconds, const HalVec3* accel, f32 unk_18, const u8* color, u16 room)	
+004d4fa0	Sfx_SpawnGlow	void __fastcall Sfx_SpawnGlow(const ObjBody* body, const HalVec3* scale, f32 seconds, f32 size, const u8* ramp, u16 room)	

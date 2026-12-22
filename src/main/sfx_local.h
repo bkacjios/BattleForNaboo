@@ -150,3 +150,55 @@ typedef struct WaterSprayFx {
     u8 type;                // +68
     u8 flashed;             // +69
 } WaterSprayFx;
+
+// The head of an effect that draws one primitive: FxInst from its link on.
+typedef struct FxLink {
+    void* next;             // link in FxView.instances
+    u32 unk_04, unk_08;
+    HalObject** unk_0c;     // &object
+    HalObject* object;
+    HalMatrix matrix;       // +14
+    HalObject obj;          // +44
+} FxLink;                   // 0x94
+
+// The textured primitive of a glow.
+typedef struct GlowPrim {
+    void* next;
+    u16 material;           // +04
+    u16 unk_06;             // 0x80
+    f32 size0, size1;       // +08
+    u8 color[4];            // +10
+    const u8* uv;           // +14
+    const u8* unk_18;
+    u16 unk_1c, unk_1e;     // 4, 4
+    f32 unk_20, unk_24;     // +20
+    u8 unk_28[0x38];
+} GlowPrim;                 // 0x60
+
+typedef struct GlowParams {
+    const ObjBody* body;
+    const u8* color;        // +04 or NULL: from the room's light
+    HalVec3 scale;          // +08
+    f32 seconds;            // +14
+    f32 unk_18;             // +18
+    f32 size;               // +1c
+    u16 room;               // +20 0xffff: none
+    u16 flags;              // +22 low four bits: the kind
+    const HalVec3* accel;   // +24
+    const u8* ramp;         // +28 64 RGBA colours, the last first
+} GlowParams;
+
+typedef struct GlowFx {
+    FxLink link;
+    GlowPrim prim;          // +94
+    ObjBody body;           // +f4
+    HalVec3 scale;          // +124
+    HalVec3 accel;          // +130
+    f32 time;               // +13c 0 to 1
+    f32 rate;               // +140
+    f32 radius;             // +144
+    u8 color[4];            // +148
+    const u8* ramp;         // +14c
+    u8 light;               // +150
+    u8 flags;               // +151 0x10: add a fading tint, 0x20: no gravity, 0x40: change the material when drawn
+} GlowFx;                   // 0x154

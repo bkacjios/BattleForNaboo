@@ -24,6 +24,11 @@
 RE_FUNC(0x00431B60, u8*, __fastcall, Model_CreateInst, (const char* name, u32 unused));
 RE_FUNC(0x00432430, void, __fastcall, Model_Free, (void* inst));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
+#define g_LevelData        RE_GLOBAL(0x00544914, u8*)
+#define g_GlowData         RE_GLOBAL(0x00558590, const u8*)
+#define g_GlowColor        RE_ARRAY(0x0054CD30, u8)
+#define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
+
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004333D0, void, __fastcall, Model_SetRenderFlags, (void* inst, u32 unused, u32 flags, u32 a, u32 b, u32 c));
 RE_FUNC(0x004321B0, void, __fastcall, Model_SetAlphaColor, (void* inst, const u8* rgba));
@@ -1018,3 +1023,188 @@ void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u
     gsys_free(tmp);
 }
 RE_HOOK(0x004D1EC0, Sfx_CreateColorCopies);
+
+// ---- glows ----
+
+s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
+{
+    GlowFx* g = obj->mem;
+    switch ((u16)msg) {
+    case MSG_CREATE: {
+        const GlowParams* p = data;
+        s32 kind = p->flags & 0xF;
+        g = gsys_malloc(sizeof(GlowFx), 0);
+        obj->mem = g;
+        __builtin_memset(g, 0, sizeof(GlowFx));
+        g->link.unk_0c = &g->link.object;
+        g->link.object = &g->link.obj;
+        g->link.obj.flags = 0x320200;
+        g->link.obj.prims = &g->prim;
+        const u8* table = g_GlowData;
+        if (kind != 1)
+            table += 0x400;
+        g->link.obj.verts = (void*)table;
+        g->prim.next = NULL;
+        g->prim.unk_06 = 0x80;
+        g->prim.unk_1c = 4;
+        g->prim.unk_1e = 4;
+        g->prim.material = g_ParticleTex[14];
+        g->prim.uv = g_GlowData + 0x800;
+        g->prim.color[3] = 0xFF;
+        g->prim.unk_18 = g_GlowData + 0x810;
+        g->prim.color[2] = 0xFF;
+        g->prim.color[1] = 0xFF;
+        g->prim.color[0] = 0xFF;
+        g->scale = p->scale;
+        g->body = *p->body;
+        g->flags = (u8)p->flags;
+        if (p->accel != NULL)
+            g->accel = *p->accel;
+        else
+            g->accel = (HalVec3){0.0f, 0.0f, 0.0f};
+        if (!(g->body.vel.y > 0.0f || g->body.vel.y < 0.0f))
+            g->flags |= 0x20;
+        g->time = 0.0f;
+        g->rate = (f32)(1.0 / p->seconds);
+        f32 side = g->scale.z < g->scale.y ? g->scale.y : g->scale.z;
+        g->radius = g->scale.x > side ? g->scale.x : side;
+        g->flags |= 0x10;
+        g->ramp = p->ramp;
+        if (p->color != NULL) {
+            *(u32*)g->color = *(const u32*)p->color;
+        } else if (p->room != 0xFFFF) {
+            const u8* room = *(u8**)(g_LevelData + 0x10) + p->room * 0x40;
+            s32 sum = room[0xA] + room[9] + room[8] + room[7] + room[6] + room[5] + 0x60;
+            s32 light = 0x100 - sum / 3;
+            if (light > 0x80 && kind != 2) {
+                g->flags &= ~0x10;
+                g->light = 0xFF;
+            } else {
+                g->light = light < 0 ? 0 : light > 0xFF ? 0xFF : (u8)light;
+            }
+        }
+        if (kind == 1) {
+            g->prim.size1 = p->size;
+            g->prim.size0 = p->size;
+            g->prim.unk_20 = p->unk_18;
+            *(u32*)g->color = *(u32*)g_GlowColor;
+            g->flags &= ~0x10;
+            g->light = 0xFF;
+        } else {
+            s32 dark = 0xFF - g->light;
+            f32 size = g_LevelHasRooms ? 0.02f : 0.01f;
+            g->prim.size1 = size;
+            g->prim.size0 = size;
+            g->prim.unk_20 = g_LevelHasRooms ? 10.0f : 5.0f;
+            g->color[0] = (u8)(g_GlowColor[0] * dark / 255);
+            g->color[1] = (u8)(g_GlowColor[1] * dark / 255);
+            g->color[2] = (u8)(g_GlowColor[2] * dark / 255);
+            g->color[3] = 0xFF;
+            g->flags |= 0x40;
+        }
+        g->prim.unk_24 = (f32)((double)g->prim.unk_20 * 1.3333334f);
+        List_Insert(g_FadingList, obj);
+        break;
+    }
+    case MSG_UPDATE: {
+        f32 dt = *(const f32*)data;
+        double time = (double)g->rate * dt + g->time;
+        g->time = (f32)time;
+        if (time >= 1.0f) {
+            Obj_Delete(obj->id);
+            break;
+        }
+        HalVec3* pos = &g->body.frame.pos;
+        HalVec3* vel = &g->body.vel;
+        pos->x = (f32)((double)dt * vel->x + pos->x);
+        pos->y = (f32)((double)dt * vel->y + pos->y);
+        pos->z = (f32)((double)dt * vel->z + pos->z);
+        if (!(g->flags & 0x20))
+            vel->y = (f32)((double)dt * 25.0f + vel->y);
+        vel->x = (f32)((double)dt * g->accel.x + vel->x);
+        vel->y = (f32)((double)dt * g->accel.y + vel->y);
+        vel->z = (f32)((double)dt * g->accel.z + vel->z);
+        break;
+    }
+    case MSG_4: {
+        double grow = __builtin_sinl((long double)g->time * 1.5707963705062866);
+        HalVec3 scale = {(f32)(grow * g->scale.x), (f32)(grow * g->scale.y), (f32)(grow * g->scale.z)};
+        FxView* view = data;
+        if (!View_AddObject(view, &g->body.frame.pos, (f32)(grow * g->radius)))
+            break;
+        Frame_ToMatrixScaled(&g->link.matrix, &g->body.frame, &scale);
+        g->link.next = view->instances;
+        view->instances = g;
+        u8 flags = g->flags;
+        if (flags & 0x10) {
+            const u8* ramp = g_QupaColors - (s32)((double)g->time * -64.0f) * 4;
+            s32 add = ramp[3] / 3;
+            for (s32 i = 0; i < 3; i++) {
+                s32 c = g->color[i] + add;
+                g->prim.color[i] = c > 0xFF ? 0xFF : (u8)c;
+            }
+            g->prim.color[3] = 0xFF;
+        } else {
+            const u8* ramp = g->ramp != NULL ? g->ramp : g_QupaColors + 0x200;
+            const u8* c = ramp - (s32)((double)g->time * -64.0f) * 4;
+            s32 light = g->light;
+            g->prim.color[0] = (u8)(c[0] * light / 255);
+            g->prim.color[1] = (u8)(c[1] * light / 255);
+            g->prim.color[2] = (u8)(c[2] * light / 255);
+            g->prim.color[3] = c[3];
+        }
+        if (flags & 0x40)
+            g->prim.material = g_ParticleTex[19];
+        break;
+    }
+    }
+    return 1;
+}
+RE_HOOK(0x004D4660, Sfx_GlowHandler);
+
+// A glow of the first kind with a fixed size.
+void __fastcall Sfx_SpawnRing(const ObjBody* body, const HalVec3* scale, f32 seconds, const HalVec3* accel,
+                              f32 unk_18, const u8* color, u16 room)
+{
+    GlowParams p;
+    p.body = body;
+    p.color = color;
+    if (scale != NULL)
+        p.scale = *scale;
+    else
+        p.scale = (HalVec3){4.0f, 4.0f, 4.0f};
+    p.seconds = seconds;
+    p.unk_18 = unk_18;
+    p.size = 5.0f;
+    p.room = room;
+    p.flags = 1;
+    p.accel = accel;
+    p.ramp = NULL;
+    Obj_Create(Sfx_GlowHandler, &p, 4, 0xA);
+}
+RE_HOOK(0x004D4ED0, Sfx_SpawnRing);
+
+// A glow with half the given scale.
+void __fastcall Sfx_SpawnGlow(const ObjBody* body, const HalVec3* scale, f32 seconds, f32 size, const u8* ramp,
+                              u16 room)
+{
+    GlowParams p;
+    p.body = body;
+    p.color = ramp;
+    p.ramp = ramp;
+    p.seconds = seconds;
+    if (scale != NULL)
+        p.scale = *scale;
+    else
+        p.scale = (HalVec3){4.0f, 4.0f, 4.0f};
+    p.size = (f32)((double)size * 0.0005f);
+    p.room = room;
+    p.unk_18 = 3.0f;
+    p.accel = NULL;
+    p.flags = 1;
+    p.scale.x = (f32)((double)p.scale.x * 0.5f);
+    p.scale.y = (f32)((double)p.scale.y * 0.5f);
+    p.scale.z = (f32)((double)p.scale.z * 0.5f);
+    Obj_Create(Sfx_GlowHandler, &p, 4, 0xA);
+}
+RE_HOOK(0x004D4FA0, Sfx_SpawnGlow);
