@@ -67,9 +67,10 @@ def dis(path, a, b):
 def unlisted_size(a):
     """A function that is not in the Ghidra export ends at the first ret with padding behind it."""
     out = subprocess.check_output(['objdump', '-d', '-M', 'intel', '--start-address=%#x' % a, '--stop-address=%#x' % (a + 0x3000), EXE]).decode().split('\n')
-    ins = [(int(m.group(1), 16), m.group(2)) for m in (re.match(r'\s*([0-9a-f]+):\t(?:[0-9a-f]{2} )+\s*\t?(\S+)', t) for t in out) if m]
+    ins = [(int(m.group(1), 16), m.group(2)) for m in (re.match(r'\s*([0-9a-f]+):\t(?:[0-9a-f]{2} )+\s*\t?(\S+(?:\s+edi,edi$)?)', t) for t in out) if m]
     for (x, op), (y, nxt) in zip(ins, ins[1:]):
-        if op.startswith('ret') and (nxt in ('nop', 'int3') or y % 16 == 0): return y - a
+        # mov edi,edi pads the code in front of a switch table
+        if op.startswith('ret') and (nxt in ('nop', 'int3') or nxt.endswith('edi,edi') or y % 16 == 0): return y - a
     return 16
 def orig(a):
     sz = sizes.get(a, 0) or unlisted_size(a)
