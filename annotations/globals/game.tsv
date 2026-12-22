@@ -10,6 +10,7 @@
 00542d2c	g_ScreenWidth	u16	
 00542d2e	g_ScreenHeight	u16	
 00542d34	g_StartLevel	u8	from the command line, 1-19; 0 = none
+00542d35	g_LevelHasRooms	u8	levels 1, 15, 18 and 21
 00542f68	g_AppDescCopy	AppDescriptor	for the options screens
 00542fb4	g_DetailLevel	u8	
 0054303c	g_TextTableLoaded	u8	
@@ -19,3 +20,15 @@
 00543420	g_RegDisplay	char[0x40]	
 00543460	g_RegScreen	char[0x40]	"640x480 (16 ..."
 005434a0	g_RegTexBppHi	u32	
+00543c5c	g_NewObjs	u16*	nodes of the objects created in this frame
+00543c60	g_ObjFreeStack	GameObj**	
+00543c64	g_ObjPagesLarge	ObjMemPage*	
+00543c68	g_ObjFreeTop	s32	
+00543c6c	g_NodeFreeHead	u16	
+00543c6e	g_NewObjCount	u16	
+00543c70	g_ObjPool	GameObj*	
+00543c74	g_NodeFreeTail	u16	
+00543c78	g_NodesPending	u16*	freed, not yet back in the free list
+00543c7c	g_NodesPendingCount	u16	
+00543c80	g_NodesPool	ObjNode*	
+00543c84	g_ObjPagesSmall	ObjMemPage*	

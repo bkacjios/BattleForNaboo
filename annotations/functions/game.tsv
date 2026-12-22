@@ -12,16 +12,31 @@
 0042c960	GameLoop_Run		Rogue Squadron 0046a3e4, main/GameLoop.c
 0042df40	GameLoop_OnPause		Rogue Squadron 0046b1a4, main/GameLoop.c
 0042e020	GameLoop_OnUnpause		Rogue Squadron 0046b2c5, main/GameLoop.c
-0042f6c0	List_Insert		Rogue Squadron 0046d459, main/message.c
-0042fb70	msg_SendToList		Rogue Squadron 0046d80a, main/message.c
-0042fd30	Obj_ShutdownPool		Rogue Squadron 0046da88, main/message.c
-0042fdf0	Obj_DeleteLowestPriority		Rogue Squadron 0046db18, main/message.c
-0042fe60	Obj_Create		Rogue Squadron 0046db96, main/message.c
-0042ff50	Obj_AllocMem		Rogue Squadron 0046dccb, main/message.c
-00430130	Obj_Delete		Rogue Squadron 0046e051, main/message.c
-004302e0	Obj_FreeMem		Rogue Squadron 0046e263, main/message.c
-00430420	Obj_Get		Rogue Squadron 0046e422, main/message.c
-00430460	Obj_GetFrame		Rogue Squadron 0046e438, main/message.c
+0042f470	Node_InitPool	void __cdecl Node_InitPool(void)	
+0042f5b0	Node_ShutdownPool	void __cdecl Node_ShutdownPool(void)	
+0042f620	List_Create	ObjId __fastcall List_Create(GameObj* owner)	
+0042f6c0	List_Insert	ObjId __fastcall List_Insert(ObjId list, GameObj* obj)	Rogue Squadron 0046d459, main/message.c
+0042f890	List_Remove	u8 __fastcall List_Remove(ObjId list, GameObj* obj)	
+0042f9d0	Node_FreePending	void __cdecl Node_FreePending(void)	
+0042faf0	Obj_UpdateNew	void __fastcall Obj_UpdateNew(f32* seconds)	
+0042fb70	msg_SendToList	s32 __fastcall msg_SendToList(ObjId list, s32 msg, void* data)	Rogue Squadron 0046d80a, main/message.c
+0042fca0	Obj_InitPool	void __cdecl Obj_InitPool(void)	
+0042fd30	Obj_ShutdownPool	void __cdecl Obj_ShutdownPool(void)	Rogue Squadron 0046da88, main/message.c
+0042fdf0	Obj_DeleteUnlocked	void __cdecl Obj_DeleteUnlocked(void)	Rogue Squadron 0046db18, main/message.c
+0042fe60	Obj_Create	ObjId __fastcall Obj_Create(void* handler, void* params, u16 flags, u8 priority)	Rogue Squadron 0046db96, main/message.c
+0042ff50	Obj_AllocMem	void __fastcall Obj_AllocMem(GameObj* obj)	Rogue Squadron 0046dccb, main/message.c
+004300b0	Obj_DeleteLowestPriority	void __cdecl Obj_DeleteLowestPriority(void)	
+00430130	Obj_Delete	void __fastcall Obj_Delete(ObjId id)	Rogue Squadron 0046e051, main/message.c
+004302e0	Obj_FreeMem	void __fastcall Obj_FreeMem(GameObj* obj)	Rogue Squadron 0046e263, main/message.c
+00430420	Obj_Get	GameObj* __fastcall Obj_Get(ObjId id)	Rogue Squadron 0046e422, main/message.c
+00430460	Obj_GetFrame	ObjFrame* __fastcall Obj_GetFrame(ObjId id)	Rogue Squadron 0046e438, main/message.c
+004304b0	Obj_Move	void __fastcall Obj_Move(GameObj* obj, const HalVec3* dir, f32 scale)	
+004305c0	Obj_MoveByVelocity	void __fastcall Obj_MoveByVelocity(GameObj* obj, u32 unused, f32 seconds)	
+004305f0	Obj_MoveTo	void __fastcall Obj_MoveTo(GameObj* obj, const HalVec3* pos)	
+00430640	List_First	ObjId __fastcall List_First(ObjId list, u32* next)	
+00430700	List_Next	ObjId __fastcall List_Next(u32* next)	
+00430780	List_FirstFrame	ObjFrame* __fastcall List_FirstFrame(ObjId list, u32* next)	
+00430820	List_NextFrame	ObjFrame* __fastcall List_NextFrame(u32* next)	
 004308a0	Frame_ToMatrix		Rogue Squadron 0046f260, main/object.c
 00430960	Frame_ToMatrixScaled		Rogue Squadron 0046f34a, main/object.c
 00430a20	Frame_FromMatrix		Rogue Squadron 0046f44c, main/object.c

@@ -1,6 +1,7 @@
 // gsys start-up: main window, log, system detection, the game's threads, mode changes.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "dx_glue/d3d_enum.h"
 
 #include <windows.h>
 #include <mmsystem.h>
@@ -49,7 +50,6 @@
 
 // The game's own printf: the original code shares its stdout.
 RE_FUNC(0x005049FD, int, __cdecl, crt_printf, (const char* fmt, ...));
-RE_FUNC(0x0041DE10, void, __fastcall, d3d_EnumerateDevices, (VideoDeviceList* list));
 RE_FUNC(0x0040D5A0, void, __cdecl, hal_FreeAll, (void));
 RE_FUNC(0x0040D480, u8, __fastcall, hal_SetMode, (u16 width, u16 height, u16 bpp, u16 p4, u16 p5, u32 zero, u8 p7, u8 driver, u32 p9));
 RE_FUNC(0x00422B20, void, __fastcall, hal_DebugFontInit, (u32 threadId));
