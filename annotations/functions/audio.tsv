@@ -104,16 +104,20 @@
 00500980	salSetPitch		Rogue Squadron 0059c156, musyx/sal.c
 00500a00	salStop		Rogue Squadron 0059c21f, musyx/sal.c
 00500ac0	salSatAdd32		Rogue Squadron 0059c333, musyx/sal.c
-0050182d	Gsm_MemSet		Rogue Squadron 005bc48d, musyx/gsm.c
-00501869	Gsm_Init		Rogue Squadron 005bc4c9, musyx/gsm.c
-00501967	Gsm_Pump		Rogue Squadron 005bc5c7, musyx/gsm.c
-00501d63	Gsm_Swap32		Rogue Squadron 005bc9c3, musyx/gsm.c
-00501db1	Gsm_Consume		Rogue Squadron 005bca11, musyx/gsm.c
-00501eb0	Gsm_ShortTermSynthesis		Rogue Squadron 005bcb10, musyx/gsm.c
-005021b3	Gsm_ShortTermFilter		Rogue Squadron 005bce13, musyx/gsm.c
-00502362	Gsm_DecodeFrame		Rogue Squadron 005bcfc2, musyx/gsm.c
-005024a8	Gsm_LongTermSynthesis		Rogue Squadron 005bd108, musyx/gsm.c
-00502595	Gsm_RpeDecoding		Rogue Squadron 005bd1f5, musyx/gsm.c
-0050275b	Gsm_DecodeLibgsm33		Rogue Squadron 005bd3bb, musyx/gsm.c
-00502b73	Gsm_DecodeMortFrame		Rogue Squadron 005bd7d3, musyx/gsm.c
-005042eb	Gsm_Swap32b		Rogue Squadron 005bef4b, musyx/gsm.c
+005017e0	Gsm_MemCpy	void __fastcall Gsm_MemCpy(u8* dst, u8* src, u32 n)	
+0050182d	Gsm_MemSet	void __fastcall Gsm_MemSet(u8* dst, u8 val, u32 n)	Rogue Squadron 005bc48d, musyx/gsm.c
+00501869	Gsm_Init	void __fastcall Gsm_Init(GSM_DEC* d, u8* src, s16* outRing, u32 outRingLen)	Rogue Squadron 005bc4c9, musyx/gsm.c
+00501967	Gsm_Pump	void __fastcall Gsm_Pump(GSM_DEC* d)	Rogue Squadron 005bc5c7, musyx/gsm.c
+00501d63	Gsm_Swap32	u32 __fastcall Gsm_Swap32(u32 v)	Rogue Squadron 005bc9c3, musyx/gsm.c
+00501db1	Gsm_Consume	u32 __fastcall Gsm_Consume(GSM_DEC* d, u32 n)	Rogue Squadron 005bca11, musyx/gsm.c
+00501e68	Gsm_StartPlayback	void __fastcall Gsm_StartPlayback(GSM_DEC* d)	
+00501e8c	Gsm_Finish	void __fastcall Gsm_Finish(GSM_DEC* d)	
+00501eb0	Gsm_ShortTermSynthesis	void __fastcall Gsm_ShortTermSynthesis(GSM_DEC* d, s16* LARc, s16* erp, s16* out)	Rogue Squadron 005bcb10, musyx/gsm.c
+005021b3	Gsm_ShortTermFilter	void __fastcall Gsm_ShortTermFilter(GSM_DEC* d, s16* LARp, s32 k, s16* in, s16* out)	Rogue Squadron 005bce13, musyx/gsm.c
+00502362	Gsm_DecodeFrame	void __fastcall Gsm_DecodeFrame(GSM_DEC* d, s16* LARc, s16* Nc, s16* bc, s16* Mc, s16* xmaxc, s16* xMc, s16* out)	Rogue Squadron 005bcfc2, musyx/gsm.c
+005024a8	Gsm_LongTermSynthesis	void __fastcall Gsm_LongTermSynthesis(GSM_DEC* d, s16 Nc, s16 bc, s16* erp)	Rogue Squadron 005bd108, musyx/gsm.c
+00502595	Gsm_RpeDecoding	void __fastcall Gsm_RpeDecoding(s16 xmaxc, s16 Mc, s16* xMc, s16* erp)	Rogue Squadron 005bd1f5, musyx/gsm.c
+0050275b	Gsm_DecodeLibgsm33	s32 __fastcall Gsm_DecodeLibgsm33(GSM_DEC* d, u8* f, s16* out)	Rogue Squadron 005bd3bb, musyx/gsm.c
+00502b73	Gsm_DecodeMortFrame	s32 __fastcall Gsm_DecodeMortFrame(GSM_DEC* d, s16* out)	Rogue Squadron 005bd7d3, musyx/gsm.c
+005042b3	Gsm_MemZero	void __fastcall Gsm_MemZero(u8* dst, u32 n)	
+005042eb	Gsm_Swap32b	u32 __fastcall Gsm_Swap32b(u32 v)	Rogue Squadron 005bef4b, musyx/gsm.c

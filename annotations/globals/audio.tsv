@@ -1,1 +1,2 @@
 #addr	name	type	comment
+00534a84	g_gsmQLB	s16[4]	LTP gain quantizer levels
