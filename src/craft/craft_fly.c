@@ -44,7 +44,7 @@ RE_FUNC(0x004977E0, void, __stdcall, Craft_Nothing_4977E0, (u32 n));
 RE_FUNC(0x00494150, void, __thiscall, Players_Unk494150, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00494AF0, void, __thiscall, Players_Unk494AF0, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004954E0, void, __thiscall, Players_Unk4954E0, (Players* p, u32 n, f32 dt));
-RE_FUNC(0x00497B10, void, __thiscall, Players_Unk497B10, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x00497B10, u8, __thiscall, Players_Collide, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
 
@@ -767,7 +767,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     Players_Unk494AF0(p, n, dt);
     Players_Unk494150(p, n, dt);
     Players_Unk4954E0(p, n, dt);
-    Players_Unk497B10(p, n, dt);
+    Players_Collide(p, n, dt);
     Craft_Nothing_4977E0(n);
 
     Craft_TakeHeight(Players_Vars(Players_Craft(p, n)));
