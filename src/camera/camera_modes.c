@@ -1,5 +1,6 @@
 // The setup functions of the camera modes, called by Camera_Init through Camera.init. The update functions
-// they install are not ported yet; they are stored as the thunk addresses the original stores.
+// they install (camera_chase.c, camera_views.c, camera_watch.c) are stored as the thunk addresses the original
+// stores.
 #include "camera/camera_local.h"
 
 #define g_DefaultBody       RE_GLOBAL(0x00523648, ObjBody)
