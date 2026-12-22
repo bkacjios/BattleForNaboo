@@ -260,13 +260,39 @@
 0049fa10	Missile_Split		Rogue Squadron 004c7ec5, weapons/wpn_missile.c
 0049fc80	Missile_PickTarget		Rogue Squadron 004c80f7, weapons/wpn_missile.c
 004a25c0	Explosion_LoadTextures		Rogue Squadron 004c38ca, weapons/explosions.c
-004a99b0	Speech_SetGainScale		Rogue Squadron 0048b312, main/Speech.c
-004a9a30	Speech_IsPlaying		Rogue Squadron 0048b2d5, main/Speech.c
-004a9a60	Speech_SetHandleVolume		Rogue Squadron 0048b397, main/Speech.c
-004a9e00	Speech_Update		Rogue Squadron 0048b717, main/Speech.c
-004aa320	Speech_BeginHold		Rogue Squadron 0048baee, main/Speech.c
-004aa350	Speech_EndHold		Rogue Squadron 0048bb04, main/Speech.c
-004aa370	Speech_GetCurrent		Rogue Squadron 0048bb10, main/Speech.c
+004a9830	Speech_LoadBank	u8 __cdecl Speech_LoadBank(void)	
+004a9870	Speech_BankChecksum	u8 __cdecl Speech_BankChecksum(void)	
+004a98b0	Speech_Init	u8 __fastcall Speech_Init(u8 package, u8 volume)	
+004a9950	Speech_ResetQueue	void __cdecl Speech_ResetQueue(void)	
+004a9990	Speech_Shutdown	u8 __cdecl Speech_Shutdown(void)	
+004a99b0	Speech_SetGainScale	void __stdcall Speech_SetGainScale(f32 scale)	Rogue Squadron 0048b312, main/Speech.c
+004a9a30	Speech_IsPlaying	u8 __fastcall Speech_IsPlaying(u8 handle)	Rogue Squadron 0048b2d5, main/Speech.c
+004a9a60	Speech_SetHandleVolume	void __fastcall Speech_SetHandleVolume(u8 handle, u8 volume)	Rogue Squadron 0048b397, main/Speech.c
+004a9a90	Speech_SetVolume	void __fastcall Speech_SetVolume(u8 volume)	
+004a9ad0	Speech_Play	void __fastcall Speech_Play(u32 id, u32 volume, f32 delay, u32 flags)	
+004a9c40	Speech_StopHandle	void __fastcall Speech_StopHandle(u8 handle)	
+004a9c70	Speech_StopSlot	void __fastcall Speech_StopSlot(u8 slot)	
+004a9cc0	Speech_PlayNext	void __fastcall Speech_PlayNext(u32 id, u32 volume, f32 delay, u32 flags)	
+004a9e00	Speech_Update	void __stdcall Speech_Update(f32 dt)	Rogue Squadron 0048b717, main/Speech.c
+004aa190	Speech_PlaySample	u8 __fastcall Speech_PlaySample(s32 id, u8 volume)	
+004aa250	Speech_IsIdle	s32 __cdecl Speech_IsIdle(void)	
+004aa290	Speech_Disable	void __cdecl Speech_Disable(void)	
+004aa2c0	Speech_FadeOut	void __cdecl Speech_FadeOut(void)	
+004aa300	Speech_Enable	void __cdecl Speech_Enable(void)	
+004aa320	Speech_BeginHold	void __cdecl Speech_BeginHold(void)	Rogue Squadron 0048baee, main/Speech.c
+004aa350	Speech_EndHold	void __cdecl Speech_EndHold(void)	Rogue Squadron 0048bb04, main/Speech.c
+004aa370	Speech_GetCurrent	s32 __fastcall Speech_GetCurrent(f32* timeLeft)	Rogue Squadron 0048bb10, main/Speech.c
+004aa3e0	TextFile_Load	void __fastcall TextFile_Load(const char* name, u8 file)	
+004aa520	Text_Get	char* __fastcall Text_Get(s32 id, u8 file)	
+004aa590	TextFile_FreeAll	void __cdecl TextFile_FreeAll(void)	
+004aa5e0	Subtitles_Init	void __cdecl Subtitles_Init(void)	
+004aa680	Subtitles_Show	void __fastcall Subtitles_Show(u16 line, s32 speech)	
+004aaa80	Subtitles_IsSpace	u8 __fastcall Subtitles_IsSpace(s32 c)	
+004aaab0	Subtitles_IsSentenceEnd	u8 __fastcall Subtitles_IsSentenceEnd(s32 c)	
+004aab20	Subtitles_Clear	void __cdecl Subtitles_Clear(void)	
+004aab50	Subtitles_Shutdown	void __cdecl Subtitles_Shutdown(void)	
+004aaba0	Subtitles_Draw	void __fastcall Subtitles_Draw(HalView* view)	
+004aac20	Subtitles_Update	void __stdcall Subtitles_Update(f32 dt)	
 004aad60	Frontend_GetFrameDelta		Rogue Squadron 0043d4fb, frontend/main_frontend.c
 004aaeb0	JpegDec_Create		Rogue Squadron 00436520, frontend/jpeg.c
 004ab160	JpegDec_Init		Rogue Squadron 004368ed, frontend/jpeg.c

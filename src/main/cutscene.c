@@ -16,6 +16,7 @@
 #include "musyx/lib.h"
 #include "world/l3d.h"
 #include "world/spline.h"
+#include "main/speech.h"
 
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -103,8 +104,6 @@ RE_FUNC(0x0048B5B0, void, __thiscall, Players_Unk_48B5B0, (void* players, u32 n)
 RE_FUNC(0x0048B710, void, __thiscall, Players_Unk_48B710, (void* players, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const void* pos, const HalVec3* move, void* hit, u32 mask));
-RE_FUNC(0x004AA2C0, void, __cdecl, Speech_Unk_4AA2C0, (void));
-RE_FUNC(0x004AA300, void, __cdecl, Speech_Unk_4AA300, (void));
 RE_FUNC(0x004AEA80, void, __cdecl, Input_ClearQueue, (void));
 RE_FUNC(0x004AEB00, void, __cdecl, Input_Poll, (void));
 RE_FUNC(0x004AEB50, u32, __fastcall, Input_Buttons, (u32 device));
@@ -853,8 +852,8 @@ void __fastcall Cutscene_Start(u32 n)
         c_Held = 0;
     Players_Unk_48B4F0(g_Players, 0);
     if (GameLoop_IsEnding() || c_Ending) {
-        Speech_Unk_4AA2C0();
-        Speech_Unk_4AA300();
+        Speech_FadeOut();
+        Speech_Enable();
     }
     c_Delay = 2;
     g_StartDelay = 0.2f;
@@ -939,12 +938,12 @@ void __cdecl Cutscene_End(void)
     g_Unk543858 = 0;
     Unk_4E6630_Set(0);
     g_StartDelay = g_LevelHasRooms ? 1.0f : 0.3f;
-    Speech_Unk_4AA2C0();
+    Speech_FadeOut();
     Unk_455610();
     Ctrl_LatchInputs();
     if (!GameLoop_IsEnding() && !(g_LoopFlags & 0x10000)) {
         Players_Unk_48B5B0(g_Players, 0);
-        Speech_Unk_4AA300();
+        Speech_Enable();
         Sound_Unk_454D10(0);
     } else {
         g_StartDelay = 10.0f;
@@ -999,7 +998,7 @@ void __stdcall Cutscene_Update(f32 dt)
             }
             c_Ending = 1;
             sndVolume(0, 1000, 0xFF);
-            Speech_Unk_4AA2C0();
+            Speech_FadeOut();
             c_FadeOut = 1.5f;
         }
     } else if (SkipPressed()) {

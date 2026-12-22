@@ -13,6 +13,7 @@
 005234b8	g_ProjectionAxes	s32[3]	[2] by the largest axis of the normal
 005234d4	g_CheckerColours	u8[3]	[2][4]
 00523508	g_WholeScreen	RoomRect	
+0052bd3c	g_SpeechPackages	const char*	
 00532d6c	g_DrawCount	u8	
 00532d6d	g_LastDrawCount	u8	
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
@@ -21,7 +22,7 @@
 005423e8	g_TimersActive	u32	
 005423ec	g_Unk_5423EC	u8	
 005423f0	g_Gravity	f32	
-005423f4	g_AppUnk_5423f4	u8	
+005423f4	g_SubtitlesOn	u8	
 005423f8	g_InputDevices	GsysInputDevices	
 00542a1e	g_MoreThan64MB	u8	
 00542a1f	g_Unk_542A1F	u8	
@@ -40,6 +41,7 @@
 0054303c	g_TextTableLoaded	u8	
 0054303d	g_HighColorTextures	u8	
 00543040	g_Time	f32	
+00543048	g_Language	u8	
 00543074	g_Unk_543074	u32	
 0054307e	g_Unk_54307E	u8	
 005430a5	g_SelectedLevel	u8	set by the menus; above 100: that much less
@@ -184,10 +186,34 @@
 0054c700	g_GameConfig	u8*	
 0054c708	g_PlayerObjIds	u32[2]	
 0054c710	g_PlayerLives	s32	
+00555558	g_SpeechDisabled	u8	
+00555559	g_SpeechHold	u8	
+0055555a	g_SpeechFree	u8	entries of the queue, 16 = empty
+0055555b	g_MusicDucked	u8	
+0055555c	g_SpeechGain	f32	base gain * scale
+00555560	g_SpeechIds	s32[8]	-1 = none
+00555580	g_SpeechGainScale	f32	
+00555584	g_SpeechSlot	s16	the last one used
+00555586	g_SpeechLocked	u8	
+00555587	g_SpeechTail	u8	
+00555588	g_SpeechHead	u8	
+00555589	g_SpeechCurrent	u8	handle
+0055558c	g_SpeechVolumes	u8[8]	
+00555598	g_SpeechCurrentId	u16	
+0055559c	g_SpeechBaseGain	f32	
+005555a0	g_SpeechDelay	f32	
+005555a4	g_SpeechFade	f32	
+005555a8	g_SpeechQueue	SpeechEntry	
+00555668	g_SpeechBank	u8*	
+005556a8	g_NumTexts	u16[2]	
+005556b0	g_TextFileHeader	TextFileHeader	
+005556d4	g_TextFiles	u8*[2]	
+005556e8	g_Subtitles	Subtitles*	
 00555f48	g_ScreenOverlay	HalBitmap*	
+00555fe0	g_SmallFont	Font*	
 0055b618	g_LightSet	u8*	
 0055b6fc	g_Unk_55B6FC	f32	
-0055b704	g_Unk_55B704	f32	
+0055b704	g_BorderHeight	f32	of the black bars in cutscenes
 00594920	g_halTexRecords	const u16*	
 0059e76c	g_MaxTextureWidth	u32	0 = no limit
 0059e770	g_MaxTextureHeight	u32	

@@ -5,6 +5,7 @@
 #include "main/object.h"
 #include "main/random.h"
 #include "main/script.h"
+#include "main/speech.h"
 
 #define g_LoopFlags        RE_GLOBAL(0x00543854, u32)
 #define g_LevelCounters    RE_ARRAY(0x00542D54, s32)        // [0x80]
@@ -20,7 +21,6 @@
 
 enum { LOOP_CUTSCENES = 0x10000 };                          // nothing is heard while only the cutscenes are shown
 
-RE_FUNC(0x004A9AD0, void, __fastcall, Speech_Play, (u32 id, u32 priority, f32 delay, u32 arg));
 RE_FUNC(0x00456AA0, void, __fastcall, Song_FadeTo, (u16 song, u8 a, f32 seconds));
 RE_FUNC(0x00456B40, void, __fastcall, Song_Queue, (u16 song, u8 a, u32 b, f32 seconds));
 RE_FUNC(0x00456C10, void, __fastcall, Song_FadeOut, (u8 a, f32 seconds));

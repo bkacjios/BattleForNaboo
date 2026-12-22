@@ -2,6 +2,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/fx_misc.h"
+#include "main/speech.h"
 
 #define g_Unk55B618        RE_GLOBAL(0x0055B618, u8*)
 #define g_Set              RE_ARRAY(0x0055B628, u32)
@@ -19,8 +20,6 @@
 #define g_PlayerBlocks     RE_ARRAY(0x0055B9A8, u8)          // 0x4d4 bytes each
 #define g_AnnounceSounds   RE_ARRAY(0x00532E00, u16)
 
-RE_FUNC(0x004A9CC0, void, __fastcall, Sound_Unk_4A9CC0, (u16 sound, u8 volume, f32 a, u16 b));
-RE_FUNC(0x004A9E00, void, __stdcall, Speech_Update, (f32 seconds));
 RE_FUNC(0x004E54F0, u8, __fastcall, Unk_4E54F0, (void* a, u8* rgb, u32 b, u32 c, u32 d));
 RE_FUNC(0x004E5B30, u8, __fastcall, Unk_4E5B30, (void* a, u8 b));
 RE_FUNC(0x004EF6B0, void*, __cdecl, Unk_4EF6B0, (void));
@@ -197,7 +196,7 @@ void __stdcall Unk_4E9920_Announce(f32 seconds)
         u32 n = *(const u32*)(block + 0x1F4);
         u16 sound = g_AnnounceSounds[*(const u32*)(block + n * 36 + 0x40)];
         if (sound != 0)
-            Sound_Unk_4A9CC0((u16)(sound - 1), 0x73, 0.0f, 0x81);
+            Speech_PlayNext((u16)(sound - 1), 0x73, 0.0f, 0x81);
         g_AnnounceTimer = 30.0f;
     }
     Speech_Update(seconds);

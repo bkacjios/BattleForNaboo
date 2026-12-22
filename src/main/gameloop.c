@@ -23,6 +23,7 @@
 #include "musyx/lib.h"
 #include "weapons/weapons.h"
 #include "world/l3d.h"
+#include "main/speech.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -135,15 +136,6 @@ RE_FUNC(0x004C5AC0, void, __cdecl, Profile_Unk_4C5AC0, (void));
 RE_FUNC(0x004C5BE0, void, __fastcall, Profile_Reset, (u8 slot, const char* name));
 RE_FUNC(0x004C6960, void, __cdecl, Unk_4C6960, (void));
 RE_FUNC(0x004C6980, void, __cdecl, Unk_4C6980, (void));
-RE_FUNC(0x004A98B0, u8, __fastcall, Speech_Init, (u8 a, u8 b));
-RE_FUNC(0x004A9990, void, __cdecl, Speech_Shutdown, (void));
-RE_FUNC(0x004A9E00, void, __stdcall, Speech_Update, (f32 dt));
-RE_FUNC(0x004AA5E0, void, __cdecl, Speech_Unk_4AA5E0, (void));
-RE_FUNC(0x004AA3E0, void, __fastcall, Speech_LoadTexts, (const char* name, u8 a));
-RE_FUNC(0x004AA590, void, __cdecl, Speech_Unk_4AA590, (void));
-RE_FUNC(0x004AA2C0, void, __cdecl, Speech_Unk_4AA2C0, (void));
-RE_FUNC(0x004AABA0, void, __fastcall, Speech_Draw, (HalView* view));
-RE_FUNC(0x004AAC20, void, __stdcall, Speech_Unk_4AAC20, (f32 dt));
 RE_FUNC(0x004A33D0, u32, __cdecl, Unk_4A33D0, (void));
 // Level
 RE_FUNC(0x0047FEF0, void, __fastcall, Level_Change, (u32 level));
@@ -227,8 +219,6 @@ RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetEnvCentre, (const HalVec3* centre, 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 
-RE_FUNC(0x004AA320, void, __cdecl, Speech_BeginHold, (void));
-RE_FUNC(0x004AA350, void, __cdecl, Speech_EndHold, (void));
 
 // The screen size asked for: 0 = width, 1 = height.
 s32 __fastcall App_GetVideoSize(s32 which)
@@ -315,7 +305,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
         Players_Init((void*)g_PlayersPtr);
         Unk_454D90();
         Speech_Init(0, g_Unk_54307E);
-        Speech_Unk_4AA5E0();
+        Subtitles_Init();
         Unk_4A33D0();
         for (int i = 0; i < 21; i++)
             g_ObjLists[i] = List_Create(NULL);
@@ -479,12 +469,12 @@ void __cdecl GameLoop_Init(void)
     Camera_Start(0, 1, player);
     Audio_UpdateListener();
     Unk_455DB0();
-    Speech_LoadTexts("txt_game", 0);
+    TextFile_Load("txt_game", 0);
     g_LoopFlags &= ~0x100;
     Hud_Create();
     Unk_4E9B20();
     Secondary_InitFromConfig(0, 1);
-    Speech_Unk_4AA5E0();
+    Subtitles_Init();
     Unk_4E9F40();
     g_EndFlags = 0;
     Level_RemoveSomeActors();
@@ -519,7 +509,7 @@ void __cdecl GameLoop_Shutdown(void)
     for (s32 i = 0; i < 2; i++)
         Players_Remove((void*)g_PlayersPtr, i);
     g_BeforeFlipFn = NULL;
-    Speech_Unk_4AA590();
+    TextFile_FreeAll();
     Unk_455FE0();
     Unk_459730();
     Weapons_Shutdown();
@@ -804,7 +794,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
         u32 colour;
         memcpy(&colour, black, 4);
         sndVolume(0, 1000, 0xff);
-        Speech_Unk_4AA2C0();
+        Speech_FadeOut();
         Hud_SetValue(&colour, 0x3f800000);      // 1.0f
         g_EndFadeTime = 1.1f;
         g_EndFadeFrames = 3;
@@ -883,7 +873,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
             dv->view->lights = lights;
         }
     }
-    Speech_Draw(dv->view);
+    Subtitles_Draw(dv->view);
     if (!g_InCutscene && (g_LoopFlags & LOOP_UNK1000) == 0 && (*(u32*)(g_GameConfig + 0x120) & 0x100000) == 0) {
         f32 frame[12];
         Craft_GetHudFrame(g_GameConfig, frame);
@@ -1025,7 +1015,7 @@ void __cdecl GameLoop_Run(void)
                 continue;
             }
         }
-        Speech_Unk_4AAC20(dt);
+        Subtitles_Update(dt);
         if (g_Unk_55B6FC != g_Unk_55B704)
             Unk_4E6650(dt);
         DrawFrame(dt, &envCentre);
