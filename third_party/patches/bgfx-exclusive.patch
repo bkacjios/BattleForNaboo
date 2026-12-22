@@ -1,0 +1,114 @@
+--- a/dxgi.cpp
++++ b/dxgi.cpp
+@@ -937,9 +937,75 @@
+ #endif // BX_PLATFORM_WINDOWS
+ 	}
+ 
++	// Exclusive full screen at the size and refresh rate nearest to _scd and the desktop, or back. The caller's ResizeBuffers
++	// has to follow. s_exclusive: 1 it is, 0 it is not or it failed, -1 set by the program before it asks.
++	static int s_exclusive;
++
++	static void setExclusive(Dxgi::SwapChainI* _swapChain, const DxgiSwapChainDesc& _scd)
++	{
++		BOOL now = FALSE;
++		_swapChain->GetFullscreenState(&now, NULL);
++
++		if (_scd.windowed)
++		{
++			if (now)
++			{
++				_swapChain->SetFullscreenState(FALSE, NULL);
++			}
++
++			s_exclusive = 0;
++			return;
++		}
++
++		DXGI_MODE_DESC want;
++		bx::memSet(&want, 0, sizeof(want) );
++		want.Width  = _scd.width;
++		want.Height = _scd.height;
++		want.Format = _scd.format;
++
++		DXGI_MODE_DESC mode = want;
++		IDXGIOutput* output = NULL;
++
++		if (SUCCEEDED(_swapChain->GetContainingOutput(&output) ) )
++		{
++			DXGI_OUTPUT_DESC desc;
++			DEVMODEW dm;
++			bx::memSet(&dm, 0, sizeof(dm) );
++			dm.dmSize = sizeof(dm);
++
++			if (SUCCEEDED(output->GetDesc(&desc) )
++			&&  EnumDisplaySettingsW(desc.DeviceName, ENUM_REGISTRY_SETTINGS, &dm)
++			&&  dm.dmDisplayFrequency > 1)
++			{
++				want.RefreshRate.Numerator   = dm.dmDisplayFrequency;
++				want.RefreshRate.Denominator = 1;
++			}
++
++			if (FAILED(output->FindClosestMatchingMode(&want, &mode, NULL) ) )
++			{
++				mode = want;
++			}
++
++			output->Release();
++		}
++
++		HRESULT hr = now ? S_OK : _swapChain->SetFullscreenState(TRUE, NULL);
++
++		if (SUCCEEDED(hr) )
++		{
++			hr = _swapChain->ResizeTarget(&mode);
++		}
++
++		now = FALSE;
++		_swapChain->GetFullscreenState(&now, NULL);
++		s_exclusive = SUCCEEDED(hr) && now;
++	}
++
+ 	HRESULT Dxgi::resizeBuffers(SwapChainI* _swapChain, const DxgiSwapChainDesc& _scd, const uint32_t* _nodeMask, IUnknown* const* _presentQueue)
+ 	{
+ 		HRESULT hr;
++
++		setExclusive(_swapChain, _scd);
+ 
+ 		uint32_t scdFlags = _scd.flags;
+ 
+@@ -1021,9 +1087,14 @@
+ 
+ 	bool Dxgi::tearingSupported() const
+ 	{
+-		return m_tearingSupported;
++		return m_tearingSupported && 0 == s_exclusive; // Present refuses the flag in exclusive full screen
+ 	}
+ 
+ } // namespace bgfx
+ 
++extern "C" int* re_bgfx_exclusive(void)
++{
++	return &bgfx::s_exclusive;
++}
++
+ #endif // BGFX_CONFIG_RENDERER_DIRECT3D11 || BGFX_CONFIG_RENDERER_DIRECT3D12
+--- a/renderer_d3d11.cpp
++++ b/renderer_d3d11.cpp
+@@ -2617,6 +2617,7 @@
+ 				m_textVideoMem.resize(false, _swapChain.width, _swapChain.height);
+ 				m_textVideoMem.clear();
+ 
++				m_scd.windowed = 0 == (_swapChain.flags & BGFX_SWAP_CHAIN_FULLSCREEN);
+ 				m_scd.width  = _swapChain.width;
+ 				m_scd.height = _swapChain.height;
+ 				// see comment in init() about why we don't worry about BGFX_RESET_SRGB_BACKBUFFER here
+--- a/renderer_d3d12.cpp
++++ b/renderer_d3d12.cpp
+@@ -3791,6 +3791,7 @@
+ 				m_textVideoMem.resize(false, _swapChain.width, _swapChain.height);
+ 				m_textVideoMem.clear();
+ 
++				m_scd.windowed = 0 == (_swapChain.flags & BGFX_SWAP_CHAIN_FULLSCREEN);
+ 				m_scd.width  = _swapChain.width;
+ 				m_scd.height = _swapChain.height;
+ 				m_scd.alphaMode = (_swapChain.flags & BGFX_SWAP_CHAIN_TRANSPARENT_BACKBUFFER)

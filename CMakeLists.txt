@@ -24,7 +24,19 @@ set(RE_ORIGINAL_EXE "${CMAKE_CURRENT_SOURCE_DIR}/../work/game/data_pc/bfn.exe" C
 #   RE_NO_CD  no check for the disc
 option(RE_FIXES "fix the original's bugs instead of keeping them" ${RE_STANDALONE})
 option(RE_NO_CD "start without the disc in the drive" ${RE_STANDALONE})
-foreach(flag RE_FIXES RE_NO_CD)
+#   RE_ENHANCEMENTS     things the original never did: any resolution, wide screen, windowed mode
+#   RE_MODERN_RENDERER  a renderer on bgfx beside Direct3D 7: Direct3D 11/12, OpenGL, Vulkan (src/bgfx_glue). In progress
+#   RE_SDL              SDL3 in place of the old Windows interfaces (src/sdl). In progress
+option(RE_ENHANCEMENTS "improvements the original never had" ${RE_STANDALONE})
+option(RE_SDL "SDL3 in place of the old Windows interfaces (in progress)" OFF)
+option(RE_MODERN_RENDERER "renderer on Direct3D 11/12, OpenGL and Vulkan (in progress)" ${RE_SDL})
+if((RE_MODERN_RENDERER OR RE_SDL) AND NOT RE_STANDALONE)
+    message(FATAL_ERROR "RE_MODERN_RENDERER and RE_SDL need RE_STANDALONE")
+endif()
+if(RE_SDL AND NOT RE_MODERN_RENDERER)
+    message(FATAL_ERROR "RE_SDL needs RE_MODERN_RENDERER")
+endif()
+foreach(flag RE_FIXES RE_NO_CD RE_ENHANCEMENTS RE_MODERN_RENDERER RE_SDL)
     if(${flag})
         add_compile_definitions(${flag})
     endif()
@@ -34,6 +46,12 @@ endforeach()
 # original functions to the replacements in src/. A file that does not compile yet is named *.wip.c.
 file(GLOB_RECURSE RE_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/*.c)
 list(FILTER RE_SOURCES EXCLUDE REGEX "\\.wip\\.c$")
+if(NOT RE_MODERN_RENDERER)
+    list(FILTER RE_SOURCES EXCLUDE REGEX "/src/bgfx_glue/")
+endif()
+if(NOT RE_SDL)
+    list(FILTER RE_SOURCES EXCLUDE REGEX "/src/sdl/")
+endif()
 if(RE_STANDALONE)
     add_executable(bfn_re WIN32 ${RE_SOURCES})      # with symbols; "Battle for Naboo RE.exe" is the stripped copy
 else()
@@ -59,6 +77,14 @@ add_custom_command(OUTPUT ${RE_IMAGE}
     DEPENDS tools/make_image.py ${RE_ORIGINAL_EXE} ${RE_SOURCES} VERBATIM)
 set_source_files_properties(${RE_IMAGE} PROPERTIES COMPILE_OPTIONS "-x;assembler")
 target_sources(bfn_re PRIVATE ${RE_IMAGE})
+if(RE_MODERN_RENDERER)
+    include(third_party/bgfx.cmake)
+    target_link_libraries(bfn_re PRIVATE re_bgfx)
+endif()
+if(RE_SDL)
+    include(cmake/sdl.cmake)
+    target_link_libraries(bfn_re PRIVATE SDL3::SDL3-static)
+endif()
 set(RE_IMAGE_BASE 0x400000 CACHE STRING "address of the standalone EXE (tools/check_image.py needs 0x10000000)")
 # Header values as in the original EXE: fixed address, 1 MB stack and heap.
 target_link_options(bfn_re PRIVATE -static -static-libgcc -Wl,--enable-stdcall-fixup

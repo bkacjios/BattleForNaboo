@@ -1,0 +1,16 @@
+[submodule "third_party/bx"]
+	path = third_party/bx
+	url = https://github.com/bkaradzic/bx
+	shallow = true
+[submodule "third_party/bimg"]
+	path = third_party/bimg
+	url = https://github.com/bkaradzic/bimg
+	shallow = true
+[submodule "third_party/bgfx"]
+	path = third_party/bgfx
+	url = https://github.com/bkaradzic/bgfx
+	shallow = true
+[submodule "third_party/SDL"]
+	path = third_party/SDL
+	url = https://github.com/libsdl-org/SDL
+	shallow = true
