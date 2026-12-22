@@ -1,6 +1,6 @@
 // Default controls for Xbox-style pads (RE_ENHANCEMENTS, not original code). The original's defaults are for a flight stick:
-// no pause and no views, the thrust on X. These follow the Nintendo 64 pad: its A (thrust) on the pad's A, its B
-// (fire) on X beside it. The triggers are the analog brake and thrust, on the z axis.
+// no pause and no views, the thrust on X. These are the ones of our Rogue Squadron, after the Nintendo 64 pad: its A
+// (thrust) on the pad's A, its B (fire) on X beside it. The triggers are the analog brake and thrust, on the z axis.
 #include "re/hook.h"
 #include "gsys/input.h"
 #include "frontend/queue.h"
@@ -63,8 +63,9 @@ void pad_BindFixed(u16* binds)
     if (!pad_IsSelected())
         return;
     binds[0] = PAD_START;
-    // The d-pad, unless the player has something else on it.
-    static const u16 views[3] = {PAD_UP, PAD_LEFT, PAD_RIGHT};
+    // The d-pad, unless the player has something else on it. As in our Rogue Squadron: right is the cockpit
+    // (action 4), left the close view (5), up the one from behind (6).
+    static const u16 views[3] = {PAD_RIGHT, PAD_LEFT, PAD_UP};
     for (int v = 0; v < 3; v++) {
         int used = 0;
         for (int i = 0; i < 24; i++)
