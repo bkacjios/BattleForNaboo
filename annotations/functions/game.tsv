@@ -47,16 +47,66 @@
 00430cb0	Frame_Rotate	ObjFrame* __fastcall Frame_Rotate(ObjFrame* f, const HalVec3* axis, f32 deg, u8 withVelocity)	
 00430cf0	Frame_SetRotation	void __thiscall Frame_SetRotation(ObjFrame* f, f32 rx, f32 ry, f32 rz)	
 00430d80	Frame_GetEuler	void __fastcall Frame_GetEuler(const ObjFrame* f, f32* out)	Rogue Squadron 0046f68a, main/object.c
-00431070	Model_CompileNodeTree		Rogue Squadron 0046f9ba, main/object.c
-00431100	Model_LoadPackage		Rogue Squadron 0046fa6c, main/object.c
-00431b60	Model_CreateInst		Rogue Squadron 004706d7, main/object.c
-00432000	Model_CloneSingleInst		Rogue Squadron 00470c63, main/object.c
-00433bd0	Model_RelocObjects		Rogue Squadron 004725d4, main/object.c
-00433dd0	Model_RelocNodes		Rogue Squadron 004727a4, main/object.c
-00434020	Model_TintObjects		Rogue Squadron 004729d4, main/object.c
-00434640	Model_TintNodes		Rogue Squadron 004730ec, main/object.c
-00435950	Model_RayTest		Rogue Squadron 00464840, main/camera_util.c
-00435bc0	Model_RayTestShapes		Rogue Squadron 00464ae4, main/camera_util.c
+00430e90	Model_InitSystem	void __fastcall Model_InitSystem(u16 chromeMaterial, u16 envMaterial)	
+00430ff0	Model_FreeAll	void __cdecl Model_FreeAll(void)	
+00431070	Model_CompileNodeTree	void __fastcall Model_CompileNodeTree(ModelNode* node, ModelObjectName* names)	Rogue Squadron 0046f9ba, main/object.c
+00431100	Model_LoadPackage	void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, u32 set1, u32 clear1, u32 set2, u32 clear2)	Rogue Squadron 0046fa6c, main/object.c
+00431a90	Model_Find	ModelDef* __fastcall Model_Find(const char* name)	
+00431b60	Model_CreateInst	ModelInst* __fastcall Model_CreateInst(const char* name, ModelDef* def)	Rogue Squadron 004706d7, main/object.c
+00431f20	Model_InitSimpleInst	ModelInst* __fastcall Model_InitSimpleInst(ModelDef* def, ModelInst* inst)	
+00432000	Model_CloneSingleInst	ModelInst* __fastcall Model_CloneSingleInst(const char* name)	Rogue Squadron 00470c63, main/object.c
+004321b0	Model_SetCloneColour	void __fastcall Model_SetCloneColour(ModelInst* inst, const u8* rgba)	
+00432430	Model_FreeInst	void __fastcall Model_FreeInst(ModelInst* inst)	
+00432550	Model_UncacheDef	void __fastcall Model_UncacheDef(ModelDef* def)	
+004325e0	Model_Uncache	void __fastcall Model_Uncache(ModelInst* inst)	
+00432660	Model_FindSimple	ModelDef* __fastcall Model_FindSimple(const char* name)	
+00432740	Model_SetLod	void __fastcall Model_SetLod(ModelInst* inst, s32 lod)	
+004327e0	Model_ShowShadow	u8 __fastcall Model_ShowShadow(ModelInst* inst)	
+00432850	Model_GetVisibleViews	u32 __fastcall Model_GetVisibleViews(ModelView* views, ModelInst* inst, const HalVec3* pos, f32 radius, f32* dist2Out)	
+00432b40	Model_SphereVisibleViews	u32 __fastcall Model_SphereVisibleViews(ModelView* views, const HalVec3* pos, f32 radius)	
+00432d10	Model_Draw	u8 __fastcall Model_Draw(ModelView* views, ModelInst* inst, const HalVec3* pos, f32 radius, s32 list)	
+00432de0	Model_Fade	void __thiscall Model_Fade(ModelInst* inst, f32 dist2)	
+00432f10	Model_DrawFrame	u8 __fastcall Model_DrawFrame(ModelView* views, ModelInst* inst, const ObjFrame* frame, f32 scale, f32 distScale, s32 list)	
+00433040	Model_Link	void __fastcall Model_Link(ModelView* views, ModelInst* inst, u32 viewMask, s32 list)	
+00433100	Model_FreeSphere	void __fastcall Model_FreeSphere(ModelInst* inst)	
+00433140	Model_GetNode	ModelInstNode* __fastcall Model_GetNode(ModelInst* inst, const char* name, ModelNode** defNode)	
+004331e0	Model_GetObject	ModelObjectName* __fastcall Model_GetObject(ModelInst* inst, const char* name, HalObject** object)	
+00433260	Model_FindInstObject	HalObject* __fastcall Model_FindInstObject(HalNode* node, const HalObject* source)	
+004332b0	Model_GetNodeMatrix	void __fastcall Model_GetNodeMatrix(HalMatrix* out, const ModelInstNode* node)	
+00433340	Model_GetNodePivot	void __fastcall Model_GetNodePivot(HalVec3* out, const ModelInstNode* node, const ModelNode* defNode)	
+004333b0	Model_GetRadius	f32 __fastcall Model_GetRadius(const ModelInst* inst)	
+004333d0	Model_SetFlags	void __fastcall Model_SetFlags(ModelInst* inst, HalObject* objects, u32 set1, u32 clear1, u32 set2, u32 clear2)	
+00433440	Model_ReplaceMaterial	void __fastcall Model_ReplaceMaterial(HalObject* object, u16 from, u16 to)	
+004334d0	Model_CountLocators	u32 __fastcall Model_CountLocators(ModelInst* inst, const char* name, s32* group)	
+00433570	Model_GetLocatorFrame	s32 __fastcall Model_GetLocatorFrame(ModelInst* inst, const char* name, s32 n, ObjFrame* out, HalMatrix* mtx, s32 mtxValid)	
+00433730	Model_GetLocatorFrameEx	s32 __fastcall Model_GetLocatorFrameEx(ModelInst* inst, const char* name, s32 n, s32* group, ObjFrame* out, HalMatrix* mtx, s32 mtxValid)	
+00433980	Model_GetLocator	ObjFrame* __fastcall Model_GetLocator(ModelInst* inst, const char* name, s32 n)	
+00433a10	Model_FirstLocator	u8 __fastcall Model_FirstLocator(ModelInst* inst, ModelLocatorIter* it)	
+00433a90	Model_NextLocator	u8 __fastcall Model_NextLocator(ModelLocatorIter* it)	
+00433b10	Model_SetObjectFlags	void __fastcall Model_SetObjectFlags(HalObject* object, u32 set1, u32 clear1, u32 set2, u32 clear2)	
+00433b60	Model_SetNodeFlags	void __fastcall Model_SetNodeFlags(HalNode* node, u32 set1, u32 clear1, u32 set2, u32 clear2)	
+00433bd0	Model_RelocObjects	void __fastcall Model_RelocObjects(HalObject* object, u32 base, u32 geomBase, const u16* materials, ModelObjectName* names, u8 lit)	Rogue Squadron 004725d4, main/object.c
+00433dd0	Model_RelocNodes	void __fastcall Model_RelocNodes(ModelNode* node, u32 base, u32 geomBase, const u16* materials, ModelObjectName* names, u8 lit)	Rogue Squadron 004727a4, main/object.c
+00434020	Model_TintObjects	void __fastcall Model_TintObjects(HalObject* object, const f32* tint)	Rogue Squadron 004729d4, main/object.c
+00434640	Model_TintNodes	void __fastcall Model_TintNodes(HalNode* node, const f32* tint)	Rogue Squadron 004730ec, main/object.c
+00434690	Model_MarkGlows	void __fastcall Model_MarkGlows(ModelDef* def)	
+004347a0	Stream_Init	void __cdecl Stream_Init(void)	
+00434830	Stream_DeleteThread	void __cdecl Stream_DeleteThread(void)	
+00434850	Stream_StartThread	void __cdecl Stream_StartThread(void)	
+00434870	Stream_Update	void __stdcall Stream_Update(f32 dt)	
+004349b0	Stream_Flush	void __cdecl Stream_Flush(void)	
+00434aa0	Stream_AddModel	void __fastcall Stream_AddModel(ModelDef* def, const char* resName, u32 base, u32 geomBase, const u16* materials)	
+00434e10	Stream_Request	void __fastcall Stream_Request(ModelDef* def)	
+00434ea0	Stream_StoreName	const char* __fastcall Stream_StoreName(const char* name)	
+00434f80	Stream_StoreIds	const u16* __fastcall Stream_StoreIds(const u16* ids)	
+004350e0	Stream_AddPart	void __fastcall Stream_AddPart(u8 kind, u32 size, u32 offset, void** dest)	
+004351d0	Stream_Unload	void __fastcall Stream_Unload(StreamModel* s)	
+004352c0	Stream_ThreadProc	void __cdecl Stream_ThreadProc(void)	
+00435420	Stream_Load	void __fastcall Stream_Load(StreamModel* s)	
+004356f0	Model_GetBoundingSphere	f32* __fastcall Model_GetBoundingSphere(ModelInst* inst)	
+00435830	Ray_HitsSphere	u8 __fastcall Ray_HitsSphere(const f32* sphere, const HalVec3* origin, const HalVec3* delta)	
+00435950	Model_RayTest	s32 __fastcall Model_RayTest(ModelInst* inst, const HalVec3* origin, const HalVec3* delta, ModelHit* out, f32 maxT)	Rogue Squadron 00464840, main/camera_util.c
+00435bc0	Model_RayTestShapes	s32 __fastcall Model_RayTestShapes(ModelInst* inst, const HalVec3* origin, const HalVec3* delta, ModelHit* out, f32 maxT)	Rogue Squadron 00464ae4, main/camera_util.c
 00441e00	Ai_AngleTo		Rogue Squadron 0040141c, ai/ai.c
 00442ed0	AiGun_Setup		Rogue Squadron 00402672, ai/ai.c
 00443300	Ai_TurnToLeader		Rogue Squadron 00402b49, ai/ai.c

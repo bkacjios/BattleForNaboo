@@ -2,6 +2,7 @@
 00521590	g_AppDescriptor	AppDescriptor	
 005215dc	g_RegDetailLevel	u32	0-2
 005215e0	g_AppFirstPreInit	u8	
+00523490	g_ModelLodDist	f32[5]	default
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
 005423dc	g_TextBuffer	char*	
 005423e0	g_TextLineCount	s32	
@@ -15,6 +16,9 @@
 00542fb4	g_DetailLevel	u8	
 0054303c	g_TextTableLoaded	u8	
 0054303d	g_HighColorTextures	u8	
+00543108	g_LevelResGroup	s32	
+0054310c	g_Unk_54310c	u8	
+00543298	g_GameThreadId	u32	
 00543418	g_AppUnk_543418	u8	
 0054341c	g_AppVideoDevices	VideoDeviceList*	
 00543420	g_RegDisplay	char[0x40]	
@@ -32,3 +36,37 @@
 00543c7c	g_NodesPendingCount	u16	
 00543c80	g_NodesPool	ObjNode*	
 00543c84	g_ObjPagesSmall	ObjMemPage*	
+00543c90	g_ModelBuckets	u16[25]	
+00543cc2	g_ModelCountA	u16	instances with INSTF_COUNT_A
+00543cc4	g_ModelSimplePool	u8*	
+00543cc8	g_ModelDirFree	u16	
+00543cca	g_ModelCountB	u16	
+00543ccc	g_ModelDir	ModelDirEntry*	
+00543cd0	g_ModelSimpleNumFree	u8	
+00543cd4	g_ModelSimpleFree	u8[96]	
+00543d34	g_ModelChromeMaterial	u16	0xffff = none
+00543d38	g_ModelSimpleUsed	s32	
+00543d3c	g_ModelEnvMaterial	u16	
+00543d3e	g_ModelDirSize	u16	
+00543d68	g_StreamBufferSize	u32	
+00543d70	g_StreamPages	u8*[16]	of 0x400 bytes: names and material ids
+00543db0	g_StreamParts	StreamPart*[16]	of 64
+00543df0	g_StreamModels	StreamModel*[4]	of 64
+00543e00	g_StreamLastName	const char*	
+00543e04	g_StreamLastIds	const u16*	
+00543e08	g_StreamPage	u16	
+00543e0a	g_StreamPagePos	u16	
+00543e0c	g_StreamNumParts	u16	
+00543e0e	g_StreamNumModels	u16	
+00543e10	g_StreamThread	u32	
+00543e14	g_StreamModelSize	u32	bytes of the model added last
+00543e18	g_StreamRequest	StreamModel*	to be loaded next
+00543e1c	g_StreamRestart	u8	
+00543e20	g_StreamBuffer	u8*	
+00543e40	g_ModelSpheres	HalVec4f[129]	centre and radius squared, by ModelInst.sphereSlot
+00544650	g_ModelTempSphere	HalVec4f	
+00544666	g_ModelSphereNumFree	u16	
+0054468c	g_ModelSphereFree	u8	
+005448f0	g_StreamState	u16	what the thread is doing, for debugging
+0059e76c	g_MaxTextureWidth	u32	0 = no limit
+0059e770	g_MaxTextureHeight	u32	
