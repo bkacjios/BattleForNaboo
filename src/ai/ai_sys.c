@@ -460,11 +460,14 @@ u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)
 }
 RE_HOOK(0x00449A00, AiSpawner_Spawn);
 
-// Sends the object message 7 with a command byte and its argument.
-static void Ai_SendCommand(ObjId id, u8 cmd, u8 arg)
+// Sends the object message 7: a command byte, its argument and the script's command (droidekas read it).
+static void Ai_SendCommand(ObjId id, u8 cmd, u8 arg, const u8* script)
 {
-    u8 data[4] = {cmd, arg, 0, 0};
-    msg_SendToList(id, 7, data);
+    struct {
+        u8 cmd, arg, unk_02[2];
+        const u8* script;           // +04
+    } data = {cmd, arg, {0, 0}, script};
+    msg_SendToList(id, 7, &data);
 }
 
 static AiRec* Ai_OfObject(ObjId id)
@@ -480,7 +483,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
     switch (msg[0]) {
     case 41:
         if (msg[4] <= 2)
-            Ai_SendCommand(id, 0, msg[4]);
+            Ai_SendCommand(id, 0, msg[4], msg);
         return;
     case 40:
         ai = Ai_OfObject(id);
@@ -569,7 +572,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         return;
     default:
         // Quirk: the argument byte is not set.
-        Ai_SendCommand(id, 2, 0);
+        Ai_SendCommand(id, 2, 0, msg);
         return;
     }
 }
