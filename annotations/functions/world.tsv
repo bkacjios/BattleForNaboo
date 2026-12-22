@@ -132,6 +132,7 @@
 0049c6e0	Shot_Sweep	u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32 ignore2, ObjId list, u32* hitId, u32 flags, ShotHit* out)	weapons/shot.c
 0049d1b0	Weapon_Blast	void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 skipId, u32 ownerId, u32 skipId2)	weapons/shot.c
 0049d5a0	Bomb_Handler	s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)	weapons/bomb.c
+0049df20	Missile_Handler	s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)	weapons/wpn_missile.c
 0049f370	Missile_Steer	void __fastcall Missile_Steer(void* m, const HalVec3* target, HalVec3* move, f32 dt)	weapons/wpn_missile.c
 0049f940	Missile_UpdateWarning	void __thiscall Missile_UpdateWarning(void* m, f32 dist, f32 dt)	weapons/wpn_missile.c
 0049fa10	Missile_Split	u8 __fastcall Missile_Split(void* m)	weapons/wpn_missile.c
