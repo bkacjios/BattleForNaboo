@@ -101,15 +101,19 @@
 00487700	CraftTuning_Type3B	void __fastcall CraftTuning_Type3B(CraftVars* cv)	craft/craft_tuning.c
 00487920	CraftTuning_Type3	void __fastcall CraftTuning_Type3(CraftVars* cv)	craft/craft_tuning.c
 00487b50	CraftTuning_Type9	void __fastcall CraftTuning_Type9(CraftVars* cv)	craft/craft_tuning.c
+00488d00	Ground_Height	x87_ret __thiscall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)	craft/players.c
+00488ff0	Players_GetExtent	x87_ret __fastcall Players_GetExtent(u32 n)	craft/players.c
 00489060	Level_GetBounds	void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)	craft/players.c
 004891c0	Players_InitGlobal	void __cdecl Players_InitGlobal(void)	craft/players.c
 00489250	Mtx_GetAngles	void __fastcall Mtx_GetAngles(const HalMatrix* m, HalVec3* out)	craft/players.c
 004893d0	Dir_GetAngles	void __fastcall Dir_GetAngles(const HalVec3* dirs, HalVec3* out)	craft/players.c
 004894e0	Frame_GetTilt	void __fastcall Frame_GetTilt(const ObjFrame* frame, const HalVec3* v, f32* along, f32* bank, f32* pitch)	craft/players.c
 004896f0	Players_Init	void __fastcall Players_Init(Players* p)	craft/players.c
+004897e0	Players_SetCamDistanceBits	void __thiscall Players_SetCamDistanceBits(Players* p, u32 bits)	craft/players.c
 00489800	Players_SetCameraDistance	void __fastcall Players_SetCameraDistance(Players* p)	craft/players.c
 004898e0	Players_Recharge	void __thiscall Players_Recharge(Players* p, u32 n, f32 amount)	craft/players.c
 004899a0	Players_Reload	void __thiscall Players_Reload(Players* p, u32 n, f32 dt)	craft/players.c
+0048a3f0	Vec_Add	void __fastcall Vec_Add(HalVec3* v, const HalVec3* add)	craft/players.c
 0048a4c0	Players_ApplyCheats	void __thiscall Players_ApplyCheats(Players* p, s32 n)	craft/players.c
 0048acd0	Players_Remove	void __thiscall Players_Remove(Players* p, s32 n)	craft/players.c
 0048d900	Craft_FreeVars	void __fastcall Craft_FreeVars(u32 unused, u32 unused2, u8* vars)	craft/craft_parts.c

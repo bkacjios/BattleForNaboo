@@ -88,7 +88,6 @@ RE_FUNC(0x004438C0, s32, __fastcall, Ai_FindBestTarget, (void* query));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00455B40, void, __fastcall, Sfx_MoveEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
-RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, u32 unused));
 RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (DamageMsg* msg));
 
 // The warning of an approaching missile: beeps faster the nearer it is, and a steady tone within 6 units.

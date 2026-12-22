@@ -2,8 +2,11 @@
 #include "re/hook.h"
 #include "main/controller.h"
 #include "craft/players.h"
+#include "world/move.h"
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
+#define g_HasGround        RE_GLOBAL(0x0054310C, u8)
+#define g_GameConfig       RE_ARRAY(0x0054C700, u8*)            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
 #define g_Unk_543120       RE_GLOBAL(0x00543120, const u16*)    // height map: width, depth
@@ -18,6 +21,9 @@
 #define g_CraftRecords     RE_ARRAY(0x0054C778, CraftVars)      // 2
 #define g_Unk_54ca38       RE_ARRAY(0x0054CA38, u32)            // 2
 
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
+RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
+        (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 RE_FUNC(0x004EF9E0, void, __thiscall, Players_StopRumble, (Players* p, u32 n));
 RE_FUNC(0x0048E8A0, void, __thiscall, ControlParams_InitForCraft, (ControlParams* p, u32 unused));
 
@@ -262,3 +268,96 @@ void __thiscall Players_Remove(Players* p, s32 n)
     p->objId[n] = 0xffff;
 }
 RE_HOOK(0x0048ACD0, Players_Remove);
+
+// The height of the ground or floor under pos, and in hit (if given) the contact with its normal turned upwards. In
+// rooms: the first thing met going down from 1000 above, else from 1000 below the point.
+x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
+{
+    f32 x = pos->x, z = pos->z;
+    if (g_HasGround) {
+        HalVec3 lo, hi, half;
+        Level_GetBounds(&lo, &hi, &half);
+        if (!(x >= lo.x) || !(z >= lo.z) || x > hi.x || z > hi.z) {
+            if (out) {
+                out->normal.x = 0.0f;
+                out->normal.y = 1.0f;
+                out->normal.z = 0.0f;
+                out->pos.x = pos->x;
+                out->pos.y = 0.0f;
+                out->pos.z = pos->z;
+                out->unk_00 = 1;
+            }
+            return 0.0f;
+        }
+    }
+    if (g_LevelHasRooms) {
+        WorldHit hit;
+        HalVec3 move = { 0.0f, 1000.0f, 0.0f };
+        u8 found = World_HitRoom(room, pos, &move, &hit, 0x23f);
+        if (!found) {
+            move.y = -1.0f;
+            found = World_HitRoom(room, pos, &move, &hit, 0x23f);
+        }
+        if (!found) {
+            // From just below, upwards, starting in the room the last query ended in.
+            HalVec3 from = *pos;
+            from.x = hal_Rounded((long double)from.x + move.x);
+            from.y = hal_Rounded((long double)from.y + move.y);
+            from.z = hal_Rounded((long double)from.z + move.z);
+            move.y = 1000.0f;
+            found = World_HitRoom(*(const u32*)&hit.unk_24[8], &from, &move, &hit, 0x23f);
+        }
+        if (found) {
+            if (out) {
+                __builtin_memcpy(out, &hit, 0x34);
+                out->normal.x = -out->normal.x;
+                out->normal.y = -out->normal.y;
+                out->normal.z = -out->normal.z;
+            }
+            return hit.pos.y;
+        }
+        if (out) {
+            out->normal.x = 0.0f;
+            out->normal.y = 1.0f;
+            out->normal.z = 0.0f;
+        }
+        if (g_StartLevel == 0x12)
+            return g_Unk_54c690;
+        return -690000.0f;
+    }
+    if (!g_HasGround) {
+        if (out) {
+            out->normal.x = 0.0f;
+            out->normal.y = 1.0f;
+            out->normal.z = 0.0f;
+        }
+        return g_Unk_54c690;
+    }
+    return Terrain_Height2(out, pos->x, pos->z);
+}
+RE_HOOK(0x00488D00, Ground_Height);
+
+// A third of the diagonal of the player's vector at +0x16c.
+x87_ret __fastcall Players_GetExtent(u32 n)
+{
+    // Quirk: a player number above 1 reads through a null pointer.
+    const u8* config = n < 2 ? g_GameConfig[n] : NULL;
+    const f32* v = (const f32*)(*(u8* const*)(config + 0x6c) + 0x16c);
+    long double x = v[0], y = v[1], z = v[2];
+    return __builtin_sqrtl((x * x + z * z) + y * y) / 1.7320508f;
+}
+RE_HOOK(0x00488FF0, Players_GetExtent);
+
+void __thiscall Players_SetCamDistanceBits(Players* p, u32 bits)
+{
+    __builtin_memcpy(&p->camDistance, &bits, 4);
+}
+RE_HOOK(0x004897E0, Players_SetCamDistanceBits);
+
+void __fastcall Vec_Add(HalVec3* v, const HalVec3* add)
+{
+    v->x += add->x;
+    v->y = add->y + v->y;
+    v->z = add->z + v->z;
+}
+RE_HOOK(0x0048A3F0, Vec_Add);

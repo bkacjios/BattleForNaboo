@@ -4,6 +4,7 @@
 #include "hal/hal.h"
 #include "main/object.h"
 #include "craft/craft_vars.h"
+#include "world/move.h"
 
 // Handling of a craft. Which fields are which is not known yet, only their types.
 typedef struct ControlParams {
@@ -55,6 +56,8 @@ typedef struct Callouts {
 } Callouts;
 
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
+x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);
+x87_ret __fastcall Players_GetExtent(u32 n);
 // ghidra: off
 void __thiscall Callouts_Say(Callouts* c, u32 id, u32 arg);
 // ghidra: on

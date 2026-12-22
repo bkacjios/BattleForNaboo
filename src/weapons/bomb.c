@@ -14,7 +14,6 @@
 #define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)    // 2
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
-RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, u32 unused));
 RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (DamageMsg* msg));
 
 typedef struct BombVars {
