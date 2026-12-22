@@ -52,8 +52,15 @@ def dis(path, a, b):
         DIS[path] = (keys, keep)
     keys, keep = DIS[path]
     return keep[bisect.bisect_left(keys, a):bisect.bisect_left(keys, b)]
+def unlisted_size(a):
+    """A function that is not in the Ghidra export ends at the first ret with padding behind it."""
+    out = subprocess.check_output(['objdump', '-d', '-M', 'intel', '--start-address=%#x' % a, '--stop-address=%#x' % (a + 0x3000), EXE]).decode().split('\n')
+    ins = [(int(m.group(1), 16), m.group(2)) for m in (re.match(r'\s*([0-9a-f]+):\t(?:[0-9a-f]{2} )+\s*\t?(\S+)', t) for t in out) if m]
+    for (x, op), (y, nxt) in zip(ins, ins[1:]):
+        if op.startswith('ret') and nxt in ('nop', 'int3'): return y - a
+    return 16
 def orig(a):
-    sz = sizes.get(a, 0) or 16   # functions of unknown size: first 16 bytes only
+    sz = sizes.get(a, 0) or unlisted_size(a)
     # per function: a linear disassembly of the whole EXE loses sync after data in .text
     out = subprocess.check_output(['objdump', '-d', '-M', 'intel', '--start-address=%#x' % a, '--stop-address=%#x' % (a + sz), EXE]).decode().split('\n')
     st = stats(out)
