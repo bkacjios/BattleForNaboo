@@ -1,4 +1,13 @@
 #addr	name	prototype	comment
+0042b440	TextTable_Load	u32 __fastcall TextTable_Load(const char* fileName)	
+0042b650	CompareKeys	int __cdecl CompareKeys(const void* a, const void* b)	
+0042b6a0	TextTable_Free	void __cdecl TextTable_Free(void)	
+0042b6e0	TextTable_Find	char* __fastcall TextTable_Find(const char* key)	
+0042b770	TextTable_Unescape	s32 __fastcall TextTable_Unescape(char* dst, const char* src)	
+0042bbc0	App_SelectDefaultDevice	void __stdcall App_SelectDefaultDevice(VideoDeviceList* list)	
+0042bc30	App_PreInit	void __stdcall App_PreInit(VideoDeviceList* list)	
+0042bef0	App_ParseCommandLine	AppDescriptor* __stdcall App_ParseCommandLine(char* cmdLine)	
+0042bfd0	App_GetScreenSize	f32 __fastcall App_GetScreenSize(u32 axis)	
 0042c490	GameLoop_Init		Rogue Squadron 00469fa0, main/GameLoop.c
 0042c960	GameLoop_Run		Rogue Squadron 0046a3e4, main/GameLoop.c
 0042df40	GameLoop_OnPause		Rogue Squadron 0046b1a4, main/GameLoop.c

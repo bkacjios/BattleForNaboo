@@ -1,1 +1,21 @@
 #addr	name	type	comment
+00521590	g_AppDescriptor	AppDescriptor	
+005215dc	g_RegDetailLevel	u32	0-2
+005215e0	g_AppFirstPreInit	u8	
+005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
+005423dc	g_TextBuffer	char*	
+005423e0	g_TextLineCount	s32	
+005423f4	g_AppUnk_5423f4	u8	
+00542a1e	g_MoreThan64MB	u8	
+00542d2c	g_ScreenWidth	u16	
+00542d2e	g_ScreenHeight	u16	
+00542d34	g_StartLevel	u8	from the command line, 1-19; 0 = none
+00542f68	g_AppDescCopy	AppDescriptor	for the options screens
+00542fb4	g_DetailLevel	u8	
+0054303c	g_TextTableLoaded	u8	
+0054303d	g_HighColorTextures	u8	
+00543418	g_AppUnk_543418	u8	
+0054341c	g_AppVideoDevices	VideoDeviceList*	
+00543420	g_RegDisplay	char[0x40]	
+00543460	g_RegScreen	char[0x40]	"640x480 (16 ..."
+005434a0	g_RegTexBppHi	u32	
