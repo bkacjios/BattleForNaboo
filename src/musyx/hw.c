@@ -15,7 +15,7 @@
 #define g_hwRate         RE_GLOBAL(0x00628900, u32)
 #define g_hwStereo       RE_GLOBAL(0x00628904, u8)
 #define g_hwBits         RE_GLOBAL(0x00628905, u8)
-#define g_hwDeviceInfo   RE_ARRAY(0x00628906, u8)
+#define g_hwDeviceName   RE_ARRAY(0x00628906, char)
 #define g_hwVersion      RE_ARRAY(0x00628A06, char)          // [32]
 #define g_hwVersionText  RE_ARRAY(0x00533604, const char)    // "DirectSound, V2.2 (Jan 19 2001)"
 #define g_salChunkInit   RE_GLOBAL(0x00621744, u32)          // samples per mix call, a multiple of 16
@@ -74,19 +74,19 @@ void __cdecl sndTick(void)
 RE_HOOK(0x004F8FB0, sndTick);
 
 // Opens DirectSound (which may change the rate), then sets the mixer up. Returns 0 on success.
-u8 __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 quality)
+u8 __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 flags)
 {
     u8 bits = 0x10, stereo = 1;
-    u32 x;
+    u32 bufferFrames;
     g_hwActive = 0;
-    u8 result = ds_InitDirectSound(hwnd, rate, &stereo, &bits, &x, g_hwDeviceInfo, quality);
+    u8 result = ds_InitDirectSound(hwnd, rate, &stereo, &bits, &bufferFrames, g_hwDeviceName, flags);
     if (result == 0)
-        result = hwSetup(*rate, stereo, bits, x, voices, unused, auxEnable, quality);
+        result = hwSetup(*rate, stereo, bits, bufferFrames, voices, unused, auxEnable, flags);
     return result;
 }
 RE_HOOK(0x004F8FD0, hwInit);
 
-u8 __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unused, u32 auxEnable, u32 quality)
+u8 __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 bufferFrames, u32 voices, u32 unused, u32 auxEnable, u32 flags)
 {
     // One 1/60 s of samples in blocks of 192, rounded down to a multiple of 16. The double division is the
     // original's; its result can differ from n * 192 by the rounding.
@@ -96,7 +96,7 @@ u8 __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unus
     g_salChunkInit = (u32)(s64)(r / (r / size)) & ~0xfu;
 
     u32 format = (u8)bits == 0x10 ? 0x11 : 8;
-    u8 result = hwdInit((u16)voices, rate, format, unused, x, auxEnable, quality);
+    u8 result = hwdInit((u16)voices, rate, format, unused, bufferFrames, auxEnable, flags);
     if (result == 0) {
         g_hwRate = rate;
         g_hwBits = (u8)bits;
@@ -109,13 +109,13 @@ u8 __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unus
 RE_HOOK(0x004F9050, hwSetup);
 
 // As hwInit with the DirectSound object already open.
-u8 __fastcall hwReinit(u32* rate, u16 voices, u32 auxEnable, u32 quality)
+u8 __fastcall hwReinit(u32* rate, u16 voices, u32 auxEnable, u32 flags)
 {
     u8 bits = 0x10, stereo = 1;
-    u32 x;
-    u8 result = ds_CreateBuffers(rate, &stereo, &bits, &x, g_hwDeviceInfo, quality);
+    u32 bufferFrames;
+    u8 result = ds_CreateBuffers(rate, &stereo, &bits, &bufferFrames, g_hwDeviceName, flags);
     if (result == 0)
-        result = hwSetup(*rate, stereo, bits, x, voices, 1, auxEnable, quality);
+        result = hwSetup(*rate, stereo, bits, bufferFrames, voices, 1, auxEnable, flags);
     return result;
 }
 RE_HOOK(0x004F9130, hwReinit);

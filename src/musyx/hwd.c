@@ -147,12 +147,12 @@ u32 __fastcall hwdGetPos(u8 v)
 RE_HOOK(0x004FC5F0, hwdGetPos);
 
 // Of the hw layer's settings the mixer only takes these four.
-u8 __fastcall hwdInit(u32 voices, u32 rate, u32 format, u32 unused, u32 x, u32 auxEnable, u32 quality)
+u8 __fastcall hwdInit(u32 voices, u32 rate, u32 format, u32 unused, u32 bufferFrames, u32 auxEnable, u32 flags)
 {
     (void)format;
     (void)unused;
-    (void)x;
-    return salInit(voices, rate, auxEnable, quality);
+    (void)bufferFrames;
+    return salInit(voices, rate, auxEnable, flags);
 }
 RE_HOOK(0x004FC600, hwdInit);
 

@@ -34,11 +34,24 @@
 004f43f0	sndStreamAllocLength	u32 __fastcall sndStreamAllocLength(u32 numSamples)	Rogue Squadron 0059a162, musyx/stream.c
 004f4400	sndStreamMixParameter	void __fastcall sndStreamMixParameter(s32 stid, u8 vol, u8 pan, u8 span, u8 auxa)	Rogue Squadron 0059a174, musyx/stream.c
 004f4460	sndStreamFree	void __fastcall sndStreamFree(s32 stid)	Rogue Squadron 0059a1db, musyx/stream.c
-004f4a80	ds_StopNotifyThread		Rogue Squadron 00597b39, musyx/ds.c
-004f4ad0	ds_CreateBuffers		Rogue Squadron 00597bd2, musyx/ds.c
-004f4ee0	ds_InitDirectSound		Rogue Squadron 00597ede, musyx/ds.c
-004f51b0	ds_ReleaseBuffers		Rogue Squadron 005981ed, musyx/ds.c
-004f5230	ds_Shutdown		Rogue Squadron 0059824f, musyx/ds.c
+004f44a0	ds_GetWritableBytes	u8 __fastcall ds_GetWritableBytes(void** outMixBuffer, u32* outBytes)	
+004f4600	ds_CommitMix	u8 __fastcall ds_CommitMix(u32 bytes)	
+004f46e0	ds_CopyDwords	void __cdecl ds_CopyDwords(void* dst, const void* src, u32 bytes)	
+004f4700	ds_ThreadProc	DWORD __stdcall ds_ThreadProc(void* param)	
+004f4840	ds_InitThreadFPU	void __cdecl ds_InitThreadFPU(void)	
+004f4870	ds_MixTick	void __cdecl ds_MixTick(void)	
+004f48f0	ds_StartThread	void __fastcall ds_StartThread(u32 periodMs, u32 bufferFrames, u32 rate)	
+004f4930	ds_StopThread	void __cdecl ds_StopThread(void)	
+004f4960	ds_StartPump	void __fastcall ds_StartPump(u32 periodMs, u32 bufferFrames, u32 rate, u8 useThread)	
+004f4990	ds_StartTimer	void __fastcall ds_StartTimer(u32 periodMs, u32 bufferFrames, u32 rate)	
+004f49f0	ds_TimerProc	void __stdcall ds_TimerProc(u32 timerId, u32 msg, u32 user, u32 dw1, u32 dw2)	
+004f4a80	ds_StopNotifyThread	void __cdecl ds_StopNotifyThread(void)	Rogue Squadron 00597b39, musyx/ds.c
+004f4ad0	ds_CreateBuffers	u8 __fastcall ds_CreateBuffers(u32* rate, u8* stereo, u8* bits, u32* outBufferFrames, char* outDeviceName, u32 flags)	Rogue Squadron 00597bd2, musyx/ds.c
+004f4ed0	ds_ReportError	void __fastcall ds_ReportError(const char* message, HRESULT hr)	
+004f4ee0	ds_InitDirectSound	u8 __fastcall ds_InitDirectSound(void* hwnd, u32* rate, u8* stereo, u8* bits, u32* outBufferFrames, char* outDeviceName, u32 flags)	Rogue Squadron 00597ede, musyx/ds.c
+004f5110	ds_EnumCallback	BOOL CALLBACK ds_EnumCallback(GUID* guid, const char* description, const char* module, void* context)	
+004f51b0	ds_ReleaseBuffers	u8 __cdecl ds_ReleaseBuffers(void)	Rogue Squadron 005981ed, musyx/ds.c
+004f5230	ds_Shutdown	u8 __cdecl ds_Shutdown(void)	Rogue Squadron 0059824f, musyx/ds.c
 004f5310	hwInitCriticalSection	void __cdecl hwInitCriticalSection(void)	
 004f5320	hwDeleteCriticalSection	void __cdecl hwDeleteCriticalSection(void)	
 004f5330	hwDisableIrq	void __cdecl hwDisableIrq(void)	Rogue Squadron 00598530, musyx/hw.c

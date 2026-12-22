@@ -68,9 +68,10 @@ void __cdecl    hwInitCriticalSection(void);
 void __cdecl    hwDeleteCriticalSection(void);
 void __cdecl    hwDisableIrq(void);
 void __cdecl    hwEnableIrq(void);
-u8   __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 quality);
-u8   __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 x, u32 voices, u32 unused, u32 auxEnable, u32 quality);
-u8   __fastcall hwReinit(u32* rate, u16 voices, u32 auxEnable, u32 quality);
+u8   __fastcall hwInit(void* hwnd, u32* rate, u32 voices, u32 unused, u32 auxEnable, u32 flags);
+u8   __fastcall hwSetup(u32 rate, u8 stereo, u32 bits, u32 bufferFrames, u32 voices, u32 unused, u32 auxEnable,
+                        u32 flags);
+u8   __fastcall hwReinit(u32* rate, u16 voices, u32 auxEnable, u32 flags);
 void __cdecl    hwExit(void);
 void __cdecl    hwSuspendExit(void);
 u8   __fastcall hwIsActive(u8 v);
@@ -109,7 +110,7 @@ void __fastcall hwdOff(u8 v);
 void __fastcall hwdSetReverb(const SAL_REVERB* reverb);
 void __cdecl    hwdDisableReverb(void);
 u32  __fastcall hwdGetPos(u8 v);
-u8   __fastcall hwdInit(u32 voices, u32 rate, u32 format, u32 unused, u32 x, u32 auxEnable, u32 quality);
+u8   __fastcall hwdInit(u32 voices, u32 rate, u32 format, u32 unused, u32 bufferFrames, u32 auxEnable, u32 flags);
 void __cdecl    hwdExit(void);
 
 // stream.c
@@ -118,12 +119,15 @@ void __cdecl streamHandle(void);
 void __cdecl streamFixGuards(void);
 
 // ds.c (the DirectSound output)
-RE_FUNC(0x004F4EE0, u8, __fastcall, ds_InitDirectSound,
-        (void* hwnd, u32* rate, u8* stereo, u8* bits, u32* x, void* info, u32 quality));
-RE_FUNC(0x004F4AD0, u8, __fastcall, ds_CreateBuffers,
-        (u32* rate, u8* stereo, u8* bits, u32* x, void* info, u32 quality));
-RE_FUNC(0x004F51B0, void, __cdecl, ds_ReleaseBuffers, (void));
-RE_FUNC(0x004F5230, void, __cdecl, ds_Shutdown, (void));
+u8   __fastcall ds_InitDirectSound(void* hwnd, u32* rate, u8* stereo, u8* bits, u32* outBufferFrames,
+                                   char* outDeviceName, u32 flags);
+u8   __fastcall ds_CreateBuffers(u32* rate, u8* stereo, u8* bits, u32* outBufferFrames, char* outDeviceName,
+                                 u32 flags);
+u8   __cdecl    ds_ReleaseBuffers(void);
+u8   __cdecl    ds_Shutdown(void);
+
+// hw.c
+void __cdecl sndTick(void);
 
 // Not ported yet (synth, sequencer, 3D sound).
 RE_FUNC(0x004F5AB0, void, __cdecl, dataInit, (void));

@@ -161,3 +161,11 @@ typedef struct SND_STREAM {
     u32 lastPos;         /* 0x10 */
     u32 user;            /* 0x14 */
 } SND_STREAM;            /* 0x18 */
+
+// ---------------------------------------------------------------- DirectSound output (ds.c)
+
+typedef struct DS_DEVICE_ENTRY {
+    u8   guid[16];
+    u8   isDefault;           /* 0x10 the entry has no GUID */
+    char description[0x103];  /* 0x11 */
+} DS_DEVICE_ENTRY;            /* 0x114 */

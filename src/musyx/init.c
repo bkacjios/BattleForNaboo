@@ -22,7 +22,7 @@ s32 __fastcall synthInitAll(u32 rate)
 RE_HOOK(0x004F4060, synthInitAll);
 
 // Voices are clamped to 64. Opens DirectSound (which may change the rate), then synthInitAll. 0 = success.
-s32 __fastcall sndInit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u32 unused, u16 auxEnable, u32 quality,
+s32 __fastcall sndInit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u32 unused, u16 auxEnable, u32 flags,
                        void* hwnd)
 {
     g_sndActive = 0;
@@ -32,7 +32,7 @@ s32 __fastcall sndInit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u32 un
     g_synthMaxMusicVoices = musicVoices;
     g_synthNumVoices = voices;
     u32 r = rate;
-    s32 err = hwInit(hwnd, &r, voices, unused, auxEnable, quality);
+    s32 err = hwInit(hwnd, &r, voices, unused, auxEnable, flags);
     if (err == 0)
         err = synthInitAll(r);
     return err;
@@ -40,7 +40,7 @@ s32 __fastcall sndInit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u32 un
 RE_HOOK(0x004F3FF0, sndInit);
 
 // As sndInit, using the DirectSound object already open.
-s32 __fastcall sndReinit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u16 auxEnable, u32 quality)
+s32 __fastcall sndReinit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u16 auxEnable, u32 flags)
 {
     g_sndActive = 0;
     if (voices > 0x40)
@@ -49,7 +49,7 @@ s32 __fastcall sndReinit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u16 
     g_synthMaxMusicVoices = musicVoices;
     g_synthNumVoices = voices;
     u32 r = rate;
-    s32 err = hwReinit(&r, voices, auxEnable, quality);
+    s32 err = hwReinit(&r, voices, auxEnable, flags);
     if (err == 0)
         err = synthInitAll(r);
     return err;
