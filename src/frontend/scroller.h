@@ -7,7 +7,7 @@
 void __cdecl Scroller_Run(void);
 HalMatrix* __stdcall Scroller_SetMatrix(f32 y);
 f32 __fastcall Scroller_BuildLetters(HalNodeData* data);
-void __stdcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 width, f32 height, f32* verts, u32 first);
+void __fastcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 width, f32 height, f32* verts, u32 first);
 void __fastcall Scroller_UncacheLetters(HalNodeData* data);
 void __fastcall Scroller_AddRow(HalObject* object, HalMesh* row);
 void __fastcall Scroller_AddObject(HalNodeData* data, HalObject* object);

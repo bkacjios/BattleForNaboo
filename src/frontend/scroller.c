@@ -115,7 +115,7 @@ HalMatrix* __stdcall Scroller_SetMatrix(f32 y)
 RE_HOOK(0x004C2190, Scroller_SetMatrix);
 
 // Makes the textured quad of a letter and its four vertices.
-void __stdcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 width, f32 height, f32* verts, u32 first)
+void __fastcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 width, f32 height, f32* verts, u32 first)
 {
     row->next = NULL;
     row->unk_04 = 0;
@@ -143,6 +143,7 @@ void __stdcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 wi
         }
     }
 }
+RE_HOOK(0x004C2800, Scroller_InitRow);
 
 void __fastcall Scroller_UncacheLetters(HalNodeData* data)
 {

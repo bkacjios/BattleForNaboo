@@ -494,7 +494,7 @@
 004c15d0	Scroller_Run	void __cdecl Scroller_Run(void)	Rogue Squadron 0043ec30, frontend/scroller.c
 004c2190	Scroller_SetMatrix	HalMatrix* __stdcall Scroller_SetMatrix(f32 y)	Rogue Squadron 0043f921, frontend/scroller.c
 004c2220	Scroller_BuildLetters	f32 __fastcall Scroller_BuildLetters(HalNodeData* data)	Rogue Squadron 0043f965, frontend/scroller.c
-004c2800	Scroller_InitRow		Rogue Squadron 00440135, frontend/scroller.c
+004c2800	Scroller_InitRow	void __fastcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 width, f32 height, f32* verts, u32 first)	Rogue Squadron 00440135, frontend/scroller.c
 004c2930	Scroller_UncacheLetters	void __fastcall Scroller_UncacheLetters(HalNodeData* data)	
 004c2960	Scroller_AddRow	void __fastcall Scroller_AddRow(HalObject* object, HalMesh* row)	
 004c29a0	Scroller_AddObject	void __fastcall Scroller_AddObject(HalNodeData* data, HalObject* object)	
