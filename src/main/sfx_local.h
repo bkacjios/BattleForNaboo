@@ -130,8 +130,9 @@ typedef struct DebrisFx {
 typedef struct TerrainHit {
     u8 unk_00[0x10];
     HalVec3 normal;         // +10
-    u8 unk_1c[0xc];
-} TerrainHit;
+    u8 unk_1c[0x18];
+} TerrainHit;               // 0x34, as CollideHit: World_HitRoom fills all of it
+_Static_assert(sizeof(TerrainHit) == 0x34, "TerrainHit");
 
 typedef struct WaterSprayFx {
     ObjBody body;
