@@ -32,20 +32,20 @@ void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)
     frame[0] = lead[0];
     HalVec3* dir = &frame[1];
     *dir = lead[0];
-    dir->x = (f32)((long double)dir->x - VF(0));
-    dir->y = (f32)((long double)dir->y - VF(4));
-    dir->z = (f32)((long double)dir->z - VF(8));
+    dir->x = hal_Rounded((long double)dir->x - VF(0));
+    dir->y = hal_Rounded((long double)dir->y - VF(4));
+    dir->z = hal_Rounded((long double)dir->z - VF(8));
     long double len = hal_VecNormalize(dir);
-    f32 dist = (f32)len;
+    f32 dist = hal_Rounded(len);
     if (len > 50.0f) {
         long double half = (long double)dist * 0.5f;
-        frame[0].x = (f32)(half * lead[1].x + frame[0].x);
-        frame[0].y = (f32)(half * lead[1].y + frame[0].y);
-        frame[0].z = (f32)(half * lead[1].z + frame[0].z);
+        frame[0].x = hal_Rounded(half * lead[1].x + frame[0].x);
+        frame[0].y = hal_Rounded(half * lead[1].y + frame[0].y);
+        frame[0].z = hal_Rounded(half * lead[1].z + frame[0].z);
         *dir = frame[0];
-        dir->x = (f32)((long double)dir->x - VF(0));
-        dir->y = (f32)((long double)dir->y - VF(4));
-        dir->z = (f32)((long double)dir->z - VF(8));
+        dir->x = hal_Rounded((long double)dir->x - VF(0));
+        dir->y = hal_Rounded((long double)dir->y - VF(4));
+        dir->z = hal_Rounded((long double)dir->z - VF(8));
         dist = (f32)hal_VecNormalize(dir);
     }
 
@@ -61,7 +61,7 @@ void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)
     f32 dot = hal_Rounded((long double)goal.w * q[3] + (long double)goal.z * q[2] + (long double)goal.x * q[0] +
                           (long double)goal.y * q[1]);
     long double angle = Math_Acos(dot) * 57.29578f;
-    f32 whole = (f32)angle;
+    f32 whole = hal_Rounded(angle);
     if (__builtin_fabsl(angle) > 1.0) {
         long double k = (long double)dt * 6.0f;
         if (k > 1.0f)
@@ -70,7 +70,7 @@ void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)
         f32 t = 1.0f;
         if (__builtin_fabsl(step) > 9.999999747378752e-05) {
             long double part = step / whole;
-            t = (f32)part;
+            t = hal_Rounded(part);
             if (part > 1.0f)
                 t = 1.0f;
         }
@@ -86,17 +86,17 @@ void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)
     speed *= 10.0f;
     if (!(speed >= VF(0x78))) {
         long double slower = VF(0x78) - (long double)dt * CF(0x90) * 4.0f;
-        VF(0x78) = (f32)slower;
+        VF(0x78) = hal_Rounded(slower);
         if (!(slower >= 0.0f))
             VF(0x78) = 0.0f;
     } else if (speed > VF(0x78)) {
-        VF(0x78) = (f32)((long double)dt * CF(0x88) * 4.0f + VF(0x78));
+        VF(0x78) = hal_Rounded((long double)dt * CF(0x88) * 4.0f + VF(0x78));
     }
     if (VF(0x78) > 0.0f) {
         long double step = (long double)dt * VF(0x78);
-        VF(0) = (f32)(step * VF(0xc) + VF(0));
-        VF(4) = (f32)(step * VF(0x10) + VF(4));
-        VF(8) = (f32)(step * VF(0x14) + VF(8));
+        VF(0) = hal_Rounded(step * VF(0xc) + VF(0));
+        VF(4) = hal_Rounded(step * VF(0x10) + VF(4));
+        VF(8) = hal_Rounded(step * VF(0x14) + VF(8));
     }
 }
 RE_HOOK(0x00492E40, Players_Follow);
@@ -113,14 +113,14 @@ u8 __thiscall Players_ApplyKnocks(u8* v, f32 dt)
             continue;
         any = 1;
         if (!k[0x10]) {
-            VF(0x24) = (f32)((long double)dt * push->x + VF(0x24));
-            VF(0x28) = (f32)((long double)dt * push->y + VF(0x28));
-            VF(0x2c) = (f32)((long double)dt * push->z + VF(0x2c));
+            VF(0x24) = hal_Rounded((long double)dt * push->x + VF(0x24));
+            VF(0x28) = hal_Rounded((long double)dt * push->y + VF(0x28));
+            VF(0x2c) = hal_Rounded((long double)dt * push->z + VF(0x2c));
             continue;
         }
-        VF(0x24) = (f32)((long double)VF(0x24) + push->x);
-        VF(0x28) = (f32)((long double)push->y + VF(0x28));
-        VF(0x2c) = (f32)((long double)VF(0x2c) + push->z);
+        VF(0x24) = hal_Rounded((long double)VF(0x24) + push->x);
+        VF(0x28) = hal_Rounded((long double)push->y + VF(0x28));
+        VF(0x2c) = hal_Rounded((long double)VF(0x2c) + push->z);
         if (k[0x11]) {
             long double strength = __builtin_sqrtl((long double)push->x * push->x + (long double)push->y * push->y +
                                                    (long double)push->z * push->z) *
@@ -160,7 +160,7 @@ static inline u8 Tint_Step(f32* cur, f32 goal, long double k)
     }
     if (size > 1.5)
         diff = (diff < 0.0f ? -1.0f : 1.0f) * 1.5f;
-    *cur = (f32)(diff * k + *cur);
+    *cur = hal_Rounded(diff * k + *cur);
     return 1;
 }
 
@@ -198,7 +198,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
     f32 goal[3];
     f32 scale = g_LevelHasRooms ? 0.003921569f : 0.002745098f;
     for (s32 i = 0; i < 3; i++)
-        goal[i] = (f32)((long double)(s32)rgb[i] * scale);
+        goal[i] = hal_Rounded((long double)(s32)rgb[i] * scale);
 
     long double k = AtMostOne((long double)dt * 4.0f);
     f32* cur = (f32*)(v + 0x16c);
@@ -221,7 +221,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
             }
         } else {
             long double red = AtMostOne((long double)VF(0x16c) * 4.0f);
-            VF(0x19c) = (f32)red;
+            VF(0x19c) = hal_Rounded(red);
             VF(0x1a0) = (f32)AtMostOne((long double)VF(0x170) * 4.0f);
             VF(0x1a4) = (f32)AtMostOne((long double)VF(0x174) * 4.0f);
             if (g_Cheats & 0x1000) {

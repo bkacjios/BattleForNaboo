@@ -41,14 +41,14 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         VF(0x78) = g_StartLevel == 0xd ? 15.0f : 20.0f;
         V3(0x24) = V3(0xc);
         long double speed = VF(0x78);
-        VF(0x24) = (f32)(speed * VF(0x24));
-        VF(0x28) = (f32)(speed * VF(0x28));
-        VF(0x2c) = (f32)(speed * VF(0x2c));
-        VF(0) = (f32)((long double)dt * VF(0x24) + VF(0));
-        VF(4) = (f32)((long double)dt * VF(0x28) + VF(4));
-        VF(8) = (f32)((long double)dt * VF(0x2c) + VF(8));
+        VF(0x24) = hal_Rounded(speed * VF(0x24));
+        VF(0x28) = hal_Rounded(speed * VF(0x28));
+        VF(0x2c) = hal_Rounded(speed * VF(0x2c));
+        VF(0) = hal_Rounded((long double)dt * VF(0x24) + VF(0));
+        VF(4) = hal_Rounded((long double)dt * VF(0x28) + VF(4));
+        VF(8) = hal_Rounded((long double)dt * VF(0x2c) + VF(8));
         long double left = (long double)g_HangarTimer - dt;
-        g_HangarTimer = (f32)left;
+        g_HangarTimer = hal_Rounded(left);
         if (!(left > 0.0f))
             c->unk_120 &= 0xfd7fffff;
         return 1;
@@ -117,7 +117,7 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
             g_HangarTimer = 0.0f;
             return 0;
         }
-        g_HangarTimer = (f32)((long double)g_HangarTimer + dt);
+        g_HangarTimer = hal_Rounded((long double)g_HangarTimer + dt);
         const f32* at = (const f32*)frame;
         long double z = (long double)at[2] - VF(8), y = (long double)at[1] - VF(4), x = (long double)at[0] - VF(0);
         if (!(__builtin_sqrtl(x * x + y * y + z * z) < 80.0f) && !(g_HangarTimer >= 2.0f))
@@ -162,18 +162,18 @@ u8 __fastcall Craft_ProbeGround(const u8* v, const HalVec3* dir, HalVec3* out)
     u8 steep = 0;
     if (Probe_At(VF(0), VF(8), dir, out, &steep, 0))
         return steep;
-    if (Probe_At((f32)((long double)VF(0xc) * 4.0f + VF(0)), (f32)((long double)VF(0x14) * 4.0f + VF(8)), dir, out,
+    if (Probe_At(hal_Rounded((long double)VF(0xc) * 4.0f + VF(0)), hal_Rounded((long double)VF(0x14) * 4.0f + VF(8)), dir, out,
                  &steep, 0))
         return steep;
-    if (Probe_At((f32)((long double)VF(0) - (long double)VF(0xc) * 3.0f),
-                 (f32)((long double)VF(8) - (long double)VF(0x14) * 3.0f), dir, out, &steep, 0))
+    if (Probe_At(hal_Rounded((long double)VF(0) - (long double)VF(0xc) * 3.0f),
+                 hal_Rounded((long double)VF(8) - (long double)VF(0x14) * 3.0f), dir, out, &steep, 0))
         return steep;
     // Quirk: this side only counts when it is both something else than a floor and sloped.
-    if (Probe_At((f32)((long double)VF(0x44) * 3.0f + VF(0)), (f32)((long double)VF(0x4c) * 3.0f + VF(8)), dir, out,
+    if (Probe_At(hal_Rounded((long double)VF(0x44) * 3.0f + VF(0)), hal_Rounded((long double)VF(0x4c) * 3.0f + VF(8)), dir, out,
                  &steep, 1))
         return steep;
-    Probe_At((f32)((long double)VF(0) - (long double)VF(0x44) * 3.0f),
-             (f32)((long double)VF(8) - (long double)VF(0x4c) * 3.0f), dir, out, &steep, 0);
+    Probe_At(hal_Rounded((long double)VF(0) - (long double)VF(0x44) * 3.0f),
+             hal_Rounded((long double)VF(8) - (long double)VF(0x4c) * 3.0f), dir, out, &steep, 0);
     return steep;
 }
 RE_HOOK(0x00493AD0, Craft_ProbeGround);

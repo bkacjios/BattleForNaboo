@@ -36,8 +36,8 @@ static f32 Angle_Wrap(long double angle)
     long double x = angle + 180.0f, y = 360.0;
     __asm__("1: fprem\n fnstsw %%ax\n sahf\n jp 1b" : "+t"(x) : "u"(y) : "ax", "cc");
     if (!(x >= 0.0f))
-        return (f32)(x + 180.0f);
-    return (f32)(x - 180.0f);
+        return hal_Rounded(x + 180.0f);
+    return hal_Rounded(x - 180.0f);
 }
 
 // How far the ground under the craft (+0x120 its normal) tilts an axis of the craft out of level, in degrees,
@@ -45,7 +45,7 @@ static f32 Angle_Wrap(long double angle)
 static long double Ground_Tilt(const u8* v, const HalVec3* axis)
 {
     long double inv = 1.0f / __builtin_sqrtl((long double)axis->z * axis->z + (long double)axis->x * axis->x);
-    f32 x = (f32)(inv * axis->x);
+    f32 x = hal_Rounded(inv * axis->x);
     long double z = inv * axis->z;
     f32 y = 0.0f;
     const HalVec3* normal = (const HalVec3*)(v + 0x120);
@@ -53,9 +53,9 @@ static long double Ground_Tilt(const u8* v, const HalVec3* axis)
     if (!(__builtin_fabsl(dot) > 0.009999999776482582))
         return 0.0f;
     long double k = -dot;
-    f32 px = (f32)(k * normal->x), py = (f32)(k * normal->y);
-    px = (f32)((long double)px + x);
-    py = (f32)((long double)py + y);
+    f32 px = hal_Rounded(k * normal->x), py = hal_Rounded(k * normal->y);
+    px = hal_Rounded((long double)px + x);
+    py = hal_Rounded((long double)py + y);
     f32 cosine = hal_Rounded((k * normal->z + z) * z + (long double)px * x + (long double)py * y);
     long double angle = Math_Acos(cosine) * 57.29578f * 0.5f;
     if (!(py >= 0.0f))
@@ -68,10 +68,10 @@ static void Craft_RenormQuat(u8* v)
 {
     f32* q = (f32*)(v + 0x68);
     long double inv = 1.0f / __builtin_sqrtl(Craft_QuatLengthSq(v));
-    q[0] = (f32)(inv * q[0]);
-    q[1] = (f32)(inv * q[1]);
-    q[2] = (f32)(inv * q[2]);
-    q[3] = (f32)(inv * q[3]);
+    q[0] = hal_Rounded(inv * q[0]);
+    q[1] = hal_Rounded(inv * q[1]);
+    q[2] = hal_Rounded(inv * q[2]);
+    q[3] = hal_Rounded(inv * q[3]);
     HalMatrix m;
     hal_QuatToMtx((const HalQuat*)q, &m);
     HalVec3* fwd = (HalVec3*)(v + 0xc);
@@ -105,11 +105,11 @@ static void Craft_ToFloor(u8* v, f32 floor)
     if (Near_Zero(lift))
         return;
     if (!g_LevelHasRooms) {
-        VF(4) = (f32)(lift + VF(4));
+        VF(4) = hal_Rounded(lift + VF(4));
         return;
     }
     HalVec3 to = V3(0);
-    to.y = (f32)(lift + to.y);
+    to.y = hal_Rounded(lift + to.y);
     u16* room = (u16*)(RE_AT(v + 0x30, u8*) + 0xe);
     World_TrackRoom(*room, (const HalVec3*)v, &to, room, 0, 0, 1);
     V3(0) = to;
@@ -120,15 +120,15 @@ static void Craft_HitSlope(Players* p, u32 n, u8* v, f32 dt)
 {
     HalVec3* vel = (HalVec3*)(v + 0x24);
     HalVec3 away;
-    away.x = (f32)((long double)VF(0x134) * -1.0f);
-    away.y = (f32)((long double)VF(0x138) * -1.0f);
+    away.x = hal_Rounded((long double)VF(0x134) * -1.0f);
+    away.y = hal_Rounded((long double)VF(0x138) * -1.0f);
     long double az = (long double)VF(0x13c) * -1.0f;
-    away.z = (f32)az;
+    away.z = hal_Rounded(az);
     long double into = az * vel->z + (long double)away.y * vel->y + (long double)away.x * vel->x;
-    f32 intof = (f32)into;
+    f32 intof = hal_Rounded(into);
 
     if (into < -0.2f) {
-        f32 damage = (f32)((long double)intof * 0.006666667f * -400.0f);
+        f32 damage = hal_Rounded((long double)intof * 0.006666667f * -400.0f);
         ImpactHit msg;
         WorldHit hit;
         msg.from = 0xffff;
@@ -143,9 +143,9 @@ static void Craft_HitSlope(Players* p, u32 n, u8* v, f32 dt)
         }
         msg.damage = (u16)(s32)damage;
         msg.sound = -2;
-        msg.push.x = (f32)((long double)vel->x * -20.0f);
-        msg.push.y = (f32)((long double)vel->y * -20.0f);
-        msg.push.z = (f32)((long double)vel->z * -20.0f);
+        msg.push.x = hal_Rounded((long double)vel->x * -20.0f);
+        msg.push.y = hal_Rounded((long double)vel->y * -20.0f);
+        msg.push.z = hal_Rounded((long double)vel->z * -20.0f);
         msg_SendToList(p->objId[n], 5, &msg);
         if (msg.sound >= 0)
             Sfx_PlayOnCraft(v, msg.sound);
@@ -182,7 +182,7 @@ static void Craft_HitSlope(Players* p, u32 n, u8* v, f32 dt)
     f32 cosine = hal_Rounded((long double)goal.x * q->x + (long double)goal.y * q->y + (long double)goal.w * q->w +
                              (long double)goal.z * q->z);
     long double angle = Math_Acos(cosine) * 57.29578f;
-    f32 whole = (f32)angle;
+    f32 whole = hal_Rounded(angle);
     // Quirk: when the craft already has the goal's attitude the original takes an unset quaternion.
     HalQuat turned = *q;
     if (__builtin_fabsl(angle) > 9.999999747378752e-05) {
@@ -192,7 +192,7 @@ static void Craft_HitSlope(Players* p, u32 n, u8* v, f32 dt)
         long double step = angle * k;
         f32 t = 1.0f;
         if (__builtin_fabsl(step) > 9.999999747378752e-05)
-            t = (f32)(step / whole);
+            t = hal_Rounded(step / whole);
         hal_QuatSlerp(q, &goal, t, &turned);
     }
     RE_AT(v + 0x15c, HalQuat) = goal;
@@ -212,27 +212,27 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     f32 pitchHi = CF(0x9c), pitchLo = CF(0x98);
     if ((c->unk_120 & 8) && !(__builtin_fabsl((long double)VF(0x10)) >= 0.949999988079071)) {
         long double tilt = Ground_Tilt(v, (const HalVec3*)(v + 0xc));
-        pitchHi = (f32)(tilt + pitchHi);
-        pitchLo = (f32)(tilt + pitchLo);
+        pitchHi = hal_Rounded(tilt + pitchHi);
+        pitchLo = hal_Rounded(tilt + pitchLo);
     }
     VF(0x334) = pitchHi;
     VF(0x338) = pitchLo;
     if (VF(0x50) > pitchHi && VF(0x5c) > 0.0f)
-        VF(0x5c) = (f32)(((long double)pitchHi - oldPitch) / dt);
+        VF(0x5c) = hal_Rounded(((long double)pitchHi - oldPitch) / dt);
     else if (!(VF(0x50) >= pitchLo) && !(VF(0x5c) >= 0.0f))
-        VF(0x5c) = (f32)(((long double)pitchLo - oldPitch) / dt);
+        VF(0x5c) = hal_Rounded(((long double)pitchLo - oldPitch) / dt);
 
     VF(0x54) = Angle_Wrap((long double)dt * VF(0x60) + VF(0x54));
     f32 speed = 1.0f;
     if (c->unk_120 & 8)
-        speed = (f32)((long double)VF(0x78) / CF(0x74));
+        speed = hal_Rounded((long double)VF(0x78) / CF(0x74));
     VF(0x58) = Angle_Wrap((long double)dt * VF(0x64) + VF(0x58));
 
     f32 rollHi = CF(0xb4), rollLo = CF(0xb0);
     if ((c->unk_120 & 8) && !(__builtin_fabsl((long double)VF(0x48)) >= 0.949999988079071)) {
         long double tilt = -Ground_Tilt(v, (const HalVec3*)(v + 0x44));
-        rollHi = (f32)(tilt + rollHi);
-        rollLo = (f32)(tilt + rollLo);
+        rollHi = hal_Rounded(tilt + rollHi);
+        rollLo = hal_Rounded(tilt + rollLo);
     }
     if (VF(0x1c) > 0.1f && !Ctrl_IsActionPressed(0, 0x10)) {
         u8 stop = !((long double)rollHi * speed > VF(0x58)) && g_Analog[1] > 0.0f;
@@ -246,8 +246,8 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     if ((c->unk_120 & 0x800) && !(c->unk_120 & 0x10000)) {
         long double level = __builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z);
         if (level > VF(0x78)) {
-            vel->x = (f32)(vel->x / level * VF(0x78));
-            vel->z = (f32)(vel->z / level * VF(0x78));
+            vel->x = hal_Rounded(vel->x / level * VF(0x78));
+            vel->z = hal_Rounded(vel->z / level * VF(0x78));
         }
     } else {
         if (vel->x > CF(0x74))
@@ -271,7 +271,7 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
         long double below = (long double)VF(0x130) - VF(4);
         u8 close = (flags & 4) ? !(below >= (long double)CF(0xf8) + 1.0f) : !(below >= CF(0xf8));
         if (close) {
-            f32 floor = (f32)((long double)VF(0x130) - CF(0xf8));
+            f32 floor = hal_Rounded((long double)VF(0x130) - CF(0xf8));
             if ((flags & 8) && !(flags & 0x8000)) {
                 if ((long double)vel->z * VF(0x13c) + (long double)vel->y * VF(0x138) +
                         (long double)VF(0x134) * vel->x >
@@ -290,17 +290,17 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     HalQuat about, turned;
     HalQuat* q = (HalQuat*)(v + 0x68);
     if (__builtin_fabsl((long double)VF(0x64)) > 0.0010000000474974513) {
-        hal_QuatFromAxisIndex(&about, 2, (f32)((long double)dt * VF(0x64)));
+        hal_QuatFromAxisIndex(&about, 2, hal_Rounded((long double)dt * VF(0x64)));
         hal_QuatMul(q, &about, &turned);
         *q = turned;
     }
     if (__builtin_fabsl((long double)VF(0x5c)) > 0.0010000000474974513) {
-        hal_QuatFromAxisIndex(&about, 0, (f32)((long double)dt * VF(0x5c)));
+        hal_QuatFromAxisIndex(&about, 0, hal_Rounded((long double)dt * VF(0x5c)));
         hal_QuatMul(q, &about, &turned);
         *q = turned;
     }
     if (__builtin_fabsl((long double)VF(0x60)) > 0.0010000000474974513) {
-        hal_QuatFromAxisIndex(&about, 1, (f32)((long double)dt * VF(0x60)));
+        hal_QuatFromAxisIndex(&about, 1, hal_Rounded((long double)dt * VF(0x60)));
         hal_QuatMul(&about, q, &turned);
         *q = turned;
     }

@@ -39,8 +39,8 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt);
 
 static inline HalVec3 Vec_Negated(const HalVec3* v)
 {
-    return (HalVec3){ (f32)((long double)v->x * -1.0f), (f32)((long double)v->y * -1.0f),
-                      (f32)((long double)v->z * -1.0f) };
+    return (HalVec3){ hal_Rounded((long double)v->x * -1.0f), hal_Rounded((long double)v->y * -1.0f),
+                      hal_Rounded((long double)v->z * -1.0f) };
 }
 
 // What gravity and the floor do to a craft's velocity: a wall too steep to stand on throws it off, a slope slides it
@@ -57,9 +57,9 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     VF(0x380) = 1.0f;
     HalVec3 pos = V3(0);
     HalVec3* vel = (HalVec3*)(v + 0x24);
-    HalVec3 step = { (f32)((long double)vel->x * dt), (f32)((long double)vel->y * dt),
-                     (f32)((long double)vel->z * dt) };
-    pos.y = (f32)((long double)step.y + pos.y);
+    HalVec3 step = { hal_Rounded((long double)vel->x * dt), hal_Rounded((long double)vel->y * dt),
+                     hal_Rounded((long double)vel->z * dt) };
+    pos.y = hal_Rounded((long double)step.y + pos.y);
     WorldHit hit;
     if (g_LevelHasRooms && World_HitRoom(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), v, &step, &hit, 0xff))
         pos = hit.pos;
@@ -67,14 +67,14 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     f32 floor = VF(0x12c);
     HalVec3 normal = Vec_Negated((const HalVec3*)(v + 0x134));
     HalVec3 away;
-    if (!(c->unk_120 & 0x100) && Craft_ProbeGround(v, vel, &away)) {
+    if ((c->unk_120 & 0x100) && Craft_ProbeGround(v, vel, &away)) {
         g_SteepNormal = Vec_Negated(&away);
         g_OnSteep = 1;
         VF(0x28) = 0.0f;
         return;
     }
 
-    f32 depth = (f32)((long double)floor - pos.y);
+    f32 depth = hal_Rounded((long double)floor - pos.y);
     u32 flags = c->unk_120;
     if ((flags & 8) && (flags & 0x4000000) && (long double)VF(4) - VF(0x3a0) > 20.0f) {
         if (!(g_LoopFlags & 0x4000)) {
@@ -88,13 +88,13 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
         normal.y >= -0.8f && !(flags & 0x40000000) && !(flags & 0x20000000)) {
         // Slides down the slope.
         long double along = (long double)normal.x * 5.0f;
-        f32 side = (f32)((long double)normal.z * 5.0f);
-        f32 sink = (f32)((long double)gravity * 0.2f);
+        f32 side = hal_Rounded((long double)normal.z * 5.0f);
+        f32 sink = hal_Rounded((long double)gravity * 0.2f);
         long double time = (long double)dt * 20.0f;
-        f32 timef = (f32)time;
-        vel->x = (f32)(time * along + vel->x);
-        vel->y = (f32)((long double)timef * sink + vel->y);
-        vel->z = (f32)((long double)timef * side + vel->z);
+        f32 timef = hal_Rounded(time);
+        vel->x = hal_Rounded(time * along + vel->x);
+        vel->y = hal_Rounded((long double)timef * sink + vel->y);
+        vel->z = hal_Rounded((long double)timef * side + vel->z);
         Vec_Deflect(p, vel, &normal, 1.0f);
         if (!(c->unk_120 & 0x4000000))
             VF(0x3a0) = VF(4);
@@ -105,7 +105,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     if ((long double)CF(0xf4) + CF(0xf4) > depth)
         c->unk_120 = flags & 0xfbffffff;
     if (c->unk_120 & 0x4000000)
-        VF(0x28) = (f32)((long double)dt * gravity * 4.0f + VF(0x28));
+        VF(0x28) = hal_Rounded((long double)dt * gravity * 4.0f + VF(0x28));
     if (c->unk_120 & 0x4000000)
         return;
 
@@ -116,14 +116,14 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
         return;
 
     long double phase = ((long double)VF(0x78) / CF(0x74) + 3.0f) * dt + g_BobPhase;
-    g_BobPhase = (f32)phase;
+    g_BobPhase = hal_Rounded(phase);
     if (phase > 100000.0f)
         g_BobPhase = -100000.0f;
     f32 bob = 0.0f;
     if (!(c->unk_120 & 0x40000) && c->type != 8) {
         long double wave = g_BobPhase;
         __asm__("fsin" : "=t"(wave) : "0"(wave));
-        bob = (f32)(wave * 0.1f);
+        bob = hal_Rounded(wave * 0.1f);
     }
     flags = c->unk_120;
     if (flags & 0x100)
@@ -141,10 +141,10 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     long double lift = 0.0f;
     if (!(flags & 0x8000))
         lift = -((long double)depth * gravity * 0.1f / CF(0xfc));
-    f32 rest = (f32)((long double)bob + CF(0xf4));
+    f32 rest = hal_Rounded((long double)bob + CF(0xf4));
     if (!(depth >= rest) && !uphill) {
         long double diff = (long double)depth - rest;
-        f32 difff = (f32)diff;
+        f32 difff = hal_Rounded(diff);
         long double sign = !(diff >= 0.0) ? -1.0f : 1.0f;
         long double size = __builtin_fabsl(difff);
         if (size > 0.004999999888241291) {
@@ -158,7 +158,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
         lift = !(lift >= 0.0f) ? -(long double)gravity : (long double)gravity;
     if (!(dt > 0.05f))
         lift = lift * dt * 20.0f;
-    VF(0x28) = (f32)((long double)VF(0x28) - lift);
+    VF(0x28) = hal_Rounded((long double)VF(0x28) - lift);
 
     // On a ceiling-steep slope the craft that runs into it loses grip.
     if (!g_LevelHasRooms && normal.y > -0.95f &&
@@ -169,7 +169,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
         if (!(k >= 0.0f))
             k = 0.0f;
         long double dot = (long double)t.z * normal.z + (long double)t.x * normal.x + (long double)t.y * normal.y;
-        VF(0x380) = (f32)(1.0f - (1.0f - k) * -dot);
+        VF(0x380) = hal_Rounded(1.0f - (1.0f - k) * -dot);
         return;
     }
     VF(0x380) = 1.0f;
@@ -206,7 +206,7 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
     }
 
     long double step = (long double)dt * CF(0x24) * 20.0f;
-    f32 stepf = (f32)step;
+    f32 stepf = hal_Rounded(step);
     long double goal = step + VF(0x78);
     u8 coasting = !(CF(0x24) < 0.0f || CF(0x24) > 0.0f);
     u32 flags = c->unk_120;
@@ -219,13 +219,13 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
             goal = CF(0x70);
     }
 
-    f32 base = (f32)((long double)stepf + VF(0x7c));
+    f32 base = hal_Rounded((long double)stepf + VF(0x7c));
     VF(0x7c) = base;
     if (coasting && (base < CF(0x78) || base > CF(0x78)) && !(flags & 0x10000) && !(flags & 0x4000000)) {
         if (base > CF(0x78))
-            VF(0x7c) = (f32)(base - AtMost((long double)base - CF(0x78), CF(0x8c)) * dt * 20.0f);
+            VF(0x7c) = hal_Rounded(base - AtMost((long double)base - CF(0x78), CF(0x8c)) * dt * 20.0f);
         else if (!(base >= CF(0x78)))
-            VF(0x7c) = (f32)(AtMost((long double)CF(0x78) - base, CF(0x8c)) * dt * 20.0f + base);
+            VF(0x7c) = hal_Rounded(AtMost((long double)CF(0x78) - base, CF(0x8c)) * dt * 20.0f + base);
     }
     if (!(c->unk_120 & 0x10000)) {
         if (VF(0x7c) > CF(0x74))
@@ -236,19 +236,19 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
     flags = c->unk_120;
     if (!(flags & 0x10000) && !(flags & 0x4000000) && (flags & 8) && !(VF(0x7c) < 0.0f || VF(0x7c) > 0.0f))
         goal = 0.0f;
-    f32 speed = (f32)(goal * VF(0x380));
+    f32 speed = hal_Rounded(goal * VF(0x380));
     VF(0x78) = speed;
 
     if (!(c->unk_120 & 0x4000000) && !(c->unk_120 & 0x4000)) {
-        CF(0) = (f32)((long double)speed * VF(0xc) + CF(0));
+        CF(0) = hal_Rounded((long double)speed * VF(0xc) + CF(0));
         if (!(c->unk_120 & 8) || (c->unk_120 & 0x8000))
-            CF(4) = (f32)((long double)speed * VF(0x10) + CF(4));
-        CF(8) = (f32)((long double)speed * VF(0x14) + CF(8));
+            CF(4) = hal_Rounded((long double)speed * VF(0x10) + CF(4));
+        CF(8) = hal_Rounded((long double)speed * VF(0x14) + CF(8));
 
         long double s;
         if (coasting) {
             long double t = (long double)dt + VF(0x3a8);
-            VF(0x3a8) = (f32)t;
+            VF(0x3a8) = hal_Rounded(t);
             if (t > 10.0f) {
                 s = 1.0f;
                 VF(0x3a8) = 10.0f;
@@ -271,7 +271,7 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
             long double h = (3.0f - (a + a)) * a * a;
             if (!(h >= 0.3f)) {
                 long double t = (long double)dt + VF(0x3ac);
-                VF(0x3ac) = (f32)t;
+                VF(0x3ac) = hal_Rounded(t);
                 if (t > 20.0f)
                     VF(0x3ac) = 20.0f;
             } else {
@@ -285,15 +285,15 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
         // `s` is how fast the velocity follows the speed where the craft slides (0x800).
         u8 slides = (c->unk_120 & 0x800) && !(c->unk_120 & 0x10000);
         if (slides)
-            VF(0x24) = (f32)(s * CF(0) * dt * 20.0f + VF(0x24));
+            VF(0x24) = hal_Rounded(s * CF(0) * dt * 20.0f + VF(0x24));
         else
             VF(0x24) = CF(0);
         if ((c->unk_120 & 8) && !(c->unk_120 & 0x8000))
-            VF(0x28) = (f32)((long double)CF(4) + VF(0x28));
+            VF(0x28) = hal_Rounded((long double)CF(4) + VF(0x28));
         else
             VF(0x28) = CF(4);
         if (slides)
-            VF(0x2c) = (f32)(s * CF(8) * dt * 20.0f + VF(0x2c));
+            VF(0x2c) = hal_Rounded(s * CF(8) * dt * 20.0f + VF(0x2c));
         else
             VF(0x2c) = CF(8);
         // Quirk: flag 0x400 here guards a side push of 0, which never happens.
@@ -309,18 +309,18 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
             msg.to = 0xffff;
             msg.kind = 0x11;
             msg.damage = (u16)(s32)((long double)dt * CF(0xec) * 0.2f);
-            msg.push.x = (f32)((long double)VF(0x24) * -20.0f);
-            msg.push.y = (f32)((long double)VF(0x28) * -20.0f);
-            msg.push.z = (f32)((long double)VF(0x2c) * -20.0f);
+            msg.push.x = hal_Rounded((long double)VF(0x24) * -20.0f);
+            msg.push.y = hal_Rounded((long double)VF(0x28) * -20.0f);
+            msg.push.z = hal_Rounded((long double)VF(0x2c) * -20.0f);
             msg.hit = &hit;
             msg.sound = -2;
             msg_SendToList(g_PlayerObjIds[n], 5, &msg);
             if (msg.sound >= 0)
                 Sfx_PlayOnCraft(v, msg.sound);
             c->unk_120 |= 0x20000000;
-            VF(0x24) = (f32)((long double)VF(0x24) * 0.8f);
-            VF(0x28) = (f32)((long double)VF(0x28) * 0.8f);
-            VF(0x2c) = (f32)((long double)VF(0x2c) * 0.8f);
+            VF(0x24) = hal_Rounded((long double)VF(0x24) * 0.8f);
+            VF(0x28) = hal_Rounded((long double)VF(0x28) * 0.8f);
+            VF(0x2c) = hal_Rounded((long double)VF(0x2c) * 0.8f);
             landed = 1;
         }
     }
