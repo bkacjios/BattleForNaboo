@@ -88,6 +88,65 @@ typedef struct HalFrameTiming {
 /* Called from the multimedia timer thread (hal_hook.c). */
 typedef void (*HalHookFn)(void);
 
+// ---------------------------------------------------------------- scene (hal_scene.c)
+
+/* HalObject.flags; bits not listed are passed to the display list. */
+enum {
+    HALOBJ_INSTANCE   = 0x00000004,     /* geometry belongs to HalObject.source */
+    HALOBJ_CACHE      = 0x00000008,     /* keep the compiled display list */
+    HALOBJ_CACHED     = 0x00000010,     /* the kept list is valid */
+    HALOBJ_FIXEDDEPTH = 0x00080000,     /* drawn at fogDist */
+    HALOBJ_SPRITES    = 0x40000000,
+    HALOBJ_HEIGHTMAP  = 0x80000000,
+    HALOBJ2_BUILT     = 0x20000000      /* HalObject.flags2: compiled this frame */
+};
+
+typedef struct HalObject {
+    struct HalObject *next;     /* +0x00 */
+    struct HalObject *source;   /* +0x04 for instances */
+    u32  flags;                 /* +0x08 */
+    u8   unk_0c[0x20];          /* +0x0c geometry */
+    u32  flags2;                /* +0x2c */
+    u32  frameStamp;            /* +0x30 */
+    u8  *solidDL;               /* +0x34 */
+    u8  *transDL;               /* +0x38 */
+    HalDLBlock *dlBlocks;       /* +0x3c */
+    u32  unk_40;
+    HalDLBlock *dlTail;         /* +0x44 */
+    u32  unk_48;
+    f32  fogDist;               /* +0x4c */
+} HalObject;
+
+/* The part of a scene node that is drawn. */
+typedef struct HalNodeData {
+    HalObject *objects;         /* +0x00 */
+    HalMatrix local;            /* +0x04 node to parent */
+} HalNodeData;
+
+typedef struct HalNode {
+    struct HalNode *next;       /* +0x00 */
+    struct HalNode *prev;       /* +0x04 */
+    struct HalNode *children;   /* +0x08 */
+    HalNodeData *data;          /* +0x0c */
+} HalNode;
+
+/* Opaque list entry. */
+typedef struct HalSolidEntry {
+    u8 *dl;                     /* +0x00 */
+    HalMatrix *modelView;       /* +0x04 matrix pair in the frame's matrix pool */
+    HalMatrix *viewToModel;     /* +0x08 */
+    HalObject *object;          /* +0x0c */
+} HalSolidEntry;
+
+/* Translucent list entry, linked into one of 64 depth buckets of its view. */
+typedef struct HalTransEntry {
+    struct HalTransEntry *next; /* +0x00 */
+    u8 *dl;                     /* +0x04 */
+    HalMatrix *modelView;       /* +0x08 */
+    HalMatrix *viewToModel;     /* +0x0c */
+    HalObject *object;          /* +0x10 */
+} HalTransEntry;
+
 // ---------------------------------------------------------------- materials
 
 typedef struct HalMaterial {
@@ -284,3 +343,19 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
 u8* __fastcall hal_EmitMaterial(u8* dl, u16 material, u8 flags);
 u8* __fastcall hal_EmitBlendOpaque(u8* dl, u32 objectFlags, u16 material, u8 materialFlags);
 u8* __fastcall hal_EmitBlendTrans(u8* dl, u32 objectFlags, u16 material, u8 materialFlags);
+
+// ---------------------------------------------------------------- scene (hal_scene.c)
+
+void __fastcall hal_CompileObject(HalObject* obj);
+u8* __cdecl hal_NextSortStamp(void);
+u8* __fastcall hal_EmitSurface(u8* dl, u16 material, u32 objectFlags, u8 materialFlags);
+u8* __fastcall hal_EmitSurfaceTrans(u8* dl, u16 material, u32 objectFlags, u8 materialFlags);
+void __fastcall hal_ObjectBeginDL(HalObject* obj);
+void __fastcall hal_ObjectStamp(HalObject* obj);
+void __fastcall hal_SetFogDistance(const HalView* view, f32 distance);
+void __fastcall hal_DrawObject(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* obj, const HalView* view);
+void __fastcall hal_BuildObjectDL(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* geometry, HalObject* obj,
+                                  const HalView* view);
+void __fastcall hal_DrawTerrainObject(const HalMatrix* modelView, HalObject* obj, const HalView* view);
+u8 __fastcall hal_DrawNodeList(HalNode* node, const HalMatrix* parentModelView, const HalMatrix* parentViewToModel,
+                               const HalView* view);

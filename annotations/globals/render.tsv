@@ -83,6 +83,7 @@
 005fb86e	g_CpuMHz	u16	
 005fb874	g_halUnk5FB874	u32	
 005fb878	g_halUnk5FB878	u32	
+005fb880	g_halSolidList	HalSolidEntry[]	
 005ff8a0	g_halViewBuckets	u8[]	
 006010a0	g_halDLHeadPtr	HalDLBlock**	
 006020c0	g_halSortTable	u32[]	
@@ -93,6 +94,7 @@
 006024d0	g_halRenderModeFog	u32	
 006024d8	g_halFrameChain	HalDLBlock*[]	
 006024e4	g_halUnk6024E4	u32	
+00602500	g_halTransList	HalTransEntry[]	
 00604d00	g_halMaterials	HalMaterial[]	
 00616d04	g_halDLEnd	u8*	
 0061ad28	g_halSortKeys	u16[]	

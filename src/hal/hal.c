@@ -75,8 +75,8 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halFrameTail     RE_GLOBAL(0x005FB2E0, HalDLBlock*)
 #define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock**)      // of the chain being built
 #define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock**)
-#define g_halRenderModeFog RE_GLOBAL(0x006024D0, u32)               // fog start in DLOP_RENDER_MODE
-#define g_halRenderModeNear RE_GLOBAL(0x0061BE80, u32)
+#define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)               // fog start in DLOP_RENDER_MODE
+#define g_halRenderModeNear RE_GLOBAL(0x0061BE80, f32)
 #define g_halUncacheCount  RE_GLOBAL(0x005F52A8, u32)
 #define g_halUncacheList   RE_ARRAY(0x005FB300, HalDLBlock*)
 #define g_halMatrixPool    RE_ARRAY(0x005F5518, u8*)                // [2], 0xc000 bytes
@@ -412,8 +412,8 @@ u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view)
     dl[0] = 0x07;
     *(u16*)(dl + 2) = flags;
     dl[1] = quality;
-    *(u32*)(dl + 4) = g_halRenderModeFog;
-    *(u32*)(dl + 8) = g_halRenderModeNear;
+    *(f32*)(dl + 4) = g_halRenderModeFog;
+    *(f32*)(dl + 8) = g_halRenderModeNear;
     *(f32*)(dl + 0x0C) = view ? view->zNear : 0.2f;
     *(f32*)(dl + 0x10) = view ? view->zFar : 1.0f;
     return dl + 0x14;
