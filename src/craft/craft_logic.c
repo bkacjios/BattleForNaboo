@@ -59,12 +59,20 @@ RE_FUNC(0x00497090, void, __thiscall, Players_Unk497090, (Players* p, u32 n, f32
 RE_FUNC(0x004D0CC0, void, __fastcall, Fx_Unk4D0CC0, (void* effect, const void* velocity, f32 dt));
 RE_FUNC(0x004D0910, u32, __fastcall, Fx_Unk4D0910, (void* inst, u32 unused));
 RE_FUNC(0x00496D90, void, __thiscall, Players_Unk496D90, (Players* p, u32 n));
-RE_FUNC(0x0048A580, CraftVars*, __thiscall, Players_Create, (Players* p, u32 n, u32 type));
+RE_FUNC(0x00505601, void*, __cdecl, crt_new, (u32 size));
+RE_FUNC(0x004897E0, void, __thiscall, Players_SetCamDistanceBits, (Players* p, u32 bits));
+RE_FUNC(0x00489800, void, __fastcall, Players_SetCameraDistance, (Players* p));
+RE_FUNC(0x004EFA30, void, __thiscall, Players_InitRumble, (Players* p, u32 n));
 RE_FUNC(0x004D1680, void, __fastcall, Fx_Unk4D1680, (u8 n));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
 RE_FUNC(0x004EF9E0, void, __thiscall, Players_StopRumble, (Players* p, u32 n));
 
+#define g_CraftRecords   RE_ARRAY(0x0054C778, CraftVars)
+
 void __thiscall Players_Remove(Players* p, s32 n);
+CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type);
+void __thiscall Players_SetUpModel(Players* p, u32 n);
+void __thiscall Players_Respawn(Players* p, u32 n);
 void __thiscall Players_Reset(Players* p, u32 n);
 void __thiscall Players_ApplyCheats(Players* p, s32 n);
 void __thiscall Players_Kill(Players* p, u32 n, u32 kind, const void* hit);
@@ -379,6 +387,90 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     VU(0x424) = (u32)sound;
 }
 RE_HOOK(0x0048D120, Players_CreateObject);
+
+// A new craft of a type: clears the record and the variables of the object, picks the tuning and the handler of the
+// type, puts the craft into the level and creates its object.
+CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)
+{
+    Players_Remove(p, n);
+    CraftVars* record = &g_CraftRecords[n];
+    p->craft[n] = record;
+    __builtin_memset(record, 0, 0x124);
+    void* memory = crt_new(0x454);
+    *(void**)((u8*)p->craft[n] + 0x6c) = memory;
+    u8* v = Players_Vars(p->craft[n]);
+
+    static const u16 zero[] = {
+        0x0c, 0x10, 0x18, 0x20, 0x24, 0x28, 0x2c, 0x30, 0x38, 0x3c, 0x40, 0x44, 0x48, 0x4c, 0x50, 0x54, 0x58, 0x5c,
+        0x60, 0x64, 0x6c, 0x70, 0x74, 0x78, 0x7c, 0x80, 0x84, 0x120, 0x128, 0x12c, 0x130, 0x134, 0x13c, 0x140, 0x144,
+        0x148, 0x154, 0x158, 0x160, 0x164, 0x168, 0x16c, 0x170, 0x174, 0x2cc, 0x2d0, 0x300, 0x304, 0x308, 0x314,
+        0x318, 0x31c, 0x32c, 0x330, 0x334, 0x338, 0x344, 0x378, 0x384, 0x388, 0x38c, 0x390, 0x398, 0x39c, 0x3a0,
+        0x3a4, 0x3a8, 0x3ac, 0x41c, 0x428
+    };
+    for (u32 i = 0; i < sizeof zero / sizeof zero[0]; i++)
+        VU(zero[i]) = 0;
+    static const u16 one[] = { 0x14, 0x1c, 0x68, 0x124, 0x138, 0x15c, 0x30c, 0x310, 0x33c, 0x380 };
+    for (u32 i = 0; i < sizeof one / sizeof one[0]; i++)
+        VF(one[i]) = 1.0f;
+    VF(0x34) = 320.0f;
+    VB(0x118) = 0;
+    VB(0x14c) = 0;
+    VB(0x14d) = 0;
+    for (s32 i = 0; i < 4; i++) {
+        VB(0x2d4 + i) = 0xff;
+        VU(0x2d8 + i * 4) = 0;
+        VU(0x2e8 + i * 4) = 0;
+    }
+    VU(0x2f8) = 0xffff;
+    VU(0x2fc) = 0xffff;
+    VU(0x150) = 6;
+    VB(0x37c) = 0;
+    VB(0x37d) = 0;
+    VB(0x37e) = 0;
+    VB(0x394) = 0;
+    VB(0x420) = 0;
+    VU(0x424) = 0xffffffff;
+    VU(0x418) = 0xffffffff;
+    VU(0x42c) = 0xffff;
+    VU(0x430) = 0xffff;
+    VU(0x140) = n;
+
+    // The tuning function and the handler, as the jump table thunks the original stores.
+    u32 tune, handler;
+    switch (type) {
+    case 1:  tune = 0x0040128F; handler = 0x004021DF; break;
+    case 2:  tune = g_LevelHasRooms ? 0x00401384 : 0x00402298; handler = 0x00402991; break;
+    case 3:  tune = g_LevelHasRooms ? 0x00402A81 : 0x0040284C; handler = 0x00402B80; break;
+    case 5:  tune = 0x00401CD0; handler = 0x00402135; break;
+    case 6:  tune = 0x00402BE4; handler = 0x0040152D; break;
+    case 7:  tune = 0x00402DC4; handler = 0x004018CF; break;
+    case 8:  tune = 0x00402E82; handler = 0x0040244B; break;
+    case 9:  tune = 0x0040130C; handler = 0x00401F87; break;
+    case 10: tune = 0x00401C8F; handler = 0x004016B8; break;
+    case 11: tune = 0x004019A1; handler = 0x00402E28; break;
+    default: tune = 0x00402E8C; handler = 0x004013FC; break;   // type 4 and anything else
+    }
+    *(u32*)((u8*)p->craft[n] + 0x11c) = RE_CODE(tune);
+    Players_Respawn(p, n);
+    ObjId id = Obj_Create((void*)RE_CODE(handler), p->craft[n], 4, 0x64);
+    Players_SetUpModel(p, n);
+    p->objId[n] = id;
+    CraftVars* c = n < 2 ? p->craft[n] : NULL;
+    *(u32*)(Players_Vars(c) + 0x2f8) = id;
+    VU(0x340) = 1;
+    c = n < 2 ? p->craft[n] : NULL;
+    u8 warned = (c->unk_120 & 0x40) != 0;
+    VB(0x420) = warned;
+    // Quirk: a player number above 1 reads through a null pointer.
+    c = n < 2 ? p->craft[n] : NULL;
+    if (c->unk_120 & 0x100)
+        Players_SetCamDistanceBits(p, 0x42700000);     // 60.0f
+    else
+        Players_SetCameraDistance(p);
+    Players_InitRumble(p, n);
+    return p->craft[n];
+}
+RE_HOOK(0x0048A580, Players_Create);
 
 // Draws a craft, fading with the camera's distance to it, its trail and its shadow.
 void __thiscall Players_Draw(Players* p, u32 n, ModelView* view)

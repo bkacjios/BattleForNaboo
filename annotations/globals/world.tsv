@@ -60,7 +60,7 @@
 0054c690	g_DefaultHeight	f32	the height where there is no ground at all
 0054c700	g_PlayerCraft	CraftVars*	
 0054c708	g_PlayerObjIds	u32	
-0054c778	g_CraftRecords	CraftVars[2]	
+0054c778	g_CraftRecords	CraftVars	
 0054c9c0	g_Unk_54c9c0	u8	the falling craft has exploded
 0054ca58	g_WeaponModels	uint[14]	
 0054ca90	g_BombSpriteId	ushort	

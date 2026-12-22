@@ -123,6 +123,7 @@
 0048a470	CraftRecords_RegisterExit	void __cdecl CraftRecords_RegisterExit(void)	craft/players.c
 0048a490	CraftRecords_Destruct	void __cdecl CraftRecords_Destruct(void)	craft/players.c
 0048a4c0	Players_ApplyCheats	void __thiscall Players_ApplyCheats(Players* p, s32 n)	craft/players.c
+0048a580	Players_Create	CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)	
 0048acd0	Players_Remove	void __thiscall Players_Remove(Players* p, s32 n)	craft/players.c
 0048ad50	Players_SetUpModel	void __thiscall Players_SetUpModel(Players* p, u32 n)	craft/craft_logic.c
 0048b200	Players_ApplyUpgrades	void __thiscall Players_ApplyUpgrades(Players* p, u32 n)	craft/craft_logic.c
