@@ -1,6 +1,7 @@
 #addr	name	type	comment
 0051b198	g_LevelAngle	f32	a constant
 005220b4	g_LoopSounds	LoopSound[]	
+005233d8	g_TextSets	TextSet*	
 00528130	g_LevelParams	LevelParams[]	
 00528bf0	g_CraftModels	uint	
 0052b670	g_CraftUnk_52b670	u8[]	per craft type
@@ -10,6 +11,9 @@
 0052bb00	g_BobPhase	f32	the first entry of the table of levels, which no level uses
 0052bd1c	g_ProjAxes	s32	
 0052bd38	g_RoomHitsDepth	s32	
+0052bd68	g_SliderFillColour	u8[3]	
+0052bd6c	g_TextColour1	u8[3]	
+0052f214	g_BlankLine	char	one space
 0052fed0	g_ControlPresets	ControlPreset[]	
 00530108	g_SelectGamePictures	Picture[16]	
 005302a0	g_SelectGameRects	MenuRect[10]	
@@ -24,11 +28,18 @@
 00530ac0	g_LevelSpeech	u16[19]	by level, 1 more than the sample
 00530ae8	g_LevelLightSpeed	f32[3]	
 00530af8	g_LevelLightRadius	f32[3]	
+00530bf0	g_LegalLines	char*[12]	
+00530c20	g_LegalLinesLoaded	char*[12]	used when the text table is loaded
 00531374	g_Alphabet	const char*	
+005423e8	g_TimersActive	u32	
+005423f0	g_Gravity	f32	
+00542d2e	g_ScreenHeight	u16	
+00542d30	g_TimersExpired	u32	
 00542d34	g_StartLevel	u8	
 00542d35	g_LevelHasRooms	u8	
 00542d50	g_StartDelay	f32	
-00542d54	g_LevelCounters	int[128]	
+00542d54	g_LevelCounters	s32[0x80]	
+0054303c	g_TextTableLoaded	u8	
 00543040	g_Time	f32	
 00543074	g_Cheats	u32	cheats
 0054307e	g_SpeechVolume	u8	
@@ -37,7 +48,7 @@
 0054309c	g_LastLevel	u8	the last one that is open
 005430a4	g_LoadedSlot	u8	
 005430a5	g_SelectedLevel	u8	
-005430a8	g_ObjLists	ObjId	
+005430a8	g_ObjLists	ObjId[21]	
 005430d4	g_LaserList	u32	
 005430d8	g_BombList	u32	
 005430ec	g_HitList	ObjId	
@@ -45,7 +56,7 @@
 00543100	g_Unk_543100	f32	seconds since the craft appeared
 00543108	g_LevelResGroup	s32	resource group of the current level
 0054310c	g_HasGround	u8	
-00543110	g_LevelFlags	uint[4]	
+00543110	g_LevelFlags	u32[4]	
 00543298	g_GameThreadId	u32	
 00543810	g_PlayerShots	uint	
 00543814	g_PlayerHits	u32	
@@ -147,6 +158,21 @@
 00555ec0	g_StopVoice	u8	
 00555ec4	g_LevelCancelled	u32	
 00555ec8	g_VoiceVolume	u8	
+00555ed4	g_EmptyLine	char	
+00555ed8	g_BorderTime0	f32	the logo moves between these times
+00555edc	g_LogoPicture	Backdrop*	"sw_logo"
+00555ee0	g_BorderTime1	f32	
+00555ee8	g_LogoFromX	f32	
+00555eec	g_LogoFromY	f32	
+00555ef0	g_LogoFromZ	f32	
+00555ef4	g_LogoFirst	u8	
+00555ef8	g_FactorPicture	Backdrop*	
+00555efc	g_F5Picture	Backdrop*	
+00555f00	g_F5Green	f32	how strong the pulsing still is
+00555f04	g_F5Time	f32	
+00555f08	g_LogoToX	f32	
+00555f0c	g_LogoToY	f32	
+00555f10	g_LogoToZ	f32	
 00555fe4	g_HudFont	Font*	
 00555fe8	g_HudFontHigh	Font*	characters from 0x80 on
 00556ee0	g_Wheel	u8*	

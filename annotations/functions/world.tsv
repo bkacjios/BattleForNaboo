@@ -300,3 +300,7 @@
 004bf170	SelectLevel_NopOpen	void __cdecl SelectLevel_NopOpen(void)	
 004bf190	SelectLevel_NopClose	void __cdecl SelectLevel_NopClose(void)	
 004bf1b0	SelectLevel_UpdateEnvLight	void __cdecl SelectLevel_UpdateEnvLight(void)	
+004bf280	Title_CopyrightPage	void __cdecl Title_CopyrightPage(void)	
+004bf930	Title_DrawBorder	void __fastcall Title_DrawBorder(u8 which, HalView* view)	
+004bfcf0	Title_LoadLogoPictures	void __cdecl Title_LoadLogoPictures(void)	
+004bfd60	Title_Logos	void __cdecl Title_Logos(void)	
