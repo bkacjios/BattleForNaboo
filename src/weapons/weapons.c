@@ -19,7 +19,7 @@
 #define g_WeaponInfo       RE_GLOBAL(0x0054CA98, WeaponInfo*)
 #define g_LaserSlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_LaserSlots       RE_ARRAY(0x0054CBD8, u8)     // 4
-#define g_Unk_54ccc0       RE_GLOBAL(0x0054CCC0, u8)
+#define g_Unk_54ccc0       RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing
 #define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)   // 14
 
 RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,

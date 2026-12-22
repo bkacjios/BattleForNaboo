@@ -46,3 +46,7 @@
 0054c778	g_CraftRecords	CraftVars[2]	
 00528130	g_LevelParams	LevelParams[]	
 0054a164	g_Unk_54a164	void*	
+005220b4	g_LoopSounds	LoopSound[]	
+0054ccb8	g_Debris	DebrisState*	
+0054ccc0	g_LoopSoundBits	byte	
+0054ce00	g_ExplosionCount	uint	
