@@ -139,6 +139,22 @@
 00435830	Ray_HitsSphere	u8 __fastcall Ray_HitsSphere(const f32* sphere, const HalVec3* origin, const HalVec3* delta)	
 00435950	Model_RayTest	s32 __fastcall Model_RayTest(ModelInst* inst, const HalVec3* origin, const HalVec3* delta, ModelHit* out, f32 maxT)	Rogue Squadron 00464840, main/camera_util.c
 00435bc0	Model_RayTestShapes	s32 __fastcall Model_RayTestShapes(ModelInst* inst, const HalVec3* origin, const HalVec3* delta, ModelHit* out, f32 maxT)	Rogue Squadron 00464ae4, main/camera_util.c
+0043f420	Script_Run	u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, u32 arg, LevelActor* actor)	
+0043fa30	Script_If_Flag	u8 __fastcall Script_If_Flag(const u8* cmd)	
+0043fab0	Script_SetFlag	u8 __fastcall Script_SetFlag(const u8* cmd)	
+0043fb30	Script_If_Counter	u8 __fastcall Script_If_Counter(const u8* cmd)	
+0043fbf0	Script_SetCounter	u8 __fastcall Script_SetCounter(const u8* cmd)	
+0043fc20	Script_AddToCounter	u8 __fastcall Script_AddToCounter(const u8* cmd)	
+0043fc90	Script_If_Timer	u8 __fastcall Script_If_Timer(const u8* cmd)	
+0043fce0	Script_StartTimer	u8 __fastcall Script_StartTimer(const u8* cmd)	
+0043fd50	Script_StopTimer	u8 __fastcall Script_StopTimer(const u8* cmd)	
+0043fda0	Script_AddSpeechChoice	u8 __fastcall Script_AddSpeechChoice(const u8* cmd)	
+0043fdf0	Script_SpeakOne	u8 __fastcall Script_SpeakOne(const u8* cmd)	
+0043fee0	Script_SongFadeTo	u8 __fastcall Script_SongFadeTo(const u8* cmd)	
+0043ff20	Script_SongQueue	u8 __fastcall Script_SongQueue(const u8* cmd)	
+0043ff60	Script_SongFadeOut	u8 __fastcall Script_SongFadeOut(const u8* cmd)	
+0043ff90	Script_SongPlay	u8 __fastcall Script_SongPlay(const u8* cmd)	
+0043ffd0	Script_PlaySound	u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)	
 00441e00	Ai_AngleTo		Rogue Squadron 0040141c, ai/ai.c
 00442ed0	AiGun_Setup		Rogue Squadron 00402672, ai/ai.c
 00443300	Ai_TurnToLeader		Rogue Squadron 00402b49, ai/ai.c

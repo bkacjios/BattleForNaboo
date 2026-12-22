@@ -4,6 +4,7 @@
 005215e0	g_AppFirstPreInit	u8	
 005216bc	g_StartCraft	u8[20]	by level
 005216d0	g_LevelCutscenes	s8	[4] number + 1, -1 ends
+00522d14	g_ScriptSounds	u32[11]	[3]
 005233d8	g_TextSets	TextSet*[9]	
 00523490	g_ModelLodDist	f32[5]	default
 005423d8	g_TextLines	char**	sorted by key; the text follows the key's NUL
@@ -127,7 +128,10 @@
 0054468c	g_ModelSphereFree	u8	
 005448f0	g_StreamState	u16	what the thread is doing, for debugging
 0054698c	g_NumStreaming	u16	
-0054c4b8	g_LevelFile	u8*	
+005483b8	g_SpeechChoices	u16[8]	for Script_SpeakOne
+00548550	g_ScriptRadius	f32	of the commands naming an actor, 0: its group
+00548556	g_NumSpeechChoices	u16	
+0054c4b8	g_Level	u8*	
 0054c700	g_GameConfig	u8*	
 0054c708	g_PlayerObjIds	u32[2]	
 0054c710	g_PlayerLives	s32	
