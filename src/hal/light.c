@@ -131,6 +131,13 @@ void __fastcall light_Transform(HalLight* light, const HalMatrix* m)
 }
 RE_HOOK(0x00411420, light_Transform);
 
+// A store to a float that the original reloads: keeps the compiler from using the unrounded register value.
+static inline f32 Rounded(x87 v)
+{
+    volatile f32 s = (f32)v;
+    return s;
+}
+
 static inline void FetchVector(HalVec3* v, const u8* base, u32 index)
 {
     const s16* s = (const s16*)(base + index * 8);
@@ -177,9 +184,9 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                 const HalVec3* vertex;
                 switch (l->type) {
                 case LIGHT_AMBIENT:
-                    red += matR * l->color.x;
-                    green += matG * l->color.y;
-                    blue += matG * l->color.z;      // Quirk: the green material colour
+                    red = Rounded((x87)matR * l->color.x + red);
+                    green = Rounded((x87)matG * l->color.y + green);
+                    blue = Rounded((x87)matG * l->color.z + blue);      // Quirk: the green material colour
                     break;
 
                 case LIGHT_DIRECTIONAL: {
@@ -191,9 +198,9 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     }
                     x87 d = (x87)l->xf.z * normal->z + (x87)l->xf.y * normal->y + (x87)l->xf.x * normal->x;
                     if (d > 0.0f) {
-                        red = d * l->color.x * matR + red;
-                        green = d * l->color.y * matG + green;
-                        blue = d * l->color.z * matB + blue;
+                        red = Rounded((x87)d * l->color.x * matR + red);
+                        green = Rounded((x87)d * l->color.y * matG + green);
+                        blue = Rounded((x87)d * l->color.z * matB + blue);
                     }
                     break;
                 }
@@ -214,16 +221,16 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     delta.x = vertex->x - l->xf.x;
                     delta.y = vertex->y - l->xf.y;
                     delta.z = vertex->z - l->xf.z;
-                    f32 dist = hal_VecNormalize(&delta);
+                    f32 dist = Rounded(hal_VecNormalize(&delta));
                     if (l->range != 0.0f && dist >= l->rangeXf)
                         break;
                     x87 d = (x87)delta.z * normal->z + (x87)delta.y * normal->y + (x87)delta.x * normal->x;
                     if (d > 0.0f) {
                         if (l->range != 0.0f)
                             d = d * ((x87)l->rangeXf - dist) / l->rangeXf;
-                        red = d * l->color.x * matR + red;
-                        green = d * l->color.y * matG + green;
-                        blue = d * l->color.z * matB + blue;
+                        red = Rounded((x87)d * l->color.x * matR + red);
+                        green = Rounded((x87)d * l->color.y * matG + green);
+                        blue = Rounded((x87)d * l->color.z * matB + blue);
                     }
                     break;
                 }
@@ -236,20 +243,20 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                         FetchVector(&vertexBuf, g_lightVerts, *vertexIdx);
                         vertex = &vertexBuf;
                     }
-                    delta.x = vertex->x - l->xf.x;
-                    delta.y = vertex->y - l->xf.y;
-                    delta.z = vertex->z - l->xf.z;
-                    x87 d2 = (x87)delta.z * delta.z + (x87)delta.y * delta.y + (x87)delta.x * delta.x;
+                    f32 dx = Rounded((x87)vertex->x - l->xf.x);
+                    f32 dy = Rounded((x87)vertex->y - l->xf.y);
+                    x87 dz = (x87)vertex->z - l->xf.z;          // squared as unrounded times rounded
+                    x87 d2 = dz * Rounded(dz) + (x87)dy * dy + (x87)dx * dx;
                     if (!(d2 >= l->rangeXf)) {
                         x87 atten = 1.0f - d2 / l->rangeXf;
                         if (l->type == LIGHT_RADIAL) {
-                            red = atten * l->color.x * matR + red;
-                            green = atten * l->color.y * matG + green;
-                            blue = atten * l->color.z * matB + blue;
+                            red = Rounded((x87)atten * l->color.x * matR + red);
+                            green = Rounded((x87)atten * l->color.y * matG + green);
+                            blue = Rounded((x87)atten * l->color.z * matB + blue);
                         } else {
-                            red = atten * l->color.x * 255.0f + red;
-                            green = atten * l->color.y * 255.0f + green;
-                            blue = atten * l->color.z * 255.0f + blue;
+                            red = Rounded((x87)atten * l->color.x * 255.0f + red);
+                            green = Rounded((x87)atten * l->color.y * 255.0f + green);
+                            blue = Rounded((x87)atten * l->color.z * 255.0f + blue);
                         }
                     }
                     break;
