@@ -5,6 +5,7 @@
 #include "gsys/gsys.h"
 #include "main/fx_misc.h"
 #include "main/light_set.h"
+#include "main/frame_step.h"
 
 #define g_LightSet          RE_GLOBAL(0x0055B618, LightSet*)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
@@ -482,7 +483,11 @@ u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3
         for (int i = 0; i < 3; i++) {
             if (col[i] == cur[i])
                 continue;
+#ifdef RE_ENHANCEMENTS
+            long double step = Frame_Count((s32)(255.0f / FRAME_RATE), dt * FRAME_RATE);
+#else
             long double step = (long double)dt * 255.0f;
+#endif
             f32 d = fabsf((f32)(col[i] - cur[i]));
             if (!(step <= d))
                 step = d;

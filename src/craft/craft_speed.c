@@ -6,6 +6,7 @@
 #include "craft/players.h"
 #include "craft/craft_local.h"
 #include "world/move.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
@@ -308,7 +309,11 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
             msg.from = 0xffff;
             msg.to = 0xffff;
             msg.kind = 0x11;
+#ifdef RE_ENHANCEMENTS
+            msg.damage = (u16)Frame_Count((s32)((long double)CF(0xec) * 0.2f / FRAME_RATE), g_FrameSteps);
+#else
             msg.damage = (u16)(s32)((long double)dt * CF(0xec) * 0.2f);
+#endif
             msg.push.x = hal_Rounded((long double)VF(0x24) * -20.0f);
             msg.push.y = hal_Rounded((long double)VF(0x28) * -20.0f);
             msg.push.z = hal_Rounded((long double)VF(0x2c) * -20.0f);
@@ -318,9 +323,16 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
             if (msg.sound >= 0)
                 Sfx_PlayOnCraft(v, msg.sound);
             c->unk_120 |= 0x20000000;
+#ifdef RE_ENHANCEMENTS
+            const f32 slow = Frame_Factor(0.8f, g_FrameSteps);
+            VF(0x24) = hal_Rounded((long double)VF(0x24) * slow);
+            VF(0x28) = hal_Rounded((long double)VF(0x28) * slow);
+            VF(0x2c) = hal_Rounded((long double)VF(0x2c) * slow);
+#else
             VF(0x24) = hal_Rounded((long double)VF(0x24) * 0.8f);
             VF(0x28) = hal_Rounded((long double)VF(0x28) * 0.8f);
             VF(0x2c) = hal_Rounded((long double)VF(0x2c) * 0.8f);
+#endif
             landed = 1;
         }
     }

@@ -59,6 +59,7 @@ static HalMatrix44* s_projection;
 static HalMatrix44 s_clipMatrix;
 
 static struct {
+    u8  shadowTexture;        // the texture is one of the game's shadow pictures
     u8  fixedDepth, linear, fogOn, lighting;
     u8  zTest, zWrite, blend, cull;
     u8  alphaTest, textured;
@@ -162,20 +163,11 @@ static s32 s_polyRow = -1;
 enum { RT_CAMERAS = 64, RT_KEY = 12 + 6 };
 static HalMatrix s_cameras[RT_CAMERAS];
 static u32 s_cameraCount, s_viewOrdinal;
-static f32 s_cameraSun[RT_CAMERAS][3];   // modern_RtNoteSun: the way its light goes, in the world
+static f32 s_cameraSun[RT_CAMERAS][3];   // the way to the sun, in the world
 static u8 s_cameraHasSun[RT_CAMERAS];
-static f32 s_cameraReach[RT_CAMERAS], s_nextReach, s_viewReach;
-static f32 s_cameraDark[RT_CAMERAS], s_nextDark, s_viewDark;
-static f32 s_nextSun[3];
-// modern_RtNoCast: models that cast no shadows this frame, and the matrices their parts are drawn with (hal_DrawNodeList)
-#define RT_NO_CAST 64
-#define RT_NO_CAST_MATRICES 256
-static const void* s_noCastObjects[RT_NO_CAST];
-static const void* s_noCastMatrices[RT_NO_CAST_MATRICES];
-static u32 s_noCastObjectCount, s_noCastMatrixCount;
-static u8 s_objectNoCast;   // the matrix loaded is one of them
-static u8 s_haveNextSun;
-static u8  s_viewHasCamera, s_noCast;   // s_noCast: the polygons drawn cast no shadow (terrain's skirts)
+static u8  s_viewHasCamera;
+static u8  s_hadSun;                    // the frame before had a sun: the light comes after the ground in the list
+static u32 s_solidObject = 0xffffffff;   // the last one that drew solid polygons
 static u32 s_object;                    // counts the matrices loaded: the object of the polygons, for the shadows
 // The polygons carry their places in view space (ModernVert.view): for ray-traced shadows, ambient occlusion in screen
 // space (the distance in the second picture, game_fs.sh). Options of the frame.
@@ -210,7 +202,6 @@ static s32 RtGroup(void)
     memcpy(s_lastLens, s_viewLens, sizeof s_lastLens);
     if (s_viewHasSun && !modern_RtHasSun(s_viewGroup)) {
         modern_RtSetSun(s_viewGroup, s_viewSun);
-        modern_RtSetReach(s_viewGroup, s_viewReach, s_viewDark);
     }
     if (s_viewHasSun) {
         memcpy(s_lastSun, s_viewSun, sizeof s_lastSun);
@@ -526,10 +517,17 @@ static void ClipPoly(const u16* idx, u32 count, u8 textured, u8 gouraud)
 // The polygon in clip space, for the GPU to clip. Wholly outside one plane: dropped here, as by ClipPoly.
 static void GpuPoly(const u16* idx, u32 count, u8 textured, u8 gouraud)
 {
+    // The sky writes no depth: it neither casts shadows nor takes them, and has no place for the ambient occlusion. The
+    // ground's blended layers lie on its solid ones, of the same matrix, and take what those take.
+    const int solid = g.blend == BLEND_OFF && g.zWrite;
+    if (solid)
+        s_solidObject = s_object;
+    const int layer = !solid && g.blend != BLEND_OFF && s_object == s_solidObject;
+    const s32 group = s_rtView && (solid || layer) ? RtGroup() : -2;
+    if (g.shadowTexture && s_rtView && s_hadSun)
+        return;                                 // the game's own shadow pictures: the sun casts them here
     // A shadow caster counts off screen too.
-    const int solid = g.blend == BLEND_OFF;
-    const s32 group = s_rtView && solid ? RtGroup() : -2;
-    if (group >= 0 && !g.alphaTest && !s_noCast && !s_objectNoCast)   // see-through texels would need the texture: they cast no shadow
+    if (group >= 0 && solid && !g.alphaTest)   // see-through texels would need the texture: they cast no shadow
         for (u32 i = 2; i < count; i++)
             modern_RtAddTri(s_verts[idx[0] & (MAX_VERTS - 1)].view, s_verts[idx[i - 1] & (MAX_VERTS - 1)].view,
                             s_verts[idx[i] & (MAX_VERTS - 1)].view, 0, 0, s_object);
@@ -562,7 +560,7 @@ static void GpuPoly(const u16* idx, u32 count, u8 textured, u8 gouraud)
         s_lens[2] = s_projection->m[14] / (s_projection->m[5] * key.pixel[2]);
         s_lens[3] = key.pixel[3];
     }
-    key.shadowed = (u8)(group >= 0 ? group + 1 : 0);
+    key.shadowed = (u8)((group >= 0 ? group + 1 : 0) | (layer ? MODERN_LAYER : 0));
     f32 view[4][3];
     D3DTLVert t[4];
     for (u32 i = 0; i < count; i++) {
@@ -580,7 +578,7 @@ static void GpuPoly(const u16* idx, u32 count, u8 textured, u8 gouraud)
             t[i].color = g.flatColor;
         memcpy(view[i], c->view, sizeof view[i]);
     }
-    Fan(&key, t, count, s_polyRow >= 0 ? s_lit : NULL, s_polyRow, s_needView ? (const f32 (*)[3])view : NULL);
+    Fan(&key, t, count, s_polyRow >= 0 ? s_lit : NULL, s_polyRow, s_needView && (g.zWrite || g.blend != BLEND_OFF) ? (const f32 (*)[3])view : NULL);
 }
 
 static void DrawPoly(const u16* idx, u32 count, u8 textured, u8 gouraud)
@@ -768,8 +766,14 @@ static void SetRenderMode(const u8* cmd)
     g.fogOn = (flags & 4) != 0;
 }
 
+#define g_ShadowTextures RE_ARRAY(0x00557E28, u16)   // [18] materials of main/shadows.c, ground_shadows.c; 0xffff: not loaded
+
 static void SetTexture(u16 idx)
 {
+    g.shadowTexture = 0;
+    if (s_rtView)
+        for (int i = 0; i < 18; i++)
+            g.shadowTexture |= idx && g_ShadowTextures[i] == idx;
     g.texture = g_halMaterials[idx].texture;
     g.textured = modern_TexInfo(g.texture, &g.texFlags, &g.uv);
     g.envMap = g.texFlags >> 6 & 1;
@@ -829,12 +833,11 @@ static void BeginView(void)
     s_needView = s_rtView || s_frameAo;
     s_viewGroup = -1;
     s_viewHasSun = 0;
-    s_viewReach = s_viewDark = 0.0f;
     memset(s_viewLens, 0, sizeof s_viewLens);
     s_viewHasCamera = s_viewOrdinal < s_cameraCount && s_viewOrdinal < RT_CAMERAS;
     if (s_viewHasCamera)
         memcpy(s_viewLens, &s_cameras[s_viewOrdinal], sizeof(HalMatrix));
-    if (s_viewHasCamera && s_cameraHasSun[s_viewOrdinal]) {   // a sun of our own (modern_RtNoteSun), in view space
+    if (s_viewHasCamera && s_cameraHasSun[s_viewOrdinal]) {   // in view space
         const f32* w = s_cameraSun[s_viewOrdinal];
         f32 d[3];
         for (int k = 0; k < 3; k++)
@@ -842,10 +845,8 @@ static void BeginView(void)
         const f32 len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
         if (len > 0.0f) {
             for (int k = 0; k < 3; k++)
-                s_viewSun[k] = -d[k] / len;
+                s_viewSun[k] = d[k] / len;
             s_viewHasSun = 1;
-            s_viewReach = s_cameraReach[s_viewOrdinal];
-            s_viewDark = s_cameraDark[s_viewOrdinal];
         }
     }
     s_viewOrdinal++;
@@ -903,55 +904,26 @@ int modern_AllocVerts(void)
     return s_verts != NULL;
 }
 
+// The level's ground (main/shadows.c): from +0x34 the way to its sun, by which the game moves its own shadow pictures.
+#define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
+#define g_HasGround     RE_GLOBAL(0x0054310C, u8)
+#define g_Ground        RE_GLOBAL(0x00543120, const u8*)
+
 void modern_RtNoteCamera(const HalMatrix* camera)
 {
-    if (!camera) {   // the frame list is done with, drawn or not
+    if (!camera) {   // the frame is done with, drawn or not
         s_cameraCount = 0;
-        s_noCastObjectCount = s_noCastMatrixCount = 0;
         return;
     }
     if (s_cameraCount < RT_CAMERAS) {
         s_cameras[s_cameraCount] = *camera;
-        s_cameraHasSun[s_cameraCount] = s_haveNextSun;
-        memcpy(s_cameraSun[s_cameraCount], s_nextSun, sizeof s_nextSun);
-        s_cameraReach[s_cameraCount] = s_haveNextSun ? s_nextReach : 0.0f;
-        s_cameraDark[s_cameraCount] = s_haveNextSun ? s_nextDark : 0.0f;
+        // Streets and rooms have no sun, only lights that aim at the middle of a room: the game's shadows stay there.
+        const int sun = g_HasGround && !g_LevelHasRooms && g_Ground;
+        s_cameraHasSun[s_cameraCount] = (u8)sun;
+        if (sun)
+            memcpy(s_cameraSun[s_cameraCount], g_Ground + 0x34, sizeof s_cameraSun[0]);
     }
-    s_haveNextSun = 0;
     s_cameraCount++;
-}
-
-void modern_RtNoCast(const void* object)
-{
-    if (s_noCastObjectCount < RT_NO_CAST)
-        s_noCastObjects[s_noCastObjectCount++] = object;
-}
-
-int modern_RtIsNoCast(const void* object)
-{
-    for (u32 i = 0; i < s_noCastObjectCount; i++)
-        if (s_noCastObjects[i] == object)
-            return 1;
-    return 0;
-}
-
-void modern_RtNoCastMatrix(const void* modelView)
-{
-    if (s_noCastMatrixCount < RT_NO_CAST_MATRICES)
-        s_noCastMatrices[s_noCastMatrixCount++] = modelView;
-}
-
-void modern_RtNoteSun(const f32 along[3], f32 reach, f32 dark)
-{
-    memcpy(s_nextSun, along, sizeof s_nextSun);
-    s_nextReach = reach;
-    s_nextDark = dark;
-    s_haveNextSun = 1;
-}
-
-int modern_RtShadows(void)
-{
-    return s_verts && g_modernOptions.lighting >= MODERN_LIGHT_RAYTRACED;   // s_verts: the modern renderer is in use
 }
 
 void modern_FreeVerts(void)
@@ -1011,25 +983,6 @@ static void RtStatsFrame(double gather, double build, double submit, u32 tris, u
            s_stats.gpu / n, s_stats.frame / n);
     memset(&s_stats, 0, sizeof s_stats);
     s_stats.since = now;
-}
-
-// A directional light of the view or, if that has none, of an object is the sun of the view's shadows.
-static void NoteSun(const HalLight* l, u8 viewLight)
-{
-    const f32 d[3] = {l->dir.x, l->dir.y, l->dir.z};
-    const f32 len = sqrtf(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
-    if (len <= 0.0f)
-        return;
-    const f32 toSun[3] = {d[0] / len, d[1] / len, d[2] / len};
-    if (viewLight && !s_viewHasSun && s_viewGroup == -1) {   // before the view's polygons
-        memcpy(s_viewSun, toSun, sizeof s_viewSun);
-        s_viewHasSun = 1;
-        return;
-    }
-    if (s_viewGroup == -1 && !s_viewHasSun)
-        RtGroup();
-    if (s_viewGroup >= 0 && !modern_RtHasSun(s_viewGroup))
-        modern_RtSetSun(s_viewGroup, toSun);
 }
 
 #define U16(o) (*(const u16*)(p + (o)))
@@ -1096,12 +1049,9 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x14;
             break;
         case 0x05:                              // model view matrix
+            if (s_modelView != PTR(4))              // the rooms of a level load the same one again: one object
+                s_object = (s_object + 1) & 0xffffff;   // exact in a float
             s_modelView = PTR(4);
-            s_object = (s_object + 1) & 0xffffff;   // exact in a float
-            s_objectNoCast = 0;
-            for (u32 i = 0; i < s_noCastMatrixCount; i++)
-                if (s_noCastMatrices[i] == s_modelView)
-                    s_objectNoCast = 1;
             hal_Mtx44MulMtx(s_projection, s_modelView, &s_clipMatrix);
             p += 8;
             break;
@@ -1230,8 +1180,6 @@ u8 modern_RenderFrame(u8* dl)
         case 0x50:
             light_Add((const HalLight*)(p + 4), p[1]);
             LightsChanged();
-            if (s_rtView && ((const HalLight*)(p + 4))->type == 1)
-                NoteSun((const HalLight*)(p + 4), p[1]);
             p += 0x48;
             break;
         case 0x51:
@@ -1305,6 +1253,19 @@ done:;
     ModernRt rt = {0};
     if (!s_rtView || !modern_RtBuild(&rt, s_lightMode == MODERN_LIGHT_DYNAMIC))
         rt.texels = NULL;
+    for (u32 i = 0; rt.texels && i < MODERN_RT_GROUPS; i++)
+        if (s_groupHasCamera[i]) {   // view -> world, in the view's units (the camera makes the world 100 times smaller)
+            const f32* c = s_groupCamera[i];
+            const f32 scale = sqrtf(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]), inv = scale > 0.0f ? 1.0f / scale : 0.0f;
+            f32* m = rt.toWorld[i];
+            for (int k = 0; k < 3; k++) {
+                for (int j = 0; j < 3; j++)
+                    m[k * 4 + j] = c[j * 3 + k] * inv;
+                m[k * 4 + 3] = -(m[k * 4] * c[9] + m[k * 4 + 1] * c[10] + m[k * 4 + 2] * c[11]);
+            }
+        }
+    if (s_lightMode >= MODERN_LIGHT_RAYTRACED)
+        s_hadSun = rt.texels != NULL;
     const double statsBuilt = RtStatsOn() ? StatsNow() : 0.0;
     rt.sunGroup = -1;
     if (rt.texels && s_lightMode == MODERN_LIGHT_DYNAMIC)

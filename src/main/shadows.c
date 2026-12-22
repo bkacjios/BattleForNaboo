@@ -5,6 +5,7 @@
 #include "main/shadows.h"
 #include "main/object.h"
 #include "main/random.h"
+#include "main/frame_step.h"
 
 #define g_ShadowTextures  RE_ARRAY(0x00557E28, u16)         // [16] material per kind, 0xffff = not loaded
 #define g_ShadowList      RE_GLOBAL(0x005430E0, u32)
@@ -378,7 +379,12 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
         camera = Camera_Frame(0)->pos;
     }
 
+#ifdef RE_ENHANCEMENTS
+    shadow->probeTimer = (s8)(shadow->probeTimer - g_FrameTicks);
+    if (shadow->probeTimer <= 0) {
+#else
     if (--shadow->probeTimer <= 0) {
+#endif
         bool look = true;
         u16 count = 0;
         if (g_ShadowFrame == g_FrameCount) {
@@ -414,11 +420,19 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
     if (shadow->strength == 0)
         return;
     if (shadow->strength < 0) {
+#ifdef RE_ENHANCEMENTS
+        shadow->strength = (s16)(shadow->strength + Frame_Count(0x20, g_FrameSteps));
+#else
         shadow->strength = (s16)(shadow->strength + 0x20);
+#endif
         if (shadow->strength >= 0)
             shadow->strength = 0;
     } else {
+#ifdef RE_ENHANCEMENTS
+        shadow->strength = (s16)(shadow->strength + Frame_Count(0x20, g_FrameSteps));
+#else
         shadow->strength = (s16)(shadow->strength + 0x20);
+#endif
         if (shadow->strength > 0xFF)
             shadow->strength = 0xFF;
     }

@@ -16,6 +16,7 @@
 #include "sound/sound.h"
 #include "weapons/explosions.h"
 #include "weapons/weapons.h"
+#include "main/frame_step.h"
 
 #define g_FrameCount            RE_GLOBAL(0x00542D28, u32)
 #define g_Unk_543100            RE_GLOBAL(0x00543100, f32)        // seconds since the craft appeared
@@ -822,7 +823,12 @@ u8 __thiscall AiBdroid_Slide(AiBdroid* b, f32 dt)
     step.y = hal_Rounded((long double)dt * body->vel.y);
     const long double z = (long double)dt * body->vel.z;
     step.z = hal_Rounded(z);
+#ifdef RE_ENHANCEMENTS
+    if (!(z * step.z + (long double)step.y * step.y + (long double)step.x * step.x >=
+          0.0001f * g_FrameSteps * g_FrameSteps))
+#else
     if (!(z * step.z + (long double)step.y * step.y + (long double)step.x * step.x >= 0.0001f))
+#endif
         return 0;
     ModelInst* inst = obj->inst;
     HalVec3 centre, from, to;

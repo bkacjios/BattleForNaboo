@@ -9,6 +9,7 @@
 #include "main/sfx.h"
 #include "main/sfx_bursts.h"
 #include "sound/sound.h"
+#include "main/frame_step.h"
 
 #define g_PlayerCraft       RE_ARRAY(0x0054C700, u8*)     // +0x6c the variables of the craft object
 #define g_StaticTable       RE_GLOBAL(0x005499AC, StaticActor*)
@@ -363,12 +364,22 @@ void __fastcall AiDrone_Aim(AiDrone* d, GameObj* obj)
     Ai_LeadTarget(obj->frame, (const ObjBody*)target, 200.0f, &lead);
 
     long double yaw = AiGunMount_Yaw(obj->frame, &lead);
+#ifdef RE_ENHANCEMENTS
+    const f32 most = d->step * g_FrameSteps;
+    f32 yawStep = (f32)yaw;
+    if ((long double)most < __builtin_fabsl(yaw))
+        yawStep = yawStep < 0.0f ? -most : most;
+    long double pitch = AiGunMount_Pitch(obj->frame, &lead);
+    if ((long double)most < __builtin_fabsl(pitch))
+        pitch = pitch < 0.0f ? -(long double)most : (long double)most;
+#else
     f32 yawStep = (f32)yaw;
     if ((long double)d->step < __builtin_fabsl(yaw))
         yawStep = yawStep < 0.0f ? -d->step : d->step;
     long double pitch = AiGunMount_Pitch(obj->frame, &lead);
     if ((long double)d->step < __builtin_fabsl(pitch))
         pitch = pitch < 0.0f ? -(long double)d->step : (long double)d->step;
+#endif
 
     if (yawStep > 0.0f) {
         long double v = (long double)yawStep + d->yaw;

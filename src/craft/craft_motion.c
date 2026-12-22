@@ -6,6 +6,7 @@
 #include "main/light_set.h"
 #include "craft/players.h"
 #include "craft/craft_local.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
@@ -130,8 +131,12 @@ u8 __thiscall Players_ApplyKnocks(u8* v, f32 dt)
             long double side = (long double)VF(0x4c) * push->z + (long double)VF(0x48) * push->y +
                                (long double)VF(0x44) * push->x;
             f32 angle = hal_Rounded(strength * (!(side >= 0.0f) ? -30.0f : 30.0f));
+#ifdef RE_ENHANCEMENTS
+            angle = hal_Rounded((long double)angle * 20.0f / FRAME_RATE);      // once, not in every frame
+#else
             if (!(dt >= 20.0f))
                 angle = hal_Rounded((long double)angle * dt * 20.0f);
+#endif
             HalQuat about, turned;
             HalMatrix m;
             HalQuat* q = (HalQuat*)(v + 0x68);

@@ -10,6 +10,7 @@
 #include "weapons/explosions.h"
 #include "weapons/shot.h"
 #include "weapons/weapons.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c     RE_GLOBAL(0x0054310C, u8)
@@ -216,10 +217,22 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
     long double left = (long double)m->steerTimer - dt;
     m->steerTimer = (f32)left;
     if (!(left > 0.0f)) {
+#ifdef RE_ENHANCEMENTS
+        m->steerTimer = Frame_WholeTime(m->steerPeriod);
+        // A missile that steers from time to time turns by a whole step then.
+        f32 steps = g_FrameSteps;
+        if (steps < 1.0f && m->steerTimer > dt)
+            steps = 1.0f;
+#else
         m->steerTimer = m->steerPeriod;
+#endif
         HalVec3 delta = { target->x - f->pos.x, target->y - f->pos.y, target->z - f->pos.z };
         if (m->warn != 0)
+#ifdef RE_ENHANCEMENTS
+            Missile_UpdateWarning(m, (f32)hal_VecLength(&delta), steps / FRAME_RATE);
+#else
             Missile_UpdateWarning(m, (f32)hal_VecLength(&delta), dt);
+#endif
         if (!(hal_VecLength(&delta) >= 4.0f))
             m->avoidGround = 0;
 
@@ -227,7 +240,11 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
         hal_VecNormalizeTo(&dir, &delta);
         hal_VecCross(&axis, &f->fwd, &dir);
         if (hal_VecLength(&axis) > 1e-05f) {
+#ifdef RE_ENHANCEMENTS
+            f32 maxTurn = steps * m->turnRate;
+#else
             f32 maxTurn = hal_Rounded((long double)dt * m->turnRate * 30.0f);
+#endif
             long double a = Math_Acos((f32)hal_VecDot(&dir, &f->fwd)) * 57.29578f;
             f32 angle = hal_Rounded(a);
             if (!(a <= maxTurn))
@@ -244,13 +261,21 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
         if (m->avoidGround == 1) {
             // Where it will be in four steps.
             long double k = m->body.vel.x == 0.0f ? 0.0L : 1.0L / m->body.vel.x;
+#ifdef RE_ENHANCEMENTS
+            long double step = 1.0f;
+#else
             long double step = (long double)dt * 30.0f;
+#endif
             f32 stored = hal_Rounded(step);
             f32 px = (f32)(step * k * 4.0f + f->pos.x);
             k = m->body.vel.z == 0.0f ? 0.0L : 1.0L / m->body.vel.z;
             f32 pz = (f32)((long double)stored * k * 4.0f + f->pos.z);
             if (!((long double)Terrain_Height(NULL, px, pz) - f->pos.y >= 0.1f)) {
+#ifdef RE_ENHANCEMENTS
+                f32 climb = hal_Rounded(((long double)m->turnRate + 2.0f) * m->speed);
+#else
                 f32 climb = hal_Rounded(((long double)m->turnRate + 2.0f) * m->speed * stored);
+#endif
                 HalVec3 level = { f->fwd.x, 0.0f, f->fwd.z };
                 HalVec3 up = { 0.0f, 1.0f, 0.0f };
                 hal_VecNormalize(&level);
@@ -264,7 +289,12 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
                         angle = climb > 15.0f ? 15.0f : climb;
                     else
                         turn = false;
+#ifdef RE_ENHANCEMENTS
+                    angle *= steps;
                     if (turn) {
+#else
+                    if (turn) {
+#endif
                         HalQuat q;
                         hal_QuatFromAxisAngle(&q, &axis, angle);
                         TurnBoth(f, &q, &dir);
@@ -277,8 +307,14 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
     }
 
     f32 k = g_LevelHasRooms || g_Unk_54310c ? 1.0f : 5.0f;
+#ifdef RE_ENHANCEMENTS
+    long double a = (long double)k * 12.0f * g_FrameSteps + m->accel;
+    m->accel = hal_Rounded(a);
+    a *= g_FrameSteps;
+#else
     long double a = (long double)k * 12.0f + m->accel;
     m->accel = hal_Rounded(a);
+#endif
     a += m->speed;
     m->speed = hal_Rounded(a);
     if (!(a <= m->maxSpeed))

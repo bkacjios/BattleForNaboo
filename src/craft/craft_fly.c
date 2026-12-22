@@ -15,6 +15,7 @@
 #include "camera/camera.h"
 #include "main/controller.h"
 #include "world/l3d.h"
+#include "main/frame_step.h"
 
 #define g_InCutscene     RE_GLOBAL(0x005430FC, u8)
 #define g_Unk_542A1F     RE_GLOBAL(0x00542A1F, u8)
@@ -155,7 +156,11 @@ static void Craft_Level(u8* v)
     if (!(__builtin_fabsl(Math_Acos(Craft_QuatDot(v, goal)) * 57.29578f) > 9.999999747378752e-05))
         return;
     HalQuat turned;
+#ifdef RE_ENHANCEMENTS
+    hal_QuatSlerp((const HalQuat*)(v + 0x68), goal, Frame_Blend(0.1f, g_FrameSteps), &turned);
+#else
     hal_QuatSlerp((const HalQuat*)(v + 0x68), goal, 0.1f, &turned);
+#endif
     Craft_SetAttitude(v, &turned);
 }
 
@@ -244,7 +249,11 @@ u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec
         hal_VecNormalize(&d);
         HalQuat goal, turned;
         Craft_AttitudeAlong(v, &d, &goal);
+#ifdef RE_ENHANCEMENTS
+        hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, Frame_Blend(0.1f, g_FrameSteps), &turned);
+#else
         hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, 0.1f, &turned);
+#endif
         Craft_SetAttitude(v, &turned);
         return 0;
     }
@@ -280,7 +289,14 @@ u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec
     long double f = depth;
     if (!low)
         f = -f;
+#ifdef RE_ENHANCEMENTS
+    // Above the ceiling it is one step that turns the craft down, near the ground one in each frame.
+    if (low)
+        f = Frame_Factor(depth, g_FrameSteps);
     VF(0x10) = (f32)(f * VF(0x10) * k);
+#else
+    VF(0x10) = (f32)(f * VF(0x10) * k);
+#endif
     hal_VecNormalize(fwd);
     HalVec3 axis;
     hal_VecCross(&axis, &old, fwd);
@@ -596,7 +612,11 @@ static void Players_Turret(u8* v, CraftVars* c, u32 n, f32 dt)
         Camera_StartCockpit(VU(0x140), (ObjId)VU(0x2f8));
         if (y < 0.0f || y > 0.0f) {
             long double d = (long double)y * CF(0xe0) * dt + VF(0x2d0) - VF(0x2d0);
+#ifdef RE_ENHANCEMENTS
+            if (__builtin_fabsl(d) > 0.10000000149011612 * g_FrameSteps) {
+#else
             if (__builtin_fabsl(d) > 0.10000000149011612) {
+#endif
                 d += VF(0x2d0);
                 if (!(d >= CF(0xdc)) && d > -(long double)CF(0xdc))
                     VF(0x2d0) = (f32)d;
@@ -655,12 +675,24 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
         Players_Turret(v, c, n, dt);
 
     Players_FindAim(c, v);
+#ifdef RE_ENHANCEMENTS
+    const u8 held = VF(0x144) > 0.0f;
     long double wait = (long double)VF(0x144) - dt;
+#else
+    long double wait = (long double)VF(0x144) - dt;
+#endif
     VF(0x144) = (f32)wait;
     if (!(wait > 0.0f)) {
         if (Ctrl_IsActionPressed(0, 0xd)) {
             long double rate = (p->unk_13c >> 9 & 1) ? p->unk_140[n][9] : 1.0f;
+#ifdef RE_ENHANCEMENTS
             SET(VF(0x144), rate * CF(0xe4));
+            VF(0x144) = Frame_WholeTime(VF(0x144));
+            if (g_FrameSteps < 1.0f && held)
+                VF(0x144) = (f32)(VF(0x144) + wait);   // what the last shot came too late
+#else
+            SET(VF(0x144), rate * CF(0xe4));
+#endif
             Players_FirePrimary(c);
         } else {
             VF(0x144) = 0.0f;

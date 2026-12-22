@@ -12,6 +12,7 @@
 #include "main/sfx.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
+#include "main/frame_step.h"
 
 #define g_HitList           RE_ARRAY(0x005430EC, ObjId)        // [4]
 #define g_VehicleLoops      ((AiLoopSlots*)RE_ADDR(0x00549AF8))
@@ -400,9 +401,16 @@ u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u)
     if (v->state != 2)
         return 1;
 
+#ifdef RE_ENHANCEMENTS
+    const f32 slow = Frame_Factor(0.99f, g_FrameSteps);
+    body->vel.x *= slow;
+    body->vel.z *= slow;
+    body->vel.y += 3.0f * g_FrameSteps;
+#else
     body->vel.x = (f32)((long double)body->vel.x * 0.99f);
     body->vel.z = (f32)((long double)body->vel.z * 0.99f);
     body->vel.y = (f32)((long double)body->vel.y + 3.0f);
+#endif
     long double t = (long double)v->dying + u->seconds;
     v->dying = (f32)t;
     if (t > 1.0f)

@@ -26,10 +26,10 @@ option(RE_FIXES "fix the original's bugs instead of keeping them" ${RE_STANDALON
 option(RE_NO_CD "start without the disc in the drive" ${RE_STANDALONE})
 #   RE_ENHANCEMENTS     things the original never did: any resolution, wide screen, windowed mode
 #   RE_MODERN_RENDERER  a renderer on bgfx beside Direct3D 7: Direct3D 11/12, OpenGL, Vulkan (src/bgfx_glue). In progress
-#   RE_SDL              SDL3 in place of the old Windows interfaces (src/sdl). In progress
+#   RE_SDL              SDL3 for settings, joysticks, pads, rumble and sound (src/sdl); with the modern renderer
 option(RE_ENHANCEMENTS "improvements the original never had" ${RE_STANDALONE})
-option(RE_SDL "SDL3 in place of the old Windows interfaces (in progress)" OFF)
-option(RE_MODERN_RENDERER "renderer on Direct3D 11/12, OpenGL and Vulkan (in progress)" ${RE_SDL})
+option(RE_SDL "SDL3 for settings, joysticks, pads, rumble and sound" OFF)
+option(RE_MODERN_RENDERER "renderer on Direct3D 11/12, OpenGL and Vulkan" ${RE_SDL})
 if((RE_MODERN_RENDERER OR RE_SDL) AND NOT RE_STANDALONE)
     message(FATAL_ERROR "RE_MODERN_RENDERER and RE_SDL need RE_STANDALONE")
 endif()

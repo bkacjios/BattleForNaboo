@@ -7,6 +7,7 @@
 #include "main/ground_shadows.h"
 #include "main/random.h"
 #include "main/shadows.h"
+#include "main/frame_step.h"
 
 enum {
     TEXTURES = 18,
@@ -301,7 +302,12 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
     }
     shadow->fresh = 0;
 
+#ifdef RE_ENHANCEMENTS
+    shadow->probeTimer = (s8)(shadow->probeTimer - g_FrameTicks);
+    if (shadow->probeTimer <= 0) {
+#else
     if (--shadow->probeTimer <= 0) {
+#endif
         u16 count = 0;
         u8 look = 1;
         if (g_ProbeFrame == g_FrameCount) {
@@ -342,11 +348,19 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
     if (shadow->strength == 0)
         return;
     if (shadow->strength < 0) {
+#ifdef RE_ENHANCEMENTS
+        shadow->strength = (s16)(shadow->strength + Frame_Count(0x20, g_FrameSteps));
+#else
         shadow->strength = (s16)(shadow->strength + 0x20);
+#endif
         if (shadow->strength >= 0)
             shadow->strength = 0;
     } else {
+#ifdef RE_ENHANCEMENTS
+        shadow->strength = (s16)(shadow->strength + Frame_Count(0x20, g_FrameSteps));
+#else
         shadow->strength = (s16)(shadow->strength + 0x20);
+#endif
         if (shadow->strength > 0xFF)
             shadow->strength = 0xFF;
     }

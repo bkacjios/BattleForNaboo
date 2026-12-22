@@ -8,6 +8,9 @@
 #include "main/speech.h"
 #include "main/hal_helper.h"
 #include "musyx/lib.h"
+#ifdef RE_MODERN_RENDERER
+#include "frontend/graphics_page.h"
+#endif
 
 #include <string.h>
 
@@ -23,7 +26,12 @@ enum {
     OPTIONS_SLIDE_IN, OPTIONS_CHOOSE, OPTIONS_SLIDE_SIDE, OPTIONS_SLIDE_UP, OPTIONS_TEXTS_AWAY, OPTIONS_TEXTS_BACK,
     OPTIONS_ASK_FADE, OPTIONS_ASK, OPTIONS_SLIDER_IN, OPTIONS_SLIDER_OUT, OPTIONS_SLIDER
 };
-enum { PAGE_MAIN, PAGE_TOGGLES, PAGE_SOUND };       // g_OptionsPage
+enum { PAGE_MAIN, PAGE_TOGGLES, PAGE_SOUND, PAGE_GRAPHICS };    // g_OptionsPage; the last one is not original
+#ifdef RE_MODERN_RENDERER
+enum { TOGGLES_GRAPHICS = 5, TOGGLES_ITEMS = 7 };   // the way to it, before "back"
+#else
+enum { TOGGLES_ITEMS = 6 };
+#endif
 enum { ITEM_RECORDS = 0, ITEM_CODES = 1, ITEM_SOUND = 2, ITEM_DISPLAY = 3, ITEM_CONTROLS = 4, ITEM_CREDITS = 5 };
 enum { LINE_TITLE, LINE_ITEMS, LINE_CHOSEN, LINE_EFFECTS, LINE_MUSIC, LINE_ASK, LINE_YES, LINE_NO };
 enum { ANIM_ASK_PICTURES = 19, ANIM_GLOW = 20 };
@@ -248,7 +256,20 @@ void __fastcall Options_UpdateMenu(u32* state)
     if (Input_Buttons(0) & (MENU_CONFIRM | MENU_START)) {
         Menu_SoundConfirm();
         if (g_OptionsPage != PAGE_MAIN) {
-            if (g_OptionsItem != 5) {
+            if (g_OptionsItem != g_NumItems - 1) {
+#ifdef RE_MODERN_RENDERER
+                if (g_OptionsPage == PAGE_GRAPHICS) {
+                    Graphics_Change(g_OptionsItem, 1);
+                    goto print;
+                }
+                if (g_OptionsPage == PAGE_TOGGLES && g_OptionsItem == TOGGLES_GRAPHICS) {
+                    Menu_AnimateIn();
+                    g_NumItems = GRAPHICS_ITEMS;
+                    g_OptionsPage = PAGE_GRAPHICS;
+                    *state = OPTIONS_TEXTS_AWAY;
+                    return;
+                }
+#endif
                 Options_ChooseItem(state);
                 return;
             }
@@ -256,7 +277,7 @@ void __fastcall Options_UpdateMenu(u32* state)
         }
         if (g_OptionsItem == ITEM_SOUND || g_OptionsItem == ITEM_DISPLAY) {
             Menu_AnimateIn();
-            g_NumItems = 6;
+            g_NumItems = g_OptionsItem != ITEM_SOUND ? 6 : TOGGLES_ITEMS;
             g_OptionsPage = g_OptionsItem != ITEM_SOUND ? PAGE_SOUND : PAGE_TOGGLES;
             *state = OPTIONS_TEXTS_AWAY;
             return;
@@ -277,6 +298,13 @@ void __fastcall Options_UpdateMenu(u32* state)
         Menu_SoundMove();
         g_OptionsItem = (g_OptionsItem + 1) % g_NumItems;
     }
+#ifdef RE_MODERN_RENDERER
+    else if (g_OptionsPage == PAGE_GRAPHICS && g_OptionsItem != GRAPHICS_BACK &&
+             Input_Buttons(0) & (MENU_LEFT | KEY_LEFT | MENU_RIGHT | KEY_RIGHT)) {
+        Menu_SoundMove();
+        Graphics_Change(g_OptionsItem, Input_Buttons(0) & (MENU_LEFT | KEY_LEFT) ? -1 : 1);
+    }
+#endif
     goto print;
 leave:
     Menu_AnimateOut();
@@ -285,7 +313,11 @@ leave:
     *state = OPTIONS_SLIDE_IN;
 print:;
     // All items in one text, with a gap for the chosen one, which is printed larger over it.
+#ifdef RE_MODERN_RENDERER
+    char list[0x200], chosen[0x40];
+#else
     char list[0xc0], chosen[0x20];
+#endif
     list[0] = 0;
     for (u32 i = 0; i < g_NumItems; i++) {
         if (i == g_OptionsItem) {
@@ -308,6 +340,14 @@ print:;
     return;
 back:
     Menu_AnimateIn();
+#ifdef RE_MODERN_RENDERER
+    if (g_OptionsPage == PAGE_GRAPHICS) {
+        g_OptionsPage = PAGE_TOGGLES;
+        g_NumItems = TOGGLES_ITEMS;
+        *state = OPTIONS_TEXTS_AWAY;
+        return;
+    }
+#endif
     g_OptionsPage = PAGE_MAIN;
     g_NumItems = g_HasExtraItem != 0 ? 7 : 6;
     *state = OPTIONS_TEXTS_AWAY;
@@ -355,6 +395,12 @@ const char* __fastcall Options_ItemName(u32 item)
             item = 6;
         return Text_Get(0x11f + item, 0);
     case PAGE_TOGGLES: {
+#ifdef RE_MODERN_RENDERER
+        if (item == TOGGLES_GRAPHICS)
+            return "Graphics";
+        if (item > TOGGLES_GRAPHICS)
+            item--;
+#endif
         if (item >= 4)
             return Text_Get(0xdc + item, 0);
         const u32 bit = item + 1;
@@ -367,6 +413,10 @@ const char* __fastcall Options_ItemName(u32 item)
         if (item != 3)
             return Text_Get(0xe2 + item, 0);
         return Text_Get(0xe8 | (g_OptionFlags & 1), 0);
+#ifdef RE_MODERN_RENDERER
+    case PAGE_GRAPHICS:
+        return item == GRAPHICS_BACK ? Text_Get(0xe1, 0) : Graphics_ItemName(item);     // "back" of the toggles
+#endif
     }
     return g_ItemText;
 }
@@ -393,7 +443,7 @@ void __fastcall Options_FadeTextsAway(u32* state)
         if (g_OptionsPage == PAGE_MAIN)
             g_MenuPictures[21].cols = g_HasExtraItem != 0;
         else
-            g_MenuPictures[21].cols = 0;
+            g_MenuPictures[21].cols = g_NumItems == 7;      // never in the original
     }
     if (!g_OptionsAsking)
         SetTextAlpha(LINE_TITLE, chosen);
@@ -543,8 +593,13 @@ void __cdecl Options_PrintMenu(void)
     case PAGE_TOGGLES: title = 0x121; break;
     default:           title = 0x122; break;    // the original has no other case
     }
+#ifdef RE_MODERN_RENDERER
+    Print(LINE_TITLE, g_OptionsPage == PAGE_GRAPHICS ? "Graphics" : Text_Get(title, 0), 1.0f);
+    char list[0x200];
+#else
     Print(LINE_TITLE, Text_Get(title, 0), 1.0f);
     char list[0x80];
+#endif
     list[0] = 0;
     for (u32 i = 0; i < g_NumItems; i++)
         crt_sprintf(list, "%s%s\n", list, Options_ItemName(i));

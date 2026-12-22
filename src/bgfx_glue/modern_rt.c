@@ -317,7 +317,7 @@ static void BuildGroup(u32 first, u32 end)
 // the camera moves.
 void modern_RtSunMap(ModernRt* rt)
 {
-    f32 half[MODERN_SUN_TILES] = {3.0f, 12.0f, 40.0f, 120.0f};   // on a level
+    f32 half[MODERN_SUN_TILES] = {1.0f, 4.0f, 16.0f, 64.0f};   // on a level: a craft is about 0.5 wide
     s32 best = -1;
     u32 most = 0;
     rt->sunGroup = -1;
@@ -393,7 +393,7 @@ void modern_RtSunMap(ModernRt* rt)
     }
     if (p == s_texels)
         return;
-    if (!rt->heightfield[best]) {   // elsewhere (the hangar) sizes are others: as far as the models are, in steps
+    if (far2 < 1.0f) {   // a small scene: as far as the models are, in steps
         f32 all = 1.0f;
         while (all * all < far2 * 1.5f && all < 65536.0f)
             all *= 2.0f;

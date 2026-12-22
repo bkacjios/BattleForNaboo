@@ -6,6 +6,7 @@
 #include "main/frame.h"
 #include "main/model.h"
 #include "main/sfx_trail.h"
+#include "main/frame_step.h"
 
 #include <stddef.h>
 
@@ -139,14 +140,23 @@ static void TrailUpdate(GameObj* obj, TrailFx* fx, const f32* dt)
                 Obj_Delete(obj->id);
                 return;
             }
+#ifdef RE_ENHANCEMENTS
+            u8 less = (u8)Frame_Count((s32)(step / g_FrameSteps), g_FrameSteps);
+#else
             u8 less = (u8)(s64)step;
+#endif
             for (int i = 0; i < TRAIL_SEGMENTS; i++)
                 for (int k = 0; k < 4; k++)
                     fx->prim[i].color[k][3] -= less;
             return;
         }
     }
+#ifdef RE_ENHANCEMENTS
+    fx->life = fx->life > g_FrameTicks ? fx->life - g_FrameTicks : 0;
+    if (fx->life == 0)
+#else
     if (--fx->life == 0)
+#endif
         Obj_Delete(obj->id);
 }
 

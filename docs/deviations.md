@@ -32,8 +32,9 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 
 ## The modern renderer (`RE_MODERN_RENDERER`)
 
-Direct3D 7 stays the default. The choices are environment variables for now; without one, the value of the name in brackets
-among the launcher's settings counts.
+Direct3D 7 stays the default. All of it can be chosen in the game: Options, the page with the on/off settings, "Graphics".
+The choices are saved by the names in brackets among the launcher's settings; a new renderer is used from the next start. The
+environment variables go first.
 
 | what | original | RE_MODERN_RENDERER |
 |---|---|---|
@@ -42,6 +43,8 @@ among the launcher's settings counts.
 | Texture filter | bilinear, smaller levels only for textures that bring them | `RE_FILTER` (`Filtering`): `mipmaps` or `anisotropic` for all textures |
 | See-through texture edges | coloured outline when smoothed (bluish around trees) | clean edges |
 | Lighting | on the CPU, per vertex | `RE_LIGHTING` (`Lighting`): `vertex` does the same on the GPU, `pixel` per pixel. The ground's light is worked out by the game per vertex and stays as it is |
+| Shadows | pictures of the craft's shape laid on the ground | `RE_LIGHTING=raytraced` or `dynamic`: in levels with open ground everything solid casts the sun's shadow, by rays or by a shadow map. Streets and rooms keep the original's |
+| Ambient occlusion | none | `RE_AO` (`AmbientOcclusion`): `ssao`, `hbao` or `gtao` darken corners and folds |
 
 ## Bug fixes (`RE_FIXES`)
 
@@ -91,6 +94,7 @@ Oddities that do no harm, and those that belong to how the game plays, stay as t
 
 | what | original | RE_ENHANCEMENTS |
 |---|---|---|
+| Frame rate | much of the game advances per frame, so it plays faster or differently at high rates: camera, turning limits, drag, missiles, guns, damage from scraping, particles, fades | as at 30 frames per second, whatever the rate. `RE_MAX_FPS=60` sets a limit |
 | Display | exclusive full screen, the monitor changes its resolution | borderless over the monitor. Alt+Enter or F11 switches to a window and back. `RE_WINDOWED=1` starts in a window, `RE_WINDOWED=0` is the original's full screen |
 | Resolution | what the launcher stored, from the first 32 modes of the graphics card; without the launcher 640x480 | the launcher's choice in 32-bit colour; without one the monitor's resolution, best detail and 32-bit textures. `RE_RESOLUTION=1920x1080` sets any size of at least 640x480. With Direct3D 7 at most 2048 pixels, which larger monitors get in their own shape |
 | Wide screens | the 4:3 picture is stretched to the width | missions, cutscenes and the hangar show more at the sides. The display keeps its shape: craft and ammunition stay at the left edge, the radar at the right one. Menus, texts and logos keep 4:3 in the middle, menus with black sides. 5:4 modes are as in the original |

@@ -1,6 +1,7 @@
 // The per-frame camera update, the view the renderer gets and the following moves the modes use (0x44C450-0x44DCF0).
 #include "camera/camera_local.h"
 #include "camera/camera_update.h"
+#include "main/frame_step.h"
 
 #define g_AppWidth          RE_GLOBAL(0x005215A4, s16)             // g_AppDescriptor +0x14
 #define g_AppBorder         RE_GLOBAL(0x005215C4, u16)             // g_AppDescriptor +0x34
@@ -205,7 +206,11 @@ static void Cam_Accelerate(Camera* cam, long double v, f32 dt)
     long double m = (long double)dt * cam->unk_138;
     if (!(m <= (long double)step))
         m = step;
+#ifdef RE_ENHANCEMENTS
+    if (!__builtin_isgreaterequal(m, (long double)0.01f * g_FrameSteps))
+#else
     if (!__builtin_isgreaterequal(m, (long double)0.01f))
+#endif
         m = 0.0f;
     if (!(v > (long double)cam->unk_134))
         m = -m;

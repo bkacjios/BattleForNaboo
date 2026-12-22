@@ -6,6 +6,7 @@
 #include "main/model.h"
 #include "sound/sound.h"
 #include "world/l3d.h"
+#include "main/frame_step.h"
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
@@ -91,7 +92,11 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         if (reach >= dist)
             Take(m);
     } else {
+#ifdef RE_ENHANCEMENTS
+        long double s = (long double)m->scale - (long double)m->shrink * g_FrameSteps;
+#else
         long double s = (long double)m->scale - m->shrink;
+#endif
         m->scale = (f32)s;
         if (!(s > 0.0f)) {
             Obj_Delete(obj->id);
@@ -105,7 +110,11 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         m->pulse = 0.0f;
     if (Spawn_IsNear(&m->frame.pos))
         m->frames = 0;
+#ifdef RE_ENHANCEMENTS
+    else if ((s8)(m->frames += (u8)g_FrameTicks) > 20)
+#else
     else if ((s8)++m->frames > 20)
+#endif
         Obj_Delete(obj->id);
 }
 

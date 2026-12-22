@@ -2,6 +2,7 @@
 // (0x44DCF0-0x44F490).
 #include "camera/camera_local.h"
 #include "camera/camera_update.h"
+#include "main/frame_step.h"
 
 #define CAM_DEG 57.29578f
 
@@ -267,7 +268,11 @@ void __fastcall Camera_EaseTo(Camera* cam, const ObjFrame* to, u32 limit)
                 if (!__builtin_isgreaterequal(Cam_UnitDot(&fb, &e, &g), 0.0L))
                     ang = -ang;
                 if ((u8)limit)
+#ifdef RE_ENHANCEMENTS
+                    ang *= Frame_Blend(cam->unk_15c, g_FrameSteps);
+#else
                     ang = hal_Rounded((long double)ang * cam->unk_15c);
+#endif
                 if (__builtin_fabsl((long double)ang) > 0.009999999776482582) {
                     HalVec3 axis;
                     fa = Mtx_Fwd(&a);

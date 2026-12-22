@@ -6,6 +6,7 @@
 #include "main/sfx.h"
 #include "weapons/shot.h"
 #include "weapons/weapons.h"
+#include "main/frame_step.h"
 
 #define g_BombSpriteId   RE_GLOBAL(0x0054CA90, u16)
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)
@@ -127,6 +128,21 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
         b->pos.z = pz;
         ObjBody body;
         body.frame.pos = b->pos;
+#ifdef RE_ENHANCEMENTS
+        const f32 keep = Frame_Factor(0.1f, g_FrameSteps);
+        long double t1x = px + dx * keep;
+        b->trail1.x = hal_Rounded(t1x);
+        f32 t1y = hal_Rounded((long double)dy * keep + py);
+        b->trail1.y = t1y;
+        f32 t1z = hal_Rounded((long double)dz * keep + pz);
+        b->trail1.z = t1z;
+        long double ex = (long double)b->trail2.x - t1x;
+        f32 ey = hal_Rounded((long double)b->trail2.y - t1y);
+        f32 ez = hal_Rounded((long double)b->trail2.z - t1z);
+        b->trail2.x = hal_Rounded(ex * keep + b->trail1.x);
+        b->trail2.y = hal_Rounded((long double)ey * keep + b->trail1.y);
+        b->trail2.z = hal_Rounded((long double)ez * keep + b->trail1.z);
+#else
         long double t1x = px + dx * 0.1f;
         b->trail1.x = hal_Rounded(t1x);
         f32 t1y = hal_Rounded((long double)dy * 0.1f + py);
@@ -139,6 +155,7 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
         b->trail2.x = hal_Rounded(ex * 0.1f + b->trail1.x);
         b->trail2.y = hal_Rounded((long double)ey * 0.1f + b->trail1.y);
         b->trail2.z = hal_Rounded((long double)ez * 0.1f + b->trail1.z);
+#endif
         b->vel.y = hal_Rounded((long double)dt * 96.0f + b->vel.y);
         body.frame.fwd = (HalVec3){ 0.0f, 0.0f, 1.0f };
         body.frame.up = (HalVec3){ 0.0f, 1.0f, 0.0f };

@@ -27,6 +27,7 @@
 #include "sound/sound.h"
 #include "dx_glue/windowed.h"
 #include "dx_glue/screen_size.h"
+#include "main/frame_step.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -940,6 +941,9 @@ void __cdecl GameLoop_Run(void)
     int started = (g_LoopFlags & LOOP_CUTSCENES) != 0;
     g_StartDelay = 0.5f;
     Sound_Checksum();
+#ifdef RE_ENHANCEMENTS
+    Frame_Begin();
+#endif
 
     for (;;) {
         hal_GetFrameTiming(&timing);
@@ -949,6 +953,9 @@ void __cdecl GameLoop_Run(void)
             last = now;
             dt = hal_Rounded((long double)ticks / (long double)freq.QuadPart);
         }
+#ifdef RE_ENHANCEMENTS
+        dt = Frame_FixedTime(dt);
+#endif
         if (!(dt > 0.0f))
             dt = 1.0f / 60.0f;
         else if (dt > 0.5f)
@@ -975,6 +982,9 @@ void __cdecl GameLoop_Run(void)
             dt = hal_Rounded((long double)dt * 0.001f);
             g_Time = hal_Rounded(before + dt);
         }
+#ifdef RE_ENHANCEMENTS
+        Frame_Advance(dt);
+#endif
         msg.dt = dt;
         msg.cameras[0] = Camera_Get(0);
         msg.cameras[1] = Camera_Get(1);
@@ -1021,6 +1031,7 @@ void __cdecl GameLoop_Run(void)
     }
 
 #ifdef RE_ENHANCEMENTS
+    Frame_End();
     windowed_CaptureMouse(0);
 #endif
     if (g_StartLevel != 13)

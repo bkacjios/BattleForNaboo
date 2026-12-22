@@ -173,11 +173,11 @@ static void SetUniforms(f32 w, f32 h, const f32 env[4], u32 fog, const ModernDra
     const f32 lightMode[4] = {s_lightMode, (f32)debug, 0, 0};
     bgfx_set_uniform(s_uLightMode, lightMode, 1);
     bgfx_set_texture(1, s_uLights, s_lightTex, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
-    int group = d && (d->shadowed & 0x7f) && s_rt.texels ? (d->shadowed & 0x7f) - 1 : -1;
+    int group = d && (d->shadowed & 0x3f) && s_rt.texels ? (d->shadowed & 0x3f) - 1 : -1;
     if (group >= 0 && !s_rt.lit[group])
         group = -1;
     const s32 root = group >= 0 ? s_rt.root[group] : -1;
-    const f32 shadow[4] = {group >= 0 ? 1.0f : 0.0f, (f32)s_rt.triBase, (f32)root, d && (d->shadowed & 0x80) ? 1.0f : 0.0f};
+    const f32 shadow[4] = {group >= 0 ? 1.0f : 0.0f, (f32)s_rt.triBase, (f32)root, !d ? 0.0f : d->shadowed & 0x80 ? 1.0f : d->shadowed & MODERN_LAYER || !(d->state & BGFX_STATE_BLEND_MASK) ? 0.25f : 0.0f};
     const f32 sun[4] = {group >= 0 ? s_rt.toSun[group][0] : 0, group >= 0 ? s_rt.toSun[group][1] : 0,
                         group >= 0 ? s_rt.toSun[group][2] : 0,
                         group >= 0 && s_rt.dark[group] > 0.0f ? -s_rt.dark[group] : s_rt.terrainLum};
@@ -768,10 +768,13 @@ static void SubmitJobFn(void* arg)        // into the back picture; bgfx runs it
         SetUniforms((f32)s_w, (f32)s_h, env, d->fogColor, d);
         bgfx_set_texture(0, s_uTexture, tex, sampler);
         bgfx_set_scissor(d->scissor[0], d->scissor[1], d->scissor[2], d->scissor[3]);
-        // Blended, it takes its share of the shadows' darkness under it out (fs_scene.sc).
+        // Blended, it takes its share of the shadows' darkness under it out (fs_scene.sc); a layer of the ground puts its
+        // own there.
         const int blended = (d->state & BGFX_STATE_BLEND_MASK) != 0;
         bgfx_set_state(d->state | (s_msaa ? BGFX_STATE_MSAA : 0) | Coverage(d) | (blended ? BGFX_STATE_BLEND_INDEPENDENT : 0),
-                       blended ? RT1_BLEND(BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_INV_SRC_ALPHA) : 0);
+                       !blended ? 0 : d->shadowed & MODERN_LAYER
+                           ? RT1_BLEND(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ZERO)
+                           : RT1_BLEND(BGFX_STATE_BLEND_ZERO, BGFX_STATE_BLEND_INV_SRC_ALPHA));
         bgfx_submit(VIEW_SCENE, s_programScene, 0, BGFX_DISCARD_ALL);
     }
     if (shade)
@@ -860,6 +863,10 @@ int modern_FindApi(const char* name)
             return i;
     return -1;
 }
+
+int modern_ApiCount(void) { return API_COUNT; }
+const char* modern_ApiName(int api) { return api < 0 ? "Direct3D 7" : s_apis[api].name; }
+const char* modern_ApiOption(int api) { return api < 0 ? "d3d7" : s_apis[api].option; }
 
 void modern_SetupWindow(void)
 {
@@ -978,6 +985,8 @@ void modern_Flip(void)
     MaybeShot();
     if (modern_SizePending())
         modern_ShellResize();
+    else if (modern_OptionsPending())     // from the options menu
+        modern_SetMode((s16)s_mode.width, (s16)s_mode.height, s_mode.bpp, (s16)s_mode.top, (s16)s_mode.bottom, s_mode.vsync);
 }
 
 void modern_Submit(const ModernVert* verts, u32 vertCount, ModernDraw* draws, u32 drawCount, const f32* lightRows,

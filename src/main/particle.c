@@ -8,6 +8,7 @@
 #include "main/object.h"
 #include "main/frame.h"
 #include "main/random.h"
+#include "main/frame_step.h"
 
 #define g_Particles      RE_GLOBAL(0x00559BB4, Particle*)     // [128]
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
@@ -494,7 +495,11 @@ void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32
 
         u16* anim = (u16*)&p->child;        // frameCount, framePos, frameSpeed, colorCount
         u16 before = anim[1];
+#ifdef RE_ENHANCEMENTS
+        u16 pos = (u16)(before + Frame_Count((s32)(anim[2] / FRAME_RATE), (f32)seconds * FRAME_RATE));
+#else
         u16 pos = (u16)(before + (s32)((double)anim[2] * seconds));
+#endif
         anim[1] = pos;
         if ((pos & 0xFF00) != (before & 0xFF00)) {
             if (pos >= anim[0]) {
@@ -508,7 +513,11 @@ void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32
             p->sprite.material = p->frames[anim[1] >> 8];
         }
         before = p->colorPos;
+#ifdef RE_ENHANCEMENTS
+        pos = (u16)(before + Frame_Count((s32)(p->colorSpeed / FRAME_RATE), (f32)seconds * FRAME_RATE));
+#else
         pos = (u16)(before + (s32)((double)p->colorSpeed * seconds));
+#endif
         p->colorPos = pos;
         if ((pos & 0xFF00) != (before & 0xFF00)) {
             if ((s32)pos >= (s32)anim[3] - 0x100)

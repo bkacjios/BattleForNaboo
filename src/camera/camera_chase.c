@@ -3,6 +3,7 @@
 #include "camera/camera_update.h"
 #include "craft/craft_vars.h"
 #include "main/controller.h"
+#include "main/frame_step.h"
 
 #define g_Analog            RE_ARRAY(0x0055D888, f32)              // [9] CtrlAnalogRow[3]
 #define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
@@ -74,6 +75,12 @@ static u8 Chase_Brake(void)
 {
     return Ctrl_IsActionPressed(0, 9) || g_Analog[2] < -0.1f;
 }
+
+#ifdef RE_ENHANCEMENTS
+#define CHASE_STEP (0.1f * g_FrameSteps)
+#else
+#define CHASE_STEP 0.1f             // of the distance, per frame
+#endif
 
 // How far the point looked at is moved towards the camera.
 static f32 Chase_Lead(const Camera* cam)
@@ -374,26 +381,26 @@ void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)
     }
     u8 changed = 0;
     if (Chase_Brake()) {
-        long double v = (long double)cam->unk_130 - 0.1f;
+        long double v = (long double)cam->unk_130 - CHASE_STEP;
         cam->unk_130 = hal_Rounded(v);
         if (!__builtin_isgreaterequal(v, 5.5L))
             cam->unk_130 = 5.5f;
         changed = 1;
     }
     if (Chase_Boost()) {
-        long double v = (long double)cam->unk_130 + 0.1f;
+        long double v = (long double)cam->unk_130 + CHASE_STEP;
         cam->unk_130 = hal_Rounded(v);
         if (v > 9.0L)
             cam->unk_130 = 9.0f;
     } else if (!changed) {
         // back to the middle
         if (!__builtin_isgreaterequal(cam->unk_130, 7.0f)) {
-            long double v = (long double)cam->unk_130 + 0.1f;
+            long double v = (long double)cam->unk_130 + CHASE_STEP;
             cam->unk_130 = hal_Rounded(v);
             if (v > 7.0L)
                 cam->unk_130 = 7.0f;
         } else if (cam->unk_130 > 7.0f) {
-            long double v = (long double)cam->unk_130 - 0.1f;
+            long double v = (long double)cam->unk_130 - CHASE_STEP;
             cam->unk_130 = hal_Rounded(v);
             if (!__builtin_isgreaterequal(v, 7.0L))
                 cam->unk_130 = 7.0f;
@@ -401,7 +408,11 @@ void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)
     }
     if (g_LevelHasRooms)
         cam->unk_130 = 0.0f;
+#ifdef RE_ENHANCEMENTS
+    cam->unk_130 *= Frame_Factor(cam->unk_168, g_FrameSteps);
+#else
     cam->unk_130 = hal_Rounded((long double)cam->unk_168 * cam->unk_130);
+#endif
 
     HalVec3 side;
     hal_VecCross(&side, &c->body.frame.up, &c->body.frame.fwd);

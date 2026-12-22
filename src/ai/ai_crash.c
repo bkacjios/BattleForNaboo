@@ -3,6 +3,7 @@
 #include "ai/ai_move.h"
 #include "main/particle.h"
 #include "main/sfx.h"
+#include "main/frame_step.h"
 
 #define CRASH(ai) ((AiCrashState*)(ai)->move)
 
@@ -164,7 +165,11 @@ void __thiscall AiMove_UpdateCrash(AiRec* ai, f32 dt)
             m->done = 1;
             break;
         }
+#ifdef RE_ENHANCEMENTS
+        frame->fwd.y += 0.5f * g_FrameSteps;
+#else
         frame->fwd.y = hal_Rounded((long double)frame->fwd.y + 0.5f);
+#endif
         Frame_Orthonormalize(frame);
         break;
     }

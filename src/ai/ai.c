@@ -3,6 +3,7 @@
 #include "ai/ai_local.h"
 #include "weapons/weapons.h"
 #include "ai/ai_move.h"
+#include "main/frame_step.h"
 
 // Queues a script call for Ai_RunScripts. 0 when the queue is full.
 u8 __fastcall Ai_QueueScript(const void* script, u8 flag, void* zone)
@@ -711,6 +712,9 @@ void __fastcall AiGun_Update(AiRec* ai, AiGun* gun, f32 dt, u32 unused)
         long double r = ((long double)Random_Float() - 0.5f) * gun->variance;
         gun->timer = hal_Rounded(__builtin_fabsl(r + r) + gun->timer);
     }
+#ifdef RE_ENHANCEMENTS
+    gun->timer = Frame_WholeTime(gun->timer);
+#endif
 }
 RE_HOOK(0x00443020, AiGun_Update);
 
@@ -731,7 +735,11 @@ RE_HOOK(0x00443210, Ai_FireWeapon);
 void __thiscall AiGun_SetDelay(AiGun* gun, f32 delay)
 {
     if (gun->callback != NULL && gun->armed != 0)
+#ifdef RE_ENHANCEMENTS
+        gun->delay = Frame_WholeTime(delay);
+#else
         gun->delay = delay;
+#endif
 }
 RE_HOOK(0x00443250, AiGun_SetDelay);
 

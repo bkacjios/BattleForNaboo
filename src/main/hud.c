@@ -9,6 +9,7 @@
 #include "frontend/menu.h"
 #include "gsys/gsys.h"
 #include "dx_glue/screen_size.h"
+#include "main/frame_step.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -306,7 +307,11 @@ static void UpdateAmmo(Hud* hud)
 
 static void Update(Hud* hud, const f32* dt)
 {
+#ifdef RE_ENHANCEMENTS
+    u32 ticks = (u32)Frame_Count(8, *dt * FRAME_RATE);
+#else
     u32 ticks = (u32)(s32)(*dt * 256.0f);
+#endif
     if (!g_InCutscene) {
         UpdateIcons(hud);
 

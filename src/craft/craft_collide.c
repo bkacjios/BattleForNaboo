@@ -10,6 +10,7 @@
 #include "ai/static_local.h"
 #include "world/move.h"
 #include "sound/sound.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
@@ -194,8 +195,13 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
     u32 iter = 0;
     while (iter < 4) {
         HalVec3 step = Vec_Times(&vel, rest);
+#ifdef RE_ENHANCEMENTS
+        if (!((long double)step.x * step.x + (long double)step.z * step.z + (long double)step.y * step.y >=
+              1e-06f * g_FrameSteps * g_FrameSteps)) {
+#else
         if (!((long double)step.x * step.x + (long double)step.z * step.z + (long double)step.y * step.y >=
               1e-06f)) {
+#endif
             V3(0x24) = (HalVec3){ 0.0f, 0.0f, 0.0f };
             World_CrushObjects(*Craft_Room(v), p->objId[n], (const HalVec3*)v, 2.0f);
             goto done;
@@ -432,7 +438,13 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     }
                 }
 
+#ifdef RE_ENHANCEMENTS
+                if (scraped && damage && !wall && !Frame_TouchHurts(n)) {
+                    // Not yet again: the original does this once a frame.
+                } else if (scraped && damage && !wall) {
+#else
                 if (scraped && damage && !wall) {
+#endif
                     CollideMsg msg;
                     msg.from = 0xffff;
                     msg.to = hit.object;
@@ -470,7 +482,11 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     Collide_Send(g_PlayerObjIds[n], &msg, &hit.pos);
                 }
                 bits |= Vec_Deflect(p, &slid, at, 1.2f);
+#ifdef RE_ENHANCEMENTS
+                slid = Vec_Times(&slid, Frame_Factor(0.99f, g_FrameSteps));
+#else
                 slid = Vec_Times(&slid, 0.99f);
+#endif
                 if (!g_LevelHasRooms && !(c->unk_120 & 8) &&
                     !(__builtin_fabsl((long double)hit.normal.y) >= 0.800000011920929)) {
                     f32 sign = hit.normal.y > 0.0f ? 1.0f : -1.0f;
@@ -553,7 +569,11 @@ done:
         // Pressed against something and nearly stopped.
         if (!((long double)VF(0x24) * VF(0x24) + (long double)VF(0x28) * VF(0x28) +
                   (long double)VF(0x2c) * VF(0x2c) >=
-              1.0f)) {
+              1.0f)
+#ifdef RE_ENHANCEMENTS
+            && Frame_TouchHurts(n)
+#endif
+        ) {
             CollideMsg msg;
             msg.from = 0xffff;
             msg.to = 0xffff;
@@ -606,7 +626,11 @@ done:
         HalQuat goal, turned;
         Frame_ToMatrix(&m, &frame, 1.0f);
         hal_QuatFromMtx(&m, &goal);
+#ifdef RE_ENHANCEMENTS
+        hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, Frame_Blend(0.1f, g_FrameSteps), &turned);
+#else
         hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, 0.1f, &turned);
+#endif
         RE_AT(v + 0x15c, HalQuat) = goal;
         RE_AT(v + 0x68, HalQuat) = turned;
         Craft_ApplyQuat(v, &m, Craft_QuatLengthSq(v));

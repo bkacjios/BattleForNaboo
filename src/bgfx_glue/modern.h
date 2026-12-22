@@ -64,6 +64,12 @@ enum { MODERN_AO_OFF, MODERN_AO_SSAO, MODERN_AO_HBAO, MODERN_AO_GTAO, MODERN_AOS
 typedef struct ModernOptions { u8 samples, filter, lighting, ao; } ModernOptions;   // samples: 0 (off), 2, 4 or 8
 extern ModernOptions g_modernOptions;
 void modern_LoadOptions(void);
+void modern_SaveOptions(void);
+int  modern_NextApi(void);                              // the renderer after a restart, as modern_ChosenApi
+void modern_SetNextApi(int api);
+int  modern_ApiCount(void);                             // modern_dev.c
+const char* modern_ApiName(int api);                    // -1: Direct3D 7
+const char* modern_ApiOption(int api);
 int  modern_ChosenApi(void);                            // which renderer: an index for modern_Init; -1: Direct3D 7
 char* modern_ChooseApi(char* commandLine);              // -v NAME; before anything asks for the chosen one. What follows it
 int  modern_SavedDisplay(int other);                    // DISPLAY_... (dx_glue/windowed.h); other: none is saved
@@ -78,6 +84,8 @@ int  modern_Antialiasing(void);                         // samples in use, fewer
 // ---- between the files ----
 typedef struct ModernTexScale { f32 uScale, vScale, uBias, vBias; } ModernTexScale;
 
+enum { MODERN_LAYER = 0x40 };   // ModernDraw.shadowed: blended over solid polygons of the same object
+
 // A run of triangles with the same states. Filled by modern_exec.c, drawn on the render thread.
 typedef struct ModernDraw {
     u64 state;                // BGFX_STATE_*
@@ -88,7 +96,7 @@ typedef struct ModernDraw {
     u8  colorSource, alphaSource;   // 0 vertex, 1 texture, 2 both multiplied
     u8  dropAlpha0, fog;
     u8  clipSpace;            // the vertices are in clip space (vs_game.sc), not in pixels
-    u8  shadowed;             // ray-traced sun shadows of group (shadowed & 0x7f) - 1 fall on it (modern_rt.c); 0 none;
+    u8  shadowed;             // ray-traced sun shadows of group (shadowed & 0x3f) - 1 fall on it (modern_rt.c); 0 none;
                               // 0x80: it is terrain, which other terrain does not shadow
     f32 pixel[4];             // clip space: pixel x = x / w * [0] + [1], pixel y = y / w * [2] + [3]
     f32 fogZ[4];              // clip space: z where the fog starts, 255 / (its end - start); fog "distance": the
@@ -125,7 +133,7 @@ typedef struct ModernRt {
     u32 texelCount, triBase;  // triBase: texel of the first triangle
     s32 root[MODERN_RT_GROUPS];        // node of each group's hierarchy; -1: none (no triangles or no sun)
     u8  lit[MODERN_RT_GROUPS];         // the group has a sun: its shadows are drawn
-    f32 reach[MODERN_RT_GROUPS];       // > 0: only what is nearer shadows (modern_RtNoteSun); 0 all
+    f32 reach[MODERN_RT_GROUPS];       // > 0: only what is nearer shadows; 0 all
     f32 dark[MODERN_RT_GROUPS];        // > 0: how much a shadow takes of what its artist lit; 0: down to the terrain's
     f32 toSun[MODERN_RT_GROUPS][3];    // view space
     f32 terrainLum;                    // the terrain's mean brightness, 0..1: what its colours are brought to (game_fs.sh)
@@ -153,19 +161,11 @@ typedef struct ModernRt {
     f32 lens[4];                       // the largest 3D view's: view x / z = (pixel x - lens[1]) * lens[0], y the same
                                        // with lens[3] and lens[2]; lens[0] 0: none
 } ModernRt;
-int  modern_RtShadows(void);   // the modern renderer draws ray-traced sun shadows: the game's own are left out
 void modern_RtNoteCamera(const HalMatrix* camera);   // hal_RenderView: the camera of the frame's next view; NULL: frame done
-void modern_RtNoteSun(const f32 along[3], f32 reach, f32 dark);   // a sun of our own for the next view noted, which has
-                                                     // none: the way its light goes, in the world (the hangar,
-                                                     // select_craft.c); only what is nearer than reach shadows (> 0; 0:
-                                                     // all); its shadows take dark of what its artist lit (0..1)
 void modern_RtBegin(void);
 int  modern_RtGroup(void);                    // a new group, the triangles from now on in it; -1: no more groups
 void modern_RtSetSun(int group, const f32* toSun);
 void modern_RtSetReach(int group, f32 reach, f32 dark);   // only what is nearer shadows the group; dark: ModernRt.dark
-void modern_RtNoCast(const void* object);   // this frame the model casts no sun shadows (it takes them): the hangar's room
-int  modern_RtIsNoCast(const void* object);
-void modern_RtNoCastMatrix(const void* modelView);   // hal_DrawNodeList: a part of such a model is drawn with this matrix   // only what is nearer shadows the group (ModernRt.reach)
 int  modern_RtHasSun(int group);
 // View space, into the newest group. front: 1 or -1, the side (b - a) x (c - a) points to, or the other, is the only one
 // that casts (a culled polygon is not drawn from behind: a ground decal does not shadow the ground dipping under it); 0

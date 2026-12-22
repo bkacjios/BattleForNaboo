@@ -6,6 +6,7 @@
 #include "main/debris.h"
 #include "main/hal_helper.h"
 #include "main/random.h"
+#include "main/frame_step.h"
 
 enum { BITS = 50, EMITTERS = 4, NONE = 0xFF };
 
@@ -242,14 +243,23 @@ void __fastcall Debris_Update(ModelView* views)
             hal_MtxAddTranslation(&puff->matrix, puff->pos.x, puff->pos.y, puff->pos.z);
         }
     }
+#ifdef RE_ENHANCEMENTS
+    for (s32 n = 0; n < g_FrameTicks && d->freeCount > 0; n++) {
+        NewBit(d, puff, frame);
+#else
     if (d->freeCount > 0) {
         NewBit(d, puff, frame);
+#endif
         if (d->delay > 0)
             d->delay--;
     }
 
     // The frame time is in the unused word of the third view.
+#ifdef RE_ENHANCEMENTS
+    u16 step = (u16)Frame_Count(33, g_FrameSteps);
+#else
     u16 step = (u16)(s32)((long double)*(const f32*)((const u8*)views + 0x290) * 1000.0f);
+#endif
     for (int i = 0; i < EMITTERS; i++) {
         puff = &d->puffs[i];
         DebrisBit** chain = (DebrisBit**)(puff->obj + 0x20);
@@ -259,7 +269,11 @@ void __fastcall Debris_Update(ModelView* views)
             DebrisBit* bit = &d->bits[index];
             bit->life = (s16)(bit->life - step);
             if (bit->life <= 0) {
+#ifdef RE_ENHANCEMENTS
+                bit->alpha = (s16)(bit->alpha - Frame_Count(bit->fade, g_FrameSteps));
+#else
                 bit->alpha = (s16)(bit->alpha - bit->fade);
+#endif
                 if (bit->alpha <= 0) {
                     if (previous == NONE)
                         puff->head = d->nextOf[index];
@@ -271,7 +285,11 @@ void __fastcall Debris_Update(ModelView* views)
                     continue;
                 }
             } else if (bit->colour[3] < 0xFF) {
+#ifdef RE_ENHANCEMENTS
+                bit->alpha = (s16)(bit->alpha + Frame_Count(bit->fade, g_FrameSteps));
+#else
                 bit->alpha = (s16)(bit->alpha + bit->fade);
+#endif
                 if (bit->alpha > 0xFF)
                     bit->alpha = 0xFF;
             }

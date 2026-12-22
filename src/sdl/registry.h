@@ -5,9 +5,14 @@
 LSTATUS WINAPI plat_RegOpenKeyExA(HKEY parent, const char* name, DWORD options, DWORD access, HKEY* out);
 LSTATUS WINAPI plat_RegQueryValueExA(HKEY key, const char* name, DWORD* reserved, DWORD* type, BYTE* data, DWORD* size);
 LSTATUS WINAPI plat_RegCloseKey(HKEY key);
+LSTATUS WINAPI plat_RegCreateKeyExA(HKEY parent, const char* name, DWORD reserved, char* cls, DWORD options, DWORD access,
+                                    const SECURITY_ATTRIBUTES* security, HKEY* out, DWORD* disposition);
+LSTATUS WINAPI plat_RegSetValueExA(HKEY key, const char* name, DWORD reserved, DWORD type, const BYTE* data, DWORD size);
 #ifndef RE_REAL_REGISTRY
 #define RegOpenKeyExA plat_RegOpenKeyExA
 #define RegQueryValueExA plat_RegQueryValueExA
 #define RegCloseKey plat_RegCloseKey
+#define RegCreateKeyExA plat_RegCreateKeyExA
+#define RegSetValueExA plat_RegSetValueExA
 #endif
 #endif

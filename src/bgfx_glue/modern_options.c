@@ -8,6 +8,7 @@
 //   RE_AO        AmbientOcclusion  off, ssao, hbao, gtao
 #ifdef RE_MODERN_RENDERER
 #include <windows.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "bgfx_glue/modern.h"
@@ -42,17 +43,18 @@ static u8 Choice(const char* variable, const char* name, const char* const* name
     return other;
 }
 
+static const char* const s_filters[] = {"original", "mipmaps", "anisotropic"};
+static const char* const s_lights[] = {"original", "vertex", "pixel", "raytraced", NULL, "dynamic"};
+static const char* const s_aos[] = {"off", "ssao", "hbao", "gtao"};
+
 void modern_LoadOptions(void)
 {
-    static const char* const filters[] = {"original", "mipmaps", "anisotropic"};
-    static const char* const lights[] = {"original", "vertex", "pixel", "raytraced", NULL, "dynamic"};
-    static const char* const aos[] = {"off", "ssao", "hbao", "gtao"};
     char v[32];
     const int samples = Read("RE_AA", "Antialiasing", v) ? atoi(v) : 0;
     g_modernOptions.samples = (u8)(samples >= 8 ? 8 : samples >= 4 ? 4 : samples >= 2 ? 2 : 0);
-    g_modernOptions.filter = Choice("RE_FILTER", "Filtering", filters, MODERN_FILTERS, MODERN_FILTER_ORIGINAL);
-    g_modernOptions.lighting = Choice("RE_LIGHTING", "Lighting", lights, MODERN_LIGHTS, MODERN_LIGHT_ORIGINAL);
-    g_modernOptions.ao = Choice("RE_AO", "AmbientOcclusion", aos, MODERN_AOS, MODERN_AO_OFF);
+    g_modernOptions.filter = Choice("RE_FILTER", "Filtering", s_filters, MODERN_FILTERS, MODERN_FILTER_ORIGINAL);
+    g_modernOptions.lighting = Choice("RE_LIGHTING", "Lighting", s_lights, MODERN_LIGHTS, MODERN_LIGHT_ORIGINAL);
+    g_modernOptions.ao = Choice("RE_AO", "AmbientOcclusion", s_aos, MODERN_AOS, MODERN_AO_OFF);
     re_Log("modern: antialiasing %d, filter %d, lighting %d, ambient occlusion %d\n", g_modernOptions.samples,
            g_modernOptions.filter, g_modernOptions.lighting, g_modernOptions.ao);
 }
@@ -91,9 +93,74 @@ int modern_ChosenApi(void)
     return s_api;
 }
 
-// The window's place in the settings comes with the settings file; until then nothing of it is kept.
-int  modern_SavedDisplay(int other) { return other; }
-void modern_SaveDisplay(int display) { (void)display; }
-void modern_SavedWindow(u32* w, u32* h, int* maximized) { (void)w; (void)h; (void)maximized; }
-void modern_SaveWindow(u32 w, u32 h, int maximized) { (void)w; (void)h; (void)maximized; }
+// ---- saving, by the options menu (frontend/graphics_page.c) and the window ----
+
+static int s_nextApi = -2;      // -2: not changed
+
+int modern_NextApi(void)
+{
+    return s_nextApi == -2 ? modern_ChosenApi() : s_nextApi;
+}
+
+void modern_SetNextApi(int api)
+{
+    s_nextApi = api;
+    PcRegistry_WriteValue("Renderer", modern_ApiOption(api));
+}
+
+void modern_SaveOptions(void)
+{
+    char samples[4];
+    wsprintfA(samples, "%u", g_modernOptions.samples);
+    PcRegistry_WriteValue("Antialiasing", samples);
+    PcRegistry_WriteValue("Filtering", s_filters[g_modernOptions.filter]);
+    PcRegistry_WriteValue("Lighting", s_lights[g_modernOptions.lighting]);
+    PcRegistry_WriteValue("AmbientOcclusion", s_aos[g_modernOptions.ao]);
+}
+
+static const char* const s_displays[] = {"window", "borderless", "fullscreen"};     // DISPLAY_...
+
+int modern_SavedDisplay(int other)
+{
+    char v[32];
+    memset(v, 0, sizeof v);
+    if (PcRegistry_ReadValue(v, "Display", sizeof v) == 0)
+        for (int i = 0; i < 3; i++)
+            if (lstrcmpiA(v, s_displays[i]) == 0)
+                return i;
+    return other;
+}
+
+void modern_SaveDisplay(int display)
+{
+    PcRegistry_WriteValue("Display", s_displays[display]);
+}
+
+// "WxH", and " maximized" after it.
+void modern_SavedWindow(u32* w, u32* h, int* maximized)
+{
+    char v[32];
+    unsigned width, height;
+    memset(v, 0, sizeof v);
+    if (PcRegistry_ReadValue(v, "Window", sizeof v) != 0 || sscanf(v, "%ux%u", &width, &height) != 2 || width < 320 ||
+        height < 240 || width > 16384 || height > 16384)
+        return;
+    *w = width;
+    *h = height;
+    *maximized = strstr(v, "maximized") != NULL;
+}
+
+void modern_SaveWindow(u32 w, u32 h, int maximized)
+{
+    u32 oldW = 640, oldH = 480;
+    int old = 0;
+    modern_SavedWindow(&oldW, &oldH, &old);
+    if (w == 0)
+        w = oldW, h = oldH;
+    if (w == oldW && h == oldH && maximized == old)
+        return;
+    char v[32];
+    wsprintfA(v, "%ux%u%s", w, h, maximized ? " maximized" : "");
+    PcRegistry_WriteValue("Window", v);
+}
 #endif

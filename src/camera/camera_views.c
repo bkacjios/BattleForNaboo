@@ -2,6 +2,7 @@
 #include "camera/camera_local.h"
 #include "camera/camera_update.h"
 #include "craft/craft_vars.h"
+#include "main/frame_step.h"
 
 #define g_Analog            RE_ARRAY(0x0055D888, f32)              // [9] CtrlAnalogRow[3]
 
@@ -124,7 +125,11 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     u8 swinging = 0;
     u8 ease = 0;
     if (!((long double)c->unk_334 - 1.0f > (long double)c->unk_50) && g_Analog[0] > 0.0f) {
+#ifdef RE_ENHANCEMENTS
+        long double v = (long double)cam->unk_12c + g_FrameSteps;
+#else
         long double v = (long double)cam->unk_12c + 1.0f;
+#endif
         cam->unk_12c = hal_Rounded(v);
         if (v > 15.0L)
             cam->unk_12c = 15.0f;
@@ -136,7 +141,11 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     if (ease) {
         // The original also builds the craft's flat heading and up vectors here, unused.
         if (!swinging) {
+#ifdef RE_ENHANCEMENTS
+            long double v = (long double)cam->unk_12c - g_FrameSteps;
+#else
             long double v = (long double)cam->unk_12c - 1.0f;
+#endif
             cam->unk_12c = hal_Rounded(v);
             if (!__builtin_isgreaterequal(v, 0.0L))
                 cam->unk_12c = 0.0f;

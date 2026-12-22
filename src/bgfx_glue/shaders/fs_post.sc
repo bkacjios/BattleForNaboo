@@ -19,7 +19,7 @@ float farOf(vec4 c)
 
 // ---- ambient occlusion ----
 
-#define AO_RADIUS 2.0   // units of the game's world around a point that can close it
+#define AO_RADIUS 0.15   // units of the game's world around a point that can close it
 
 // The place in view space of the pixel at px (pixels from the top left), from its distance; w 0: it has none (the sky,
 // the HUD).
@@ -28,7 +28,7 @@ vec4 viewAt(vec2 px)
 	vec2 size = 1.0 / u_post.yz;
 	vec4 c = texelFetch(s_texture, ivec2(clamp(px, vec2_splat(0.0), size - 1.0)), 0);
 	float f = farOf(c);
-	if (f <= 0.0)
+	if (f <= 0.0 || c.w < 0.998)   // under smoke or the HUD: the blending spoilt its distance
 		return vec4_splat(0.0);
 	float d = (exp2(f * 20.0) - 1.0) / 16.0;
 	vec3 ray = vec3((px.x - u_lens.y) * u_lens.x, (px.y - u_lens.w) * u_lens.z, 1.0);
@@ -154,7 +154,7 @@ vec4 withAmbientOcclusion(vec2 uv, float method)
 	vec2 px = floor(uv * size) + 0.5;
 	vec4 own = texelFetch(s_texture, ivec2(px), 0);
 	vec4 P = viewAt(px);
-	if (P.w <= 0.0 || own.w <= 0.0)
+	if (P.w <= 0.0)
 		return own;
 	// The radius on the screen; too small far away, where the fog is too.
 	float radius = min(AO_RADIUS / (P.z * abs(u_lens.x)), size.y * 0.08);

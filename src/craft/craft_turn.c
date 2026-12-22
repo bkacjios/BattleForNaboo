@@ -8,6 +8,7 @@
 #include "craft/players.h"
 #include "craft/craft_local.h"
 #include "world/move.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
@@ -186,7 +187,11 @@ static void Craft_HitSlope(Players* p, u32 n, u8* v, f32 dt)
     // Quirk: when the craft already has the goal's attitude the original takes an unset quaternion.
     HalQuat turned = *q;
     if (__builtin_fabsl(angle) > 9.999999747378752e-05) {
+#ifdef RE_ENHANCEMENTS
+        long double k = 1.0f;          // what it is up to 45 frames per second
+#else
         long double k = (long double)dt * 45.0f;
+#endif
         if (k > 1.0f)
             k = 1.0f;
         long double step = angle * k;

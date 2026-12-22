@@ -5,6 +5,7 @@
 #include "ai/ai_move.h"
 #include "main/fx_misc.h"
 #include "world/l3d.h"
+#include "main/frame_step.h"
 
 enum { AI_PAGE_SLOTS = 4, AI_PAGE_SIZE = 0x9f0 };
 
@@ -367,7 +368,12 @@ u8 __fastcall Ai_CheckDespawn(AiRec* ai)
 {
     if (ai->flags & AIF_UNK_8) {
         if (!Spawn_IsNear(&ai->body.frame.pos)) {
+#ifdef RE_ENHANCEMENTS
+            ai->despawnCount = ai->despawnCount > g_FrameTicks ? ai->despawnCount - g_FrameTicks : 0;
+            if (ai->despawnCount == 0)
+#else
             if (--ai->despawnCount == 0)
+#endif
                 return 0;
         } else {
             ai->despawnCount = 10;

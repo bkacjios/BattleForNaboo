@@ -1,6 +1,7 @@
 // Following a path: its events, the branch at its end, and the banking, weaving and offsets around it.
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
+#include "main/frame_step.h"
 
 static inline u8 Ai_FlagSet(s32 v)
 {
@@ -481,7 +482,11 @@ void __fastcall AiMove_PathSpline(AiRec* ai, AiPathState* m, ObjFrame* frame, f3
     }
     if (m->bob != m->bobTo) {
         // Quirk: the phases step once a frame, whatever dt is.
+#ifdef RE_ENHANCEMENTS
+        long double p = (long double)m->speed * 0.25f * m->bobStep * g_FrameSteps + m->bobPhase;
+#else
         long double p = (long double)m->speed * 0.25f * m->bobStep + m->bobPhase;
+#endif
         m->bobPhase = hal_Rounded(p);
         if (p < 1.0f) {
             m->bob = hal_Rounded((1.0f - Ai_Fcos(p * 3.1415927410125732)) * m->bobDelta * 0.5f + m->bobFrom);
@@ -519,7 +524,11 @@ void __fastcall AiMove_PathSpline(AiRec* ai, AiPathState* m, ObjFrame* frame, f3
             m->weaveDelta = span;
     }
     if (m->weave != m->weaveTo) {
+#ifdef RE_ENHANCEMENTS
+        long double p = (long double)m->weaveStep * g_FrameSteps + m->weavePhase;
+#else
         long double p = (long double)m->weaveStep + m->weavePhase;
+#endif
         m->weavePhase = hal_Rounded(p);
         if (p < 1.0f) {
             m->weave = hal_Rounded((1.0f - Ai_Fcos(p * 3.1415927410125732)) * m->weaveDelta * 0.5f + m->weaveFrom);
@@ -573,7 +582,11 @@ void __fastcall AiMove_PathSpline(AiRec* ai, AiPathState* m, ObjFrame* frame, f3
     hal_QuatFromUnitAxisAngle(&want, &axis, -deg);
     if (deg > m->maxTurn) {
         HalQuat limited;
+#ifdef RE_ENHANCEMENTS
+        hal_QuatSlerp(&m->turn, &want, Frame_Blend(m->maxTurn / deg, g_FrameSteps), &limited);
+#else
         hal_QuatSlerp(&m->turn, &want, hal_Rounded((long double)m->maxTurn / deg), &limited);
+#endif
         want = limited;
     }
     m->turn = want;

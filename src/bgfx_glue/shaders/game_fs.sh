@@ -56,16 +56,10 @@ void main()
 		dark = 0.0;
 #endif
 	} else if (sun > -0.5) {
-		// Lit by its artist: in a shadow it comes down to the brightness of terrain in the shadow (its ambient, 0.45 of
-		// the terrain's mean), no darker. What the artist painted as darker already stays as it is: the two meet without
-		// an edge, as Source's shadows meet its lightmaps. Turned from the sun, it is in a shadow of its own, as dark: else
-		// a cliff's face, painted lighter, stood out from the shadow it casts.
-		float lum = max(dot(vertex.xyz, vec3(0.299, 0.587, 0.114)), 0.001);
-		float away = 1.0 - smoothstep(-0.15, 0.15, dot(seenNormal(v_vpos.xyz), u_sun.xyz));
-		turned = away;
-		// u_sun.w < 0: a sun of our own (the hangar's) says how much its shadows take.
-		float most = u_sun.w < 0.0 ? -u_sun.w : clamp(1.0 - 0.45 * u_sun.w / lum, 0.0, 0.6);
-		dark = most * max(1.0 - sun, away);
+		// Lit by the game or its artist, the slopes included: a shadow takes half, as the game's own shadow pictures do,
+		// and nothing where it turns from the sun, which is dark already.
+		// u_sun.w < 0: a sun of our own says how much its shadows take.
+		dark = (u_sun.w < 0.0 ? -u_sun.w : 0.5) * (1.0 - sun) * sunFacing(v_vpos.xyz);
 #ifndef MODERN_MRT
 		vertex.xyz *= 1.0 - dark;
 		dark = 0.0;
@@ -115,8 +109,9 @@ void main()
 	float far = clamp(log2(length(v_vpos.xyz) * 16.0 + 1.0) / 20.0, 0.0, 1.0) * 255.0;
 	// Blended, it takes the darkness under it out as much as its alpha (modern_dev.c); a soft edge, mostly see-through,
 	// keeps it: else the ground behind a model's edge lost its shadow, a light ring a pixel or two wide. Solid, the
-	// ambient occlusion (fs_post.sc) takes as much of it as the fog leaves.
-	gl_FragData[1] = vec4(dark, floor(far) / 255.0, fract(far), smoothstep(0.5, 1.0, alpha) * fog);
+	// ambient occlusion (fs_post.sc) needs it whole. u_shadow.w 0.25: solid, or a layer of the ground, which
+	// replaces what is there.
+	gl_FragData[1] = vec4(dark, floor(far) / 255.0, fract(far), u_shadow.w > 0.1 && u_shadow.w < 0.5 ? 1.0 : smoothstep(0.5, 1.0, alpha));
 #else
 	gl_FragColor = vec4(color, alpha);
 #endif

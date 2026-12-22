@@ -7,6 +7,7 @@
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
 #include "dx_glue/d3d.h"
+#include "main/frame_step.h"
 #ifdef RE_MODERN_RENDERER
 #include "bgfx_glue/modern.h"
 #endif
@@ -94,6 +95,9 @@ static inline u8* EmitValue(u8* dl, u8 op, u32 value)
 // Compiles one view: its setup list (screen, projection, viewport, view lights), the scene and the 2D bitmaps.
 void __fastcall hal_RenderView(HalView* view)
 {
+#ifdef RE_MODERN_RENDERER
+    modern_RtNoteCamera(&view->view);           // for the sun shadows
+#endif
     g_halClipX0 = (s16)(view->centerX - view->width / 2);
     g_halClipX1 = (s16)(view->width / 2 + view->centerX - 1);
     g_halClipY0 = (s16)(g_halTopBorder - view->height / 2 + view->centerY);
@@ -350,7 +354,7 @@ static inline u8* EmitBar(u8* dl, s16 x0, s16 y0, s16 x1, s16 y1, u8 r, u8 g, u8
 u8* __fastcall hal_EmitViewRectBars(u8* dl)
 {
     u8 r = g_halViewRectR, g = g_halViewRectG, b = g_halViewRectB;
-    if (g_halViewRectY > 0) {
+    if ((s16)g_halViewRectY > 0) {      // -1 (menu.c): no bar, and the side bars start at the top line
         dl = EmitBar(dl, 0, g_halTopBorder, (s16)(g_halWidth - 1), (s16)(g_halTopBorder + g_halViewRectY), r, g, b);
     }
     if (g_halViewRectH < g_halViewHeight) {
@@ -381,6 +385,9 @@ RE_HOOK(0x0040CD00, hal_BackendEndScene);
 void __cdecl hal_EndFrame(void)
 {
     hal_TimerStopFrame();
+#ifdef RE_ENHANCEMENTS
+    Frame_Limit();
+#endif
     WaitForSingleObject(g_halRenderSemaphore, INFINITE);
     if (!g_AppActive) {
         ReleaseSemaphore(g_halRenderSemaphore, 1, NULL);
@@ -413,6 +420,7 @@ void __cdecl hal_EndFrame(void)
         g_halFrameParity ^= 1;
         modern_RenderFrame(g_halFrameDL);
     }
+    modern_RtNoteCamera(NULL);                  // the frame is done with, drawn or not
 #endif
     ReleaseSemaphore(g_halRenderSemaphore, 1, NULL);
 }

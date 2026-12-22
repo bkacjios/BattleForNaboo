@@ -6,6 +6,7 @@
 #include "main/model.h"
 #include "main/room.h"
 #include "main/texpool.h"
+#include "main/frame_step.h"
 
 #include <string.h>
 
@@ -129,7 +130,11 @@ void __stdcall Stream_Update(f32 dt)
         StreamModel* s = GetModel(i);
         if (s->def->drawCount == 0) {
             if (s->flags & STREAM_LOADED) {
+#ifdef RE_ENHANCEMENTS
+                s->age += g_FrameTicks;
+#else
                 s->age++;
+#endif
                 if (s->age > oldestAge) {
                     oldestAge = s->age;
                     oldest = i;
@@ -142,7 +147,11 @@ void __stdcall Stream_Update(f32 dt)
         s->def->drawCount = 0;
         if (!(s->flags & STREAM_LOADED)) {
             if (s->flags & STREAM_WANTED) {
+#ifdef RE_ENHANCEMENTS
+                s->age -= g_FrameTicks;
+#else
                 s->age--;
+#endif
                 if (s->age < -10)
                     g_StreamRequest = s;
                 continue;

@@ -12,6 +12,7 @@
 #include "musyx/lib.h"
 #include "gsys/gsys.h"
 #include "dx_glue/screen_size.h"
+#include "main/frame_step.h"
 
 #include <math.h>
 #include <string.h>
@@ -464,7 +465,12 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
 
     const HudMenuItem* item = MenuPage(hud->page);
     if (hud->page == 0 && hud->cheatTimer > 0) {
+#ifdef RE_ENHANCEMENTS
+        hud->cheatTimer = hud->cheatTimer > g_FrameTicks ? hud->cheatTimer - g_FrameTicks : 0;
+        if (hud->cheatTimer == 0)
+#else
         if (--hud->cheatTimer == 0)
+#endif
             Cheats_Check();
     }
     s32 selectable = 0;

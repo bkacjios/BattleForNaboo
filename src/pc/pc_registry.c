@@ -66,3 +66,19 @@ u8 __fastcall PcRegistry_ReadValue(void* out, const char* name, u32 size)
     return result;
 }
 RE_HOOK(0x004F24A0, PcRegistry_ReadValue);
+
+#ifdef RE_MODERN_RENDERER
+// Not in the original: saves a text among the launcher's values.
+void PcRegistry_WriteValue(const char* name, const char* text)
+{
+    HKEY retail = NULL;
+    LSTATUS r = RegCreateKeyExA(HKEY_LOCAL_MACHINE, "Software\\LucasArts Entertainment Company LLC\\Battle For Naboo\\Retail", 0,
+                                NULL, 0, KEY_WRITE, NULL, &retail, NULL);
+    if (r == 0) {
+        r = RegSetValueExA(retail, name, 0, REG_SZ, (const BYTE*)text, (DWORD)strlen(text) + 1);
+        RegCloseKey(retail);
+    }
+    if (r != 0)
+        re_Log("settings: cannot save %s (error %ld)", name, (long)r);
+}
+#endif

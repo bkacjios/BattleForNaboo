@@ -9,6 +9,7 @@
 #include "weapons/laser.h"
 #include "weapons/shot.h"
 #include "weapons/weapons.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
@@ -173,8 +174,13 @@ static s32 Laser_Update(GameObj* obj, LaserVars* v, const LaserUpdate* u)
         v->alpha = (s16)(v->alpha + (s16)(s32)((long double)dt * -512.0f));
         if (v->alpha < 0)
             Obj_Delete(obj->id);
+#ifdef RE_ENHANCEMENTS
+        for (s32 i = 0; i < g_FrameTicks && (s32)v->damage > 1; i++)
+            v->damage--;
+#else
         if ((s32)v->damage > 1)
             v->damage--;
+#endif
     }
 
     u32 mask = v->type == 4 || v->type == 5 ? 0x4ff : 0x9f;

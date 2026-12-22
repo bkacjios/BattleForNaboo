@@ -3,8 +3,8 @@
 //   name = type "text"        the bytes of a string, its final 0 included
 //   name = type 01 02 ...     anything else, in hexadecimal
 //
-// type is the registry's (1 string, 4 number). Keys always exist. The game only reads: the values are the launcher's, and
-// those of modern_options.c, which are there to be edited by hand.
+// type is the registry's (1 string, 4 number). Keys always exist. The values are the launcher's, and those of
+// modern_options.c, which the options menu writes too.
 // On Windows the first start, without the file, takes over what the real registry has.
 #define RE_REAL_REGISTRY
 #include <windows.h>
@@ -196,4 +196,25 @@ LSTATUS WINAPI plat_RegQueryValueExA(HKEY key, const char* name, DWORD* reserved
     }
     ReleaseSRWLockExclusive(&s_lock);
     return r;
+}
+
+LSTATUS WINAPI plat_RegCreateKeyExA(HKEY parent, const char* name, DWORD reserved, char* cls, DWORD options, DWORD access,
+                                    const SECURITY_ATTRIBUTES* security, HKEY* out, DWORD* disposition)
+{
+    (void)reserved, (void)cls, (void)security, (void)disposition;
+    return plat_RegOpenKeyExA(parent, name, options, access, out);
+}
+
+LSTATUS WINAPI plat_RegSetValueExA(HKEY key, const char* name, DWORD reserved, DWORD type, const BYTE* data, DWORD size)
+{
+    (void)reserved;
+    AcquireSRWLockExclusive(&s_lock);
+    Load();
+    const Value* v = *Find(PathOf(key), name);
+    if (!v || v->type != type || v->size != size || memcmp(v->data, data, size) != 0) {
+        Put(PathOf(key), name, type, data, size);
+        Save();
+    }
+    ReleaseSRWLockExclusive(&s_lock);
+    return ERROR_SUCCESS;
 }

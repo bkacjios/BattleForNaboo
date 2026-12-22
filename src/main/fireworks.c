@@ -10,6 +10,7 @@
 #include "sound/sound.h"
 #include "main/random.h"
 #include "main/object.h"
+#include "main/frame_step.h"
 
 #include <string.h>
 
@@ -468,7 +469,11 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
         if (!(timer > 0.0f)) {
             do {
                 g_Fireworks.timer = hal_Rounded((long double)g_Fireworks.period * 0.05f + g_Fireworks.timer);
+#ifdef RE_ENHANCEMENTS
+                long double period = g_Fireworks.period - 0.2f / FRAME_RATE;    // per burst, not per frame
+#else
                 long double period = g_Fireworks.period - (long double)msg->dt * 0.2f;
+#endif
                 g_Fireworks.period = hal_Rounded(period);
                 if (!(period >= 1.0f))
                     g_Fireworks.period = 1.0f;

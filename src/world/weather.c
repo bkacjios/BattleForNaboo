@@ -12,6 +12,7 @@
 #include "musyx/lib.h"
 #include "weapons/explosions.h"
 #include "world/level_params.h"
+#include "main/frame_step.h"
 
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_DetailLevel     RE_GLOBAL(0x00542FB4, u8)
@@ -385,7 +386,13 @@ void __thiscall Sky_UpdateSounds(u8* sky, f32 dt)
         Sky_NextSound(sky, 0.011764706f, 1.0f);
         break;
     case 21: {
+#ifdef RE_ENHANCEMENTS
+        if (g_FrameTicks == 0)
+            break;
         u32 first = g_ConfettiColours[0];
+#else
+        u32 first = g_ConfettiColours[0];
+#endif
         for (s32 i = 0; i < 3; i++)
             g_ConfettiColours[i] = g_ConfettiColours[i + 1];
         g_ConfettiColours[3] = first;

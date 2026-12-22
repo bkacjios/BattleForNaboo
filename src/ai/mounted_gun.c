@@ -11,6 +11,7 @@
 #include "main/sfx_emitters.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
+#include "main/frame_step.h"
 
 #define g_GunFireSound      RE_ARRAY(0x0051AEF8, u32)          // by AiMountedGun.kind
 #define g_GunDeathSound     RE_ARRAY(0x0051AF0C, u32)
@@ -356,12 +357,22 @@ void __fastcall AiGunMount_Aim(AiMountedGun* g, GameObj* obj)
         ModelNode_Point(&gun.frame.pos, g->node[1], g->def[1]);
 
     long double yaw = AiGunMount_Yaw(&gun.frame, &lead);
+#ifdef RE_ENHANCEMENTS
+    const f32 most = g->step * g_FrameSteps;
+    f32 yawStep = (f32)yaw;
+    if ((long double)most < __builtin_fabsl(yaw))
+        yawStep = yawStep < 0.0f ? -most : most;
+    long double pitchStep = AiGunMount_Pitch(&gun.frame, &lead);
+    if ((long double)most < __builtin_fabsl(pitchStep))
+        pitchStep = pitchStep < 0.0f ? -(long double)most : (long double)most;
+#else
     f32 yawStep = (f32)yaw;
     if ((long double)g->step < __builtin_fabsl(yaw))
         yawStep = yawStep < 0.0f ? -g->step : g->step;
     long double pitchStep = AiGunMount_Pitch(&gun.frame, &lead);
     if ((long double)g->step < __builtin_fabsl(pitchStep))
         pitchStep = pitchStep < 0.0f ? -(long double)g->step : (long double)g->step;
+#endif
 
     const u8* actor = (const u8*)g->actor;
     if (g->kind != AIGUN_QUAD) {
@@ -498,7 +509,11 @@ void __fastcall AiGunMount_TurnSound(AiMountedGun* g, const FxUpdate* u)
         g->lastYaw = g->yaw;
         return;
     }
+#ifdef RE_ENHANCEMENTS
+    if (__builtin_fabsl((long double)g->yaw - g->lastYaw) < 2.0 * g_FrameSteps) {
+#else
     if (__builtin_fabsl((long double)g->yaw - g->lastYaw) < 2.0) {
+#endif
         long double still = (long double)u->seconds + g->still;
         g->still = (f32)still;
         if (g->emitterOn && !(still < 0.2f)) {

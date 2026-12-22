@@ -4,6 +4,7 @@
 #include "main/model.h"
 #include "world/move.h"
 #include "world/ground.h"
+#include "main/frame_step.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
@@ -133,7 +134,12 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
         step.y = hal_Rounded((long double)cur.y * left);
         long double sz = (long double)cur.z * left;
         step.z = hal_Rounded(sz);
+#ifdef RE_ENHANCEMENTS
+        if ((sz * step.z + (long double)step.y * step.y) + (long double)step.x * step.x <
+            1e-06f * g_FrameSteps * g_FrameSteps)
+#else
         if ((sz * step.z + (long double)step.y * step.y) + (long double)step.x * step.x < 1e-06f)
+#endif
             break;
         HalVec3 next = Added(&step, &at);
         if (g_Unk_54310c) {
@@ -229,7 +235,12 @@ u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, 
         step.y = hal_Rounded((long double)cur.y * left);
         long double sz = (long double)cur.z * left;
         step.z = hal_Rounded(sz);
+#ifdef RE_ENHANCEMENTS
+        if ((sz * step.z + (long double)step.y * step.y) + (long double)step.x * step.x <
+            1e-06f * g_FrameSteps * g_FrameSteps)
+#else
         if ((sz * step.z + (long double)step.y * step.y) + (long double)step.x * step.x < 1e-06f)
+#endif
             break;
         HalVec3 next = Added(&step, &at);
         if (g_Unk_54310c) {
