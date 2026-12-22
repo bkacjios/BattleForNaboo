@@ -1,0 +1,15 @@
+#addr	name	type	comment
+0052360c	g_AiSkill	s32	index of the two tables below
+00523610	g_AiPlayerPickChance	s32[]	percent
+00523620	g_AiPlayerFirstChance	s32[]	percent
+00523638	g_AiSidePairs	u8[]	pairs of g_ObjLists indices, ended by 0xff
+005483d0	g_AiScripts	AiScriptCall[]	32
+00548554	g_AiScriptCount	u8	
+00548558	g_AiGroupDepth	s32	
+005485b0	g_AiStaticBody	ObjBody	frame of a static actor as a target
+005485e0	g_AiWobbleRoll	f32	shared by all objects
+005485e4	g_AiWobblePitch	f32	
+005485f4	g_AiPathUsers	AiPathUser*	
+005485f8	g_AiPathFreeUser	u16	
+005485fc	g_AiFreePages	AiPage*	pages with a free slot
+00548600	g_AiFullPages	AiPage*	

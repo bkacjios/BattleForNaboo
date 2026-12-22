@@ -1,0 +1,77 @@
+#addr	name	prototype	comment
+00441760	Ai_QueueScript	u8 __fastcall Ai_QueueScript(const void* script, u8 flag, void* zone)	ai/ai.c
+004417d0	Ai_RunScripts	void __cdecl Ai_RunScripts(void)	ai/ai.c
+00441820	Ai_ClearScripts	void __cdecl Ai_ClearScripts(void)	ai/ai.c
+00441840	Ai_CollectGroup	s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32 count)	ai/ai.c
+00441900	Ai_GetHealth	s32 __fastcall Ai_GetHealth(AiRec* ai)	ai/ai.c
+00441930	Ai_SubHealth	s32 __fastcall Ai_SubHealth(AiRec* ai, s32 damage)	ai/ai.c
+00441970	Ai_GetDamageTaken	s32 __fastcall Ai_GetDamageTaken(AiRec* ai)	ai/ai.c
+004419b0	Ai_GetHealthPercent	x87_ret __fastcall Ai_GetHealthPercent(AiRec* ai)	ai/ai.c
+00441a30	Ai_Damage	u8 __fastcall Ai_Damage(AiRec* ai, const AiHitMsg* msg)	ai/ai.c
+00441ad0	Ai_InRange	u8 __fastcall Ai_InRange(const ObjFrame* from, const HalVec3* to, f32 range, f32 cosLimit)	ai/ai.c
+00441bf0	Ai_InRangeDist	u8 __fastcall Ai_InRangeDist(const ObjFrame* from, const HalVec3* to, f32 range, f32 cosLimit, f32* outDist)	ai/ai.c
+00441cc0	Ai_InViewCone	u8 __fastcall Ai_InViewCone(const ObjFrame* from, const HalVec3* to, f32 range, f32 cosLimit, f32 unused, HalVec3* outAxis)	ai/ai.c
+00441e00	Ai_AngleTo	x87_ret __fastcall Ai_AngleTo(const ObjFrame* from, const HalVec3* to, HalVec3* outAxis)	ai/ai.c
+00441ef0	Ai_AngleToDist	x87_ret __fastcall Ai_AngleToDist(const ObjFrame* from, const HalVec3* to, HalVec3* outAxis, f32* outDist)	ai/ai.c
+00442000	Ai_FindSameNear	s32 __fastcall Ai_FindSameNear(ObjId* out, s32 max, GameObj* obj, f32 radius, ObjId list)	ai/ai.c
+00442110	Ai_SetMode	void __fastcall Ai_SetMode(AiRec* ai, s32 mode)	ai/ai.c
+00442160	Obj_SetAiMode	void __fastcall Obj_SetAiMode(GameObj* obj, s32 mode)	ai/ai.c
+004421a0	Ai_GetMode	s32 __fastcall Ai_GetMode(AiRec* ai)	ai/ai.c
+004421c0	Ai_InitTargeting	void __fastcall Ai_InitTargeting(AiRec* ai, f32 coneDeg, f32 range, f32 coneDeg2, f32 range2)	ai/ai.c
+00442260	Ai_InitFromActor	void __fastcall Ai_InitFromActor(AiRec* ai, AiGunCallback callback, s32 which, f32 a, f32 b, f32 cone)	ai/ai.c
+00442330	Ai_SetFixedTarget	void __fastcall Ai_SetFixedTarget(AiRec* ai, s32 actorId, s32 which)	ai/ai.c
+00442380	Ai_SelectTarget	u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)	ai/ai.c
+00442940	AiTarget_Clear	void __fastcall AiTarget_Clear(AiTarget* t)	ai/ai.c
+00442970	AiTarget_Set	u8 __fastcall AiTarget_Set(AiTarget* t, u32 id)	ai/ai.c
+004429a0	Ai_PickFromGroup	u32 __fastcall Ai_PickFromGroup(AiRec* ai, u32 actorId)	ai/ai.c
+00442b60	Ai_HasTarget	u8 __fastcall Ai_HasTarget(AiRec* ai)	ai/ai.c
+00442be0	Ai_TargetInRange2	u8 __fastcall Ai_TargetInRange2(AiRec* ai, const ObjFrame* frame)	ai/ai.c
+00442c60	Ai_TargetInRange	u8 __fastcall Ai_TargetInRange(AiRec* ai, const ObjFrame* frame)	ai/ai.c
+00442ce0	Ai_GetTargetFrame	ObjFrame* __fastcall Ai_GetTargetFrame(AiRec* ai, ObjBody* out)	ai/ai.c
+00442e50	Ai_GetTargetId	u32 __fastcall Ai_GetTargetId(AiRec* ai)	ai/ai.c
+00442e70	Ai_ClearTarget	void __fastcall Ai_ClearTarget(AiRec* ai)	ai/ai.c
+00442e90	Obj_SetFlag40	void __fastcall Obj_SetFlag40(GameObj* obj)	ai/ai.c
+00442eb0	Obj_ClearFlag40	void __fastcall Obj_ClearFlag40(GameObj* obj)	ai/ai.c
+00442ed0	AiGun_Setup	void __fastcall AiGun_Setup(AiGun* gun, AiGunCallback callback, f32 period, f32 pause, f32 shots, f32 variance, f32 a, f32 b, f32 cone)	ai/ai.c
+00442fb0	Ai_SetupGun	void __fastcall Ai_SetupGun(AiRec* ai, AiGunCallback callback, f32 period, f32 pause, f32 shots, f32 variance, s32 which, f32 a, f32 b, f32 cone)	ai/ai.c
+00443020	AiGun_Update	void __fastcall AiGun_Update(AiRec* ai, AiGun* gun, f32 dt, u32 unused)	ai/ai.c
+004431d0	Ai_UpdateGun	void __fastcall Ai_UpdateGun(AiRec* ai, s32 which, f32 dt, u32 unused)	ai/ai.c
+00443210	Ai_FireWeapon	u32 __fastcall Ai_FireWeapon(AiRec* ai, u32 type, const ObjFrame* frame, const HalVec3* size, u32 unused, f32 speed)	ai/ai.c
+00443250	AiGun_SetDelay	void __thiscall AiGun_SetDelay(AiGun* gun, f32 delay)	ai/ai.c
+00443280	Ai_SetGunDelay	void __fastcall Ai_SetGunDelay(AiRec* ai, s32 which, f32 delay)	ai/ai.c
+004432c0	Ai_GetDamageScale	x87_ret __fastcall Ai_GetDamageScale(AiRec* ai)	ai/ai.c
+004432e0	Ai_SetDamageScale	u8 __thiscall Ai_SetDamageScale(AiRec* ai, f32 scale)	ai/ai.c
+00443300	Ai_TurnToTarget	void __fastcall Ai_TurnToTarget(AiRec* ai, ObjFrame* frame, f32 shotSpeed, f32 rate)	ai/ai.c
+00443420	Ai_Wobble	void __fastcall Ai_Wobble(AiRec* ai, ObjFrame* frame, u8 keep)	ai/ai.c
+00443530	Ai_CollectTargets	s32 __fastcall Ai_CollectTargets(const ObjFrame* ray, ObjId list, AiRayQuery* q)	ai/ai.c
+00443760	Ai_SortTargets	void __fastcall Ai_SortTargets(f32* keys, u32* ids, s32 lo, s32 hi)	ai/ai.c
+004438c0	Ai_FindBestTarget	s32 __fastcall Ai_FindBestTarget(AiConeQuery* q)	ai/ai.c
+00443b40	Obj_GetAiMode	s32 __fastcall Obj_GetAiMode(ObjId id)	ai/ai.c
+00443b80	Ai_CheckLineOfFire	u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32* out)	ai/ai.c
+00443de0	Ai_CheckLineOfFireAhead	u8 __fastcall Ai_CheckLineOfFireAhead(AiRec* ai, const ObjBody* from, f32 dist, s32 which, f32* out)	ai/ai.c
+00443e60	Ai_LeadTarget	void __fastcall Ai_LeadTarget(const ObjFrame* from, const ObjBody* target, f32 shotSpeed, HalVec3* out)	ai/ai.c
+00443f00	Ai_Nop_443F00	void __cdecl Ai_Nop_443F00(void)	ai/ai.c
+00443f20	Ai_IsTwo	u8 __fastcall Ai_IsTwo(s32 n)	ai/ai.c
+00443f40	Ai_GetTargetCentre	ObjFrame* __fastcall Ai_GetTargetCentre(AiRec* ai, ObjBody* out, const HalVec3* offsetDir)	ai/ai.c
+00444000	Ai_OffsetByRadius	void __fastcall Ai_OffsetByRadius(HalVec3* pos, u32 id, const HalVec3* dir)	ai/ai.c
+00444070	Ai_GetLeadDir	u8 __fastcall Ai_GetLeadDir(AiRec* ai, const HalVec3* from, HalVec3* out, f32 shotSpeed, const HalVec3* offsetDir)	ai/ai.c
+00444190	Ai_AimAtTarget	s32 __fastcall Ai_AimAtTarget(AiRec* ai, ObjFrame* frame, f32 maxAngle, f32 spread, f32 shotSpeed)	ai/ai.c
+00444450	Ai_GetTargetAngle	x87_ret __fastcall Ai_GetTargetAngle(AiRec* ai)	ai/ai.c
+00444490	Ai_SetAlert	void __fastcall Ai_SetAlert(AiRec* ai, u32 level)	ai/ai.c
+00448120	AiPath_InitUsers	void __cdecl AiPath_InitUsers(void)	ai/ai_sys.c
+004481f0	AiPath_AddUser	void __fastcall AiPath_AddUser(AiPathDef* path, AiRec* ai)	ai/ai_sys.c
+004482b0	AiPath_RemoveUser	void __fastcall AiPath_RemoveUser(AiPathDef* path, AiRec* ai)	ai/ai_sys.c
+00448e50	AiSys_Init	void __cdecl AiSys_Init(void)	ai/ai_sys.c
+00448e80	AiSys_Shutdown	void __cdecl AiSys_Shutdown(void)	ai/ai_sys.c
+00448ef0	Ai_UpdateThreat	void __cdecl Ai_UpdateThreat(void)	ai/ai_sys.c
+00449070	AiSys_Create	u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param)	ai/ai_sys.c
+004492a0	AiSys_AllocRec	AiRec* __fastcall AiSys_AllocRec(s32 size)	ai/ai_sys.c
+00449480	AiSys_Remove	u8 __fastcall AiSys_Remove(AiRec** rec)	ai/ai_sys.c
+00449650	AiSys_FreeRec	void __fastcall AiSys_FreeRec(AiRec* ai)	ai/ai_sys.c
+00449780	Ai_Destroyed	void __fastcall Ai_Destroyed(AiRec* ai)	ai/ai_sys.c
+00449810	Ai_UpdateRoom	void __fastcall Ai_UpdateRoom(AiRec* ai)	ai/ai_sys.c
+004498f0	Ai_DeleteIfMarked	void __fastcall Ai_DeleteIfMarked(AiRec* ai)	ai/ai_sys.c
+00449920	Ai_CheckDespawn	u8 __fastcall Ai_CheckDespawn(AiRec* ai)	ai/ai_sys.c
+00449970	AiSpawner_Destroy	void __fastcall AiSpawner_Destroy(void* spawner)	ai/ai_sys.c
+00449a00	AiSpawner_Spawn	u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)	ai/ai_sys.c
+00449b70	Ai_HandleMessage	void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)	ai/ai_sys.c
