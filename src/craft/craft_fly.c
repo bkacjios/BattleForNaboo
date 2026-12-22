@@ -37,7 +37,7 @@ RE_FUNC(0x00491090, x87_ret, __thiscall, Craft_GetBrake, (const void* craft, f32
 RE_FUNC(0x0048FE80, void, __fastcall, Players_FindAim, (CraftVars* c, u8* v));
 RE_FUNC(0x00490060, void, __fastcall, Players_FirePrimary, (CraftVars* c));
 RE_FUNC(0x004906F0, void, __thiscall, Players_FireSecondary, (CraftVars* c, f32 dt));
-RE_FUNC(0x004921C0, void, __thiscall, Players_Unk4921C0, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x004921C0, void, __thiscall, Players_Level, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493370, u8, __thiscall, Players_Unk493370, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493AB0, void, __stdcall, Craft_Nothing_493AB0, (u32 n));
 RE_FUNC(0x004977E0, void, __stdcall, Craft_Nothing_4977E0, (u32 n));
@@ -763,7 +763,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     Players_Steer(p, n);
     Players_KeepInBounds(p, n, dt);
     Craft_Nothing_493AB0(n);
-    Players_Unk4921C0(p, n, dt);
+    Players_Level(p, n, dt);
     Players_Unk494AF0(p, n, dt);
     Players_Unk494150(p, n, dt);
     Players_Unk4954E0(p, n, dt);

@@ -1,0 +1,181 @@
+// Turning a craft back upright, or along the normal of the ground under it.
+#include "re/hook.h"
+#include "hal/hal.h"
+#include "main/frame.h"
+#include "craft/players.h"
+#include "craft/craft_local.h"
+
+#define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
+#define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
+#define g_LevelAngle     RE_GLOBAL(0x0051B198, f32)    // a constant
+
+void __thiscall Players_Level(Players* p, u32 n, f32 dt);
+
+static inline u8 Vec_IsZero(const HalVec3* a)
+{
+    return !(a->x < 0.0f || a->x > 0.0f) && !(a->y < 0.0f || a->y > 0.0f) && !(a->z < 0.0f || a->z > 0.0f);
+}
+
+static inline u8 Is_Zero(f32 x)
+{
+    return !(x < 0.0f || x > 0.0f);
+}
+
+// For the craft of type 1 while it is rolled: the normal, leaned towards the vertical by how far the craft is rolled
+// from it across the surface.
+static HalVec3 Level_Leaned(const u8* v, const HalVec3 up)
+{
+    HalVec3 side = V3(0x44);
+    side.y = 0.0f;
+    long double inv = 1.0f / __builtin_sqrtl((long double)side.z * side.z + (long double)side.x * side.x);
+    side.x = (f32)((long double)side.x * inv);
+    long double z = inv * side.z;
+    const HalVec3* ground = (const HalVec3*)(v + 0x120);
+    long double d = z * ground->z + (long double)side.y * ground->y + (long double)side.x * ground->x;
+    if (!(__builtin_fabsl(d) > 0.009999999776482582))
+        return up;
+
+    long double back = -d;
+    HalVec3 flat = *ground;
+    flat.x = (f32)((long double)flat.x * back);
+    flat.y = (f32)((long double)flat.y * back);
+    long double flatZ = back * flat.z;
+    flat.x = (f32)((long double)flat.x + side.x);
+    flat.y = (f32)((long double)flat.y + side.y);
+    flatZ += z;
+    f32 dot = (f32)(flatZ * z + (long double)flat.x * side.x + (long double)flat.y * side.y);
+    long double a = __builtin_fabsl((long double)Math_Acos(dot) * 57.29578f) * 0.022222222222222223;
+    if (a > 1.0f)
+        a = 1.0f;
+
+    f32 riseY = (f32)(1.0f - (long double)up.y);
+    f32 riseZ = -up.z;
+    f32 x = (f32)(-(long double)up.x * a);
+    riseY = (f32)((long double)riseY * a);
+    long double addZ = a * riseZ;
+    HalVec3 out;
+    out.x = (f32)((long double)x + up.x);
+    out.y = (f32)((long double)riseY + up.y);
+    out.z = (f32)(addZ + up.z);
+    if (Vec_IsZero(&out))
+        return up;
+    hal_VecNormalize(&out);
+    return out;
+}
+
+void __thiscall Players_Level(Players* p, u32 n, f32 dt)
+{
+    CraftVars* c = p->craft[n];
+    u8* v = Players_Vars(c);
+    if ((c->unk_120 & 0x10000) || VF(0x158) > 0.0f)
+        return;
+
+    u8 level = 0;
+    HalVec3 up = V3(0x120);             // the normal of the ground
+    f32 height = (f32)((long double)VF(0x12c) - VF(4));
+    if (!(c->unk_120 & 8) && height > c->unk_FC)
+        up = (HalVec3){ 0.0f, 1.0f, 0.0f };
+    V3(0x120) = up;
+
+    u32 flags = c->unk_120;
+    u8 upright = (flags & 0x8000000) != 0;
+    u8 keep = 0;
+    if ((flags & 0x10) && !(flags & 0x40000)) {
+        if (flags & 8) {
+            if (Is_Zero(g_Analog[0]))
+                upright = 1, keep = 1;
+        } else if (Is_Zero(g_Analog[0]) && Is_Zero(g_Analog[1])) {
+            if (!(VF(0x10) >= 0.0f) && !(c->unk_A8 > __builtin_fabsl((long double)VF(0x50))))
+                upright = 1, keep = 1;
+            else if (!(__builtin_fabsl((long double)VF(0x50)) < 0.5))
+                keep = upright;
+        }
+    }
+    if (keep)
+        c->unk_120 = flags | 0x8000000;
+    else {
+        upright = 0;
+        c->unk_120 = flags & ~0x8000000u;
+    }
+
+    HalVec3 target, dir;
+    u8 lean = Is_Zero(g_Analog[1]) && (c->unk_120 & 0x20);
+    if (lean) {
+        if (((c->unk_120 & 8) && !(c->unk_120 & 0x8000)) || !(height > c->unk_FC)) {
+            f32 limit = g_LevelAngle;
+            long double angle =
+                __builtin_fabsl((long double)Math_Acos((f32)hal_VecDot((const HalVec3*)(v + 0x18), &up)));
+            lean = !(limit >= angle);
+        } else {
+            lean = (Is_Zero(g_Analog[0]) || VF(0x1c) > 0.5f) && !(c->unk_C0 > __builtin_fabsl((long double)VF(0x58)));
+        }
+    }
+    if (lean)
+        level = 1;
+    else if (!upright)
+        return;
+
+    u8 overGround = !(((c->unk_120 & 8) && !(c->unk_120 & 0x8000)) || !(height > c->unk_FC));
+    if (lean && !upright) {
+        // Keeps the nose and takes the part of the normal that is at right angles to it.
+        target = overGround ? (HalVec3){ 0.0f, 1.0f, 0.0f } : up;
+        HalVec3 side;
+        hal_VecCross(&side, &target, (const HalVec3*)(v + 0xc));
+        hal_VecCross(&target, (const HalVec3*)(v + 0xc), &side);
+        dir = V3(0xc);
+    } else {
+        if (!overGround) {
+            target = up;
+            if (c->type == 1 && !(__builtin_fabsl((long double)VF(0x48)) >= 0.949999988079071))
+                target = Level_Leaned(v, up);
+            HalVec3 side;
+            hal_VecCross(&side, &target, (const HalVec3*)(v + 0xc));
+            hal_VecCross(&dir, &side, &target);
+        } else {
+            target = (HalVec3){ 0.0f, 1.0f, 0.0f };
+            if (!(__builtin_fabsl((long double)VF(0x10)) >= 0.9))
+                dir = (HalVec3){ VF(0xc), 0.0f, VF(0x14) };
+            else
+                dir = (HalVec3){ VF(0x18), 0.0f, VF(0x20) };
+        }
+        if (!level) {
+            // Keeps the wing level and takes the normal from that.
+            hal_VecNormalize(&dir);
+            const HalVec3* right = (const HalVec3*)(v + 0x44);
+            target.x = (f32)((long double)dir.y * right->z - (long double)dir.z * right->y);
+            target.y = (f32)((long double)dir.z * right->x - (long double)dir.x * right->z);
+            target.z = (f32)((long double)dir.x * right->y - (long double)dir.y * right->x);
+            hal_VecNormalize(&target);
+        }
+    }
+    hal_VecNormalize(&dir);
+
+    ObjFrame frame;
+    __builtin_memset(&frame, 0, sizeof frame);     // Quirk: the position is left uninitialised
+    *(HalVec3*)((u8*)&frame + 0xc) = dir;
+    *(HalVec3*)((u8*)&frame + 0x18) = target;
+    HalMatrix m;
+    HalQuat goal, turned;
+    Frame_ToMatrix(&m, &frame, 1.0f);
+    hal_QuatFromMtx(&m, &goal);
+    const f32* g = (const f32*)&goal;
+    f32* q = (f32*)(v + 0x68);
+    f32 dot = (f32)((long double)g[1] * q[1] + (long double)g[0] * q[0] + (long double)g[3] * q[3] +
+                    (long double)g[2] * q[2]);
+    long double between = (long double)Math_Acos(dot) * 57.29578f;
+    f32 angle = (f32)between;
+    long double rate = g_LevelHasRooms ? 4.0f : (c->unk_120 & 8) ? 6.0f : 2.0f;
+    rate *= dt;
+    if (rate > 1.0f)
+        rate = 1.0f;
+    long double step = between * rate;
+    f32 t = 1.0f;
+    if (__builtin_fabsl(step) > 9.999999747378752e-05)
+        t = (f32)(step / angle);
+    hal_QuatSlerp((const HalQuat*)q, &goal, t, &turned);
+    *(HalQuat*)q = turned;
+    Craft_ApplyQuat(v, &m,
+                    (long double)q[2] * q[2] + (long double)q[3] * q[3] + (long double)q[0] * q[0] +
+                        (long double)q[1] * q[1]);
+}
+RE_HOOK(0x004921C0, Players_Level);
