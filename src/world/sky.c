@@ -1,6 +1,28 @@
-// The chain of the sky segments in view, and a direction from three angles.
+// The sky: its fog and light settings, the chain of the segments in view and a direction from three angles.
 #include "re/hook.h"
 #include "hal/hal.h"
+#include "world/level_params.h"
+
+#define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
+#define g_DetailLevel     RE_GLOBAL(0x00542FB4, u8)
+#define g_SkyColour       RE_ARRAY(0x00521BC0, u8)             // [4]
+#define g_SkyUnk_521bbc   RE_GLOBAL(0x00521BBC, u32)
+#define g_FlareSettings   ((u8*)RE_ADDR(0x0054A1A8))
+
+// The level table as far as the sky reads it.
+typedef struct SkyParams {
+    u8 unk_00[8];
+    f32 distance[5];            /* +0x08 five fog distances */
+    u32 unk_1c;
+    u8 colour[4];               /* +0x20 */
+    u32 unk_24;
+    u8 unk_28[0x38];
+} SkyParams;                    /* 0x60, a LevelParams */
+
+#define g_SkyParams       RE_ARRAY(0x00528130, const SkyParams)
+
+RE_FUNC(0x00478010, void, __fastcall, Flare_Init_478010, (void* settings));
+
 
 typedef struct SkyLink {
     struct SkyLink* next;       /* +0x00 */
@@ -47,3 +69,45 @@ void __fastcall Vec_FromAngles(HalVec3* out, u32 unused, f32 unused2, f32 pitch,
     hal_MtxRotateVector(&m, &v, out);
 }
 RE_HOOK(0x0047F2E0, Vec_FromAngles);
+
+// Sets the sky node of a level up; with the detail level 2 everything is 5 farther.
+void __fastcall Sky_Create(u8* node)
+{
+    for (s32 i = 0; i < 5; i++) {
+        s32 extra = g_DetailLevel == 2 ? 5 : 0;
+        RE_AT(node + 0x94 + i * 4, f32) = hal_Rounded((long double)extra + g_SkyParams[g_StartLevel].distance[i]);
+    }
+    const SkyParams* p = &g_SkyParams[g_StartLevel];
+    RE_AT(node + 0xa8, u32) = p->unk_1c;
+    for (s32 i = 0; i < 4; i++)
+        g_SkyColour[i] = p->colour[i];
+    g_SkyUnk_521bbc = p->unk_24;
+    u8* f = (u8*)g_FlareSettings;
+    f[2] = 0x7d;
+    f[3] = 0x65;
+    f[0x10] = 0x64;
+    RE_AT(f + 4, f32) = 4.0f;
+    f[0x11] = 0x32;
+    f[0x12] = 0x7d;
+    f[0x13] = 0x5a;
+    f[0x14] = 0xb2;
+    RE_AT(f + 8, f32) = 50.0f;
+    f[0x15] = 0x51;
+    f[0x16] = 1;
+    RE_AT(f + 0xc, u32) = 0;
+    Flare_Init_478010(g_FlareSettings);
+}
+RE_HOOK(0x00480140, Sky_Create);
+
+// Two entries of a table that do nothing.
+u32 __cdecl Sky_Nothing_47FFD0(void)
+{
+    return 0;
+}
+RE_HOOK(0x0047FFD0, Sky_Nothing_47FFD0);
+
+u32 __cdecl Sky_Nothing_47FFF0(void)
+{
+    return 0;
+}
+RE_HOOK(0x0047FFF0, Sky_Nothing_47FFF0);

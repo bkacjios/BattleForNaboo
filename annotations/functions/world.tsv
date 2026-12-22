@@ -8,11 +8,14 @@
 0047f2e0	Vec_FromAngles	void __fastcall Vec_FromAngles(HalVec3* out, u32 unused, f32 unused2, f32 pitch, f32 yaw, f32 roll)	world/sky.c
 0047fe80	LevelParams_StopSound	void __fastcall LevelParams_StopSound(const u8* vars)	world/level_params.c
 0047fef0	Level_Change	void __fastcall Level_Change(u32 level)	world/level_params.c
+0047ffd0	Sky_Nothing_47FFD0	u32 __cdecl Sky_Nothing_47FFD0(void)	world/sky.c
+0047fff0	Sky_Nothing_47FFF0	u32 __cdecl Sky_Nothing_47FFF0(void)	world/sky.c
 00480010	LevelParams_Get30	f32 __cdecl LevelParams_Get30(void)	world/level_params.c
 00480040	LevelParams_Get34	f32 __cdecl LevelParams_Get34(void)	world/level_params.c
 00480070	LevelParams_GetColour	void __fastcall LevelParams_GetColour(u8* out)	world/level_params.c
 004800e0	LevelParams_Get38	void __fastcall LevelParams_Get38(u32* out)	world/level_params.c
 00480110	LevelParams_Get40	s32 __cdecl LevelParams_Get40(void)	world/level_params.c
+00480140	Sky_Create	void __fastcall Sky_Create(u8* node)	world/sky.c
 00480370	LevelParams_Get44	f32 __cdecl LevelParams_Get44(void)	world/level_params.c
 004803a0	LevelParams_Get44B	f32 __cdecl LevelParams_Get44B(void)	world/level_params.c
 004803d0	LevelParams_Get44C	f32 __cdecl LevelParams_Get44C(void)	world/level_params.c
