@@ -295,7 +295,8 @@ u8 __fastcall gsys_CheckPageList(GsysMemPage* page, int* number)
                 continue;
 
             char flags[128];
-            gsys_ErrorPrintf("#%d: @ 0x%08x, Size: %d (0x%08x), Flags: ", (*number)++, (u8*)rec->block + sizeof(GsysMemBlockHeader), rec->size, rec->size);
+            gsys_ErrorPrintf("#%d: @ 0x%08x, Size: %d (0x%08x), Flags: ", (*number)++,
+                             (u8*)rec->block + sizeof(GsysMemBlockHeader), rec->size, rec->size);
             flags[0] = '\0';
             if (rec->flags & GSYS_MEM_PERM)
                 strcat(flags, "PERM|");
