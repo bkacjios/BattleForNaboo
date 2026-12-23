@@ -9,6 +9,7 @@
 #include "main/sfx_bursts.h"
 #include "main/sfx_emitters.h"
 #include "sound/sound.h"
+#include "weapons/shot.h"
 #include "weapons/weapons.h"
 
 #define g_DroidekaSpans         RE_ARRAY(0x00527AA0, AnimSpan)  // of the animation
@@ -46,9 +47,9 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         Actor_LoadCraftModel(g_DroidekaName);
         break;
     case 1: {
-        LevelActor* actor = data;
+        AiDroidekaActor* actor = data;
         d->actor = actor;
-        RE_AT((u8*)actor + 0xb4, f32) = 180.0f;
+        actor->weapon.coneDeg = 180.0f;
         d->inst = Model_CreateInst(g_DroidekaName, NULL);
         obj->inst = d->inst;
         for (s32 i = 1; i < 5; i++) {
@@ -61,20 +62,20 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         d->moving = 0;
         d->emitterOn = 0;
         d->speed = 1.0f;
-        AiSys_Create(&d->ai, obj, actor, 0, NULL, NULL);
+        AiSys_Create(&d->ai, obj, &actor->head, 0, NULL, NULL);
         Ai_InitFromActor(d->ai, NULL, 0, 80.0f, 450.0f, 0.0f);
         d->state = DROID_NONE;
         d->shots = 30000;
         Anim_InitState(&d->anim, g_DroidekaSpans);
-        if (!AiMove_StartFromActor(d->ai, actor)) {
-            d->ai->body.frame.pos = actor->pos;
-            Frame_SetRotation(&d->ai->body.frame, actor->euler.x, actor->euler.y, actor->euler.z);
+        if (!AiMove_StartFromActor(d->ai, &actor->head)) {
+            d->ai->body.frame.pos = actor->head.pos;
+            Frame_SetRotation(&d->ai->body.frame, actor->head.euler.x, actor->head.euler.y, actor->head.euler.z);
         }
         d->ai->body.vel.z = 0.0f;
         d->ai->body.vel.y = 0.0f;
         d->ai->body.vel.x = 0.0f;
         const ModelDef* def = d->inst->def;
-        const long double scale = (long double)*(const f32*)&def->unk_3c * actor->scale.x;
+        const long double scale = (long double)*(const f32*)&def->unk_3c * actor->head.scale.x;
         d->scale = (f32)scale;
         d->radius = (f32)(scale * def->drawScale);
         Frame_ToMatrix(&d->inst->nodes[0].node.data->local, &d->ai->body.frame, d->scale);
@@ -83,9 +84,9 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         List_Insert(g_HitList[0], obj);
         List_Insert(g_HitList[1], obj);
         Ai_UpdateRoom(d->ai);
-        AiDroideka_SetState(d, RE_AT((const u8*)actor + 0xa8, u32) == 1 ? DROID_WALK : DROID_ROLL);
+        AiDroideka_SetState(d, actor->behaviour == 1 ? DROID_WALK : DROID_ROLL);
         d->shield = Dsphere_Create(obj->id, Handler_Bits(3.0f));
-        Dsphere_SetUnkEC(d->shield, RE_AT((const u8*)actor + 0xac, u16));
+        Dsphere_SetUnkEC(d->shield, actor->shield);
         d->shieldUp = 0;
         d->noShield = 0;
         d->shieldDelay = 0.0f;
@@ -170,10 +171,10 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
             break;
         }
         AiDroideka_DamageEffect(obj, data);
-        const u8* hit = data;
+        const DamageMsg* hit = data;
         if (Ai_Damage(d->ai, data)) {
-            AiDroideka_CallOthers(d, RE_AT(hit + 4, u32));
-            const HalVec3* dir = (const HalVec3*)(hit + 0xc);
+            AiDroideka_CallOthers(d, hit->ownerId);
+            const HalVec3* dir = &hit->force;
             d->ai->body.frame.fwd.x = -dir->x;
             d->ai->body.frame.fwd.y = 0.0f;
             d->ai->body.frame.fwd.z = -dir->z;
@@ -184,7 +185,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
                 List_Remove(obj->groups[obj->numGroups - 1], obj);
             List_Insert(g_FadingList, obj);
         } else if (!d->noShield) {
-            AiDroideka_CallOthers(d, RE_AT(hit + 4, u32));
+            AiDroideka_CallOthers(d, hit->ownerId);
             AiDroideka_SetState(d, DROID_ATTACK);
         }
         break;
@@ -193,16 +194,16 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         // A level script's order.
         if (d->state == DROID_GONE || d->state == DROID_DEAD)
             break;
-        const u8* order = data;
-        if (order[0] == 0) {
-            if (order[1] == 0)
+        const AiOrderMsg* order = data;
+        if (order->kind == 0) {
+            if (order->arg == 0)
                 AiDroideka_SetState(d, DROID_ROLL);
-            else if (order[1] == 1)
+            else if (order->arg == 1)
                 AiDroideka_SetState(d, DROID_WALK);
-            else if (order[1] == 2)
+            else if (order->arg == 2)
                 AiDroideka_SetState(d, DROID_ATTACK);
-        } else if (order[0] == 2) {
-            const u8* arg = (const u8*)(uintptr_t)RE_AT(order + 4, u32);
+        } else if (order->kind == 2) {
+            const u8* arg = order->command;
             if (arg[0] == 0x1f) {
                 d->shots = RE_AT(arg + 4, s16);
                 d->noShield = 1;

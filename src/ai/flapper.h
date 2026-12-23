@@ -4,9 +4,20 @@
 #include "main/object.h"
 #include "main/shadows.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
+
+// The level actor of type 0x25.
+typedef struct AiFlapperActor {
+    LevelActor head;
+    u32 kind;                   // +80
+    u32 shoots;                 // +84
+    AiWeaponDef weapon;         // +88
+    AiPathBlock path;           // +b0
+} AiFlapperActor;
+RE_LAYOUT(AiFlapperActor, 0xd8);
 
 typedef struct AiFlapper {
-    const LevelActor* P32 actor;    // +00
+    const AiFlapperActor* P32 actor; // +00
     AiRec* P32 ai;                  // +04
     u8 state;                   // +08 1 alive
     u8 kind;                    // +09 index of the model names
@@ -20,7 +31,7 @@ typedef struct AiFlapper {
 } AiFlapper;                    // 0x24
 _Static_assert(sizeof(AiFlapper) == 0x24, "AiFlapper");
 
-u32 __fastcall AiFlapper_Load(const void* actor);
+u32 __fastcall AiFlapper_Load(const AiFlapperActor* actor);
 u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall AiFlapper_Init(GameObj* obj, u32 unused, void* param);
 u32 __fastcall AiFlapper_Fire(GameObj* obj, s32 burst);

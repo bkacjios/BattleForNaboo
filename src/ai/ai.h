@@ -111,6 +111,14 @@ typedef struct AiHitMsg {
     u16 damage;                 /* +0x0a */
 } AiHitMsg;
 
+// Data of message 7: an order of a level script.
+typedef struct AiOrderMsg {
+    u8 kind;                    /* +0x00 0: arg says what to do; 2: a script command */
+    u8 arg;                     /* +0x01 */
+    u8 unk_02[2];
+    const u8* P32 command;      /* +0x04 of the script, for kind 2 */
+} AiOrderMsg;
+
 // Result of Ai_CollectTargets: what a ray hits, at most 8. The caller sets range.
 typedef struct AiRayQuery {
     s16 count;                  /* +0x00 */

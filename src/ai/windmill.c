@@ -7,6 +7,7 @@
 #include "main/sfx.h"
 #include "main/sfx_bursts.h"
 #include "sound/sound.h"
+#include "weapons/shot.h"
 
 #define g_FrameCount            RE_GLOBAL(0x00542D28, u32)
 #define g_LevelCounters         RE_ARRAY(0x00542D54, s32)           // [0x80]
@@ -39,7 +40,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
             List_Insert(g_HitList[0], obj);
         List_Insert(g_FadingList, obj);
         StaticActor_Shade((u8*)m->actor, &m->actor->pos, 0xffff);
-        Model_SetColor(m->inst, (u8*)m->actor + 0x44);
+        Model_SetColor(m->inst, m->actor->colour);
         m->emitterOn = 0;
         const ModelDef* def = ((const ModelInst*)obj->inst)->def;
         long double scale = (long double)*(const f32*)&def->unk_3c * m->actor->scale.x;
@@ -48,7 +49,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         ((ModelInst*)obj->inst)->lodDist = (f32*)m->actor->range;
 
         m->wheel = WINDMILLS;
-        const u32 tag = RE_AT((const u8*)actor + 0x68, u32);
+        const u32 tag = actor->condition.flagRef;     // here of the counter that is the speed
         if (tag != 0 && (tag & 0xffff) != 0xffff && (tag & 0xffff0000) == 0x30000) {
             const u8 counter = tag & 0x7f;
             if (counter > 0) {
@@ -104,9 +105,9 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     case 5: {
-        const u8* damage = data;
-        LevelWindmill_HitBurst(obj, RE_AT(damage + 0x18, const u8* P32));
-        m->actor->value -= RE_AT(damage + 0xa, u16);
+        const DamageMsg* damage = data;
+        LevelWindmill_HitBurst(obj, damage->hit);
+        m->actor->value -= damage->damage;
         if (m->actor->value > 0)
             break;
         if (m->emitterOn) {
@@ -115,7 +116,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         }
         Model_ShowShadow(m->inst);
         m->actor->flags |= WINDMILL_BROKEN;
-        const u32 source = RE_AT(damage + 4, u32);
+        const u32 source = damage->ownerId;
         u8 byPlayer = 0;
         if (source != 0xffff)
             for (s32 i = 0; i < 2; i++)
