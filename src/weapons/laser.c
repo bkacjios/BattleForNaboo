@@ -102,7 +102,7 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
         from.vel.x = v->body.frame.pos.x - from.frame.pos.x;
         from.vel.y = v->body.frame.pos.y - from.frame.pos.y;
         from.vel.z = v->body.frame.pos.z - from.frame.pos.z;
-        if (Shot_Sweep(RE_AT((u8*)owner->inst + 0xe, u16), &from, 1.0f, obj->id, v->ownerId, g_HitList, &hitId, 0x4ff,
+        if (Shot_Sweep(((const ModelInst*)owner->inst)->unk_0e, &from, 1.0f, obj->id, v->ownerId, g_HitList, &hitId, 0x4ff,
                        &hit)) {
             Laser_Impact(obj, &hit, 1.0f);
             Obj_Delete(obj->id);
@@ -264,7 +264,7 @@ void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
         at.frame.pos = hit->pos;
         at.vel = (HalVec3){ 0.0f, g_Unk_54310c ? -5.0f : -0.01f, 0.0f };
         const ModelInst* inst = obj->inst;
-        u16 room = inst != NULL ? RE_AT((const u8*)inst + 0xe, u16) : 0xffff;
+        u16 room = inst != NULL ? inst->unk_0e : 0xffff;
         Sfx_SpawnImpact(&hit->pos, &obj->frame->fwd, v->ownerId, hit->kind, room, &at);
         Sfx_PlayAt(&v->body.frame.pos, 0x39);
         return;

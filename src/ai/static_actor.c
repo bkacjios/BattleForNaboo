@@ -22,7 +22,7 @@ typedef struct ScenerySound {
 #define g_ScenerySounds     RE_ARRAY(0x005493D8, ScenerySound)     // [16]
 #define g_ScenerySoundDir   RE_ADDR(0x0051AB90)
 #define g_WreckSoundDir     RE_ADDR(0x0051ABA0)
-#define g_Players           RE_GLOBAL(0x0054C558, u8)      // +0x1b0 u32[2] the players' object ids
+#define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 
 // The instance slot of an actor that has one, else NULL.
 StaticSlot* __fastcall StaticActor_GetSlot(u32 index)
@@ -765,8 +765,8 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         if (a->value <= 0)
             return 1;
         const ModelDef* def = s->model;
-        const f32* min = (const f32*)def->unk_68;
-        const f32* max = min + 3;
+        const f32* min = &def->boxLow.x;
+        const f32* max = &def->boxHigh.x;
         long double k = *(const f32*)&def->unk_3c;
         const f32* scale = &a->scale.x;
         f32 sizes[3];
@@ -797,7 +797,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
             } else {
                 // By a player: the upper bytes of the flag are the message's address.
                 u32 by = damage->ownerId;
-                const u32* players = (const u32*)(&g_Players + 0x1b0);
+                const u32* players = g_PlayerObjIds;
                 u32 flag = (u32)damage & 0xffffff00;
                 if (by != 0xffff && (by == players[0] || by == players[1]))
                     flag |= 1;

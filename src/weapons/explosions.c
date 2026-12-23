@@ -1,5 +1,6 @@
 // Explosions: their looping sound, the queues of effect slots and the functions that create the objects.
 #include "re/hook.h"
+#include "main/gameloop.h"
 #include "main/model.h"
 #include "main/random.h"
 #include "gsys/gsys.h"
@@ -65,11 +66,11 @@ RE_HOOK(0x004A0DA0, Debris_TakeSlot);
 // Draws what was queued during the frame and empties the queue.
 void __cdecl Debris_DrawPending(void)
 {
-    u8 context[0x294];
-    *(void* P32*)(context + 4) = View_Get(0);
+    DrawMsg context;
+    context.views[0].camera = View_Get(0);
     DebrisState* d = g_Debris;
     for (s32 i = 0; i < d->numPending; i++) {
-        Debris_Draw((ModelView*)context, d->pending[i], 0);
+        Debris_Draw((ModelView*)&context, d->pending[i], 0);
         d = g_Debris;
     }
     d->numPending = 0;
@@ -235,13 +236,6 @@ typedef struct PuffParams {
     f32 wait;                   /* +0x0c */
 } PuffParams;
 
-// Data of MSG_DRAW as the puff reads it.
-typedef struct PuffDrawContext {
-    ModelView views;
-    u8 unk_148[0x148];
-    f32 seconds;                /* +0x290 */
-} PuffDrawContext;
-
 static inline f32 RandomSize(f32 base)
 {
     s32 r = (s16)(Random_Next() & 0xff);
@@ -306,7 +300,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
         }
         Effect_Link(v, view);
         if (v->flash)
-            RE_AT((u8*)view + 0xb0, u32) |= 0x60000;
+            ((DrawView*)data)->farObject.flags |= 0x60000;
         break;
     }
     }
@@ -429,15 +423,15 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
     }
     case 4: {
         // Quirk: the wait also runs down while it is drawn.
-        PuffDrawContext* context = data;
-        long double wait = (long double)v->wait - context->seconds;
+        ModelView* view = data;
+        long double wait = (long double)v->wait - ((const DrawMsg*)data)->dt;
         v->wait = hal_Rounded(wait);
         if (wait > 0.0f)
             break;
-        if (!Model_SphereVisibleViews(&context->views, &v->pos, 1.0f))
+        if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
             break;
         v->sprite.material = g_PuffFrame;
-        Effect_Link(v, &context->views);
+        Effect_Link(v, view);
         break;
     }
     }

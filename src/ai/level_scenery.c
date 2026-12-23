@@ -210,18 +210,18 @@ void __fastcall Scenery_RandomFacePoint(const ModelInst* inst, const ObjBody* bo
 }
 RE_HOOK(0x0046C920, Scenery_RandomFacePoint);
 
-// The corners of the model's box (in unk_68 of the definition), placed by the instance.
+// The corners of the model's box (in the definition), placed by the instance.
 static void Scenery_Corners(const ModelInst* inst, const HalMatrix* m, HalVec3* lo, HalVec3* hi)
 {
-    hal_MtxTransformPoint(m, (const HalVec3*)(inst->def->unk_68), lo);
-    hal_MtxTransformPoint(m, (const HalVec3*)(inst->def->unk_68 + 0xc), hi);
+    hal_MtxTransformPoint(m, &inst->def->boxLow, lo);
+    hal_MtxTransformPoint(m, &inst->def->boxHigh, hi);
 }
 
 // The size of the model's own box, each axis by the length of its column of the matrix.
 static void Scenery_Size(const ModelInst* inst, const HalMatrix* m, HalVec3* size, s32 back)
 {
-    const HalVec3* lo = (const HalVec3*)(inst->def->unk_68);
-    const HalVec3* hi = (const HalVec3*)(inst->def->unk_68 + 0xc);
+    const HalVec3* lo = &inst->def->boxLow;
+    const HalVec3* hi = &inst->def->boxHigh;
     const f32* f = (const f32*)m;
     f32* out = &size->x;
     for (s32 i = 0; i < 3; i++) {

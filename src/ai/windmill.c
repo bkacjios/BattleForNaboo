@@ -151,11 +151,11 @@ void __fastcall LevelWindmill_Break(const HalVec3* pos, ModelInst* inst, u32 pie
 RE_HOOK(0x00468110, LevelWindmill_Break);
 
 // The burst where a shot hit.
-void __fastcall LevelWindmill_HitBurst(GameObj* obj, const u8* hit)
+void __fastcall LevelWindmill_HitBurst(GameObj* obj, const ShotHit* hit)
 {
     if (hit == NULL)
         return;
-    Sfx_SpawnBurstSphere((const HalVec3*)(hit + 4), NULL, 0.8f, 1.0f, 2.0f, 0.5f,
+    Sfx_SpawnBurstSphere(&hit->pos, NULL, 0.8f, 1.0f, 2.0f, 0.5f,
                          ((const ModelInst*)obj->inst)->unk_0e, 25.0f);
 }
 RE_HOOK(0x004681F0, LevelWindmill_HitBurst);

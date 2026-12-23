@@ -81,6 +81,12 @@ typedef struct WeaponModifyMsg {
     u8 pad_19[3];
 } WeaponModifyMsg;
 
+// The kinds 1, 3, 4 and 6 have a value behind it.
+typedef struct WeaponValueMsg {
+    WeaponModifyMsg head;
+    f32 value;                  /* +0x1c */
+} WeaponValueMsg;
+
 static const HalVec3* P32 const kSplitSize = (const HalVec3*)RE_ADDR(0x0052BC58);
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
@@ -362,7 +368,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
     m->body.vel.y = hal_Rounded((long double)from->fwd.y * p->speed);
     m->body.vel.z = hal_Rounded((long double)from->fwd.z * p->speed);
     // It starts its own length ahead of the launch frame.
-    long double off = __builtin_sqrtl(RE_AT((const u8*)m->inst->def + 0x54, f32)) * m->size.z;
+    long double off = __builtin_sqrtl(m->inst->def->sphereRadius2) * m->size.z;
     m->body.frame.pos.x = hal_Rounded((off * from->fwd.x + from->pos.x) + (long double)m->body.vel.x * 0.016666668f);
     m->body.frame.pos.y = hal_Rounded((off * from->fwd.y + from->pos.y) + (long double)m->body.vel.y * 0.016666668f);
     m->body.frame.pos.z = hal_Rounded((off * from->fwd.z + from->pos.z) + (long double)m->body.vel.z * 0.016666668f);
@@ -610,7 +616,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
 static void Missile_Modify(MissileVars* m, const void* data)
 {
     const WeaponModifyMsg* msg = data;
-    const u8* bytes = data;
+    const WeaponValueMsg* change = data;
     switch ((s16)msg->kind) {
     case 0:
         if (m->type == 12) {
@@ -634,23 +640,23 @@ static void Missile_Modify(MissileVars* m, const void* data)
             m->avoidGround = 0;
         break;
     case 3:
-        m->maxSpeed = RE_AT(bytes + 0x1c, f32);
+        m->maxSpeed = change->value;
         // fall through: the same value is also used as a factor on the damage
     case 1: {
-        long double damage = (long double)m->damage * RE_AT(bytes + 0x1c, f32);
+        long double damage = (long double)m->damage * change->value;
         if (damage > 65535.0f)
             damage = 65535.0f;
         m->damage = (u16)(s32)damage;
         break;
     }
     case 4:
-        m->armTime = RE_AT(bytes + 0x1c, f32);
+        m->armTime = change->value;
         break;
     case 5:
         m->unk_ce = 1;
         break;
     case 6:
-        m->blastRadius = RE_AT(bytes + 0x1c, f32);
+        m->blastRadius = change->value;
         break;
     }
 }

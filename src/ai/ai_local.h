@@ -11,6 +11,7 @@
 #include "ai/static_actor.h"
 #include "craft/craft_vars.h"
 #include "world/l3d.h"
+#include "world/move.h"
 
 #define g_Level                 RE_GLOBAL(0x0054C4B8, LevelFile* P32)
 #define g_LevelHasRooms         RE_GLOBAL(0x00542D35, u8)
@@ -32,16 +33,9 @@
 RE_FUNC(0x0043F420, u32, __fastcall, Script_Run_43F420, (const void* script, u8 flag, void* zone, void* obj));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 
-// What the ground test fills in.
-typedef struct AiTerrainHit {
-    u8 unk_00[0x10];
-    HalVec3 normal;             // +10
-    u8 unk_1c[0x18];
-} AiTerrainHit;                 // 0x34, as WorldHit
-
 // Not ported yet. The height of the ground at x, z (y points down); hit may be NULL.
-RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (AiTerrainHit* hit, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (AiTerrainHit* hit, f32 x, f32 z));
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (WorldHit* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
 RE_FUNC(0x00480600, void, __fastcall, Spline_Eval, (const void* spline, void* out, f32 t));
 RE_FUNC(0x0049A2A0, u8, __fastcall, Body_Move_49A2A0, (void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce));
 RE_FUNC(0x004A2B40, void, __fastcall, Fx_Explosion_4A2B40,

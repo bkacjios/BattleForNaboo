@@ -120,10 +120,7 @@ typedef struct CraftVars {
     HalVec3 mount[4];           /* +0x28 */
     f32 mountWeight[4];         /* +0x58 */
     s32 numMounts;              /* +0x68 */
-    union {
-        CraftObj* P32 obj;      /* +0x6c */
-        s32 unk_6c;             /* the same, as the cameras read it */
-    };
+    CraftObj* P32 obj;          /* +0x6c */
     f32 unk_70;                 /* the lowest speed */
     f32 unk_74;                 /* the highest */
     f32 unk_78;                 /* without throttle */

@@ -2,6 +2,7 @@
 // ghidra: 137
 #pragma once
 #include "main/object.h"
+#include "weapons/shot.h"
 #include "main/particle.h"
 #include "main/model.h"
 #include "musyx/lib.h"
@@ -23,5 +24,5 @@ _Static_assert(__builtin_offsetof(LevelWindmill, emitterOn) == 0x8c, "LevelWindm
 
 u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall LevelWindmill_Break(const HalVec3* pos, ModelInst* inst, u32 pieces, u32 byPlayer);
-void __fastcall LevelWindmill_HitBurst(GameObj* obj, const u8* hit);
+void __fastcall LevelWindmill_HitBurst(GameObj* obj, const ShotHit* hit);
 void __fastcall LevelWindmill_Sound(LevelWindmill* m, const ObjBody* body, const FxUpdate* u);

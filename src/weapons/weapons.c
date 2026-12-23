@@ -172,7 +172,7 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
             if (obj->flags & 0x800)
                 continue;
             if (g_LevelHasRooms && obj->inst != NULL) {
-                u16 r = *(u16*)((u8*)obj->inst + 0xe);
+                u16 r = ((const ModelInst*)obj->inst)->unk_0e;
                 if (r != 0xffff && !(visible[r >> 3] & (1 << (r & 7))))
                     continue;
             }

@@ -17,7 +17,7 @@ static const CraftVars* Cam_Craft(const Camera* cam)
         if (++player >= 2)
             return NULL;
     }
-    return (const CraftVars*)g_GameConfig[player];
+    return g_GameConfig[player];
 }
 
 // After a frame longer than the one before, moves the camera the time difference towards `want` first.
@@ -90,7 +90,7 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
         return;
     if (first && cam->mode == 6)
         cam->unk_178 = 0.0f;
-    const CamCraft* c = (const CamCraft*)(uintptr_t)(u32)cfg->unk_6c;
+    const CraftObj* c = cfg->obj;
     HalVec3 want;
     if (Cam_IsZero(&cam->unk_dc)) {
         want = c->body.frame.pos;
@@ -100,7 +100,7 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     }
     Cam_CatchUp(cam, &want, dt);
     HalVec3 d = Cam_Delta(&want, &cam->body.frame.pos);
-    if (c->unk_78 > 0.01f) {
+    if (c->speed > 0.01f) {
         // lead by the craft's velocity
         long double k = -1.0f / (long double)cfg->unk_74;
         HalVec3 v = c->body.vel;
@@ -124,7 +124,7 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     }
     u8 swinging = 0;
     u8 ease = 0;
-    if (!((long double)c->unk_334 - 1.0f > (long double)c->unk_50) && g_Analog[0] > 0.0f) {
+    if (!((long double)c->maxPitch - 1.0f > (long double)c->angles.x) && g_Analog[0] > 0.0f) {
 #ifdef RE_ENHANCEMENTS
         long double v = (long double)cam->unk_12c + g_FrameSteps;
 #else
@@ -172,16 +172,16 @@ void __fastcall Camera_UpdateCockpit(Camera* cam, u8 first, f32 dt)
     const CraftVars* cfg = Cam_Craft(cam);
     if (cfg == NULL)
         return;
-    const CamCraft* c = (const CamCraft*)(uintptr_t)(u32)cfg->unk_6c;
+    const CraftObj* c = cfg->obj;
     s32 group;
     if (cfg->type == 8)
-        group = c->unk_2d4;
+        group = c->guns[0];
     else if (cfg->type == 5)
-        group = c->unk_2d7;
+        group = c->guns[3];
     else
-        group = c->unk_2d6;
+        group = c->guns[2];
     ObjFrame locator;
-    Model_GetLocatorFrameEx((ModelInst*)c->unk_30, NULL, 0, &group, &locator, NULL, 0);
+    Model_GetLocatorFrameEx(c->inst, NULL, 0, &group, &locator, NULL, 0);
     HalMatrix m;
     HalVec3 want;
     if (Cam_IsZero(&cam->unk_dc)) {

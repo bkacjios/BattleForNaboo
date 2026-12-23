@@ -11,14 +11,15 @@ typedef struct ObstacleBox {
     HalVec3 axis[3];            /* +0x18 */
 } ObstacleBox;                  /* 0x3c */
 
-// A record of the obstacle table at 0x5499AC.
+// A record of the obstacle table at 0x5499AC, the same as StaticActor.
 typedef struct Obstacle {
     HalVec3 pos;                /* +0x00 of the bounding sphere */
     f32 radius2;                /* +0x0c */
-    u8 unk_10[6];
+    ModelDef* P32 model;        /* +0x10 */
+    u16 room;                   /* +0x14 */
     u8 flags;                   /* +0x16 bit 0: solid */
     u8 condition;               /* +0x17 0 = always: a level flag or, from 0x80, a player count; set = gone */
-    u8 unk_18[4];
+    u32 shapes;                 /* +0x18 */
 } Obstacle;                     /* 0x1c */
 
 // A cell of the ground map: 4 x 4 squares.
