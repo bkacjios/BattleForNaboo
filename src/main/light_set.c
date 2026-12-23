@@ -13,7 +13,7 @@ RE_VAR_DEF(0x0055B618, 4, LightSet* P32, g_LightSet);
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_Terrain           RE_GLOBAL(0x00543120, const u8* P32)
 RE_VAR(0x00544914, const u8* P32, g_LevelData);
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 RE_VAR(0x0054CA94, const u8* P32, g_WeaponLightsPal);

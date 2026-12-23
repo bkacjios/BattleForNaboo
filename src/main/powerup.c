@@ -10,7 +10,7 @@
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define k_HalfPi            RE_GLOBAL(0x0051B610, double)
 #define k_Pi                RE_GLOBAL(0x0051A968, double)

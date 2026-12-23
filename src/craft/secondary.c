@@ -9,7 +9,7 @@
 #define g_QupaRampA     RE_ARRAY(0x0055A3C4, u16)           // [64][2]
 #define g_QupaRampB     RE_ARRAY(0x0055A4C4, u16)           // [64][2]
 #define g_TextureNames  RE_ARRAY(0x00532BF0, const char* P32)   // [10]
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_ConfigFlags   RE_GLOBAL(0x0054C694, u8)
 #define g_Unk_543074    RE_GLOBAL(0x00543074, u32)

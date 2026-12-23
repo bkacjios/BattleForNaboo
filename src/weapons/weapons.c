@@ -14,7 +14,7 @@
 #define g_GameThreadId     RE_GLOBAL(0x00543298, u32)
 #define g_PlayerShots      RE_GLOBAL(0x00543810, u32)
 #define g_ObjLists         RE_ARRAY(0x005430A8, ObjId)
-RE_VAR(0x0054C700, CraftVars* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)    // 2
 #define g_WeaponModels     RE_ARRAY(0x0054CA58, u32)    // 14
 #define g_BombSpriteId     RE_GLOBAL(0x0054CA90, u16)

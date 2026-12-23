@@ -8,7 +8,7 @@
 #include "sound/sound.h"
 
 #define g_Players           RE_ADDR(0x0054C558)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]     // +0x70 f32 the craft's speed for dust
 #define g_Analog            RE_ARRAY(0x0055D888, f32)      // [9]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)

@@ -12,7 +12,7 @@
 
 RE_VAR(0x00557110, Radar* P32, g_Radar);
 RE_VAR_DEF(0x00557110, 4, Radar* P32, g_Radar);
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_AlertTime     RE_GLOBAL(0x005570E0, f32)
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)

@@ -30,7 +30,7 @@
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
 #define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_Players           ((void*)RE_ADDR(0x0054C558))

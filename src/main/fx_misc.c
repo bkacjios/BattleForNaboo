@@ -10,7 +10,7 @@ RE_VAR(0x0055B618, u8* P32, g_LightSet);
 #define g_SetUnk           RE_GLOBAL(0x0055B66C, u32)
 #define g_Unk55B6FC        RE_GLOBAL(0x0055B6FC, u32)
 #define g_Unk55B704        RE_GLOBAL(0x0055B704, f32)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_SavedSettings    RE_ARRAY(0x0055B8C8, u8)
 RE_VAR(0x0055D27C, u8* P32, g_Engines);

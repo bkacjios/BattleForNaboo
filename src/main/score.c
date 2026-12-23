@@ -18,7 +18,7 @@
 #include <math.h>
 #include <string.h>
 
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);         // [2] players
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)         // [2] players
 #define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
@@ -27,7 +27,7 @@ RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);         // [2] players
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
 #define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)

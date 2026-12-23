@@ -118,7 +118,7 @@ RE_VAR_DEF(0x00543800, 4, u8* P32, g_StartActor);
 #define g_PlayersPtr      RE_ADDR(0x0054C558)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)             // [2]
 #define g_PlayerLives     RE_GLOBAL(0x0054C710, s32)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 RE_VAR(0x0054C4B8, u8* P32, g_Level);
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)

@@ -28,7 +28,7 @@ typedef struct SongInfo {
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
 #define g_MoveSounds        RE_ARRAY(0x00522774, MoveSound)

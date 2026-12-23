@@ -10,7 +10,7 @@
 
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);     // +0x6c the variables of the craft object
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)     // +0x6c the variables of the craft object
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 RE_VAR(0x00544914, u8* P32* P32, g_LevelData);   // +0 header: +0x40 the origin
 #define g_TestAnimFrame     RE_GLOBAL(0x00549390, f32)

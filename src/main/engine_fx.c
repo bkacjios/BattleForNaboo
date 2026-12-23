@@ -12,7 +12,7 @@
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074        RE_GLOBAL(0x00543074, u32)         // cheats
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]         // the craft variables of each player
 #define g_Analog            RE_ARRAY(0x0055D888, f32)
 #define k_ForwardAxis       ((const HalVec3*)RE_ADDR(0x00532498))

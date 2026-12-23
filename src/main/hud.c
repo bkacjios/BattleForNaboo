@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);         // [2] CraftVars
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)         // [2] CraftVars
 #define g_HudLives       RE_GLOBAL(0x0054C710, s32)
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)        // colour of the wipe; alpha set: the wipe closes
 #define g_RadarAlpha     RE_GLOBAL(0x005570D4, f32)

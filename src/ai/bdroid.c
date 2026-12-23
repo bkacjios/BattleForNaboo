@@ -31,7 +31,7 @@
 #define g_BdroidSpan10End       RE_GLOBAL(0x00549C6A, u16)
 #define g_BdroidCache           RE_ADDR(0x00549CE8)               // BdroidPose[8]
 #define g_BdroidFrame           RE_GLOBAL(0x00549D28, u32)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);         // +0x6c the variables of the craft object
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)         // +0x6c the variables of the craft object
 
 u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags);
 

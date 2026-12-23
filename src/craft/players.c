@@ -7,7 +7,7 @@
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);            // one per player
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
 #define g_Unk_543120       RE_GLOBAL(0x00543120, const u16* P32)    // height map: width, depth

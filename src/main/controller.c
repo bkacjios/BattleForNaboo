@@ -31,7 +31,7 @@ typedef f32 CtrlTimerRow[CTRL_TIMERS];
 #define g_Joysticks       RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_JoyInfo         RE_ARRAY(0x005424FC, GsysJoystickInfo)
 #define g_Unk_543858      RE_GLOBAL(0x00543858, u32)
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_Timers          RE_ARRAY(0x0055D840, CtrlTimerRow)
 #define g_Analog          RE_ARRAY(0x0055D888, CtrlAnalogRow)

@@ -9,7 +9,7 @@
 
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
-RE_VAR(0x0054C700, CraftVars* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
 
 enum { NO_OBJECT = 0xffff, SPHERE_QUERY_BEHIND = 0x400 };
 

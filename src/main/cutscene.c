@@ -43,7 +43,7 @@ RE_VAR(0x0054C4B8, u8* P32, g_Level);
 RE_VAR_DEF(0x0054C4B8, 4, u8* P32, g_Level);
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
 RE_VAR(0x005499AC, u8* P32, g_StaticTable);   // 0x1c each, +0x16 state bits
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            ((u8*)RE_ADDR(0x00548928))                // player 0, slot 0

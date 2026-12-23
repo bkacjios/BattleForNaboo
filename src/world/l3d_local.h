@@ -41,7 +41,7 @@ RE_VAR(0x0054C528, SpawnNode* P32, g_SpawnNodes);
 #define g_Unk_5430FC        RE_GLOBAL(0x005430FC, u8)      // set: actors are split between two owners
 #define g_Unk_55B718        RE_GLOBAL(0x0055B718, u8)      // which of the two this game is
 RE_VAR(0x005499AC, u8* P32, g_StaticTable);   // 0x1c bytes per object index, flags at +0x16
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
 #define g_GameConfig g_PlayerCraft[0]
 
 RE_FUNC(0x0042FE60, ObjId, __fastcall, Obj_Create, (void* handler, void* params, u16 flags, u8 priority));

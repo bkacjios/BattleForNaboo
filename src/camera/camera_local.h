@@ -15,7 +15,7 @@
 #define g_CamBlend          RE_ARRAY(0x00548918, CameraBlend)      // [2]
 #define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
 #define g_CamModeSwitch     RE_ARRAY(0x00523678, u32)              // by mode: 0x45 no switch
-RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);              // [2]
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)              // [2]
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)              // [2]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
