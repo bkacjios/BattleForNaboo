@@ -33,7 +33,7 @@ typedef struct DrawView {
 } DrawView;
 _Static_assert(sizeof(DrawView) == 0x148, "DrawView");
 
-// Argument of the draw message: the views, of which handlers mostly see the first, and the frame's time behind them.
+// Data of the draw message.
 typedef struct DrawMsg {
     DrawView views[2];
     f32 dt;                     // +0x290

@@ -9,10 +9,6 @@
 
 #include <string.h>
 
-RE_FUNC(0x0042F6C0, ObjId, __fastcall, List_Insert, (ObjId list, void* obj));
-RE_FUNC(0x00431B60, u8*, __fastcall, Model_CreateInst, (const char* name, u32 flags));
-RE_FUNC(0x00432430, void, __fastcall, Model_Unk_432430, (u8* inst));
-RE_FUNC(0x00432D10, void, __fastcall, Model_Draw_432D10, (void* view, u8* inst, u32 a, f32 scale, u32 b));
 RE_FUNC(0x0044C840, const HalVec3*, __fastcall, World_Unk_44C840, (u32 player));
 
 #define g_SceneryList_5430D0 RE_GLOBAL(0x005430D0, ObjId)
@@ -229,7 +225,7 @@ static bool Spawn_Allowed(const LevelActor* actor)
 void __cdecl Spawn_Update(void)
 {
     SpawnGrid* g = g_SpawnGrid;
-    g_SpawnCenter = *(g_Unk_5430FC ? World_Unk_44C840(0) : *(const HalVec3* P32*)(g_GameConfig + 0x6c));
+    g_SpawnCenter = g_Unk_5430FC ? *World_Unk_44C840(0) : g_PlayerCraft->obj->body.frame.pos;
 
     s32 x0 = Cell((long double)g_SpawnCenter.x - g_SpawnRange - g->minX, g->cellsPerUnit, g->width);
     s32 x1 = Cell((long double)g_SpawnRange + g_SpawnCenter.x - g->minX, g->cellsPerUnit, g->width);
@@ -292,7 +288,7 @@ u8 __fastcall Actor_Despawn(LevelActor* actor)
     if (actor->flags & ACTOR_STATIC) {
         if (actor->objId == ACTOR_NONE)
             return 0;
-        g_Unk_5499AC[(actor->objId & 0xffff) * 0x1c + 0x16] &= 0xfc;
+        g_Obstacles[actor->objId & 0xffff].flags &= 0xfc;
         return 1;
     }
 
@@ -333,7 +329,7 @@ u8 __fastcall Actor_Requeue(LevelActor* actor)
     if (actor->flags & ACTOR_STATIC) {
         u8 set = g_Unk_5430FC && !g_Unk_55B718 ? actor->owner >= 0x80 : actor->owner < 0x80;
         if (actor->objId != ACTOR_NONE && set)
-            g_Unk_5499AC[(actor->objId & 0xffff) * 0x1c + 0x16] |= 3;
+            g_Obstacles[actor->objId & 0xffff].flags |= 3;
         return 1;
     }
 
@@ -353,42 +349,42 @@ RE_HOOK(0x00483B80, Actor_Requeue);
 
 // The memory of a scenery object: a model standing still.
 typedef struct SceneryVars {
-    u8* P32 inst;                   // +0x00
+    ModelInst* P32 inst;            // +0x00
     LevelActor* P32 actor;          // +0x04
     HalVec3 pos;                // +0x08
 } SceneryVars;
 
 // Handler of the actors that are only a model.
-u32 __fastcall Actor_SceneryHandler(void* obj, u32 msg, LevelActor* actor)
+u32 __fastcall Actor_SceneryHandler(GameObj* obj, u32 msg, LevelActor* actor)
 {
-    SceneryVars* v = *(SceneryVars* P32*)((u8*)obj + 4);
+    SceneryVars* v = obj->mem;
     switch ((u16)msg) {
     case 1: {                   // create
-        u8* inst = Model_CreateInst(actor->model, 0);
+        ModelInst* inst = Model_CreateInst(actor->model, 0);
         v->inst = inst;
         if (inst == NULL) {
-            Obj_Delete(*(ObjId*)((u8*)obj + 0x14));
+            Obj_Delete(obj->id);
             return 0;
         }
-        inst[8] |= 0x20;
+        inst->flags |= INSTF_KEEPSPHERE;
         v->pos = actor->pos;
-        hal_MtxSetScale((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->scale.x, actor->scale.y, actor->scale.z);
-        hal_MtxRotateX((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->euler.x);
-        hal_MtxRotateY((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->euler.y);
-        hal_MtxRotateZ((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->euler.z);
-        hal_MtxAddTranslation((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), v->pos.x, v->pos.y, v->pos.z);
-        *(HalVec3* P32*)((u8*)obj + 8) = &v->pos;
-        *(u8* P32*)((u8*)obj + 0xc) = v->inst;
+        hal_MtxSetScale(&v->inst->nodes[0].node.data->local, actor->scale.x, actor->scale.y, actor->scale.z);
+        hal_MtxRotateX(&v->inst->nodes[0].node.data->local, actor->euler.x);
+        hal_MtxRotateY(&v->inst->nodes[0].node.data->local, actor->euler.y);
+        hal_MtxRotateZ(&v->inst->nodes[0].node.data->local, actor->euler.z);
+        hal_MtxAddTranslation(&v->inst->nodes[0].node.data->local, v->pos.x, v->pos.y, v->pos.z);
+        obj->frame = (ObjFrame*)&v->pos;
+        obj->inst = v->inst;
         List_Insert(g_SceneryList_5430D0, obj);
         v->actor = actor;
         break;
     }
     case 2:                     // destroy
         if (v->inst != NULL)
-            Model_Unk_432430(v->inst);
+            Model_FreeInst(v->inst);
         break;
     case 4:                     // draw; data is the view
-        Model_Draw_432D10(actor, v->inst, 0, 0.5f, 3);
+        Model_Draw((ModelView*)actor, v->inst, NULL, 0.5f, 3);
         break;
     }
     return 1;
@@ -404,7 +400,7 @@ s32 __fastcall Actor_CollectObjects(ObjId* out, s32 max, LevelActor* actor, s32 
             out[count++] = actor->objId;
         return count;
     }
-    const u32* ids = (const u32*)((u8*)actor + 0x64);
+    const u32* ids = (const u32*)&actor->condition;
     for (s32 i = 0; i < 20; i++) {
         if (ids[i] == 0)
             continue;

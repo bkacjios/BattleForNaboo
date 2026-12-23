@@ -27,7 +27,7 @@ typedef struct LevelActor {
     HalVec3 pos;                /* +0x10 */
     HalVec3 euler;              /* +0x1c degrees */
     HalVec3 scale;              /* +0x28 */
-    char * P32 data_34;              /* +0x34 */
+    char * P32 data_34;              /* +0x34 the zones that watch it (Zone_UpdateList) */
     u32 objId;                  /* +0x38 0xffff: none */
     u32 flags;                  /* +0x3c ACTOR_ */
     s32 value;                  /* +0x40 */
@@ -38,6 +38,68 @@ typedef struct LevelActor {
     f32 range[5];               /* +0x50 distances, squared when loaded */
     ActorCondition condition;   /* +0x64 for the types Actor_GetCondition lists */
 } LevelActor;
+
+// The points of a path (L3d_GetList).
+typedef struct LevelPathList {
+    s32 count;
+    f32 * P32 lengths;
+    f32 speed;                  /* the last entry but one */
+} LevelPathList;
+
+// One action set of a zone.
+typedef struct ZoneAction {
+    u32 flagRef;                // flag to change, 0 none
+    u32 flagOp;                 // 0 clear, 1 set, 2 toggle
+    u32 counterRef;             // counter to add to
+    s32 counterAdd;
+    u32 script;                 // offset from the record, 0 none
+} ZoneAction;
+
+typedef struct ZoneBlock {
+    u32 flagRef;                // only with this flag set
+    u32 counterRef;             // and this counter at least count
+    s32 count;
+    u32 anyHeight;              // spheres and boxes: ignore y
+    ZoneAction enter;
+    ZoneAction leave;
+} ZoneBlock;
+
+// A zone: a record like LevelActor up to pos.
+typedef struct LevelZone {
+    u16 type;                   /* +0x00 0xc to 0xf */
+    u8 shape;                   /* +0x02 ZONE_ */
+    u8 unk_03;
+    u16 id;                     /* +0x04 */
+    u16 unk_06;
+    u32 unk_08;
+    char * P32 name;                 /* +0x0c */
+    HalVec3 pos;                /* +0x10 centre of a sphere, lowest corner of a box */
+    union {
+        f32 radius;             /* +0x1c */
+        f32 (* P32 planes)[4];       /* normal and distance */
+    };
+    u32 unk_20;
+    u16 * P32 nodes;                 /* +0x24 the tree of planes; type 0xf: then the outline */
+    union {                     /* +0x28 */
+        ZoneBlock blockC;       /* type 0xc */
+        struct {
+            HalVec3 size;
+            u32 unk_34[2];
+            ZoneBlock block;    /* +0x3c */
+        } d;                    /* type 0xd */
+        struct {
+            union {
+                HalVec3 size;
+                u32 outline;    /* where it is behind the nodes, in words: a count, then the points */
+            };
+            ZoneBlock block;    /* +0x34 */
+            u32 outside;        /* +0x6c type 0xf: the craft is to stay out, not in */
+            u32 flag;           /* +0x70 */
+            u32 target;         /* +0x74 id of the actor the craft turns to, 0 or 0xffff none */
+        } e;                    /* types 0xe and 0xf */
+    };
+} LevelZone;
+RE_LAYOUT(LevelZone, 0x78);
 
 enum {
     ACTOR_DATA_4C = 0x002,          // +0x4c is not an offset to a model name
@@ -57,14 +119,14 @@ typedef struct LevelFile {
     u32 numPoints;              /* +0x10 */
     LevelActor * P32* P32 points;        /* +0x14 */
     u32 numPaths;               /* +0x18 */
-    u8 * P32* P32 paths;                 /* +0x1c */
+    struct AiPathDef * P32* P32 paths;                 /* +0x1c */
     u32 unk_20[4];
     u32 numAreas;               /* +0x30 */
     LevelActor * P32* P32 areas;         /* +0x34 */
     u32 numZones;               /* +0x38 */
     LevelActor * P32* P32 zones;         /* +0x3c */
     u32 num_40;                 /* +0x40 */
-    u8 * P32* P32 table_44;              /* +0x44 */
+    LevelZone * P32* P32 table_44;              /* +0x44 */
     u32 unk_48[2];
     u32 numById;                /* +0x50 */
     LevelActor * P32* P32 byId;          /* +0x54 every record by id - 1; offsets from the file */
@@ -93,7 +155,7 @@ void __cdecl L3d_Free(void);
 LevelActor *__fastcall L3d_GetById(u16 id);
 LevelActor *__fastcall L3d_FindByName(const char *name);
 LevelActor *__fastcall L3d_FindIn(const LevelFile *file, const char *name);
-void __fastcall L3d_GetList(const LevelFile *file, u32 *out, const char *name);
+void __fastcall L3d_GetList(const LevelFile *file, LevelPathList *out, const char *name);
 ActorCondition *__fastcall Actor_GetCondition(LevelActor *actor);
 void *__fastcall Actor_GetBlock4822E0(LevelActor *actor);
 void *__fastcall Actor_GetBlock4823A0(LevelActor *actor);
@@ -114,13 +176,14 @@ void __cdecl Spawn_Update(void);
 u8 __fastcall Actor_Despawn(LevelActor *actor);
 u8 __fastcall Actor_Requeue(LevelActor *actor);
 u8 __fastcall Spawn_IsNear(const HalVec3 *pos);
-u32 __fastcall Actor_SceneryHandler(void *obj, u32 msg, LevelActor *actor);
+u32 __fastcall Actor_SceneryHandler(struct GameObj *obj, u32 msg, LevelActor *actor);
 s32 __fastcall Actor_CollectObjects(ObjId *out, s32 max, LevelActor *actor, s32 count);
 void __cdecl L3d_Nop_483FC0(void);
 
 // l3d_zones.c
-void __fastcall Zone_UpdateList(void *obj, const HalVec3 *pos);
-u8 __fastcall Zone_InVolume(const u16 *nodes, const f32 *planes, const HalVec3 *pos);
+void __fastcall Zone_UpdateList(void *actor, const HalVec3 *pos);
+u8 __fastcall Zone_InVolume(const u16 *nodes, const f32 (*planes)[4], const HalVec3 *pos);
 // ghidra: off
-void *__thiscall Players_Get(void *self, u32 index);
+struct Players;
+struct CraftVars *__thiscall Players_Get(struct Players *self, u32 index);
 // ghidra: on

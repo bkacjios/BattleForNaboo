@@ -23,7 +23,8 @@ typedef struct AiPathDef {
     u32 unk_00;
     u16 id;                     /* +0x04 */
     u16 unk_06;
-    u8  unk_08[8];
+    u32 unk_08;
+    char* P32 name;                 /* +0x0c */
     HalVec3 pos;                /* +0x10 origin of the spline points */
     s32 numPoints;              /* +0x1c */
     u32 unk_20;
