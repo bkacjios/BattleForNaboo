@@ -15,7 +15,8 @@
 #define g_Unk_543078       RE_GLOBAL(0x00543078, u8)
 #define g_ScreenWidth      RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight     RE_GLOBAL(0x00542D2E, u16)
-#define g_Unk_54a164       RE_GLOBAL(0x0054A164, void* P32)
+RE_VAR(0x0054A164, void* P32, g_PieceVertices);
+RE_VAR_DEF(0x0054A164, 4, void* P32, g_PieceVertices);
 #define g_Unk_555f30       RE_GLOBAL(0x00555F30, f32)
 #define g_Unk_555f34       RE_GLOBAL(0x00555F34, f32)
 
@@ -175,6 +176,6 @@ RE_HOOK(0x0047FEF0, Level_Change);
 
 void __cdecl Unk54a164_Alloc(void)
 {
-    g_Unk_54a164 = gsys_malloc(0x1a5e0, 0);
+    g_PieceVertices = gsys_malloc(0x1a5e0, 0);
 }
 RE_HOOK(0x0047CBF0, Unk54a164_Alloc);

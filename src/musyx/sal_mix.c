@@ -42,15 +42,17 @@
 
 #include <math.h>
 
-#define g_salBusLeft      RE_GLOBAL(0x0061EE2C, void* P32)
-#define g_salBusRight     RE_GLOBAL(0x0061EE30, void* P32)
-#define g_salBusSurround  RE_ARRAY(0x0061EE34, void* P32)      // [2], double buffered
-#define g_salBusAux       RE_ARRAY(0x0061EE3C, void* P32)      // [512] ring
+RE_VAR(0x0061EE2C, void* P32, g_salBusLeft);
+RE_VAR_DEF(0x0061EE2C, 4, void* P32, g_salBusLeft);
+RE_VAR(0x0061EE30, void* P32, g_salBusRight);
+RE_VAR_DEF(0x0061EE30, 4, void* P32, g_salBusRight);
+RE_VAR(0x0061EE34, void* P32[2], g_salBusSurround);      // [2], double buffered
+RE_VAR(0x0061EE3C, void* P32[512], g_salBusAux);      // [512] ring
 #define g_salRate         RE_GLOBAL(0x0061EE20, u32)
 #define g_salChunk        RE_GLOBAL(0x0061EE28, u32)
-#define g_salReverbMem    RE_GLOBAL(0x0061F640, u8* P32)
+RE_VAR(0x0061F640, u8* P32, g_salReverbMem);
 #define g_salReverbHistory RE_ARRAY(0x0061F644, s16)       // [4]
-#define g_salReverb       RE_GLOBAL(0x0061F64C, const SAL_REVERB* P32)
+RE_VAR(0x0061F64C, const SAL_REVERB* P32, g_salReverb);
 #define g_salSurroundToggle RE_GLOBAL(0x0061F650, u8)
 #define g_salAuxIdx       RE_GLOBAL(0x0061F652, u16)
 #define g_salReverbLength RE_GLOBAL(0x0061F658, u32)

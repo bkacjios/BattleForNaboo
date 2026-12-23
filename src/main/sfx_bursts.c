@@ -18,9 +18,11 @@
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_ModelList        RE_GLOBAL(0x005430AC, ObjId)      // g_ObjLists[1]
 #define g_ObjFreeTop       RE_GLOBAL(0x00543C68, s32)
-#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
-#define g_BurstQuads       RE_GLOBAL(0x00559724, u8* P32)        // 256 directions, then a colour and UVs
-#define g_QupaData         RE_GLOBAL(0x0055972C, u8* P32)        // the streams' first state
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
+RE_VAR(0x00559724, u8* P32, g_BurstQuads);   // 256 directions, then a colour and UVs
+RE_VAR_DEF(0x00559724, 4, u8* P32, g_BurstQuads);
+RE_VAR(0x0055972C, u8* P32, g_QupaData);   // the streams' first state
+RE_VAR_DEF(0x0055972C, 4, u8* P32, g_QupaData);
 #define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
 #define g_LogoId           RE_GLOBAL(0x005598EC, u32)        // the logo being blown up, 0xffff: none
 

@@ -9,8 +9,7 @@
 
 #define g_LevelResGroup RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId  RE_GLOBAL(0x00543298, u32)
-#define g_LevelData     RE_GLOBAL(0x00544914, RoomLevel* P32)
-#define g_PointCache    RE_GLOBAL(0x00545F88, PointCache* P32)
+RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
 
 enum { POINT_SLOTS = 0x80, SLOT_NONE = 0xff };
 
@@ -143,6 +142,9 @@ typedef struct PointCache {
     u8* P32 data;                   // +c14
     LruList* P32 lru;               // +c18
 } PointCache;
+
+RE_VAR(0x00545F88, PointCache* P32, g_PointCache);
+RE_VAR_DEF(0x00545F88, 4, PointCache* P32, g_PointCache);
 _Static_assert(__builtin_offsetof(PointCache, lru) == 0xc18, "PointCache");
 
 LruList* __fastcall LruList_Create(u16 max)

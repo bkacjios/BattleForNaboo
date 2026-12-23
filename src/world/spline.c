@@ -14,7 +14,8 @@
 #define g_SplineNext    RE_GLOBAL(0x0054A1CC, u16)    // next cache entry to overwrite
 #define g_SplineLength  RE_GLOBAL(0x0054A1D0, u32)
 #define g_SplineCache   RE_ARRAY(0x0054A1D8, SplineRecord)   // [64]
-#define g_SplineData    RE_GLOBAL(0x0054BDD8, u8* P32)
+RE_VAR(0x0054BDD8, u8* P32, g_SplineData);
+RE_VAR_DEF(0x0054BDD8, 4, u8* P32, g_SplineData);
 #define g_SplineTags    RE_ARRAY(0x0054BDDC, u32)            // [64] handle of each cache entry
 
 // An empty function in this build: the read of a record that is not in memory.

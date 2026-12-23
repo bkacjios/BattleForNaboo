@@ -5,7 +5,8 @@
 
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix* P32)
+RE_VAR(0x005F52B8, HalMatrix* P32, g_halMatrixPoolCur);
+RE_VAR_DEF(0x005F52B8, 4, HalMatrix* P32, g_halMatrixPoolCur);
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)      // [0x200]

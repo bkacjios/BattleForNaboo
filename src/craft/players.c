@@ -7,7 +7,7 @@
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
-#define g_GameConfig       RE_ARRAY(0x0054C700, u8* P32)            // one per player
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
 #define g_Unk_543120       RE_GLOBAL(0x00543120, const u16* P32)    // height map: width, depth
@@ -343,7 +343,7 @@ RE_HOOK(0x00488D00, Ground_Height);
 x87_ret __fastcall Players_GetExtent(u32 n)
 {
     // Quirk: a player number above 1 reads through a null pointer.
-    const u8* config = n < 2 ? g_GameConfig[n] : NULL;
+    const u8* config = n < 2 ? g_PlayerCraft[n] : NULL;
     const f32* v = (const f32*)(*(u8* P32 const*)(config + 0x6c) + 0x16c);
     long double x = v[0], y = v[1], z = v[2];
     return __builtin_sqrtl((x * x + z * z) + y * y) / 1.7320508f;

@@ -14,7 +14,8 @@
 
 #include <string.h>
 
-#define g_Sparks        RE_GLOBAL(0x005598F0, FireworkSparks* P32)
+RE_VAR(0x005598F0, FireworkSparks* P32, g_Sparks);
+RE_VAR_DEF(0x005598F0, 4, FireworkSparks* P32, g_Sparks);
 #define g_AppUnk_543418 RE_GLOBAL(0x00543418, u8)
 #define g_Fireworks     RE_GLOBAL(0x00559740, FireworkState)
 #define g_Unk_559718    RE_GLOBAL(0x00559718, u32)
@@ -26,8 +27,8 @@
 #define g_SparkGroups   RE_GLOBAL(0x00532AB0, u32)      // groups of 32 sparks, by the detail level
 #define g_DetailLevel   RE_GLOBAL(0x00542FB4, u8)
 #define g_FadingList    RE_GLOBAL(0x005430D0, ObjId)
-#define g_ParticleTex   RE_GLOBAL(0x00559B84, u16* P32)
-#define g_BurstQuads    RE_GLOBAL(0x00559724, u8* P32)
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
+RE_VAR(0x00559724, u8* P32, g_BurstQuads);
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));

@@ -42,9 +42,11 @@ _Static_assert(sizeof(Subtitles) == 0x230, "Subtitles");
 #define g_NumTexts        RE_ARRAY(0x005556A8, u16)                 // [2]
 #define g_TextFileHeader  RE_GLOBAL(0x005556B0, TextFileHeader)
 #define g_TextFiles       RE_ARRAY(0x005556D4, u8* P32)                 // [2]
-#define g_Subtitles       RE_GLOBAL(0x005556E8, Subtitles* P32)
+RE_VAR(0x005556E8, Subtitles* P32, g_Subtitles);
+RE_VAR_DEF(0x005556E8, 4, Subtitles* P32, g_Subtitles);
 #define g_BorderHeight    RE_GLOBAL(0x0055B704, f32)                // of the black bars in cutscenes
-#define g_SmallFont       RE_GLOBAL(0x00555FE0, Font* P32)
+RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+#define g_SmallFont g_Fonts[0]
 
 #define g_TextTableLoaded RE_GLOBAL(0x0054303C, u8)
 char* __fastcall TextTable_Find(const char* key);

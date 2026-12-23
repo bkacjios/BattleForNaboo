@@ -11,6 +11,9 @@
 #include <stdio.h>
 #include <string.h>
 
+RE_VAR_DEF(0x0054C4D4, 4, void* P32, g_LevelBuf_54C4D4);
+RE_VAR_DEF(0x0054C508, 4, void* P32, g_LevelBuf_54C508);
+
 RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,
         (const char* name, void* tint, u32 objFlags, u32 texFlags, u32 a, u32 b, u32 c));
 RE_FUNC(0x00431A90, u32, __fastcall, Model_IsLoaded_431A90, (const char* name));
@@ -22,7 +25,7 @@ RE_FUNC(0x004E70B0, u32, __cdecl, World_Unk_4E70B0, (void));
 
 #define g_Unk_54310C     RE_GLOBAL(0x0054310C, u8)     // the light direction comes from g_Unk_543120
 #define g_Unk_543120     RE_GLOBAL(0x00543120, u8* P32)
-#define g_Unk_55B618     RE_GLOBAL(0x0055B618, u8* P32)    // light direction at +0x424, light colour at +0x430
+RE_VAR(0x0055B618, u8* P32, g_LightSet);   // light direction at +0x424, light colour at +0x430
 
 typedef struct LevelBounds {
     f32 min[3], max[3];
@@ -239,8 +242,8 @@ u32 __fastcall L3d_Load(const char* level)
         Model_LoadPackage(name, NULL, g_AppUnk_543418 ? 4 : 1, g_Unk_543419 ? 0x30000000 : 0, 0x100000, 4, 0);
     World_Unk_4E70B0();
 
-    if (g_Unk_55B618 != NULL) {
-        HalVec3* dir = (HalVec3*)(g_Unk_55B618 + 0x424);
+    if (g_LightSet != NULL) {
+        HalVec3* dir = (HalVec3*)(g_LightSet + 0x424);
         if (g_Unk_54310C && g_StartLevel != 8) {
             *dir = *(HalVec3*)(g_Unk_543120 + 0x34);
         } else {
@@ -248,9 +251,9 @@ u32 __fastcall L3d_Load(const char* level)
                 *dir = (HalVec3){1.0f, 1.0f, 1.0f};
             else
                 *dir = (HalVec3){1.0f, 0.0f, -1.0f};
-            hal_VecNormalize((HalVec3*)(g_Unk_55B618 + 0x424));
+            hal_VecNormalize((HalVec3*)(g_LightSet + 0x424));
         }
-        *(HalVec3*)(g_Unk_55B618 + 0x430) = (HalVec3){1.0f, 1.0f, 1.0f};
+        *(HalVec3*)(g_LightSet + 0x430) = (HalVec3){1.0f, 1.0f, 1.0f};
     }
     Spawn_Init();
     Spawn_LoadTypes();

@@ -12,8 +12,9 @@ typedef u32 (__stdcall* TimeGetTimeFn)(void);
 #define game_timeGetTime    RE_GLOBAL(0x0062B838, TimeGetTimeFn P32)     // import of the EXE
 #define g_Mouse             RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_MenuPressed       RE_ARRAY(0x00555700, u32)
-#define g_Lines             RE_GLOBAL(0x00555F40, const MenuLine* P32)
-#define g_Fonts             RE_ARRAY(0x00555FE0, Font* P32)
+RE_VAR(0x00555F40, const MenuLine* P32, g_Lines);
+RE_VAR_DEF(0x00555F40, 4, const MenuLine* P32, g_Lines);
+RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
 #define g_ScreenWidth       RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 

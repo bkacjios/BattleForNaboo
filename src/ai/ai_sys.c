@@ -20,13 +20,16 @@ typedef struct AiPage {
 } AiPage;
 _Static_assert(sizeof(AiPage) == AI_PAGE_SIZE, "AiPage");
 
-#define g_AiFreePages       RE_GLOBAL(0x005485FC, AiPage* P32)      // pages with a free slot
-#define g_AiFullPages       RE_GLOBAL(0x00548600, AiPage* P32)
-#define g_AiPathUsers       RE_GLOBAL(0x005485F4, AiPathUser* P32)
+RE_VAR(0x005485FC, AiPage* P32, g_AiFreePages);   // pages with a free slot
+RE_VAR_DEF(0x005485FC, 4, AiPage* P32, g_AiFreePages);
+RE_VAR(0x00548600, AiPage* P32, g_AiFullPages);
+RE_VAR_DEF(0x00548600, 4, AiPage* P32, g_AiFullPages);
+RE_VAR(0x005485F4, AiPathUser* P32, g_AiPathUsers);
+RE_VAR_DEF(0x005485F4, 4, AiPathUser* P32, g_AiPathUsers);
 #define g_AiPathFreeUser    RE_GLOBAL(0x005485F8, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_AiSidePairs       RE_ARRAY(0x00523638, u8)            // pairs of g_ObjLists indices, ended by 0xff
-#define g_LevelData         RE_GLOBAL(0x00544914, u8* P32* P32)
+RE_VAR(0x00544914, u8* P32* P32, g_LevelData);
 
 RE_FUNC(0x004E63E0, void, __fastcall, Unk_4E63E0, (const void* actor));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));

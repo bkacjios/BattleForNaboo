@@ -30,11 +30,12 @@
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
 #define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            RE_GLOBAL(0x00548928, ObjFrame)      // player 0, slot 0
-#define g_Texts             RE_GLOBAL(0x00555F4C, HudSprite* P32* P32)
+RE_VAR(0x00555F4C, HudSprite* P32* P32, g_Texts);
 #define g_CraftClass        RE_ARRAY(0x0052B76C, u8)             // [craft]
 
 #define h_Hangars           ((Hangar*)RE_ADDR(0x0055B9A8))
@@ -68,12 +69,14 @@
 #define h_ArrowRightX       RE_GLOBAL(0x0055CD74, f32)
 
 // The flight out.
-#define h_Craft             RE_GLOBAL(0x0055CDEC, ModelInst* P32)
+RE_VAR(0x0055CDEC, ModelInst* P32, h_Craft);
+RE_VAR_DEF(0x0055CDEC, 4, ModelInst* P32, h_Craft);
 #define h_CraftPos          RE_GLOBAL(0x0055B990, HalVec3)
 #define h_CraftScale        RE_GLOBAL(0x0055B9A0, f32)
 #define h_ForwardSpeed      RE_GLOBAL(0x0055B99C, f32)
 #define h_DropSpeed         RE_GLOBAL(0x0055B9A4, f32)
-#define h_Trail             RE_GLOBAL(0x0055CDF4, struct EngineGlow* P32)
+RE_VAR(0x0055CDF4, struct EngineGlow* P32, h_Trail);
+RE_VAR_DEF(0x0055CDF4, 4, struct EngineGlow* P32, h_Trail);
 #define h_Time              RE_GLOBAL(0x0055CDF0, f32)
 #define h_EndZ              RE_GLOBAL(0x00532F54, f32)          // of the flight, from the hangar
 #define h_ScaleLimit        RE_GLOBAL(0x00532F58, f32)

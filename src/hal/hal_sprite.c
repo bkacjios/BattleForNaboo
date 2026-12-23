@@ -5,10 +5,13 @@
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
 
+RE_VAR_DEF(0x00616D04, 4, u8* P32, g_halDLEnd);
+
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void* P32)              // [16][0x60]; 0x40.. are the bitmaps
-#define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8* P32)
+RE_VAR(0x0061BD80, u8* P32[64], g_halBitmapDL);
+RE_VAR_DEF(0x0061BD80, 0x100, u8* P32[64], g_halBitmapDL);
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
 #define g_halBitmapNodes   RE_ARRAY(0x005F52C0, HalBitmapNode)
 #define g_halBitmapNodeCount RE_GLOBAL(0x005F52BC, u32)
@@ -17,14 +20,15 @@
 #define g_halSortStampInit RE_GLOBAL(0x006024C0, u8)
 #define g_halSortKeys      RE_ARRAY(0x0061AD28, u8)
 #define g_halSortTable     RE_ARRAY(0x006020C0, u8)
-#define g_halSortKeyHeads  RE_ARRAY(0x00616D20, HalSortNode* P32)
-#define g_halSortTableHeads RE_ARRAY(0x006010C0, HalSortNode* P32)
+RE_VAR(0x00616D20, HalSortNode* P32[4098], g_halSortKeyHeads);
+RE_VAR(0x006010C0, HalSortNode* P32[1024], g_halSortTableHeads);
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
 #define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
-#define g_halSpritePool    RE_ARRAY(0x005F52B0, f32* P32)               // [2] vertex pools by frame parity
+RE_VAR(0x005F52B0, f32* P32[2], g_halSpritePool);               // [2] vertex pools by frame parity
+RE_VAR_DEF(0x005F52B0, 0x8, f32* P32[2], g_halSpritePool);
 #define g_halSpriteVertCount RE_GLOBAL(0x006024C8, u32)
 #define g_halDefaultSpriteColour RE_GLOBAL(0x0051DF68, u32)
 

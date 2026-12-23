@@ -8,7 +8,7 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
-#define g_Obstacles       RE_GLOBAL(0x005499AC, const u8* P32)    // records of 0x1c bytes, position first
+RE_VAR(0x005499AC, const u8* P32, g_StaticTable);   // records of 0x1c bytes, position first
 #define g_PlayersObj      ((void*)RE_ADDR(0x0054C558))
 
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
@@ -74,7 +74,7 @@ static inline HalVec3 Subtracted(const HalVec3* a, const HalVec3* b)
 // Touching an obstacle: its normal becomes the level direction away from it, and the body steps out.
 static inline void PushFromObstacle(HalVec3* at, WorldHit* hit)
 {
-    const HalVec3* from = (const HalVec3*)(g_Obstacles + hit->object * 0x1c);
+    const HalVec3* from = (const HalVec3*)(g_StaticTable + hit->object * 0x1c);
     HalVec3 d;
     d.x = hal_Rounded((long double)at->x - from->x);
     long double dz = (long double)at->z - from->z;

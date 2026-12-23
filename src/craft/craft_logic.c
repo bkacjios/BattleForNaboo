@@ -30,12 +30,13 @@
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
 #define g_Unk_543100     RE_GLOBAL(0x00543100, f32)    // seconds since the craft appeared
 #define g_Unk_54381c     RE_GLOBAL(0x0054381C, u8)
-#define g_LevelData      RE_GLOBAL(0x00544914, RoomLevel* P32)
+RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
 #define g_ObjLists       RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_Unk_54c9c0     RE_GLOBAL(0x0054C9C0, u8)     // the falling craft has exploded
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_PlayerCraft    RE_ARRAY(0x0054C700, CraftVars* P32)
+RE_VAR(0x0054C700, CraftVars* P32[2], g_PlayerCraft);
+RE_VAR_DEF(0x0054C700, 0x8, CraftVars* P32[2], g_PlayerCraft);
 #define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
 #define g_CraftModelName RE_ARRAY(0x0052B7C0, const char* P32)     // by craft type

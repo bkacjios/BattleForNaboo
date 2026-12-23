@@ -17,7 +17,7 @@ static const CraftVars* Cam_Craft(const Camera* cam)
         if (++player >= 2)
             return NULL;
     }
-    return (const CraftVars*)g_GameConfig[player];
+    return (const CraftVars*)g_PlayerCraft[player];
 }
 
 // After a frame longer than the one before, moves the camera the time difference towards `want` first.

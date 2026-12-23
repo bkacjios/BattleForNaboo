@@ -11,16 +11,16 @@
 #define g_MapOriginX    RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ    RE_GLOBAL(0x0054313C, f32)
 #define g_LowMemory     RE_GLOBAL(0x00543418, u8)
-#define g_QueryHeights  RE_GLOBAL(0x00549F30, const s8* P32)    // left by the last query
+RE_VAR(0x00549F30, const s8* P32, g_QueryHeights);   // left by the last query
 #define g_QueryStride   RE_GLOBAL(0x00549F34, s32)
 #define g_VertexStride  RE_GLOBAL(0x00549F4C, s32)
 #define g_RingRow       RE_GLOBAL(0x00549F5C, s32)
 #define g_NumVertices   RE_GLOBAL(0x0054A030, s32)
 #define g_RingTileX     RE_GLOBAL(0x0054A038, s32)
 #define g_RingTileZ     RE_GLOBAL(0x0054A040, s32)
-#define g_RingBase      RE_GLOBAL(0x0054A060, const u32* P32)
+RE_VAR(0x0054A060, u32* P32[2], g_RingBase);
 #define g_WaterVertices RE_GLOBAL(0x0054A080, const u32* P32)
-#define g_WaveTable     RE_GLOBAL(0x0054A114, const s8* P32)    // [256], then 256 more for something else
+RE_VAR(0x0054A114, const s8* P32, g_WaveTable);   // [256], then 256 more for something else
 #define g_WaveX         RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ         RE_GLOBAL(0x0054A11C, f32)
 
@@ -138,7 +138,7 @@ x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)
                 s32 dz = iz - (half + g_RingTileZ) * 4 - 3;
                 if (dz > 0 || dz < -step)
                     dz = 0;
-                near = g_RingBase + (2 * n - step * dz + ix + (half - g_RingTileX) * 4);
+                near = g_RingBase[0] + (2 * n - step * dz + ix + (half - g_RingTileX) * 4);
                 far = near - step;
                 const s32 at = dz + row * 4 + 3;
                 if (at < 0)

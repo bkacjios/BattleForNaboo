@@ -16,7 +16,7 @@
 #define g_Unk_54310c     RE_GLOBAL(0x0054310C, u8)
 #define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char* P32)    // 14
 #define g_ModelLodDist   RE_ADDR(0x0052BC40)
-#define g_ParticlePal    RE_GLOBAL(0x00559B88, u32* P32)
+RE_VAR(0x00559B88, u32* P32, g_ParticlePal);
 #define g_LaserList      RE_GLOBAL(0x005430D4, ObjId)
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)

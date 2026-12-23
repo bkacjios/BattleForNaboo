@@ -8,18 +8,25 @@
 #include "gsys/gsys.h"
 #include "main/object.h"
 
-#define g_NewObjs          RE_GLOBAL(0x00543C5C, u16* P32)        // nodes of the objects created in this frame
-#define g_ObjFreeStack     RE_GLOBAL(0x00543C60, GameObj* P32* P32)
-#define g_ObjPagesLarge    RE_GLOBAL(0x00543C64, ObjMemPage* P32)
+RE_VAR(0x00543C5C, u16* P32, g_NewObjs);   // nodes of the objects created in this frame
+RE_VAR_DEF(0x00543C5C, 4, u16* P32, g_NewObjs);
+RE_VAR(0x00543C60, GameObj* P32* P32, g_ObjFreeStack);
+RE_VAR_DEF(0x00543C60, 4, GameObj* P32* P32, g_ObjFreeStack);
+RE_VAR(0x00543C64, ObjMemPage* P32, g_ObjPagesLarge);
+RE_VAR_DEF(0x00543C64, 4, ObjMemPage* P32, g_ObjPagesLarge);
 #define g_ObjFreeTop       RE_GLOBAL(0x00543C68, s32)
 #define g_NodeFreeHead     RE_GLOBAL(0x00543C6C, u16)
 #define g_NewObjCount      RE_GLOBAL(0x00543C6E, u16)
-#define g_ObjPool          RE_GLOBAL(0x00543C70, GameObj* P32)
+RE_VAR(0x00543C70, GameObj* P32, g_ObjPool);
+RE_VAR_DEF(0x00543C70, 4, GameObj* P32, g_ObjPool);
 #define g_NodeFreeTail     RE_GLOBAL(0x00543C74, u16)
-#define g_NodesPending     RE_GLOBAL(0x00543C78, u16* P32)        // freed, not yet back in the free list
+RE_VAR(0x00543C78, u16* P32, g_NodesPending);   // freed, not yet back in the free list
+RE_VAR_DEF(0x00543C78, 4, u16* P32, g_NodesPending);
 #define g_NodesPendingCount RE_GLOBAL(0x00543C7C, u16)
-#define g_NodesPool        RE_GLOBAL(0x00543C80, ObjNode* P32)
-#define g_ObjPagesSmall    RE_GLOBAL(0x00543C84, ObjMemPage* P32)
+RE_VAR(0x00543C80, ObjNode* P32, g_NodesPool);
+RE_VAR_DEF(0x00543C80, 4, ObjNode* P32, g_NodesPool);
+RE_VAR(0x00543C84, ObjMemPage* P32, g_ObjPagesSmall);
+RE_VAR_DEF(0x00543C84, 4, ObjMemPage* P32, g_ObjPagesSmall);
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)          // levels 1, 15, 18 and 21
 
 // Moves *room along the way between two points.

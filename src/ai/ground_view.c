@@ -12,7 +12,8 @@ void __thiscall Terrain_DrawGround(const u8* draw, f32 dt);
 
 #define g_Map                   RE_GLOBAL(0x00543120, u8* P32)        // GroundMap
 #define g_WaterChain            RE_GLOBAL(0x00549E70, HalDLChain)  // the water has a list of its own
-#define g_GroundDL              RE_GLOBAL(0x00549ED4, u8* P32)
+RE_VAR(0x00549ED4, u8* P32, g_GroundDL);
+RE_VAR_DEF(0x00549ED4, 4, u8* P32, g_GroundDL);
 #define g_Time                  RE_GLOBAL(0x00543040, f32)
 #define g_OptionFlags2          RE_GLOBAL(0x00543078, u32)
 #define g_MapScaleX             RE_GLOBAL(0x00543128, f32)

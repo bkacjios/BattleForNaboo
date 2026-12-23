@@ -40,13 +40,13 @@ _Static_assert(sizeof(MenuLine) == 0x28 && sizeof(MenuAnim) == 0x1c, "menu");
 
 enum { MENUANIM_LINEAR = 0, MENUANIM_SLOWDOWN = 1, MENUANIM_BOUNCE = 3, MENUANIM_SWING = 4 };
 
-#define g_MenuBitmaps       RE_GLOBAL(0x00555F20, BitmapList* P32)
+RE_VAR(0x00555F20, BitmapList* P32, g_MenuBitmaps);
 #define g_MenuScaleX        RE_GLOBAL(0x00555F30, f32)          // screen pixels per pixel of the 640 x 480 layout
 #define g_MenuScaleY        RE_GLOBAL(0x00555F34, f32)
-#define g_Texts             RE_GLOBAL(0x00555F4C, HudSprite* P32* P32)  // [19], one per MenuLine
+RE_VAR(0x00555F4C, HudSprite* P32* P32, g_Texts);   // [19], one per MenuLine
 #define g_MenuView          RE_GLOBAL(0x00555F58, HalView)
-#define g_PictureTiles      RE_GLOBAL(0x00556044, u16* P32)         // materials
-#define g_MenuPictures      RE_GLOBAL(0x00556048, HalBitmap* P32)   // [32], placed by Menu_PlacePicture
+RE_VAR(0x00556044, u16* P32, g_PictureTiles);   // materials
+RE_VAR(0x00556048, HalBitmap* P32, g_MenuPictures);   // [32], placed by Menu_PlacePicture
 #define g_MenuDelta         RE_GLOBAL(0x0055604C, f32)
 #define g_MenuForward       RE_GLOBAL(0x00556054, u8)           // the direction of the animations
 

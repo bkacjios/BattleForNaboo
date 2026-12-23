@@ -7,7 +7,7 @@
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-#define g_Level             RE_GLOBAL(0x0054C4B8, u8* P32)
+RE_VAR(0x0054C4B8, u8* P32, g_Level);
 #define g_LevelReverb       RE_ARRAY(0x00527820, const SAL_REVERB* P32)     // by level
 #define g_MusicFlags        RE_GLOBAL(0x00549318, u32)
 #define g_Music             RE_ARRAY(0x0054931C, MusicChannel)          // [3]: main, queued, jingle

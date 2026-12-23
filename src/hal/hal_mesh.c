@@ -10,10 +10,12 @@
 #define g_halSortStampInit RE_GLOBAL(0x006024C0, u8)
 #define g_halSortKeys      RE_ARRAY(0x0061AD28, u8)                 // [0x1002] stamp per opaque bucket
 #define g_halSortTable     RE_ARRAY(0x006020C0, u8)                 // [0x400] stamp per translucent bucket
-#define g_halSortKeyHeads  RE_ARRAY(0x00616D20, HalSortNode* P32)       // [0x1002]
-#define g_halSortTableHeads RE_ARRAY(0x006010C0, HalSortNode* P32)      // [0x400]
+RE_VAR(0x00616D20, HalSortNode* P32[4098], g_halSortKeyHeads);       // [0x1002]
+RE_VAR_DEF(0x00616D20, 0x4008, HalSortNode* P32[4098], g_halSortKeyHeads);
+RE_VAR(0x006010C0, HalSortNode* P32[1024], g_halSortTableHeads);      // [0x400]
+RE_VAR_DEF(0x006010C0, 0x1000, HalSortNode* P32[1024], g_halSortTableHeads);
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix* P32)
+RE_VAR(0x005F52B8, HalMatrix* P32, g_halMatrixPoolCur);
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)

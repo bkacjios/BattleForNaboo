@@ -15,7 +15,7 @@
 #define g_Unk_543134      RE_GLOBAL(0x00543134, f32)
 #define g_Unk_54313c      RE_GLOBAL(0x0054313C, f32)
 #define g_BlastList       RE_GLOBAL(0x005430EC, ObjId)
-#define g_Obstacles       RE_GLOBAL(0x005499AC, const u8* P32)    // records of 0x1c bytes: position, +0xc radius squared
+RE_VAR(0x005499AC, const u8* P32, g_StaticTable);   // records of 0x1c bytes: position, +0xc radius squared
 #define g_Players         RE_GLOBAL(0x0054C558, Players)
 
 RE_FUNC(0x00457090, u8, __fastcall, World_HitActors, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
@@ -253,7 +253,7 @@ void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 ski
     }
 
     for (u32 id = Obstacle_First(&next); id != 0xffff; id = Obstacle_Next(&next)) {
-        const u8* rec = g_Obstacles + (id & 0xffff) * 0x1c;
+        const u8* rec = g_StaticTable + (id & 0xffff) * 0x1c;
         const HalVec3* at = (const HalVec3*)rec;
         long double dx = (long double)pos->x - at->x;
         long double dy = (long double)pos->y - at->y;

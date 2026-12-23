@@ -127,7 +127,11 @@ def main():
     for at in sorted(slots):
         lines += [".skip %d" % (at - pos), ".long " + slots[at] + half]
         pos = at + 4
-    lines += [".skip %d" % (END - pos), ".text"]
+    lines += [".skip %d" % (END - pos)]
+    if elf:                                     # where moved variables were: nothing may write there (src/linux/testkeys.c)
+        lines += [".section .rodata", ".balign 4", ".globl re_moved", "re_moved:"]
+        lines += [".long %#x, %d" % (a - START, b - a) for a, b, _ in sorted(set(moved))] + [".long 0, 0"]
+    lines += [".text"]
     jumps = 0
     for at in sorted(used - functions):
         if target(at) not in functions:

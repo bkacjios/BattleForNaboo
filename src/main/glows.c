@@ -16,16 +16,18 @@ RE_VAR(0x00558594, void* P32, g_GlowFrames);
 #define g_GlowFrameSlots RE_VIEW(ObjFrameSlot* P32, g_GlowFrames)   // [0x80]
 #define g_GlowStamp       RE_GLOBAL(0x00559318, u32)          // frame of the last drawn glow
 #define g_GlowFrameFreeCount RE_GLOBAL(0x0055931C, u16)
-#define g_GlowFrameFree   RE_GLOBAL(0x00559320, u16* P32)
+RE_VAR(0x00559320, u16* P32, g_GlowFrameFree);
+RE_VAR_DEF(0x00559320, 4, u16* P32, g_GlowFrameFree);
 #define g_GlowSetCount    RE_GLOBAL(0x00559328, u32)
 #define g_GlowSlotFree    RE_ARRAY(0x0055932C, u8)
 #define g_GlowSlotFreeCount RE_GLOBAL(0x00558810, u8)
 #define g_GlowSprites     RE_ARRAY(0x00558818, HalSprite)     // [0x40]
 #define g_GlowSpriteCount RE_GLOBAL(0x005587A8, u32)
-#define g_GlowCamera      RE_GLOBAL(0x0055880C, const ObjFrame* P32)
+RE_VAR(0x0055880C, const ObjFrame* P32, g_GlowCamera);
+RE_VAR_DEF(0x0055880C, 4, const ObjFrame* P32, g_GlowCamera);
 #define g_GlowPulses      RE_ARRAY(0x005328F8, GlowPulse)     // [6]
 #define g_GlowTypes       RE_ARRAY(0x00532570, GlowType)
-#define g_ParticleTex     RE_GLOBAL(0x00559B84, u16* P32)
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 

@@ -12,7 +12,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define g_LevelData       RE_GLOBAL(0x00544914, RoomLevel* P32)
+RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR_DEF(0x00544914, 4, RoomLevel* P32, g_LevelData);
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_LevelResGroup   RE_GLOBAL(0x00543108, s32)
@@ -22,8 +23,8 @@
 #define g_BorderTop       RE_GLOBAL(0x005215C4, u16)                // g_AppDescriptor +34
 #define g_BorderBottom    RE_GLOBAL(0x005215C6, u16)
 #define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
-#define g_StreamBuffer    RE_GLOBAL(0x00543E20, u8* P32)
-#define g_LightSet        RE_GLOBAL(0x0055B618, u8* P32)
+RE_VAR(0x00543E20, u8* P32, g_StreamBuffer);
+RE_VAR(0x0055B618, u8* P32, g_LightSet);
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
 #define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)                  // [3]
 #define g_MaterialSlots   RE_ARRAY(0x00604D02, u16)                 // texture handle of a material, stride 0x24 bytes
@@ -32,26 +33,33 @@
 #define g_LastDrawCount   RE_GLOBAL(0x00532D6D, u8)
 
 // Building a room
-#define g_BuildPolys0     RE_GLOBAL(0x00545D3C, u32* P32)               // of 0x4000 bytes
-#define g_BuildPolys1     RE_GLOBAL(0x005477CC, u32* P32)               // 0x2000
-#define g_BuildSurfaces   RE_GLOBAL(0x00546990, u32* P32)
+RE_VAR(0x00545D3C, u32* P32, g_BuildPolys0);   // of 0x4000 bytes
+RE_VAR_DEF(0x00545D3C, 4, u32* P32, g_BuildPolys0);
+RE_VAR(0x005477CC, u32* P32, g_BuildPolys1);   // 0x2000
+RE_VAR_DEF(0x005477CC, 4, u32* P32, g_BuildPolys1);
+RE_VAR(0x00546990, u32* P32, g_BuildSurfaces);
+RE_VAR_DEF(0x00546990, 4, u32* P32, g_BuildSurfaces);
 #define g_BuildPoint      RE_GLOBAL(0x00544910, u32)
-#define g_BuildTexCoords  RE_GLOBAL(0x00545D70, s16* P32)               // three for each point
-#define g_BuildPoints     RE_GLOBAL(0x005477E0, u16* P32)
+RE_VAR(0x00545D70, s16* P32, g_BuildTexCoords);   // three for each point
+RE_VAR_DEF(0x00545D70, 4, s16* P32, g_BuildTexCoords);
+RE_VAR(0x005477E0, u16* P32, g_BuildPoints);
+RE_VAR_DEF(0x005477E0, 4, u16* P32, g_BuildPoints);
 #define g_BuildRoom       RE_GLOBAL(0x00545D80, u32)
 #define g_RoomMaterials   RE_ARRAY(0x00546994, u16)                 // slots in the texture pool
 #define g_MaxObjects      RE_GLOBAL(0x005477E4, u16)
 
 // Finding the visible rooms
-#define g_RoomStart       RE_GLOBAL(0x00545D38, RoomStart* P32)
 #define g_RoomCamera      RE_GLOBAL(0x00545D40, HalMatrix)
 #define g_RoomView        RE_GLOBAL(0x00547798, HalMatrix)          // the inverse
-#define g_CameraPos       RE_GLOBAL(0x00545D74, const HalVec3* P32)
+RE_VAR(0x00545D74, const HalVec3* P32, g_CameraPos);
+RE_VAR_DEF(0x00545D74, 4, const HalVec3* P32, g_CameraPos);
 #define g_ProjScale       RE_GLOBAL(0x005477C8, f32)
 #define g_ProjAspect      RE_GLOBAL(0x00544908, f32)
-#define g_VisibleRooms    RE_GLOBAL(0x0054490C, u16* P32)               // ends at 0xffff
+RE_VAR(0x0054490C, u16* P32, g_VisibleRooms);   // ends at 0xffff
+RE_VAR_DEF(0x0054490C, 4, u16* P32, g_VisibleRooms);
 #define g_MaxVisible      RE_GLOBAL(0x005477D8, u16)
-#define g_RoomRects       RE_GLOBAL(0x00545D7C, RoomRect* P32)          // in the same order
+RE_VAR(0x00545D7C, RoomRect* P32, g_RoomRects);   // in the same order
+RE_VAR_DEF(0x00545D7C, 4, RoomRect* P32, g_RoomRects);
 #define g_RoomRectIndex   RE_ARRAY(0x00544A18, u16)
 #define g_RoomSeen        RE_ARRAY(0x00545C18, u32)                 // a bit for each room
 #define g_WholeScreen     RE_GLOBAL(0x00523508, RoomRect)
@@ -71,6 +79,9 @@ typedef struct RoomStart {
     u8       unk_24[0x3c];
     u16* P32     surfaceVerts;      // +60 the first vertex of each surface
 } RoomStart;                    // 0x64
+
+RE_VAR(0x00545D38, RoomStart* P32, g_RoomStart);
+RE_VAR_DEF(0x00545D38, 4, RoomStart* P32, g_RoomStart);
 _Static_assert(sizeof(RoomStart) == 0x64, "RoomStart");
 
 typedef long double fx;         // values the original keeps in a register

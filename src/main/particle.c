@@ -10,10 +10,11 @@
 #include "main/random.h"
 #include "main/frame_step.h"
 
-#define g_Particles      RE_GLOBAL(0x00559BB4, Particle* P32)     // [128]
+RE_VAR(0x00559BB4, Particle* P32, g_Particles);   // [128]
+RE_VAR_DEF(0x00559BB4, 4, Particle* P32, g_Particles);
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
-#define g_ParticleTex    RE_GLOBAL(0x00559B84, u16* P32)
-#define g_ParticlePal    RE_GLOBAL(0x00559B88, u8* P32)
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
+RE_VAR(0x00559B88, u8* P32, g_ParticlePal);
 #define g_FadingList     RE_GLOBAL(0x005430D0, ObjId)
 #define g_ObjFreeTop     RE_GLOBAL(0x00543C68, s32)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)

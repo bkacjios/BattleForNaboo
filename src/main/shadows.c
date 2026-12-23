@@ -15,7 +15,7 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 RE_FUNC(0x00484A80, u8*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
 RE_FUNC(0x00484B00, void, __fastcall, Bitmap_Relocate, (void* base, void* bitmap));
 #define g_ShadowProbes    RE_GLOBAL(0x005571B8, u16)        // looks at the camera this frame, at most 3
-#define g_ShadowTransform RE_GLOBAL(0x005571C0, const ObjFrame* P32)
+RE_VAR(0x005571C0, const ObjFrame* P32, g_ShadowTransform);
 #define g_ShadowMask      RE_GLOBAL(0x00557E4C, u16)
 #define g_ShadowFrame     RE_GLOBAL(0x00557E50, u32)
 #define g_ShadowQuads     RE_ARRAY(0x00532168, u8)          // [4][0x28] the template

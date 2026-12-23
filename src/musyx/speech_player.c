@@ -6,12 +6,16 @@
 
 #include <windows.h>
 
-#define g_speechBankEntries RE_GLOBAL(0x0053D490, u32* P32)
-#define g_speechBankBase    RE_GLOBAL(0x0053D494, u8* P32)
-#define g_speechBank        RE_GLOBAL(0x0053D498, u8* P32)
+RE_VAR(0x0053D490, u32* P32, g_speechBankEntries);
+RE_VAR_DEF(0x0053D490, 4, u32* P32, g_speechBankEntries);
+RE_VAR(0x0053D494, u8* P32, g_speechBankBase);
+RE_VAR_DEF(0x0053D494, 4, u8* P32, g_speechBankBase);
+RE_VAR(0x0053D498, u8* P32, g_speechBank);
+RE_VAR_DEF(0x0053D498, 4, u8* P32, g_speechBank);
 #define g_speechNextId      RE_GLOBAL(0x0053D49C, u32)
 #define g_speechSlots       RE_ARRAY(0x0053D4A0, SPEECH_SLOT)
-#define g_speechSem         RE_GLOBAL(0x00541688, HANDLE P32)
+RE_VAR(0x00541688, HANDLE P32, g_speechSem);
+RE_VAR_DEF(0x00541688, 4, HANDLE P32, g_speechSem);
 #define g_speechBankCount   RE_GLOBAL(0x0054168C, u32)
 #define g_speechBuffers     RE_ARRAY(0x00541690, s16* P32)
 #define g_speechFlags       RE_GLOBAL(0x00541694, u32)
@@ -25,7 +29,7 @@
 #define g_speechTickStart   RE_GLOBAL(0x0057A8E8, LARGE_INTEGER)
 #define g_speechTickCost    RE_GLOBAL(0x0057A8F0, u32)
 
-#define g_halTimerHook      RE_GLOBAL(0x00628B38, void* P32)
+RE_VAR(0x00628B38, void* P32, g_halTimerHook);
 
 // Samples of the static stream buffers: the size SpeechPlayer_Play computes for 8000 Hz.
 #ifdef RE_FIXES

@@ -25,15 +25,19 @@ RE_FUNC(0x0040CFA0, u8, __fastcall, hal_Stub_40cfa0, (u8 mode));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 
-#define g_MenuBitmaps       RE_GLOBAL(0x00555F20, BitmapList* P32)
+RE_VAR(0x00555F20, BitmapList* P32, g_MenuBitmaps);
+RE_VAR_DEF(0x00555F20, 4, BitmapList* P32, g_MenuBitmaps);
 #define g_MenuScaleX        RE_GLOBAL(0x00555F30, f32)          // screen pixels per pixel of the 640 x 480 layout
 #define g_MenuScaleY        RE_GLOBAL(0x00555F34, f32)
 #define g_MenuView          RE_GLOBAL(0x00555F58, HalView)
 #define g_MenuDelta         RE_GLOBAL(0x0055604C, f32)
-#define g_CreditsOverlays   RE_GLOBAL(0x00555C28, BitmapList* P32)
-#define g_CreditsShade      RE_GLOBAL(0x00555C2C, HalBitmap* P32)
+RE_VAR(0x00555C28, BitmapList* P32, g_CreditsOverlays);
+RE_VAR_DEF(0x00555C28, 4, BitmapList* P32, g_CreditsOverlays);
+RE_VAR(0x00555C2C, HalBitmap* P32, g_CreditsShade);
+RE_VAR_DEF(0x00555C2C, 4, HalBitmap* P32, g_CreditsShade);
 #define g_CreditsDone       RE_GLOBAL(0x00555C30, u8)
-#define g_CreditsBackdrop   RE_GLOBAL(0x00555C34, Backdrop* P32)
+RE_VAR(0x00555C34, Backdrop* P32, g_CreditsBackdrop);
+RE_VAR_DEF(0x00555C34, 4, Backdrop* P32, g_CreditsBackdrop);
 #define g_CreditsColour     RE_ARRAY(0x0052BD7C, u8)
 #define g_CreditsScript     RE_GLOBAL(0x0052BE24, char* P32)
 #define g_TextSets          RE_ARRAY(0x005233D8, TextSet* P32)

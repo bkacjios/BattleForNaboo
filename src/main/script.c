@@ -13,7 +13,7 @@
 #define g_Timers           RE_ARRAY(0x00542FB8, f32)        // [32]
 #define g_TimersActive     RE_GLOBAL(0x005423E8, u32)
 #define g_TimersExpired    RE_GLOBAL(0x00542D30, u32)
-#define g_Level            RE_GLOBAL(0x0054C4B8, u8* P32)
+RE_VAR(0x0054C4B8, u8* P32, g_Level);
 #define g_SpeechChoices    RE_ARRAY(0x005483B8, u16)        // [8] for Script_SpeakOne
 #define g_NumSpeechChoices RE_GLOBAL(0x00548556, u16)
 #define g_ScriptSounds     RE_ARRAY(0x00522D14, u32)        // [11][3]

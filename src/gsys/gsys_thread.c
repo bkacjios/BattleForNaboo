@@ -9,10 +9,12 @@
 
 #define g_MsgSerial          RE_GLOBAL(0x0053D458, u16)
 #define g_LastThreadId       RE_GLOBAL(0x0053D45C, u32)
-#define g_ThreadList         RE_GLOBAL(0x0053D460, GsysThread* P32)
+RE_VAR(0x0053D460, GsysThread* P32, g_ThreadList);
+RE_VAR_DEF(0x0053D460, 4, GsysThread* P32, g_ThreadList);
 #define g_ThreadCS           ((CRITICAL_SECTION*)RE_ADDR(0x0053D468))
 #define g_ThreadsInitialized RE_GLOBAL(0x0053D480, u8)
-#define g_hAdoptedThread     RE_GLOBAL(0x0057A8F4, HANDLE P32)
+RE_VAR(0x0057A8F4, HANDLE P32, g_hAdoptedThread);
+RE_VAR_DEF(0x0057A8F4, 4, HANDLE P32, g_hAdoptedThread);
 
 static GsysThread* FindThread(u32 id)
 {

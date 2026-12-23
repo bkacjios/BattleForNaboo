@@ -14,10 +14,13 @@
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)    // [0x800]
 #define g_halHooks         RE_ARRAY(0x005F54D4, HalHookFn P32)      // [8]
-#define g_halHookSemaphore RE_GLOBAL(0x00539558, HANDLE P32)
-#define g_halHookQuitEvent RE_GLOBAL(0x0053955C, HANDLE P32)
+RE_VAR(0x00539558, HANDLE P32, g_halHookSemaphore);
+RE_VAR_DEF(0x00539558, 4, HANDLE P32, g_halHookSemaphore);
+RE_VAR(0x0053955C, HANDLE P32, g_halHookQuitEvent);
+RE_VAR_DEF(0x0053955C, 4, HANDLE P32, g_halHookQuitEvent);
 #define g_halHookTimerId   RE_GLOBAL(0x00539560, u32)
-#define g_halHookDoneEvent RE_GLOBAL(0x00539564, HANDLE P32)
+RE_VAR(0x00539564, HANDLE P32, g_halHookDoneEvent);
+RE_VAR_DEF(0x00539564, 4, HANDLE P32, g_halHookDoneEvent);
 
 enum { HAL_MAX_HOOKS = 8, HAL_MAX_MATERIALS = 0x800, HAL_NO_HANDLE = 0xFFFF };
 

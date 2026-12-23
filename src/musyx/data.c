@@ -28,12 +28,18 @@ enum { MAX_REFS = 0x800, MAX_LAYERS = 0x100, MAX_SDIRS = 8, MAX_FX_GROUPS = 0x80
 #define g_dataFxKey       RE_GLOBAL(0x005733B8, FX_TAB)
 #define g_dataMacroBucket RE_GLOBAL(0x005733B0, u32)
 #define g_dataMacroStart  RE_GLOBAL(0x0056E760, u32)
-#define g_dataMacroFound  RE_GLOBAL(0x0056A750, DATA_REF* P32)
-#define g_dataKeymapFound RE_GLOBAL(0x005733C4, DATA_REF* P32)
-#define g_dataCurveFound  RE_GLOBAL(0x005733B4, DATA_REF* P32)
-#define g_dataLayerFound  RE_GLOBAL(0x0056EF70, DATA_LAYER_REF* P32)
-#define g_dataSampleFound RE_GLOBAL(0x005733D4, SDIR_ENTRY* P32)
-#define g_dataSampleData  RE_GLOBAL(0x005733D0, u32* P32)
+RE_VAR(0x0056A750, DATA_REF* P32, g_dataMacroFound);
+RE_VAR_DEF(0x0056A750, 4, DATA_REF* P32, g_dataMacroFound);
+RE_VAR(0x005733C4, DATA_REF* P32, g_dataKeymapFound);
+RE_VAR_DEF(0x005733C4, 4, DATA_REF* P32, g_dataKeymapFound);
+RE_VAR(0x005733B4, DATA_REF* P32, g_dataCurveFound);
+RE_VAR_DEF(0x005733B4, 4, DATA_REF* P32, g_dataCurveFound);
+RE_VAR(0x0056EF70, DATA_LAYER_REF* P32, g_dataLayerFound);
+RE_VAR_DEF(0x0056EF70, 4, DATA_LAYER_REF* P32, g_dataLayerFound);
+RE_VAR(0x005733D4, SDIR_ENTRY* P32, g_dataSampleFound);
+RE_VAR_DEF(0x005733D4, 4, SDIR_ENTRY* P32, g_dataSampleFound);
+RE_VAR(0x005733D0, u32* P32, g_dataSampleData);
+RE_VAR_DEF(0x005733D0, 4, u32* P32, g_dataSampleData);
 
 // ---------------------------------------------------------------- reference tables
 

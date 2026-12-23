@@ -10,11 +10,11 @@
 
 #define g_OptionFlags2  RE_GLOBAL(0x00543078, u32)
 #define g_Gravity       RE_GLOBAL(0x005423F0, f32)
-#define g_WaveTable     RE_GLOBAL(0x0054A114, s8* P32)
+RE_VAR(0x0054A114, s8* P32, g_WaveTable);
 #define g_WaveX         RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ         RE_GLOBAL(0x0054A11C, f32)
 #define g_Pulse         RE_GLOBAL(0x00549E84, f32)
-#define g_CornerOrder   RE_GLOBAL(0x00549E98, u16* P32)
+RE_VAR(0x00549E98, u16* P32, g_CornerOrder);
 
 #define g_CameraRow     RE_ARRAY(0x00549E28, s32)               // [2] by level of detail: row of the camera in the lists
 #define g_Columns       RE_ARRAY(0x00549E30, DrawSpan)          // [2] columns the view covers in all
@@ -24,9 +24,12 @@
 #define g_LastRow       RE_ARRAY(0x00549EC4, s32)               // [2]
 #define g_EyeCellX      RE_GLOBAL(0x00549EF0, s32)
 #define g_EyeCellZ      RE_GLOBAL(0x00549EF4, s32)
-#define g_SpansNear     RE_GLOBAL(0x00549E94, DrawSpan* P32)        // by row: squares to draw
-#define g_SpansWater    RE_GLOBAL(0x00549E64, DrawSpan* P32)        // the part of them that is near enough for waves
-#define g_SpansFar      RE_ARRAY(0x00549EBC, DrawSpan* P32)         // [2] double squares, left and right of the near ones
+RE_VAR(0x00549E94, DrawSpan* P32, g_SpansNear);   // by row: squares to draw
+RE_VAR_DEF(0x00549E94, 4, DrawSpan* P32, g_SpansNear);
+RE_VAR(0x00549E64, DrawSpan* P32, g_SpansWater);   // the part of them that is near enough for waves
+RE_VAR_DEF(0x00549E64, 4, DrawSpan* P32, g_SpansWater);
+RE_VAR(0x00549EBC, DrawSpan* P32[2], g_SpansFar);         // [2] double squares, left and right of the near ones
+RE_VAR_DEF(0x00549EBC, 0x8, DrawSpan* P32[2], g_SpansFar);
 // The circle being walked: distances of the edges of a span from the camera, and their squares.
 #define g_CircleRadius2 RE_GLOBAL(0x00549E80, f32)
 #define g_CircleZ       RE_GLOBAL(0x00549EE0, f32)

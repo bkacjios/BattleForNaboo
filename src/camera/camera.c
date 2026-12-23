@@ -563,15 +563,15 @@ u8 __fastcall Camera_Unk44BED0(u32 player)
 {
     if (g_InCutscene)
         return 0;
-    if (player < 2 && g_GameConfig[player] != NULL) {
-        const u8* config = g_GameConfig[player];
+    if (player < 2 && g_PlayerCraft[player] != NULL) {
+        const u8* config = g_PlayerCraft[player];
         if (Cam_Read32(config, 0x120) & 0x100000)
             return 0;
         if (Cam_Read32(config, 0x120) & 0x80000)
             return 0;
         if (Cam_Read32(Cam_ConfigData(player), 0x30) == 0)
             return 0;
-        if (Cam_Read32(g_GameConfig[0], 0x120) & 0x800000)
+        if (Cam_Read32(g_PlayerCraft[0], 0x120) & 0x800000)
             return 0;
     }
     const Camera* cur = &g_Cameras[player * 2];

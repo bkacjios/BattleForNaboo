@@ -17,9 +17,10 @@
 #define g_Unk543074         RE_GLOBAL(0x00543074, u32)
 #define g_Unk54309C         RE_GLOBAL(0x0054309C, u8)
 #define g_Medals            ((const u8*)RE_ADDR(0x00543088))
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
-#define g_StaticActors      RE_GLOBAL(0x0054C52C, u8* P32* P32)
+RE_VAR(0x0054C52C, u8* P32* P32, g_StaticActors);
 #define g_StartCraft        RE_ARRAY(0x005216BC, u8)          // [level]
 #define g_HangarCraftsA     RE_ARRAY(0x00532D9A, u16)         // [level], a bit per craft
 #define g_HangarCraftsB     RE_ARRAY(0x00532D72, u16)

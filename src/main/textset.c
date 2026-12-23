@@ -9,7 +9,8 @@
 #define g_TextSets        RE_ARRAY(0x005233D8, TextSet* P32)       // [9]
 #define g_TextWrapWidth   RE_GLOBAL(0x00543C50, s16)
 #define g_TextLayoutFlags RE_GLOBAL(0x00543C52, u16)           // TEXTSET_*
-#define g_TextLeftEdgeFn  RE_GLOBAL(0x00543C54, TextLeftEdgeFn P32)
+RE_VAR(0x00543C54, TextLeftEdgeFn P32, g_TextLeftEdgeFn);
+RE_VAR_DEF(0x00543C54, 4, TextLeftEdgeFn P32, g_TextLeftEdgeFn);
 #define g_TextAlignWidth  RE_GLOBAL(0x00543C58, s16)
 #define g_AppUnk_543418   RE_GLOBAL(0x00543418, u8)
 

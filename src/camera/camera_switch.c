@@ -63,7 +63,7 @@ RE_HOOK(0x00453AB0, Camera_EndWatch);
 static void Cam_StartView(u32 player, u8 mode, ObjId target)
 {
     Camera cam;
-    ((CamCraft*)(uintptr_t)(u32)((const CraftVars*)g_GameConfig[0])->unk_6c)->unk_3a4 = 0.0f;
+    ((CamCraft*)(uintptr_t)(u32)((const CraftVars*)g_PlayerCraft[0])->unk_6c)->unk_3a4 = 0.0f;
     Camera_Init(&cam, mode, target);
     cam.unk_178 = g_Cameras[0].unk_178;
     Camera_BlendTo(player, &cam, 2.0f);

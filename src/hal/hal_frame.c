@@ -19,11 +19,13 @@
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void* P32)              // [16][0x60]: 0x40 of HalTransEntry, 0x20 of HalBitmapNode
-#define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8* P32)                // one list per bitmap
+RE_VAR(0x0061BD80, u8* P32[64], g_halBitmapDL);                // one list per bitmap
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8* P32)
-#define g_halFrameDL       RE_GLOBAL(0x005F5514, u8* P32)               // start of the linked list
-#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u8* P32)               // unwritten slot at its end
+RE_VAR(0x005F52B8, u8* P32, g_halMatrixPoolCur);
+RE_VAR(0x005F5514, u8* P32, g_halFrameDL);   // start of the linked list
+RE_VAR_DEF(0x005F5514, 4, u8* P32, g_halFrameDL);
+RE_VAR(0x005FB700, u8* P32, g_halFrameDLTail);
+RE_VAR_DEF(0x005FB700, 4, u8* P32, g_halFrameDLTail);               // unwritten slot at its end
 #define g_halIdentity      RE_ADDR(0x0051DF70)
 #define g_halDefaultColour RE_GLOBAL(0x0051DFA0, u32)
 #define g_halClipX0        RE_GLOBAL(0x006024E0, s16)
@@ -50,8 +52,10 @@
 #define g_halViewRectG     RE_GLOBAL(0x005F550B, u8)
 #define g_halViewRectB     RE_GLOBAL(0x005F550C, u8)
 #define g_halViewRectOn    RE_GLOBAL(0x005F550E, u8)
-#define g_halClearRects    RE_GLOBAL(0x005394F8, HalRectList* P32)
-#define g_halRenderSemaphore RE_GLOBAL(0x00539540, HANDLE P32)
+RE_VAR(0x005394F8, HalRectList* P32, g_halClearRects);
+RE_VAR_DEF(0x005394F8, 4, HalRectList* P32, g_halClearRects);
+RE_VAR(0x00539540, HANDLE P32, g_halRenderSemaphore);
+RE_VAR_DEF(0x00539540, 4, HANDLE P32, g_halRenderSemaphore);
 #define g_AppActive        RE_GLOBAL(0x005FB870, u8)
 
 typedef struct {

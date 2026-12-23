@@ -20,7 +20,8 @@ RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 RE_FUNC(0x00427440, u8, __cdecl, gsys_GetMemoryModel, (void));
 RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
 
-#define g_Save              RE_GLOBAL(0x00557090, SaveData* P32)
+RE_VAR(0x00557090, SaveData* P32, g_Save);
+RE_VAR_DEF(0x00557090, 4, SaveData* P32, g_Save);
 #define g_SaveThread        RE_GLOBAL(0x00557094, u32)          // 0: saves are written right away
 #define g_SaveReset         RE_GLOBAL(0x0055708C, u8)           // the callback asks for an empty saved game
 #define g_SaveFailed        RE_GLOBAL(0x00543081, u8)           // a write failed, or there is no save

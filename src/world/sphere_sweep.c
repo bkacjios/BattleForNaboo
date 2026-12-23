@@ -9,7 +9,7 @@
 
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
-#define g_PlayerCraft       RE_GLOBAL(0x0054C700, CraftVars* P32)
+RE_VAR(0x0054C700, CraftVars* P32[2], g_PlayerCraft);
 
 enum { NO_OBJECT = 0xffff, SPHERE_QUERY_BEHIND = 0x400 };
 
@@ -250,7 +250,7 @@ static void RamForce(HalVec3* out, const RamBody* self, const HalVec3* otherVel,
 // Damage is at least 10 for one kind of craft of the player and nothing otherwise.
 static inline u16 RamDamage(u16 damage)
 {
-    if ((g_PlayerCraft->unk_120 & 4) == 4)
+    if ((g_PlayerCraft[0]->unk_120 & 4) == 4)
         return damage < 10 ? 10 : damage;
     return 0;
 }

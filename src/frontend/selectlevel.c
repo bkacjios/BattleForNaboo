@@ -64,12 +64,16 @@ _Static_assert(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, pol
 #define g_LevelLightRadius  RE_ARRAY(0x00530AF8, f32)           // [3]
 #define g_LevelShown        RE_GLOBAL(0x00555E98, u32)          // 1-18
 #define g_SpeechDelay       RE_GLOBAL(0x00555E9C, f32)          // until the level is described
-#define g_HeadNode          RE_GLOBAL(0x00555EA0, ModelInstNode* P32)
+RE_VAR(0x00555EA0, ModelInstNode* P32, g_HeadNode);
+RE_VAR_DEF(0x00555EA0, 4, ModelInstNode* P32, g_HeadNode);
 #define g_LevelLightTime    RE_GLOBAL(0x00555EA4, f32)
-#define g_HeadInst          RE_GLOBAL(0x00555EA8, ModelInst* P32)
+RE_VAR(0x00555EA8, ModelInst* P32, g_HeadInst);
+RE_VAR_DEF(0x00555EA8, 4, ModelInst* P32, g_HeadInst);
 #define g_LevelVoice        RE_GLOBAL(0x00555EAC, s32)
-#define g_Board             RE_GLOBAL(0x00555EB0, LevelBoard* P32)
-#define g_HeadLights        RE_GLOBAL(0x00555EB4, HalLight* P32)    // four of them
+RE_VAR(0x00555EB0, LevelBoard* P32, g_Board);
+RE_VAR_DEF(0x00555EB0, 4, LevelBoard* P32, g_Board);
+RE_VAR(0x00555EB4, HalLight* P32, g_HeadLights);   // four of them
+RE_VAR_DEF(0x00555EB4, 4, HalLight* P32, g_HeadLights);
 #define g_SlideTime         RE_GLOBAL(0x00555EBC, f32)
 #define g_StopVoice         RE_GLOBAL(0x00555EC0, u8)
 #define g_LevelCancelled    RE_GLOBAL(0x00555EC4, u32)

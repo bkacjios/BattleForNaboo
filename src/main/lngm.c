@@ -8,8 +8,10 @@
 #include <stdio.h>
 #include <string.h>
 
-#define g_TextLines     RE_GLOBAL(0x005423D8, char* P32* P32)   // sorted by key; the text follows the key's NUL
-#define g_TextBuffer    RE_GLOBAL(0x005423DC, char* P32)
+RE_VAR(0x005423D8, char* P32* P32, g_TextLines);   // sorted by key; the text follows the key's NUL
+RE_VAR_DEF(0x005423D8, 4, char* P32* P32, g_TextLines);
+RE_VAR(0x005423DC, char* P32, g_TextBuffer);
+RE_VAR_DEF(0x005423DC, 4, char* P32, g_TextBuffer);
 #define g_TextLineCount RE_GLOBAL(0x005423E0, s32)
 
 // The game's own runtime: the buffers are allocated and freed in different functions, and equal keys end up in the

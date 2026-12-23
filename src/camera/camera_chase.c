@@ -371,7 +371,7 @@ void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)
         if (++player >= 2)
             return;
     }
-    const CraftVars* cfg = (const CraftVars*)g_GameConfig[player];
+    const CraftVars* cfg = (const CraftVars*)g_PlayerCraft[player];
     if (cfg == NULL)
         return;
     const CamCraft* c = (const CamCraft*)(uintptr_t)(u32)cfg->unk_6c;

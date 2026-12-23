@@ -3,6 +3,13 @@
 #include "ai/static_local.h"
 #include "main/model.h"
 
+RE_VAR_DEF(0x00549960, 4, CollideHit* P32, g_SweepHit);
+RE_VAR_DEF(0x00549964, 4, const HalVec3* P32, g_SweepFrom);
+RE_VAR_DEF(0x0054996C, 4, const HalVec3* P32, g_SweepStep);
+RE_VAR_DEF(0x00549994, 4, u16* P32, g_SweepVisited);
+RE_VAR_DEF(0x00549998, 4, u16* P32, g_TreeNodes);
+RE_VAR_DEF(0x0054999C, 4, u16* P32, g_RoomLists);
+
 // The actor's model instance, lent now if it has none.
 static inline ModelInst* HitInst(u32 index, LevelActor* a)
 {

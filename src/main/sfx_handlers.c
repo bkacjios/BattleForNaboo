@@ -12,22 +12,24 @@
 #include "hal/hal.h"
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
-#define g_ShockModels      RE_ARRAY(0x005587AC, void* P32)       // [4]
-#define g_ShockFrames      RE_ARRAY(0x005587BC, void* P32)       // [20] materials of model 2
+RE_VAR(0x005587AC, void* P32[4], g_ShockModels);       // [4]
+RE_VAR(0x005587BC, void* P32[20], g_ShockFrames);       // [20] materials of model 2
 #define g_ShockSizes       RE_ARRAY(0x00532560, f32)         // by type
 #define g_SmokeFrames      RE_ARRAY(0x0054CE04, u16)         // [8] materials
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
 #define g_DustForce        RE_GLOBAL(0x00559870, ParticleForce)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
-#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
-#define g_ParticlePal      RE_GLOBAL(0x00559B88, u32* P32)
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
+RE_VAR_DEF(0x00559B84, 4, u16* P32, g_ParticleTex);
+RE_VAR(0x00559B88, u32* P32, g_ParticlePal);
+RE_VAR_DEF(0x00559B88, 4, u32* P32, g_ParticlePal);
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain       RE_GLOBAL(0x0054310C, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
-#define g_LevelData        RE_GLOBAL(0x00544914, u8* P32)
-#define g_GlowData         RE_GLOBAL(0x00558590, const u8* P32)
+RE_VAR(0x00544914, u8* P32, g_LevelData);
+RE_VAR(0x00558590, const u8* P32, g_GlowData);
 #define g_GlowColor        RE_ARRAY(0x0054CD30, u8)
 #define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
 

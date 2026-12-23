@@ -5,7 +5,7 @@
 #include "main/random.h"
 
 #define g_Unk_543100        RE_GLOBAL(0x00543100, u32)
-#define g_StaticActorTable  RE_GLOBAL(0x005499AC, const u8* P32)       // 0x1c per entry, u16 room at +14
+RE_VAR(0x005499AC, const u8* P32, g_StaticTable);   // 0x1c per entry, u16 room at +14
 
 // Sweeps a sphere through the rooms, but not against the object skipId.
 RE_FUNC(0x004A94F0, u8, __fastcall, World_SweepRoomsSkip,
@@ -47,7 +47,7 @@ static u8 Cam_TargetFrame(const Camera* cam, ObjFrame* frame, u16* room)
     if (cam->target & 0x80000000) {
         StaticActor_GetPos(cam->target, frame);
         if (room != NULL)
-            memcpy(room, g_StaticActorTable + (cam->target & 0xffff) * 0x1c + 0x14, 2);
+            memcpy(room, g_StaticTable + (cam->target & 0xffff) * 0x1c + 0x14, 2);
         return 1;
     }
     const GameObj* obj = Obj_Get(cam->target);
@@ -278,7 +278,7 @@ static void Flyby_End(CraftVars* cfg, CamCraft* c)
 // Quirk: always the first player.
 void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
 {
-    CraftVars* cfg = (CraftVars*)g_GameConfig[0];
+    CraftVars* cfg = (CraftVars*)g_PlayerCraft[0];
     if (cam->target == 0xffff || cfg == NULL)
         return;
     CamCraft* c = (CamCraft*)(uintptr_t)(u32)cfg->unk_6c;

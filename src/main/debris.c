@@ -17,7 +17,8 @@ enum { BITS = 50, EMITTERS = 4, NONE = 0xFF };
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)          // the player's craft variables
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]          // the player's craft variables
 #define g_TileKinds         RE_ARRAY(0x00532258, u8)            // [64] 0: no texture, 1: flag 2
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));

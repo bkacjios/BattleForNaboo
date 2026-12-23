@@ -19,10 +19,12 @@ enum {
 #define g_Textures          RE_ARRAY(0x00557E28, u16)       // [18] g_ShadowTextures of main/shadows.c
 #define g_Probes            RE_GLOBAL(0x005571B8, u16)      // shared with main/shadows.c: at most 3 looks a frame
 #define g_Unk_5571bc        RE_GLOBAL(0x005571BC, u32)
-#define g_ShadowTransform   RE_GLOBAL(0x005571C0, const ObjFrame* P32)
+RE_VAR(0x005571C0, const ObjFrame* P32, g_ShadowTransform);
+RE_VAR_DEF(0x005571C0, 4, const ObjFrame* P32, g_ShadowTransform);
 #define g_ShadowMask        RE_GLOBAL(0x00557E4C, u16)
 #define g_ProbeFrame        RE_GLOBAL(0x00557E50, u32)
-#define g_Pool              RE_GLOBAL(0x00557E54, struct GroundShadow* P32)
+RE_VAR(0x00557E54, struct GroundShadow* P32, g_Pool);
+RE_VAR_DEF(0x00557E54, 4, struct GroundShadow* P32, g_Pool);
 #define g_SmallCount        RE_GLOBAL(0x00557E58, u32)
 #define g_LargeCount        RE_GLOBAL(0x00557E5C, u32)
 #define g_FrameCount        RE_GLOBAL(0x00542D28, u32)

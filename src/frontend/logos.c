@@ -58,15 +58,18 @@ enum { LEGAL_WAIT, LEGAL_FADE_IN, LEGAL_SHOW, LEGAL_FADE_OUT };
 #define g_LegalLines        RE_ARRAY(0x00530BF0, char* P32)     // [12]
 #define g_LegalLinesLoaded  RE_ARRAY(0x00530C20, char* P32)     // [12] used when the text table is loaded
 
-#define g_LogoPicture       RE_GLOBAL(0x00555EDC, Backdrop* P32)    // "sw_logo"
+RE_VAR(0x00555EDC, Backdrop* P32, g_LogoPicture);   // "sw_logo"
+RE_VAR_DEF(0x00555EDC, 4, Backdrop* P32, g_LogoPicture);
 #define g_BorderTime0       RE_GLOBAL(0x00555ED8, f32)          // the logo moves between these times
 #define g_BorderTime1       RE_GLOBAL(0x00555EE0, f32)
 #define g_LogoFromX         RE_GLOBAL(0x00555EE8, f32)
 #define g_LogoFromY         RE_GLOBAL(0x00555EEC, f32)
 #define g_LogoFromZ         RE_GLOBAL(0x00555EF0, f32)
 #define g_LogoFirst         RE_GLOBAL(0x00555EF4, u8)
-#define g_FactorPicture     RE_GLOBAL(0x00555EF8, Backdrop* P32)
-#define g_F5Picture         RE_GLOBAL(0x00555EFC, Backdrop* P32)
+RE_VAR(0x00555EF8, Backdrop* P32, g_FactorPicture);
+RE_VAR_DEF(0x00555EF8, 4, Backdrop* P32, g_FactorPicture);
+RE_VAR(0x00555EFC, Backdrop* P32, g_F5Picture);
+RE_VAR_DEF(0x00555EFC, 4, Backdrop* P32, g_F5Picture);
 #define g_F5Green           RE_GLOBAL(0x00555F00, f32)          // how strong the pulsing still is
 #define g_F5Time            RE_GLOBAL(0x00555F04, f32)
 #define g_LogoToX           RE_GLOBAL(0x00555F08, f32)

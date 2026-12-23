@@ -8,7 +8,7 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
-#define g_LevelData       RE_GLOBAL(0x00544914, u8* P32* P32)
+RE_VAR(0x00544914, u8* P32* P32, g_LevelData);
 #define g_SkyColour       RE_ARRAY(0x00521BC0, u8)              // [4]
 
 RE_FUNC(0x004A9AD0, void, __fastcall, Speech_Play, (u32 id, u32 priority, f32 delay, u32 arg));

@@ -18,7 +18,7 @@
 #include <math.h>
 #include <string.h>
 
-#define g_GameConfigs    RE_ARRAY(0x0054C700, u8* P32)         // [2] players
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);         // [2] players
 #define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
@@ -27,7 +27,8 @@
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-#define g_GameConfig     RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
 #define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)
 #define g_HealthRampLow  RE_ARRAY(0x00531B74, u8)          // two colours, 8 bytes apart
@@ -52,7 +53,8 @@
 #define g_VirtualButtons RE_ARRAY(0x0055DBB8, u16)         // [3]
 #define g_LowMemory      RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
-#define g_Texts          RE_GLOBAL(0x00555F4C, HudSprite* P32* P32) // the printed lines
+RE_VAR(0x00555F4C, HudSprite* P32* P32, g_Texts);   // the printed lines
+RE_VAR_DEF(0x00555F4C, 4, HudSprite* P32* P32, g_Texts);
 #define g_Players        RE_ARRAY(0x0054C558, u8)
 #define g_ChromePhase    RE_GLOBAL(0x005570B8, f32)
 #define g_MenuLight      RE_ARRAY(0x00531D28, u8)
@@ -127,11 +129,11 @@ RE_HOOK(0x004CB7D0, Hud_SetValue);
 // The player's craft's health as a fraction of full health.
 x87_ret __fastcall Hud_GetHealth(u32 player)
 {
-    const u8* craft = *(u8* P32*)((player < 2 ? g_GameConfigs[player] : NULL) + 0x6C);
+    const u8* craft = *(u8* P32*)((player < 2 ? g_PlayerCraft[player] : NULL) + 0x6C);
     f32 health = *(const f32*)(craft + 0x34);
     if (!(health > 0.0f))
         return 0.0f;
-    x87_ret full = *(const f32*)(g_GameConfigs[0] + 0xEC);
+    x87_ret full = *(const f32*)(g_PlayerCraft[0] + 0xEC);
     if ((g_ConfigFlags >> 1) & 1)
         full *= (x87_ret)0.9090909f;
     return (x87_ret)health / full;

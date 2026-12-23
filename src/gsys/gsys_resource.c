@@ -11,16 +11,20 @@
 #define g_ResCacheSize   RE_GLOBAL(0x0053D040, u32)
 #define g_ResSlots       RE_ARRAY(0x0053CCD8, GsysResSlot)   // 16 (index 16 is read by a quirk, see DoLoad)
 #define g_ResJobs        RE_ARRAY(0x0053CE58, GsysResJob)    // 8
-#define g_ResRootDir     RE_GLOBAL(0x0053D018, GsysResEntry* P32)
-#define g_ResCache       RE_GLOBAL(0x0053D01C, void* P32)
+RE_VAR(0x0053D018, GsysResEntry* P32, g_ResRootDir);
+RE_VAR_DEF(0x0053D018, 4, GsysResEntry* P32, g_ResRootDir);
+RE_VAR(0x0053D01C, void* P32, g_ResCache);
+RE_VAR_DEF(0x0053D01C, 4, void* P32, g_ResCache);
 #define g_ResCS          RE_GLOBAL(0x0053D020, CRITICAL_SECTION)
 #define g_ResFreeJobs    RE_GLOBAL(0x0053D038, u32)
-#define g_ResDataFile    RE_GLOBAL(0x0053D03C, GsysFile* P32)
+RE_VAR(0x0053D03C, GsysFile* P32, g_ResDataFile);
+RE_VAR_DEF(0x0053D03C, 4, GsysFile* P32, g_ResDataFile);
 #define g_ResCacheSize2  RE_GLOBAL(0x0053CCD0, u32)
 #define g_ResCurJob      RE_GLOBAL(0x0053D044, u32)
 #define g_ResFreeRequests RE_GLOBAL(0x0053D048, u32)
 #define g_ResRootCount   RE_GLOBAL(0x0053D190, u32)
-#define g_ResHeader      RE_GLOBAL(0x0053D194, GsysResEntry* P32)
+RE_VAR(0x0053D194, GsysResEntry* P32, g_ResHeader);
+RE_VAR_DEF(0x0053D194, 4, GsysResEntry* P32, g_ResHeader);
 #define g_ResGroups      RE_ARRAY(0x0053D198, GsysResGroup)  // 4
 #define g_ResThreadId    RE_GLOBAL(0x0053D2CC, u32)
 #define g_ResJobRing     RE_GLOBAL(0x0053D2D0, u32)

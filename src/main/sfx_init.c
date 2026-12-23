@@ -13,22 +13,27 @@
 
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
-#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 #define g_ShockModelNames  RE_ARRAY(0x00532550, const char* P32)
-#define g_ShockModels      RE_ARRAY(0x005587AC, u8* P32)
-#define g_ShockFrames      RE_ARRAY(0x005587BC, HalObject* P32)
+RE_VAR(0x005587AC, u8* P32[4], g_ShockModels);
+RE_VAR_DEF(0x005587AC, 0x10, u8* P32[4], g_ShockModels);
+RE_VAR(0x005587BC, HalObject* P32[20], g_ShockFrames);
+RE_VAR_DEF(0x005587BC, 0x50, HalObject* P32[20], g_ShockFrames);
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
-#define g_WaterModel       RE_GLOBAL(0x00559720, u8* P32)
-#define g_WakeModel        RE_GLOBAL(0x0055986C, u8* P32)
+RE_VAR(0x00559720, u8* P32, g_WaterModel);
+RE_VAR_DEF(0x00559720, 4, u8* P32, g_WaterModel);
+RE_VAR(0x0055986C, u8* P32, g_WakeModel);
 #define g_WaterFrames      RE_ARRAY(0x00559730, u16)
-#define g_WaterCopies      RE_ARRAY(0x005598BC, HalObject* P32)
-#define g_WakeCopies       RE_ARRAY(0x005598D4, HalObject* P32)
+RE_VAR(0x005598BC, HalObject* P32[6], g_WaterCopies);
+RE_VAR_DEF(0x005598BC, 0x18, HalObject* P32[6], g_WaterCopies);
+RE_VAR(0x005598D4, HalObject* P32[6], g_WakeCopies);
 #define g_SmokeForce       RE_GLOBAL(0x00559848, ParticleForce)
 #define g_DustForce        RE_GLOBAL(0x00559870, ParticleForce)
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_SplashForce      RE_GLOBAL(0x00559898, ParticleForce)
-#define g_GlowData         RE_GLOBAL(0x00558590, u8* P32)
+RE_VAR(0x00558590, u8* P32, g_GlowData);
+RE_VAR_DEF(0x00558590, 4, u8* P32, g_GlowData);
 
 // The strip of seven polygons that all effects of one kind share.
 #define g_StripLink        RE_ARRAY(0x00558598, u32)
@@ -39,7 +44,7 @@
 
 #define g_GlowStamp        RE_GLOBAL(0x00559318, u32)
 #define g_GlowFrameFreeCount   RE_GLOBAL(0x0055931C, u16)
-#define g_GlowFrameFree        RE_GLOBAL(0x00559320, u16* P32)
+RE_VAR(0x00559320, u16* P32, g_GlowFrameFree);
 #define g_Unk559324        RE_GLOBAL(0x00559324, u32)
 #define g_GlowSetCount   RE_GLOBAL(0x00559328, u32)
 #define g_GlowFree         RE_ARRAY(0x0055932C, u8)

@@ -15,11 +15,13 @@
 #define g_MessageLoopRunning RE_GLOBAL(0x00538CF4, u8)
 #define g_VideoDevices       RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_AppQuitting        RE_GLOBAL(0x00539370, u8)
-#define g_AppDesc            RE_GLOBAL(0x005F52A4, AppDescriptor* P32)
+RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
+RE_VAR_DEF(0x005F52A4, 4, AppDescriptor* P32, g_AppDesc);
 #define g_halDriverType      RE_GLOBAL(0x005F5510, u8)
-#define g_hInstance          RE_GLOBAL(0x005FB840, HINSTANCE P32)
-#define g_CmdLine            RE_GLOBAL(0x005FB844, char* P32)
-#define g_hMainWnd           RE_GLOBAL(0x005FB848, HWND P32)
+RE_VAR(0x005FB840, HINSTANCE P32, g_hInstance);
+RE_VAR(0x005FB844, char* P32, g_CmdLine);
+RE_VAR_DEF(0x005FB844, 4, char* P32, g_CmdLine);
+RE_VAR(0x005FB848, HWND P32, g_hMainWnd);
 #define g_LogWindowId        RE_GLOBAL(0x005FB84C, u16)
 #define g_OsMinorVersion     RE_GLOBAL(0x005FB850, u32)
 #define g_OsMajorVersion     RE_GLOBAL(0x005FB854, u32)

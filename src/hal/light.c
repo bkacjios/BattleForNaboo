@@ -4,14 +4,20 @@
 #include "hal/hal.h"
 
 #define g_lightPool          RE_ARRAY(0x005395C8, HalLight)     // [32]
-#define g_lightFreeList      RE_GLOBAL(0x0053958C, HalLight* P32)
-#define g_lightViewLights    RE_GLOBAL(0x005395C0, HalLight* P32)
-#define g_lightObjLights     RE_GLOBAL(0x00539E50, HalLight* P32)
+RE_VAR(0x0053958C, HalLight* P32, g_lightFreeList);
+RE_VAR_DEF(0x0053958C, 4, HalLight* P32, g_lightFreeList);
+RE_VAR(0x005395C0, HalLight* P32, g_lightViewLights);
+RE_VAR_DEF(0x005395C0, 4, HalLight* P32, g_lightViewLights);
+RE_VAR(0x00539E50, HalLight* P32, g_lightObjLights);
+RE_VAR_DEF(0x00539E50, 4, HalLight* P32, g_lightObjLights);
 #define g_lightMatrix        RE_GLOBAL(0x00539590, HalMatrix)   // object -> view
-#define g_lightVerts         RE_GLOBAL(0x00539584, const u8* P32)
-#define g_lightVertsExtra    RE_GLOBAL(0x00539E4C, void* P32)
+RE_VAR(0x00539584, const u8* P32, g_lightVerts);
+RE_VAR_DEF(0x00539584, 4, const u8* P32, g_lightVerts);
+RE_VAR(0x00539E4C, void* P32, g_lightVertsExtra);
+RE_VAR_DEF(0x00539E4C, 4, void* P32, g_lightVertsExtra);
 #define g_lightVertsFloat    RE_GLOBAL(0x00539E48, u8)
-#define g_lightNormals       RE_GLOBAL(0x00539580, const u8* P32)
+RE_VAR(0x00539580, const u8* P32, g_lightNormals);
+RE_VAR_DEF(0x00539580, 4, const u8* P32, g_lightNormals);
 #define g_lightNormalsFloat  RE_GLOBAL(0x00539588, u8)
 
 #define g_d3dModulateR       RE_GLOBAL(0x0059E83B, u8)

@@ -9,7 +9,8 @@
 #define g_Unk_5599ac     RE_GLOBAL(0x005599AC, u32)
 #define g_Unk_5599b0     RE_GLOBAL(0x005599B0, u32)
 #define g_MaterialSlots  RE_ARRAY(0x00604D02, u16)       // texture slot of a material, stride 0x24 bytes
-#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8* P32)      // records of 0x28 bytes
+RE_VAR(0x005448EC, u8* P32, g_Unk_5448ec);   // records of 0x28 bytes
+RE_VAR_DEF(0x005448EC, 4, u8* P32, g_Unk_5448ec);
 
 // The meshes: nodes are chained by their first word; a tree node has its next sibling at +8 and at +c the list head.
 static void SetItemByte17(u8* item, u8 value)

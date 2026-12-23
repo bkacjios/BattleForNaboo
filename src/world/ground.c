@@ -4,9 +4,10 @@
 #include "ai/ai.h"
 #include "world/ground.h"
 
-#define g_Obstacles       RE_GLOBAL(0x005499AC, const Obstacle* P32)
+RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
 #define g_Map             RE_GLOBAL(0x00543120, const GroundMap* P32)
-#define g_CellLists       RE_GLOBAL(0x00543124, const u16* P32)    // at a cell's index: the count, then the entries
+RE_VAR(0x00543124, const u16* P32, g_CellLists);   // at a cell's index: the count, then the entries
+RE_VAR_DEF(0x00543124, 4, const u16* P32, g_CellLists);
 #define g_MapScaleX       RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ       RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX      RE_GLOBAL(0x00543134, f32)
@@ -304,7 +305,7 @@ static inline void SetNormal(const ObstacleBox* box, const HalVec3* step, const 
 u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT,
                              WorldHit* hit, u32 mask)
 {
-    const Obstacle* ob = &g_Obstacles[index];
+    const Obstacle* ob = &g_StaticTable[index];
     if (!Obstacle_Present(ob))
         return 0;
     long double dx = (long double)from->x - ob->pos.x;
@@ -355,7 +356,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
         for (s32 n = 1; n <= g_CellLists[list]; n++) {
             u16 entry = g_CellLists[list + n];
             u32 index = entry & 0xFFF;
-            const Obstacle* ob = &g_Obstacles[index];
+            const Obstacle* ob = &g_StaticTable[index];
             if (entry & walked)
                 continue;
             if (!Obstacle_Present(ob))

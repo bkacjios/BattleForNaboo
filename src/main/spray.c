@@ -18,7 +18,8 @@ typedef struct SprayObj {
 _Static_assert(sizeof(SprayObj) == 0x11c, "SprayObj");
 
 typedef s16 SprayPoint[4];
-#define g_SprayPoints       RE_GLOBAL(0x0055D280, SprayPoint* P32)
+RE_VAR(0x0055D280, SprayPoint* P32, g_SprayPoints);
+RE_VAR_DEF(0x0055D280, 4, SprayPoint* P32, g_SprayPoints);
 
 void __fastcall Spray_RandomPoints(s16 (*points)[4], s32 count, f32 low, f32 high)
 {

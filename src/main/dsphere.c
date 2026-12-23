@@ -15,8 +15,10 @@
 #include "weapons/explosions.h"
 #include "world/l3d.h"
 
-#define g_DsphereModel     RE_GLOBAL(0x00559958, u8* P32)
-#define g_DspherePool      RE_GLOBAL(0x00559954, u8* P32)
+RE_VAR(0x00559958, u8* P32, g_DsphereModel);
+RE_VAR_DEF(0x00559958, 4, u8* P32, g_DsphereModel);
+RE_VAR(0x00559954, u8* P32, g_DspherePool);
+RE_VAR_DEF(0x00559954, 4, u8* P32, g_DspherePool);
 #define g_SlotTimes        RE_ARRAY(0x005597D0, DsphereHit)
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)

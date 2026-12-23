@@ -36,7 +36,8 @@ enum { SPEECH_SLOTS = 8, SPEECH_QUEUE = 16 };
 #define g_SpeechDelay       RE_GLOBAL(0x005555A0, f32)
 #define g_SpeechFade        RE_GLOBAL(0x005555A4, f32)
 #define g_SpeechQueue       RE_ARRAY(0x005555A8, SpeechEntry)
-#define g_SpeechBank        RE_GLOBAL(0x00555668, u8* P32)
+RE_VAR(0x00555668, u8* P32, g_SpeechBank);
+RE_VAR_DEF(0x00555668, 4, u8* P32, g_SpeechBank);
 
 void __fastcall SpeechPlayer_Init(u32 flags);
 void __cdecl SpeechPlayer_Exit(void);

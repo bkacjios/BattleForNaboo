@@ -21,10 +21,12 @@
 
 #define g_ModelBuckets       RE_ARRAY(0x00543C90, u16)              // [25]
 #define g_ModelCountA        RE_GLOBAL(0x00543CC2, u16)             // instances with INSTF_COUNT_A
-#define g_ModelSimplePool    RE_GLOBAL(0x00543CC4, u8* P32)
+RE_VAR(0x00543CC4, u8* P32, g_ModelSimplePool);
+RE_VAR_DEF(0x00543CC4, 4, u8* P32, g_ModelSimplePool);
 #define g_ModelDirFree       RE_GLOBAL(0x00543CC8, u16)
 #define g_ModelCountB        RE_GLOBAL(0x00543CCA, u16)
-#define g_ModelDir           RE_GLOBAL(0x00543CCC, ModelDirEntry* P32)
+RE_VAR(0x00543CCC, ModelDirEntry* P32, g_ModelDir);
+RE_VAR_DEF(0x00543CCC, 4, ModelDirEntry* P32, g_ModelDir);
 #define g_ModelSimpleNumFree RE_GLOBAL(0x00543CD0, u8)
 #define g_ModelSimpleFree    RE_ARRAY(0x00543CD4, u8)               // [96]
 #define g_ModelChromeMaterial RE_GLOBAL(0x00543D34, u16)            // 0xffff = none

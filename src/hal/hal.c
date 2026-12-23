@@ -20,7 +20,7 @@ u8 __fastcall hal_SetUnk5394F8(u32 value);
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b);
 u8 __cdecl hal_ClearViewRect(void);
 
-#define g_AppDesc          RE_GLOBAL(0x005F52A4, AppDescriptor* P32)
+RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
 #define g_VideoDevices     RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
@@ -43,7 +43,7 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halRenderModeDefaults  RE_ARRAY(0x0051DF58, u32)
 #define g_halRenderModeByQuality RE_ARRAY(0x0051DF54, u32)   // index 1..7
 #define g_halFrameStamp     RE_GLOBAL(0x005F54F4, u32)
-#define g_halUnk5394F8     RE_GLOBAL(0x005394F8, u32)
+RE_VAR(0x005394F8, HalRectList* P32, g_halClearRects);
 
 // View rectangle override (hal_SetViewRect).
 #define g_halViewRectX     RE_GLOBAL(0x005F5502, s16)
@@ -57,20 +57,24 @@ u8 __cdecl hal_ClearViewRect(void);
 
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)        // [0x800]
 #define g_halTexRecords    RE_ARRAY(0x00594920, u32* P32)               // by texture handle; word 0 = flags
-#define g_halFrameChain    RE_ARRAY(0x006024D8, HalDLBlock* P32)        // [2], by frame parity
-#define g_halFrameTail     RE_GLOBAL(0x005FB2E0, HalDLBlock* P32)
+RE_VAR(0x006024D8, HalDLBlock* P32[2], g_halFrameChain);        // [2], by frame parity
+RE_VAR_DEF(0x006024D8, 0x8, HalDLBlock* P32[2], g_halFrameChain);
+RE_VAR(0x005FB2E0, HalDLBlock* P32, g_halFrameTail);
+RE_VAR_DEF(0x005FB2E0, 4, HalDLBlock* P32, g_halFrameTail);
 #define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock* P32* P32)      // of the chain being built
 #define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock* P32* P32)
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)               // fog start in DLOP_RENDER_MODE
 #define g_halRenderModeNear RE_GLOBAL(0x0061BE80, f32)
 #define g_halUncacheCount  RE_GLOBAL(0x005F52A8, u32)
-#define g_halUncacheList   RE_ARRAY(0x005FB300, HalDLBlock* P32)
-#define g_halMatrixPool    RE_ARRAY(0x005F5518, u8* P32)                // [2], 0xc000 bytes
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8* P32)
-#define g_halBigPool       RE_ARRAY(0x005F52B0, u8* P32)                // [2], 0xc0000 bytes
+RE_VAR(0x005FB300, HalDLBlock* P32[256], g_halUncacheList);
+RE_VAR_DEF(0x005FB300, 0x400, HalDLBlock* P32[256], g_halUncacheList);
+RE_VAR(0x005F5518, u8* P32[2], g_halMatrixPool);                // [2], 0xc000 bytes
+RE_VAR_DEF(0x005F5518, 0x8, u8* P32[2], g_halMatrixPool);
+RE_VAR(0x005F52B8, u8* P32, g_halMatrixPoolCur);
+RE_VAR(0x005F52B0, u8* P32[2], g_halSpritePool);                // [2], 0xc0000 bytes
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halBitmapNodeCount     RE_GLOBAL(0x005F52BC, u32)
-#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u32)
+RE_VAR(0x005FB700, u8* P32, g_halFrameDLTail);
 #define g_halBitmapCount     RE_GLOBAL(0x005FB874, u32)
 #define g_halTransCount     RE_GLOBAL(0x005FB878, u32)
 #define g_halSpriteVertCount     RE_GLOBAL(0x006024C8, u32)
@@ -83,8 +87,9 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halSortCount     RE_GLOBAL(0x006024C4, u32)
 #define g_halSortNext      RE_GLOBAL(0x005FB820, u32)
 
-#define g_halRenderSemaphore RE_GLOBAL(0x00539540, HANDLE P32)
-#define g_halFBSemaphore     RE_GLOBAL(0x00539544, HANDLE P32)
+RE_VAR(0x00539540, HANDLE P32, g_halRenderSemaphore);
+RE_VAR(0x00539544, HANDLE P32, g_halFBSemaphore);
+RE_VAR_DEF(0x00539544, 4, HANDLE P32, g_halFBSemaphore);
 
 #define g_CpuMHz           RE_GLOBAL(0x005FB86E, u16)
 #define g_gsysUnk53CCC0    RE_GLOBAL(0x0053CCC0, u32)
@@ -356,7 +361,7 @@ void __cdecl hal_BeginFrame(void)
     g_halFrameChain[g_halFrameParity] = NULL;
     hal_ResetFrameDL();
     g_halUncacheCount = 0;
-    g_halFrameDLTail = 0;
+    g_halFrameDLTail = NULL;
     g_halSpriteVertCount = 0;
     g_halMatrixPoolCur = g_halMatrixPool[g_halFrameParity];
     hal_ClearTransBuckets();
@@ -623,10 +628,10 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
         return 0;
     g_halMatrixPool[1] = gsys_malloc(0xC000, 0);
     if (g_halMatrixPool[1] != NULL) {
-        g_halBigPool[0] = gsys_malloc(0xC0000, 0);
-        if (g_halBigPool[0] != NULL) {
-            g_halBigPool[1] = gsys_malloc(0xC0000, 0);
-            if (g_halBigPool[1] != NULL) {
+        g_halSpritePool[0] = gsys_malloc(0xC0000, 0);
+        if (g_halSpritePool[0] != NULL) {
+            g_halSpritePool[1] = gsys_malloc(0xC0000, 0);
+            if (g_halSpritePool[1] != NULL) {
                 hal_TexInit();
                 hal_ClearSortTables();
                 hal_SetDefaultFog();
@@ -643,7 +648,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
                 hal_TimerReset();
                 return 1;
             }
-            gsys_free(g_halBigPool[0]);
+            gsys_free(g_halSpritePool[0]);
         }
         gsys_free(g_halMatrixPool[1]);
     }
@@ -857,7 +862,7 @@ RE_HOOK(0x0040D8E0, hal_MaterialClearFlag30);
 
 u8 __fastcall hal_SetUnk5394F8(u32 value)
 {
-    g_halUnk5394F8 = value;
+    g_halClearRects = (HalRectList*)(uintptr_t)value;
     return 1;
 }
 RE_HOOK(0x0040BE30, hal_SetUnk5394F8);

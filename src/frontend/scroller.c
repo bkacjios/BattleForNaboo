@@ -70,9 +70,11 @@ _Static_assert(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 #define g_Craft             RE_ARRAY(0x00556160, CrawlCraft)
 #define g_EngineLoops       RE_ARRAY(0x00556978, AiLoopSlots)
 #define g_Listener          RE_GLOBAL(0x00556BF0, SND_LISTENER)
-#define g_GlyphMaterials    RE_GLOBAL(0x00556C78, u16* P32)
+RE_VAR(0x00556C78, u16* P32, g_GlyphMaterials);
+RE_VAR_DEF(0x00556C78, 4, u16* P32, g_GlyphMaterials);
 #define g_SoundRamp         RE_GLOBAL(0x00556C7C, f32)
-#define g_Rows              RE_GLOBAL(0x00556BE8, u8* P32)
+RE_VAR(0x00556BE8, u8* P32, g_Rows);
+RE_VAR_DEF(0x00556BE8, 4, u8* P32, g_Rows);
 #define g_LastListenerPos   RE_GLOBAL(0x005560C0, HalVec3)
 #define g_CrawlMatrix       RE_GLOBAL(0x005560D0, HalMatrix)
 #define g_LabelName             RE_ARRAY(0x005560A0, char)
@@ -90,7 +92,7 @@ _Static_assert(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 #define g_TextTableLoaded   RE_GLOBAL(0x0054303C, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-#define g_Level             RE_GLOBAL(0x0054C4B8, u8* P32)
+RE_VAR(0x0054C4B8, u8* P32, g_Level);
 
 // The object of a craft or ship model: they have one node.
 static HalObject* ModelObject(ModelInst* inst)

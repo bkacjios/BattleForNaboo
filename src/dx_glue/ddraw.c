@@ -5,7 +5,7 @@
 #include "dx_glue/d3d.h"
 #include "dx_glue/windowed.h"
 
-#define g_hMainWnd      RE_GLOBAL(0x005FB848, HWND)
+RE_VAR(0x005FB848, HWND P32, g_hMainWnd);
 #define g_ddEnumCounter RE_GLOBAL(0x0053AFB4, u8)
 
 // The game's import stubs.

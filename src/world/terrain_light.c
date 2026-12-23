@@ -9,6 +9,9 @@
 #include <math.h>
 #include <string.h>
 
+RE_VAR_DEF(0x0054A0C8, 4, const FogSettings* P32, g_FogFrom);
+RE_VAR_DEF(0x0054A0CC, 4, const FogSettings* P32, g_Fog);
+
 #define g_StartLevel    RE_GLOBAL(0x00542D34, u8)
 #define g_WaterTints    ((const u8 (*)[4])RE_ADDR(0x00527F78))  // by level: what the ground under water keeps of its light
 

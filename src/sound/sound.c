@@ -28,7 +28,7 @@ typedef struct SongInfo {
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_GameConfig        RE_ARRAY(0x0054C700, u8* P32)
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
 
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
 #define g_MoveSounds        RE_ARRAY(0x00522774, MoveSound)
@@ -39,16 +39,20 @@ typedef struct SongInfo {
 #define g_AmbientVid        RE_GLOBAL(0x00549150, u32)
 #define g_Listener          RE_GLOBAL(0x00549158, HalVec3)          // its position
 #define g_SoundListener     RE_ARRAY(0x00549168, SND_LISTENER)
-#define g_SoundProject      RE_GLOBAL(0x005491F0, u8* P32)
-#define g_SoundPool         RE_GLOBAL(0x005491F4, void* P32)
+RE_VAR(0x005491F0, u8* P32, g_SoundProject);
+RE_VAR_DEF(0x005491F0, 4, u8* P32, g_SoundProject);
+RE_VAR(0x005491F4, void* P32, g_SoundPool);
+RE_VAR_DEF(0x005491F4, 4, void* P32, g_SoundPool);
 #define g_ListenerFwd       RE_GLOBAL(0x005491F8, HalVec3)
 #define g_ListenerUp        RE_GLOBAL(0x00549208, HalVec3)
-#define g_SoundSampleDir    RE_GLOBAL(0x00549214, SDIR_ENTRY* P32)
+RE_VAR(0x00549214, SDIR_ENTRY* P32, g_SoundSampleDir);
+RE_VAR_DEF(0x00549214, 4, SDIR_ENTRY* P32, g_SoundSampleDir);
 #define g_ListenerPrev      RE_GLOBAL(0x00549218, HalVec3)
 #define g_SongSlots         RE_ARRAY(0x00549228, SongSlot)          // [16]
 #define g_AmbientSound      RE_GLOBAL(0x005492A8, u32)
 #define g_ListenerVel       RE_GLOBAL(0x005492B0, HalVec3)
-#define g_SoundSamples      RE_GLOBAL(0x005492BC, u8* P32)
+RE_VAR(0x005492BC, u8* P32, g_SoundSamples);
+RE_VAR_DEF(0x005492BC, 4, u8* P32, g_SoundSamples);
 #define g_ReverbLevel       RE_GLOBAL(0x005492C0, f32)              // 0 to 1
 
 #define SONG_SLOTS 16
@@ -335,7 +339,7 @@ RE_HOOK(0x00455720, Sound_UpdateReverb);
 // Gives the player's craft's engine sound the reverb (first level only).
 void __fastcall Sound_ReverbOnCraft(u32 player)
 {
-    const u8* vars = player < 2 ? g_GameConfig[player] : NULL;
+    const u8* vars = player < 2 ? g_PlayerCraft[player] : NULL;
     u8* craft = (u8*)(uintptr_t)(u32)((const CraftVars*)vars)->unk_6c;
     if (craft[0x118] != 0 && g_StartLevel == 1) {
         u8 reverb = g_Reverb;

@@ -10,8 +10,10 @@
 #include <math.h>
 #include <string.h>
 
-#define g_Radar         RE_GLOBAL(0x00557110, Radar* P32)
-#define g_GameConfig    RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x00557110, Radar* P32, g_Radar);
+RE_VAR_DEF(0x00557110, 4, Radar* P32, g_Radar);
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_AlertTime     RE_GLOBAL(0x005570E0, f32)
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)
 #define g_AlertBlink    RE_GLOBAL(0x005570EC, u32)
@@ -20,8 +22,8 @@
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain    RE_GLOBAL(0x0054310C, u8)
 #define g_Terrain       RE_GLOBAL(0x00543120, const u8* P32)
-#define g_LevelData     RE_GLOBAL(0x00544914, u8* P32* P32)
-#define g_LevelFile     RE_GLOBAL(0x0054C4B8, u8* P32)
+RE_VAR(0x00544914, u8* P32* P32, g_LevelData);
+RE_VAR(0x0054C4B8, u8* P32, g_Level);
 #define g_StartLevel    RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)       // [4]
 #define g_LevelCounters RE_ARRAY(0x00542D54, s32)       // [0x80]
@@ -668,7 +670,7 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
             goto hidden;
         u32 link = *(u32*)(m + 0x2C);
         if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
-            const u8* target = ((u8* P32*)*(u8* P32*)(g_LevelFile + 0x54))[(s32)(link - 1)];
+            const u8* target = ((u8* P32*)*(u8* P32*)(g_Level + 0x54))[(s32)(link - 1)];
             u32 id = *(const u32*)(target + 0x38);
             const ObjFrame* f = id != 0xFFFF ? Obj_GetFrame(id) : NULL;
             *(HalVec3*)(m + 0x10) = f != NULL ? f->pos : *(const HalVec3*)(target + 0x10);

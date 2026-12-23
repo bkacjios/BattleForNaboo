@@ -10,6 +10,20 @@
 #include <math.h>
 #include <string.h>
 
+RE_VAR_DEF(0x0054A060, 0x8, u32* P32[2], g_RingBase);
+
+RE_VAR_DEF(0x0054A058, 0x8, u32* P32[2], g_Vertices);
+
+RE_VAR_DEF(0x00549F48, 4, u32* P32, g_WaterColours);
+RE_VAR_DEF(0x00549F54, 4, HalVec3* P32, g_CellNormals);
+RE_VAR_DEF(0x0054A02C, 4, u32* P32, g_UnlitVertices);
+RE_VAR_DEF(0x0054A0DC, 4, u8* P32, g_LitMap);
+RE_VAR_DEF(0x0054A0E0, 4, u16* P32, g_LitCellsBefore);
+RE_VAR_DEF(0x0054A0E4, 4, u32* P32, g_LitVertices);
+RE_VAR_DEF(0x0054A0E8, 4, u8* P32, g_LitMapBefore);
+RE_VAR_DEF(0x0054A0EC, 4, u16* P32, g_LitCells);
+RE_VAR_DEF(0x0054A0F0, 4, u32* P32, g_LitVerticesBefore);
+
 static inline s32 FloorToInt(f32 v)
 {
     return v < 0.0f ? (s32)v - 1 : (s32)v;

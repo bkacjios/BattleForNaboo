@@ -14,23 +14,30 @@
 #include <dsound.h>
 #include <string.h>
 
-#define g_dsLockPtr1         RE_GLOBAL(0x0055E400, void* P32)
-#define g_dsLockPtr2         RE_GLOBAL(0x0055E404, void* P32)
+RE_VAR(0x0055E400, void* P32, g_dsLockPtr1);
+RE_VAR_DEF(0x0055E400, 4, void* P32, g_dsLockPtr1);
+RE_VAR(0x0055E404, void* P32, g_dsLockPtr2);
+RE_VAR_DEF(0x0055E404, 4, void* P32, g_dsLockPtr2);
 #define g_dsDevices          RE_ARRAY(0x0055E408, DS_DEVICE_ENTRY)    // [8]
 #define g_dsTimerHookMs      RE_GLOBAL(0x0055ECA8, u32)               // towards the next call of g_halTimerHook
 #define g_dsWaveFormat       RE_GLOBAL(0x0055ECAC, WAVEFORMATEX)
 #define g_dsLockBytes1       RE_GLOBAL(0x0055ECC0, u32)
 #define g_dsLockBytes2       RE_GLOBAL(0x0055ECC4, u32)
 #define g_dsIsNT4            RE_GLOBAL(0x0055ECC8, u8)
-#define g_dsMixSemaphore     RE_GLOBAL(0x0055F000, HANDLE P32)
-#define g_dsPrimary          RE_GLOBAL(0x0055F400, IDirectSoundBuffer* P32)
+RE_VAR(0x0055F000, HANDLE P32, g_dsMixSemaphore);
+RE_VAR_DEF(0x0055F000, 4, HANDLE P32, g_dsMixSemaphore);
+RE_VAR(0x0055F400, IDirectSoundBuffer* P32, g_dsPrimary);
+RE_VAR_DEF(0x0055F400, 4, IDirectSoundBuffer* P32, g_dsPrimary);
 #define g_dsFpuControlWord   RE_GLOBAL(0x0055F404, u32)
-#define g_dsDevice           RE_GLOBAL(0x0055F408, IDirectSound* P32)
+RE_VAR(0x0055F408, IDirectSound* P32, g_dsDevice);
+RE_VAR_DEF(0x0055F408, 4, IDirectSound* P32, g_dsDevice);
 #define g_dsDeviceCount      RE_GLOBAL(0x0055F40C, u16)
 #define g_dsFrameBytes       RE_GLOBAL(0x0055F410, u32)
 #define g_dsWriteCursor      RE_GLOBAL(0x0055F414, u32)
-#define g_dsSecondary        RE_GLOBAL(0x0055F800, IDirectSoundBuffer* P32)
-#define g_dsMixBuffer        RE_GLOBAL(0x0055F804, u8* P32)
+RE_VAR(0x0055F800, IDirectSoundBuffer* P32, g_dsSecondary);
+RE_VAR_DEF(0x0055F800, 4, IDirectSoundBuffer* P32, g_dsSecondary);
+RE_VAR(0x0055F804, u8* P32, g_dsMixBuffer);
+RE_VAR_DEF(0x0055F804, 4, u8* P32, g_dsMixBuffer);
 #define g_dsSecondaryCaps    RE_GLOBAL(0x0055F808, DSBCAPS)
 #define g_dsUsePrimary       RE_GLOBAL(0x0055F834, u8)
 #define g_dsSelectedDevice   RE_GLOBAL(0x0055F836, u16)
@@ -38,13 +45,16 @@
 #define g_dsPeriodMs         RE_GLOBAL(0x0055F83C, u32)
 #define g_dsUseThread        RE_GLOBAL(0x0055F840, u8)
 #define g_dsTimerNeedsFpu    RE_GLOBAL(0x0055F841, u8)
-#define g_dsReentryGuard     RE_GLOBAL(0x0055F844, HANDLE P32)
-#define g_dsThread           RE_GLOBAL(0x0055F848, HANDLE P32)
+RE_VAR(0x0055F844, HANDLE P32, g_dsReentryGuard);
+RE_VAR_DEF(0x0055F844, 4, HANDLE P32, g_dsReentryGuard);
+RE_VAR(0x0055F848, HANDLE P32, g_dsThread);
+RE_VAR_DEF(0x0055F848, 4, HANDLE P32, g_dsThread);
 #define g_dsThreadId         RE_GLOBAL(0x0055F84C, DWORD)
 #define g_dsWriteAheadBytes  RE_GLOBAL(0x0055F854, u32)
 #define g_salChunkInit       RE_GLOBAL(0x00621744, u32)
 #define g_dsSuspended        RE_GLOBAL(0x00628B3C, u8)
-#define g_halTimerHook       RE_GLOBAL(0x00628B38, void* P32)
+RE_VAR(0x00628B38, void* P32, g_halTimerHook);
+RE_VAR_DEF(0x00628B38, 4, void* P32, g_halTimerHook);
 #define g_dsLatencyTable     RE_ARRAY(0x00533588, u8)        // ms, indexed by flags >> 28
 
 // The exe's import thunks of DSOUND and import slots of WINMM.

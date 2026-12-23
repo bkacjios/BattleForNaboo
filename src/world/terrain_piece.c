@@ -6,6 +6,8 @@
 #include "world/terrain.h"
 #include "world/terrain_draw.h"
 
+RE_VAR_DEF(0x0054A17C, 4, s8* P32, g_DrawWaves);
+
 #define g_EyeCellX      RE_GLOBAL(0x00549EF0, s32)
 #define g_EyeCellZ      RE_GLOBAL(0x00549EF4, s32)
 

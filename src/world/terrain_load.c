@@ -30,14 +30,16 @@
 #define g_ScriptVecOld    RE_GLOBAL(0x00549EA0, HalVec3)
 #define g_ScriptVecTime   RE_GLOBAL(0x00549F00, f32)
 #define g_MapOriginCopy   RE_GLOBAL(0x00549EB0, HalVec3)
-#define g_SpansNear       RE_GLOBAL(0x00549E94, u8* P32)            // columns to draw of each row
-#define g_SpansWater      RE_GLOBAL(0x00549E64, u8* P32)
-#define g_SpansFar        RE_ARRAY(0x00549EBC, u8* P32)             // [2]
-#define g_CornerOrder     RE_GLOBAL(0x00549E98, u16* P32)
+RE_VAR(0x00549E94, u8* P32, g_SpansNear);   // columns to draw of each row
+RE_VAR(0x00549E64, u8* P32, g_SpansWater);
+RE_VAR(0x00549EBC, u8* P32[2], g_SpansFar);             // [2]
+RE_VAR(0x00549E98, u16* P32, g_CornerOrder);
+RE_VAR_DEF(0x00549E98, 4, u16* P32, g_CornerOrder);
 #define g_NoGroundCell    RE_ARRAY(0x00549F68, u8)              // [0x50]
 #define g_NoGroundMap     RE_GLOBAL(0x00549FB8, GroundMap)
 #define g_WaterTextures   RE_ARRAY(0x0054A0FC, u16)
-#define g_WaveTable       RE_GLOBAL(0x0054A114, s8* P32)
+RE_VAR(0x0054A114, s8* P32, g_WaveTable);
+RE_VAR_DEF(0x0054A114, 4, s8* P32, g_WaveTable);
 #define g_WaveX           RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ           RE_GLOBAL(0x0054A11C, f32)
 
@@ -211,7 +213,10 @@ RE_HOOK(0x00479F50, Terrain_FreeLitCells);
 
 void __cdecl Ground_Load(void)
 {
-    memset((void*)RE_ADDR(0x00543120), 0, 0x178);             // the map, the sky's node and object
+    // the original clears 0x178 bytes from g_Map on: the map, the sky's node and object
+    g_Map = NULL;
+    g_CellLists = NULL;
+    memset((void*)RE_ADDR(0x00543128), 0, 0x170);
     const u32 flags = g_Unk_543419 ? 0x30000000 : 0;
     g_ScriptVec = (HalVec3){ 0 };
     g_ScriptVecOld = (HalVec3){ 0 };

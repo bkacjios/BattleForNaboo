@@ -9,7 +9,7 @@
 #include <windows.h>
 
 #define g_hwCritSec      RE_GLOBAL(0x0055F81C, CRITICAL_SECTION)
-#define g_hwSemaphore    RE_GLOBAL(0x0055F000, HANDLE P32)
+RE_VAR(0x0055F000, HANDLE P32, g_dsMixSemaphore);
 #define g_hwLockDepth    RE_GLOBAL(0x0055F858, u32)
 #define g_hwRate         RE_GLOBAL(0x00628900, u32)
 #define g_hwStereo       RE_GLOBAL(0x00628904, u8)
@@ -37,7 +37,7 @@ void __cdecl hwDisableIrq(void)
 {
     EnterCriticalSection(&g_hwCritSec);
     if (g_hwLockDepth == 0)
-        WaitForSingleObject(g_hwSemaphore, INFINITE);
+        WaitForSingleObject(g_dsMixSemaphore, INFINITE);
     g_hwLockDepth++;
     LeaveCriticalSection(&g_hwCritSec);
 }
@@ -47,7 +47,7 @@ void __cdecl hwEnableIrq(void)
 {
     EnterCriticalSection(&g_hwCritSec);
     if (--g_hwLockDepth == 0)
-        ReleaseSemaphore(g_hwSemaphore, 1, NULL);
+        ReleaseSemaphore(g_dsMixSemaphore, 1, NULL);
     LeaveCriticalSection(&g_hwCritSec);
 }
 RE_HOOK(0x004F5370, hwEnableIrq);

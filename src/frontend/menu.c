@@ -55,22 +55,27 @@ _Static_assert(sizeof(MenuMode) == 0x20, "MenuMode");
 #define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
 #define g_SavedDescriptor   RE_GLOBAL(0x00555FF0, AppDescriptor)
 #define g_AnimCount         RE_GLOBAL(0x00555F24, u32)
-#define g_Anims             RE_GLOBAL(0x00555F28, MenuAnim* P32)
+RE_VAR(0x00555F28, MenuAnim* P32, g_Anims);
+RE_VAR_DEF(0x00555F28, 4, MenuAnim* P32, g_Anims);
 #define g_LineCount         RE_GLOBAL(0x00555F38, u32)
-#define g_Lines             RE_GLOBAL(0x00555F40, const MenuLine* P32)
+RE_VAR(0x00555F40, const MenuLine* P32, g_Lines);
 #define g_SliderMaterial    RE_GLOBAL(0x00555F44, u16)
-#define g_PictureBuffer     RE_GLOBAL(0x00555F3C, u8* P32)          // colours of a tile, at 0x800 its alpha
-#define g_ScreenOverlay     RE_GLOBAL(0x00555F48, HalBitmap* P32)
+RE_VAR(0x00555F3C, u8* P32, g_PictureBuffer);   // colours of a tile, at 0x800 its alpha
+RE_VAR(0x00555F48, HalBitmap* P32, g_ScreenOverlay);
+RE_VAR_DEF(0x00555F48, 4, HalBitmap* P32, g_ScreenOverlay);
 #define g_PictureCount      RE_GLOBAL(0x00555FDC, u32)
 #define g_RectCount         RE_GLOBAL(0x00555F50, u32)
-#define g_Fonts             RE_ARRAY(0x00555FE0, Font* P32)         // small, big, big above 0x80
+RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);         // small, big, big above 0x80
 #define g_SmallFont         g_Fonts[0]
 #define g_HudFont           g_Fonts[1]
 #define g_HudFontHigh       g_Fonts[2]
-#define g_ExitText          RE_GLOBAL(0x0055603C, TextBitmap* P32)
-#define g_Rects             RE_GLOBAL(0x00556040, const MenuRect* P32)
+RE_VAR(0x0055603C, TextBitmap* P32, g_ExitText);
+RE_VAR_DEF(0x0055603C, 4, TextBitmap* P32, g_ExitText);
+RE_VAR(0x00556040, const MenuRect* P32, g_Rects);
+RE_VAR_DEF(0x00556040, 4, const MenuRect* P32, g_Rects);
 #define g_Song              RE_GLOBAL(0x00556050, s32)
-#define g_Pictures          RE_GLOBAL(0x00556058, const Picture* P32)
+RE_VAR(0x00556058, const Picture* P32, g_Pictures);
+RE_VAR_DEF(0x00556058, 4, const Picture* P32, g_Pictures);
 #define g_ScreenWidth       RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -78,7 +83,7 @@ _Static_assert(sizeof(MenuMode) == 0x20, "MenuMode");
 #define g_InputLocked       RE_GLOBAL(0x00543080, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-#define g_BeforeFlipFn      RE_GLOBAL(0x005F5288, void* P32)
+RE_VAR(0x005F5288, void* P32, g_BeforeFlipFn);
 #define g_BorderTop         RE_GLOBAL(0x005215C4, u16)          // in g_AppDescriptor
 #define g_BorderBottom      RE_GLOBAL(0x005215C6, u16)
 #define g_Unk5F529C         RE_GLOBAL(0x005F529C, u32)

@@ -42,30 +42,37 @@ enum { DEV_QI = 0, DEV_RELEASE = 2, DEV_GETCAPS = 3, DEV_SETPROP = 6, DEV_ACQUIR
        DEV_SETFORMAT = 11, DEV_SETCOOP = 13, DEV_GETINFO = 15, DEV_ENUMOBJECTS = 0x4c / 4, DEV2_POLL = 0x64 / 4 };
 
 // ---- globals --------------------------------------------------------------
-#define g_hMainWnd          RE_GLOBAL(0x005FB848, void* P32)
-#define g_hInstance         RE_GLOBAL(0x005FB840, void* P32)
+RE_VAR(0x005FB848, void* P32, g_hMainWnd);
+RE_VAR(0x005FB840, void* P32, g_hInstance);
 #define g_OsType            RE_GLOBAL(0x005FB86C, u8)
-#define g_AppDesc           RE_GLOBAL(0x005F52A4, AppDescriptor* P32)
-#define g_DirectInput       RE_GLOBAL(0x0057E420, void* P32)
+RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
+RE_VAR(0x0057E420, void* P32, g_DirectInput);
+RE_VAR_DEF(0x0057E420, 4, void* P32, g_DirectInput);
 #define g_DirectInputVersion RE_GLOBAL(0x0057E424, u32)
 #define g_FFDisabled        RE_GLOBAL(0x0057E428, u8)
 #define g_JoystickCount     RE_GLOBAL(0x0057E429, u8)
 #define g_Joysticks         RE_ARRAY(0x0057E42C, GsysJoystick)
-#define g_EnumJoystickObjects RE_GLOBAL(0x0053C928, u8* P32)
-#define g_JoystickStateBuf  RE_GLOBAL(0x0053CB30, GsysJoystickState* P32)
-#define g_MouseStateBuf     RE_GLOBAL(0x0053CB34, GsysMouseState* P32)
-#define g_KeyboardStateBuf  RE_GLOBAL(0x0053CB3C, GsysKeyboardState* P32)
+RE_VAR(0x0053C928, u8* P32, g_EnumJoystickObjects);
+RE_VAR_DEF(0x0053C928, 4, u8* P32, g_EnumJoystickObjects);
+RE_VAR(0x0053CB30, GsysJoystickState* P32, g_JoystickStateBuf);
+RE_VAR_DEF(0x0053CB30, 4, GsysJoystickState* P32, g_JoystickStateBuf);
+RE_VAR(0x0053CB34, GsysMouseState* P32, g_MouseStateBuf);
+RE_VAR_DEF(0x0053CB34, 4, GsysMouseState* P32, g_MouseStateBuf);
+RE_VAR(0x0053CB3C, GsysKeyboardState* P32, g_KeyboardStateBuf);
+RE_VAR_DEF(0x0053CB3C, 4, GsysKeyboardState* P32, g_KeyboardStateBuf);
 #define g_KeyCharCS         RE_GLOBAL(0x0053C508, CRITICAL_SECTION)
 #define g_KeyCharQueue      RE_ARRAY(0x0053C930, GsysKeyChar)
 #define g_KeyCharCount      RE_GLOBAL(0x0053CB38, u8)
 #define g_KeyCharQueueEnabled RE_GLOBAL(0x0053CB40, u8)
 
-#define g_MouseDevice       RE_GLOBAL(0x00590434, void* P32)
+RE_VAR(0x00590434, void* P32, g_MouseDevice);
+RE_VAR_DEF(0x00590434, 4, void* P32, g_MouseDevice);
 #define g_MouseInstance     RE_ARRAY(0x00590438, u8)
 #define g_MouseAcquired     RE_GLOBAL(0x00590668, u8)
 #define g_MouseLost         RE_GLOBAL(0x00590669, u8)
 #define g_MouseCaps         RE_ARRAY(0x0059066C, u8)
-#define g_KeyboardDevice    RE_GLOBAL(0x005901FC, void* P32)
+RE_VAR(0x005901FC, void* P32, g_KeyboardDevice);
+RE_VAR_DEF(0x005901FC, 4, void* P32, g_KeyboardDevice);
 #define g_KeyboardInstance  RE_ARRAY(0x00590200, u8)
 #define g_KeyboardAcquired  RE_GLOBAL(0x00590430, u8)
 #define g_KeyboardLost      RE_GLOBAL(0x00590431, u8)

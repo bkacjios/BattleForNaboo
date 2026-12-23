@@ -8,7 +8,8 @@
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
 #define g_TargetLists     RE_ARRAY(0x00532C88, u16)           // object lists that can be locked, ended by 0xffff
-#define g_GameConfig      RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_Options         RE_GLOBAL(0x00543074, u32)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)           // [2]
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)

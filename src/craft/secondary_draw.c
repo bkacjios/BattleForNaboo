@@ -15,7 +15,8 @@
 #endif
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
-#define g_GameConfig      RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
 #define g_MarkerCorners   RE_ARRAY(0x00532BB8, u8)            // [5][2] centre of each lock marker picture
 #define g_MarkerOffsets   RE_ARRAY(0x00532BC8, f32)           // [5][2] its place around the target

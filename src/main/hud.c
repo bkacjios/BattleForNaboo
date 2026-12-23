@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define g_HudCraft       RE_ARRAY(0x0054C700, u8* P32)         // [2] CraftVars
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);         // [2] CraftVars
 #define g_HudLives       RE_GLOBAL(0x0054C710, s32)
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)        // colour of the wipe; alpha set: the wipe closes
 #define g_RadarAlpha     RE_GLOBAL(0x005570D4, f32)
@@ -23,8 +23,8 @@
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LowMemory      RE_GLOBAL(0x00543418, u8)
-#define g_PictureBuffer  RE_GLOBAL(0x00555F3C, u8* P32)
-#define g_Fonts          RE_ARRAY(0x00555FE0, Font* P32)       // [2]
+RE_VAR(0x00555F3C, u8* P32, g_PictureBuffer);
+RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);       // [2]
 #define g_ScreenWidth    RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight   RE_GLOBAL(0x00542D2E, u16)
 #define g_CraftPictures  RE_ARRAY(0x00531AD0, const char* P32) // [12] by craft type
@@ -60,7 +60,7 @@ static f32 Floor(f32 v)
 
 static u8* PlayerCraft(const Hud* hud)
 {
-    return hud->player < 2 ? g_HudCraft[hud->player] : NULL;
+    return hud->player < 2 ? g_PlayerCraft[hud->player] : NULL;
 }
 
 static void SetColour(Hud* hud, u32 index, u8 r, u8 g, u8 b)

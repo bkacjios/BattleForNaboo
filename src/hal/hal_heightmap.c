@@ -7,7 +7,7 @@
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)
 #define g_halTexRecords    RE_ARRAY(0x00594920, const u16* P32)         // by texture handle: u32 flags, u16 ?, width, height
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix* P32)
+RE_VAR(0x005F52B8, HalMatrix* P32, g_halMatrixPoolCur);
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)

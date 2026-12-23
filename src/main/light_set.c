@@ -7,14 +7,16 @@
 #include "main/light_set.h"
 #include "main/frame_step.h"
 
-#define g_LightSet          RE_GLOBAL(0x0055B618, LightSet* P32)
+RE_VAR(0x0055B618, LightSet* P32, g_LightSet);
+RE_VAR_DEF(0x0055B618, 4, LightSet* P32, g_LightSet);
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_Terrain           RE_GLOBAL(0x00543120, const u8* P32)
-#define g_LevelData         RE_GLOBAL(0x00544914, const u8* P32)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
+RE_VAR(0x00544914, const u8* P32, g_LevelData);
+RE_VAR(0x0054C700, u8* P32[2], g_PlayerCraft);
+#define g_GameConfig g_PlayerCraft[0]
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_WeaponLightsPal   RE_GLOBAL(0x0054CA94, const u8* P32)
+RE_VAR(0x0054CA94, const u8* P32, g_WeaponLightsPal);
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
 #define g_FlickerFirst      RE_ARRAY(0x0052BBB0, u8)          // [kind]
 #define g_BlastFirst        RE_ARRAY(0x0052BBC0, u8)          // [kind]

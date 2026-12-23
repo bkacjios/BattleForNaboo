@@ -6,12 +6,14 @@
 // started its second song yet (pendingFade of the slot of the first song).
 #include "musyx/lib.h"
 
-#define g_seqNoteFreeList   RE_GLOBAL(0x00560348, SEQ_NOTE* P32)
+RE_VAR(0x00560348, SEQ_NOTE* P32, g_seqNoteFreeList);
+RE_VAR_DEF(0x00560348, 4, SEQ_NOTE* P32, g_seqNoteFreeList);
 #define g_seqNextId         RE_GLOBAL(0x0056034C, u32)
 #define g_seqCurFadingOut   RE_GLOBAL(0x00560350, u8)
 #define g_seqCurSlot        RE_GLOBAL(0x00560354, u32)
 #define g_seqNotePool       RE_ARRAY(0x00560358, SEQ_NOTE)          // 256
-#define g_seqCur            RE_GLOBAL(0x00561B58, SEQ_INSTANCE* P32)
+RE_VAR(0x00561B58, SEQ_INSTANCE* P32, g_seqCur);
+RE_VAR_DEF(0x00561B58, 4, SEQ_INSTANCE* P32, g_seqCur);
 #define g_seqInstance       RE_ARRAY(0x00561B60, SEQ_INSTANCE)      // 8
 
 void __fastcall seqSetProgram(SEQ_INSTANCE* seq, u8 prog, u8 channel);

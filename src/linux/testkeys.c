@@ -36,7 +36,7 @@ static void OnCrash(int sig, siginfo_t* info, void* context)
 {
     const ucontext_t* c = context;
     signal(sig, SIG_DFL);                   // happens again on return, for good
-    #ifdef RE_64
+#ifdef RE_64
     re_Log("crash: signal %d at %p, rip %llx", sig, info->si_addr, c->uc_mcontext.gregs[REG_RIP]);
 #else
     re_Log("crash: signal %d at %p, eip %08x", sig, info->si_addr, (unsigned)c->uc_mcontext.gregs[REG_EIP]);
@@ -48,11 +48,35 @@ static void OnCrash(int sig, siginfo_t* info, void* context)
         re_Log("crash: stack %p", stack[i]);
 }
 
+// Where the variables were that are C variables now (RE_VAR_DEF). A pattern there shows code that still goes through the
+// original's data: a write changes it, a pointer read from it crashes.
+extern const struct { unsigned at, size; } re_moved[];
+#define MOVED_PATTERN 0x0BADF00Du
+
+static void MarkMoved(void)
+{
+    for (int i = 0; re_moved[i].size != 0; i++)
+        for (unsigned k = 0; k < re_moved[i].size; k += 4)
+            *(unsigned*)(re_image + re_moved[i].at + k) = MOVED_PATTERN;
+}
+
+static void CheckMoved(void)
+{
+    for (int i = 0; re_moved[i].size != 0; i++)
+        for (unsigned k = 0; k < re_moved[i].size; k += 4) {
+            unsigned* p = (unsigned*)(re_image + re_moved[i].at + k);
+            if (*p != MOVED_PATTERN)
+                re_Log("moved: something wrote %08x to %#x", *p, 0x51A000 + re_moved[i].at + k);
+            *p = MOVED_PATTERN;
+        }
+}
+
 static DWORD WINAPI ClockThread(LPVOID arg)
 {
     (void)arg;
     for (int i = 1;; i++) {
         Sleep(1000);
+        CheckMoved();
         re_Log("clock %d s: level %u, game time %.2f, frames %u, cutscene %u, mode %u, flags %x", i,
                RE_GLOBAL(0x00542D34, unsigned char), (double)RE_GLOBAL(0x00543040, float), RE_GLOBAL(0x00542D28, unsigned),
                RE_GLOBAL(0x005430FC, unsigned char), RE_GLOBAL(0x00543858, unsigned), RE_GLOBAL(0x00543854, unsigned));
@@ -73,8 +97,10 @@ void re_InstallTestKeys(void)
     sigaction(SIGFPE, &act, NULL);
     sigaction(SIGILL, &act, NULL);
     sigaction(SIGABRT, &act, NULL);       // a damaged stack or heap
-    if (getenv("RE_CLOCK") != NULL)
+    if (getenv("RE_CLOCK") != NULL) {
+        MarkMoved();
         CloseHandle(CreateThread(NULL, 0, ClockThread, NULL, 0, NULL));
+    }
     const char* env = getenv("RE_KEYS");
     if (env == NULL || *env == 0)
         return;

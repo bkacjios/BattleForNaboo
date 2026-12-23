@@ -38,20 +38,27 @@ typedef struct StreamPart {
 #define g_Unk_54310c        RE_GLOBAL(0x0054310C, u8)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_StreamBufferSize  RE_GLOBAL(0x00543D68, u32)
-#define g_StreamPages       RE_ARRAY(0x00543D70, u8* P32)               // [16] of 0x400 bytes: names and material ids
-#define g_StreamParts       RE_ARRAY(0x00543DB0, StreamPart* P32)       // [16] of 64
-#define g_StreamModels      RE_ARRAY(0x00543DF0, StreamModel* P32)      // [4] of 64
-#define g_StreamLastName    RE_GLOBAL(0x00543E00, const char* P32)
-#define g_StreamLastIds     RE_GLOBAL(0x00543E04, const u16* P32)
+RE_VAR(0x00543D70, u8* P32[16], g_StreamPages);               // [16] of 0x400 bytes: names and material ids
+RE_VAR_DEF(0x00543D70, 0x40, u8* P32[16], g_StreamPages);
+RE_VAR(0x00543DB0, StreamPart* P32[16], g_StreamParts);       // [16] of 64
+RE_VAR_DEF(0x00543DB0, 0x40, StreamPart* P32[16], g_StreamParts);
+RE_VAR(0x00543DF0, StreamModel* P32[4], g_StreamModels);      // [4] of 64
+RE_VAR_DEF(0x00543DF0, 0x10, StreamModel* P32[4], g_StreamModels);
+RE_VAR(0x00543E00, const char* P32, g_StreamLastName);
+RE_VAR_DEF(0x00543E00, 4, const char* P32, g_StreamLastName);
+RE_VAR(0x00543E04, const u16* P32, g_StreamLastIds);
+RE_VAR_DEF(0x00543E04, 4, const u16* P32, g_StreamLastIds);
 #define g_StreamPage        RE_GLOBAL(0x00543E08, u16)
 #define g_StreamPagePos     RE_GLOBAL(0x00543E0A, u16)
 #define g_StreamNumParts    RE_GLOBAL(0x00543E0C, u16)
 #define g_StreamNumModels   RE_GLOBAL(0x00543E0E, u16)
 #define g_StreamThread      RE_GLOBAL(0x00543E10, u32)
 #define g_StreamModelSize   RE_GLOBAL(0x00543E14, u32)              // bytes of the model added last
-#define g_StreamRequest     RE_GLOBAL(0x00543E18, StreamModel* P32)     // to be loaded next
+RE_VAR(0x00543E18, StreamModel* P32, g_StreamRequest);   // to be loaded next
+RE_VAR_DEF(0x00543E18, 4, StreamModel* P32, g_StreamRequest);
 #define g_StreamRestart     RE_GLOBAL(0x00543E1C, u8)
-#define g_StreamBuffer      RE_GLOBAL(0x00543E20, u8* P32)
+RE_VAR(0x00543E20, u8* P32, g_StreamBuffer);
+RE_VAR_DEF(0x00543E20, 4, u8* P32, g_StreamBuffer);
 #define g_StreamState       RE_GLOBAL(0x005448F0, u16)              // what the thread is doing, for debugging
 
 RE_FUNC(0x00401BE0, void, __fastcall, Game_Sleep401BE0, (u32 ms));
@@ -77,7 +84,17 @@ static void __cdecl Stream_ThreadProc(void);
 
 void __cdecl Stream_Init(void)
 {
-    memset(&RE_GLOBAL(0x00543D70, u8), 0, 0xb0);
+    memset(g_StreamPages, 0, sizeof g_StreamPages);
+    memset(g_StreamParts, 0, sizeof g_StreamParts);
+    memset(g_StreamModels, 0, sizeof g_StreamModels);
+    g_StreamLastName = NULL;
+    g_StreamLastIds = NULL;
+    g_StreamPage = g_StreamPagePos = 0;
+    g_StreamNumParts = g_StreamNumModels = 0;
+    g_StreamThread = 0;
+    g_StreamModelSize = 0;
+    g_StreamRequest = NULL;
+    g_StreamRestart = 0;
     g_StreamBufferSize = g_StartLevel == 0x14 ? 0x10000 : 0x8400;
     g_StreamBuffer = gsys_malloc(g_StreamBufferSize, 0);
     memset(g_StreamBuffer, 0, g_StreamBufferSize);

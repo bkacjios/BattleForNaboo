@@ -33,7 +33,8 @@ enum {
 };
 
 #define g_GalleryMenu              RE_GLOBAL(0x00556EE8, GalleryMenu)
-#define g_GalleryBackdrop          RE_GLOBAL(0x00557000, Backdrop* P32)
+RE_VAR(0x00557000, Backdrop* P32, g_GalleryBackdrop);
+RE_VAR_DEF(0x00557000, 4, Backdrop* P32, g_GalleryBackdrop);
 #define g_SongName          RE_ARRAY(0x00557004, char)
 #define g_SongNames         RE_ARRAY(0x005313B8, const char* P32)
 #define g_GalleryReverb     RE_GLOBAL(0x005314D0, SAL_REVERB)

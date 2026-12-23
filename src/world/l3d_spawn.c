@@ -9,6 +9,9 @@
 
 #include <string.h>
 
+RE_VAR_DEF(0x0054C504, 4, SpawnGrid* P32, g_SpawnGrid);
+RE_VAR_DEF(0x0054C528, 4, SpawnNode* P32, g_SpawnNodes);
+
 RE_FUNC(0x0042F6C0, ObjId, __fastcall, List_Insert, (ObjId list, void* obj));
 RE_FUNC(0x00431B60, u8*, __fastcall, Model_CreateInst, (const char* name, u32 flags));
 RE_FUNC(0x00432430, void, __fastcall, Model_Unk_432430, (u8* inst));
@@ -292,7 +295,7 @@ u8 __fastcall Actor_Despawn(LevelActor* actor)
     if (actor->flags & ACTOR_STATIC) {
         if (actor->objId == ACTOR_NONE)
             return 0;
-        g_Unk_5499AC[(actor->objId & 0xffff) * 0x1c + 0x16] &= 0xfc;
+        g_StaticTable[(actor->objId & 0xffff) * 0x1c + 0x16] &= 0xfc;
         return 1;
     }
 
@@ -333,7 +336,7 @@ u8 __fastcall Actor_Requeue(LevelActor* actor)
     if (actor->flags & ACTOR_STATIC) {
         u8 set = g_Unk_5430FC && !g_Unk_55B718 ? actor->owner >= 0x80 : actor->owner < 0x80;
         if (actor->objId != ACTOR_NONE && set)
-            g_Unk_5499AC[(actor->objId & 0xffff) * 0x1c + 0x16] |= 3;
+            g_StaticTable[(actor->objId & 0xffff) * 0x1c + 0x16] |= 3;
         return 1;
     }
 

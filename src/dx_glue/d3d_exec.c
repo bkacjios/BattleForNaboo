@@ -14,14 +14,15 @@ RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
 #define g_halModeHeight  RE_GLOBAL(0x005F54C6, s16)
 #define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)           // [0x800]
 
-#define g_d3dProjection     RE_GLOBAL(0x0053A4FC, const HalMatrix44*)   // DL opcode 6
+RE_VAR(0x0053A4FC, const HalMatrix44* P32, g_d3dProjection);   // DL opcode 6
+RE_VAR_DEF(0x0053A4FC, 4, const HalMatrix44* P32, g_d3dProjection);
 #define g_d3dClipMatrix     RE_ARRAY(0x0053A888, f32)
 #define g_d3dModulate    RE_GLOBAL(0x0059E83B, u32)                  // R, G, B, A
-#define g_d3dRespawnBox  RE_GLOBAL(0x0059E840, const s16*)           // DL opcode 0x63: x, y, z masks, then offsets
-#define g_d3dWrapBox     RE_GLOBAL(0x0059E844, const s16*)           // DL opcode 0x69: x, y, z minima, then sizes
+RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);   // DL opcode 0x63: x, y, z masks, then offsets
+RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);   // DL opcode 0x69: x, y, z minima, then sizes
 #define g_d3dUnk59e848   RE_GLOBAL(0x0059E848, u32)                  // DL opcode 0x66
-#define g_d3dVelocityA   RE_GLOBAL(0x0059E84C, const s16*)           // DL opcode 0x64: 4 s16 per entry
-#define g_d3dVelocityB   RE_GLOBAL(0x0059E850, const s16*)           // DL opcode 0x65
+RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);   // DL opcode 0x64: 4 s16 per entry
+RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);   // DL opcode 0x65
 #define g_d3dForceUnlit  RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
 #define g_d3dEnvMap      RE_GLOBAL(0x0059E856, u8)

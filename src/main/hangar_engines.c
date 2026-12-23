@@ -9,7 +9,7 @@
 
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_ParticleTex       RE_GLOBAL(0x00559B84, u16* P32)
+RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -91,7 +91,8 @@ typedef struct HangarEngines {
 } HangarEngines;
 _Static_assert(sizeof(HangarEngines) == 0x29fc, "HangarEngines");
 
-#define g_Engines           RE_GLOBAL(0x0055D27C, HangarEngines* P32)
+RE_VAR(0x0055D27C, HangarEngines* P32, g_Engines);
+RE_VAR_DEF(0x0055D27C, 4, HangarEngines* P32, g_Engines);
 
 static void InitEmitters(Engine* e)
 {

@@ -28,11 +28,11 @@
 
 // What the display list sets for the whole back end, used by light.c and UpdateParticles too.
 #define g_d3dModulate     RE_ARRAY(0x0059E83B, u8)              // R, G, B, A
-#define g_d3dRespawnBox   RE_GLOBAL(0x0059E840, const s16* P32)
-#define g_d3dWrapBox      RE_GLOBAL(0x0059E844, const s16* P32)
+RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);
+RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);
 #define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, u32)
-#define g_d3dVelocityA    RE_GLOBAL(0x0059E84C, const s16* P32)
-#define g_d3dVelocityB    RE_GLOBAL(0x0059E850, const s16* P32)
+RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);
+RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);
 #define g_d3dForceUnlit   RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
 #define g_d3dEnvCentre    RE_GLOBAL(0x0059E858, const HalVec3* P32)

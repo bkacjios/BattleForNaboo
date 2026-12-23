@@ -11,6 +11,10 @@
 #include "musyx/lib.h"
 #include "sound/sound.h"
 
+RE_VAR_DEF(0x005493A8, 4, StaticPool* P32, g_StaticPool);
+RE_VAR_DEF(0x005493A4, 4, StaticBuckets* P32, g_StaticBuckets);
+RE_VAR_DEF(0x00549970, 4, StaticShapeCache* P32, g_StaticShapes);
+
 // The looping sound of a piece of scenery.
 typedef struct ScenerySound {
     u8 emitter[0x48];           /* +0x00 SND_EMITTER */

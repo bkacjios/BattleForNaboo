@@ -14,12 +14,14 @@
 #define g_GameThreadId     RE_GLOBAL(0x00543298, u32)
 #define g_PlayerShots      RE_GLOBAL(0x00543810, u32)
 #define g_ObjLists         RE_ARRAY(0x005430A8, ObjId)
-#define g_PlayerCraft      RE_ARRAY(0x0054C700, CraftVars* P32)
+RE_VAR(0x0054C700, CraftVars* P32[2], g_PlayerCraft);
 #define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)    // 2
 #define g_WeaponModels     RE_ARRAY(0x0054CA58, u32)    // 14
 #define g_BombSpriteId     RE_GLOBAL(0x0054CA90, u16)
-#define g_WeaponLightsPal  RE_GLOBAL(0x0054CA94, u8* P32)
-#define g_WeaponInfo       RE_GLOBAL(0x0054CA98, WeaponInfo* P32)
+RE_VAR(0x0054CA94, u8* P32, g_WeaponLightsPal);
+RE_VAR_DEF(0x0054CA94, 4, u8* P32, g_WeaponLightsPal);
+RE_VAR(0x0054CA98, WeaponInfo* P32, g_WeaponInfo);
+RE_VAR_DEF(0x0054CA98, 4, WeaponInfo* P32, g_WeaponInfo);
 #define g_LaserSlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_LaserSlots       RE_ARRAY(0x0054CBD8, u8)     // 4
 #define g_Unk_54ccc0       RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing

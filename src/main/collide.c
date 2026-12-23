@@ -8,8 +8,10 @@
 #define g_CollideMeshCount  RE_GLOBAL(0x00544660, u32)
 #define g_PolyBehind        RE_GLOBAL(0x00544664, u8)               // set when the sphere is behind the polygon
 #define g_PolyNumVerts      RE_GLOBAL(0x00544668, s32)              // the polygon that is tested
-#define g_CollideMeshes     RE_GLOBAL(0x0054466C, CollideMesh* P32)
-#define g_PolyVerts         RE_ARRAY(0x00544670, const HalVec3* P32)    // [4]
+RE_VAR(0x0054466C, CollideMesh* P32, g_CollideMeshes);
+RE_VAR_DEF(0x0054466C, 4, CollideMesh* P32, g_CollideMeshes);
+RE_VAR(0x00544670, const HalVec3* P32[4], g_CollidePolyVerts);    // [4]
+RE_VAR_DEF(0x00544670, 0x10, const HalVec3* P32[4], g_CollidePolyVerts);
 #define g_PolyNormal        RE_GLOBAL(0x00544680, HalVec3)
 #define g_PolyHitPos        RE_GLOBAL(0x00544710, HalVec3)
 #define g_ProjectionAxes    RE_ARRAY(0x005234B8, s32)               // [3][2] by the largest axis of the normal
@@ -122,8 +124,8 @@ u8 __fastcall Poly_ContainsPoint(const HalVec3* pos, u32* edges, f32 radius)
     s32 i = 0;
     do {
         next = i == g_PolyNumVerts - 1 ? 0 : i + 1;
-        const HalVec3* a = g_PolyVerts[i];
-        const HalVec3* b = g_PolyVerts[next];
+        const HalVec3* a = g_CollidePolyVerts[i];
+        const HalVec3* b = g_CollidePolyVerts[next];
         fx du = hal_Rounded(pu - Axis(a, u));
         fx dv = pv - Axis(a, v);
         fx eu = Axis(b, u) - Axis(a, u);
@@ -166,8 +168,8 @@ s32 __fastcall Poly_SweepSphereEdges(const HalVec3* pos, const HalVec3* dir, f32
         if ((edges & 1) == 0)
             continue;
         next = i == g_PolyNumVerts - 1 ? 0 : i + 1;
-        const HalVec3 a = *g_PolyVerts[i];
-        const HalVec3 b = *g_PolyVerts[next];
+        const HalVec3 a = *g_CollidePolyVerts[i];
+        const HalVec3 b = *g_CollidePolyVerts[next];
         HalVec3 edge;
         edge.x = hal_Rounded((fx)b.x - a.x);
         edge.y = hal_Rounded((fx)b.y - a.y);
@@ -289,7 +291,7 @@ s32 __fastcall Poly_SweepSphere(const HalVec3* pos, const HalVec3* dir, f32 len,
                                 u32 unused)
 {
     const HalVec3* n = &g_PolyNormal;
-    const HalVec3 v = *g_PolyVerts[0];
+    const HalVec3 v = *g_CollidePolyVerts[0];
     if (((fx)pos->z - v.z) * n->z + ((fx)pos->y - v.y) * n->y + ((fx)pos->x - v.x) * n->x < -0.04f)
         g_PolyBehind = 1;
     if (!((fx)n->x * dir->x + (fx)n->z * dir->z + (fx)n->y * dir->y < 0.0f))
@@ -393,7 +395,7 @@ s32 __fastcall Model_SweepSphere(ModelInst* inst, const HalVec3* pos, const HalV
         s32 behind = 0;
         for (s32 f = 0; f < 6; f++) {
             for (s32 i = 0; i < 4; i++)
-                g_PolyVerts[i] = &corners[s_BoxFaces[f].corners[i]];
+                g_CollidePolyVerts[i] = &corners[s_BoxFaces[f].corners[i]];
             g_PolyNormal = axes[s_BoxFaces[f].axis];
             if (s_BoxFaces[f].sign < 0) {
                 g_PolyNormal.x *= -1.0f;
@@ -644,7 +646,7 @@ u8 __fastcall CollideMesh_SweepSphere(const HalVec3* pos, const HalVec3* delta, 
         for (u32 p = 0; p < mesh->numPolys; p++) {
             const CollidePoly* poly = &mesh->polys[p];
             for (s32 v = 0; v < 4; v++)
-                g_PolyVerts[v] = poly->verts[v];
+                g_CollidePolyVerts[v] = poly->verts[v];
             g_PolyNumVerts = poly->verts[3] != NULL ? 4 : 3;
             g_PolyNormal = poly->normal;
             g_PolyBehind = 0;

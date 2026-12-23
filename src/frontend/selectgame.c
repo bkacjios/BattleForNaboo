@@ -12,6 +12,8 @@
 
 #include <string.h>
 
+RE_VAR_DEF(0x00556048, 4, HalBitmap* P32, g_MenuPictures);
+
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (u32 value));
@@ -41,9 +43,10 @@ enum { ANIM_GLOW = 6, MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY
 #define g_LoadedSlot        RE_GLOBAL(0x005430A4, u8)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Medals            RE_ARRAY(0x00543088, u8)
-#define g_HudFont           RE_GLOBAL(0x00555FE4, Font* P32)
+RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+#define g_HudFont g_Fonts[1]
 #define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
-#define g_Wheel             RE_GLOBAL(0x00556EE0, u8* P32)
+RE_VAR(0x00556EE0, u8* P32, g_Wheel);
 #define WHEEL_SPEED         (*(const f32*)(g_Wheel + 0x12f4))
 #define g_SelectGamePictures RE_ARRAY(0x00530108, Picture)      // [16]
 #define g_SelectGameRects   RE_ARRAY(0x005302A0, MenuRect)      // [10]

@@ -23,7 +23,7 @@
 #endif
 #include "gsys/gsys.h"
 
-#define g_hMainWnd RE_GLOBAL(0x005FB848, HWND P32)
+RE_VAR(0x005FB848, HWND P32, g_hMainWnd);
 
 // Last in the device list is what the game takes when the registry names none of them.
 static const struct Api {
