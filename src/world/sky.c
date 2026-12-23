@@ -1,7 +1,10 @@
 // The sky: its fog and light settings, the chain of the segments in view and a direction from three angles.
 #include "re/hook.h"
 #include "hal/hal.h"
+#include "main/model.h"
+#include "main/object.h"
 #include "world/level_params.h"
+#include "world/weather.h"
 
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_DetailLevel     RE_GLOBAL(0x00542FB4, u8)
@@ -23,23 +26,10 @@ typedef struct SkyParams {
 
 RE_FUNC(0x00478010, void, __fastcall, Flare_Init_478010, (void* settings));
 
-
-typedef struct SkyLink {
-    struct SkyLink* P32 next;       /* +0x00 */
-    u8 unk_04[0x4c];
-} SkyLink;                      /* 0x50 */
-
-typedef struct SkyRing {
-    u8 unk_00[0x1c];
-    u8* P32 head;                   /* +0x1c the chain starts at *(head + 0x1c) */
-    SkyLink first[8];           /* +0x20 */
-    SkyLink second[8];          /* +0x2a0 */
-} SkyRing;
-
 // Links the segments the view looks at (all eight when it looks nearly straight up or down).
-void __fastcall Sky_LinkVisible(const u8* view, SkyRing* ring)
+void __fastcall Sky_LinkVisible(const ObjFrame* view, Sky* sky)
 {
-    const HalVec3* fwd = (const HalVec3*)(view + 0xc);
+    const HalVec3* fwd = &view->fwd;
     s32 a, b;
     if (__builtin_fabsf(fwd->y) > (double)0.7f) {
         a = 0;
@@ -50,11 +40,11 @@ void __fastcall Sky_LinkVisible(const u8* view, SkyRing* ring)
     }
     for (s32 i = a; i <= b; i++) {
         s32 n = i & 7;
-        ring->first[n].next = &ring->second[n];
-        ring->second[n].next = i == b ? NULL : &ring->first[(i + 1) & 7];
+        sky->sectors[n].next = &sky->sectors[SKY_SECTORS + n];
+        sky->sectors[SKY_SECTORS + n].next = i == b ? NULL : &sky->sectors[(i + 1) & 7];
     }
     // Behind the object of the dome model, which has the matrix.
-    **(SkyLink* P32* P32*)(ring->head + 0x1c) = &ring->first[a & 7];
+    sky->inst->nodes[0].node.data->objects = &sky->sectors[a & 7];
 }
 RE_HOOK(0x0047F210, Sky_LinkVisible);
 

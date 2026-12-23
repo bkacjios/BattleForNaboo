@@ -5,6 +5,7 @@
 #include "world/l3d.h"
 #include "world/l3d_local.h"
 #include "world/level_params.h"
+#include "world/weather.h"
 #include "dx_glue/screen_size.h"
 
 #define g_LevelParams      RE_ARRAY(0x00528130, LevelParams)
@@ -128,7 +129,7 @@ void __cdecl Level_RemoveSomeActors(void)
         return;
     LevelActor* P32* actors = g_Level->byId;
     for (s32 i = 0; i < (s32)g_Level->numById; i++) {
-        u16 type = *(const u16*)actors[i];
+        u16 type = actors[i]->type;
         if (type >= 0x29 && (type <= 0x2a || type == 0x2b))
             Actor_Despawn(actors[i]);
     }
@@ -136,11 +137,11 @@ void __cdecl Level_RemoveSomeActors(void)
 RE_HOOK(0x00480590, Level_RemoveSomeActors);
 
 // The level's own continuous sound ends.
-void __fastcall LevelParams_StopSound(const u8* vars)
+void __fastcall LevelParams_StopSound(const Sky* sky)
 {
     switch (g_StartLevel) {
     case 1: case 3: case 5: case 8: case 15:
-        sndFXKeyOff(*(const u32*)(vars + 0xe6c));
+        sndFXKeyOff(sky->voice);
         break;
     case 18:
         Sfx_Unk455660(0);
@@ -154,20 +155,20 @@ void __fastcall Level_Change(u32 level)
 {
     g_StartLevel = (u8)level;
     hal_MemCopy(&g_AppDescriptor, &g_AppDescCopy, sizeof(AppDescriptor));
-    u8* desc = (u8*)&g_AppDescriptor;
+    AppDescriptor* desc = &g_AppDescriptor;
+    u8* sound = &desc->sound.enabled;               // that, the voices and the channels
     for (int i = 0; i < 3; i++)
-        desc[0x20 + i] = g_LevelParams[level].modeColour[i];
+        sound[i] = g_LevelParams[level].modeColour[i];
     if (level == 20) {
-        desc[0x18] = 1;
-        desc[0x22] = 4;
-        desc[0x20] = 0x15;
-        desc[0x21] = 0x11;
+        desc->video.fullscreen = 1;
+        desc->sound.channels = 4;
+        desc->sound.enabled = 0x15;
+        desc->sound.voices = 0x11;
         g_AppUnk_543419 = 0;
     } else if (level == 21) {
-        desc[0x22] = 4;
+        desc->sound.channels = 4;
     }
-    gsys_ChangeMode((const AppVideoMode*)(desc + 0x10), (const AppHalConfig*)(desc + 0x2c),
-                    (const AppSoundConfig*)(desc + 0x1c));
+    gsys_ChangeMode(&desc->video, &desc->hal, &desc->sound);
     g_Unk_555f34 = 1.0f;
     g_Unk_555f30 = 1.0f;
 }
