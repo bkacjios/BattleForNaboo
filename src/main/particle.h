@@ -97,8 +97,18 @@ typedef struct Particle {
     f32 life;               // +1c
     u16 flags;              // +20 PF_
     u16 unk_22;
-    ObjId child;            // +24 PF_CHILD_OBJECT; else frameCount (8.8) and framePos
-    u32 childLife;          // +28 PF_CHILD_OBJECT: life (f32); else frameSpeed and colorCount
+    union {
+        struct {            // PF_CHILD_OBJECT
+            ObjId child;    // +24
+            f32 childLife;  // +28
+        };
+        struct {
+            u16 frameCount; // +24 8.8, as the next two
+            u16 framePos;
+            u16 frameSpeed;
+            u16 colorCount;
+        };
+    };
     u16 colorPos;           // +2c 8.8
     u16 colorSpeed;
     f32 sizeSpeed;          // +30 in 1/256 per second
@@ -106,6 +116,7 @@ typedef struct Particle {
     u16* P32 frames;            // +60
     u32* P32 colors;            // +64
 } Particle;                 // 0x68
+_Static_assert(sizeof(Particle) == 0x68, "Particle");
 
 typedef struct ParticleEmitter {
     ParticleParams p;

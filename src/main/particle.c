@@ -320,7 +320,7 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
     p->life = hal_Rounded(life);
 
     if (e->p.flags & PF_CHILD_OBJECT) {
-        *(f32*)&p->childLife = (f32)life;
+        p->childLife = (f32)life;
         struct {
             ParticleEmitter* P32 e;
             Particle* P32 p;
@@ -334,28 +334,27 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
     if (e->p.flags & PF_RANDOM_FLIP)
         p->sprite.flags |= (u16)(Random_Next() & 0x1C00);
     p->frames = e->p.frames;
-    u16* anim = (u16*)&p->child;            // frameCount, framePos, frameSpeed, colorCount
     if (e->p.numFrames > 1) {
-        anim[0] = (u16)(e->p.numFrames << 8);
+        p->frameCount = (u16)(e->p.numFrames << 8);
         if (e->p.flags & (PF_CLAMP_ANIM | PF_FIXED_RATE))
-            anim[2] = e->p.frameRate;
+            p->frameSpeed = e->p.frameRate;
         else
-            anim[2] = (u16)(s32)((double)anim[0] / p->life);
+            p->frameSpeed = (u16)(s32)((double)p->frameCount / p->life);
     } else {
-        anim[0] = 0x100;
-        anim[2] = 0;
+        p->frameCount = 0x100;
+        p->frameSpeed = 0;
     }
-    anim[1] = 0;
+    p->framePos = 0;
     p->sprite.material = p->frames[0];
 
     p->colors = e->p.colors;
     if (e->p.numColors > 0) {
-        anim[3] = (u16)(e->p.numColors << 8);
-        p->colorSpeed = (u16)(s32)((double)anim[3] / p->life);
+        p->colorCount = (u16)(e->p.numColors << 8);
+        p->colorSpeed = (u16)(s32)((double)p->colorCount / p->life);
         p->sprite.flags |= HALSPR_OWNCOLOUR;
         p->sprite.rgba = p->colors[0];
     } else {
-        anim[3] = 0x100;
+        p->colorCount = 0x100;
         p->colorSpeed = 0;
     }
     p->colorPos = 0;
@@ -493,24 +492,23 @@ void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32
         p->sprite.pos[1] = (s16)(s32)((double)p->pos.y * 256.0f);
         p->sprite.pos[2] = (s16)(s32)((double)p->pos.z * 256.0f);
 
-        u16* anim = (u16*)&p->child;        // frameCount, framePos, frameSpeed, colorCount
-        u16 before = anim[1];
+        u16 before = p->framePos;
 #ifdef RE_ENHANCEMENTS
-        u16 pos = (u16)(before + Frame_Count((s32)(anim[2] / FRAME_RATE), (f32)seconds * FRAME_RATE));
+        u16 pos = (u16)(before + Frame_Count((s32)(p->frameSpeed / FRAME_RATE), (f32)seconds * FRAME_RATE));
 #else
-        u16 pos = (u16)(before + (s32)((double)anim[2] * seconds));
+        u16 pos = (u16)(before + (s32)((double)p->frameSpeed * seconds));
 #endif
-        anim[1] = pos;
+        p->framePos = pos;
         if ((pos & 0xFF00) != (before & 0xFF00)) {
-            if (pos >= anim[0]) {
+            if (pos >= p->frameCount) {
                 if (flags & PF_CLAMP_ANIM) {
-                    anim[2] = 0;
-                    anim[1] = (u16)(anim[0] - 0x100);
+                    p->frameSpeed = 0;
+                    p->framePos = (u16)(p->frameCount - 0x100);
                 } else {
-                    anim[1] = (u16)(pos - anim[0]);
+                    p->framePos = (u16)(pos - p->frameCount);
                 }
             }
-            p->sprite.material = p->frames[anim[1] >> 8];
+            p->sprite.material = p->frames[p->framePos >> 8];
         }
         before = p->colorPos;
 #ifdef RE_ENHANCEMENTS
@@ -520,8 +518,8 @@ void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32
 #endif
         p->colorPos = pos;
         if ((pos & 0xFF00) != (before & 0xFF00)) {
-            if ((s32)pos >= (s32)anim[3] - 0x100)
-                p->colorPos = (u16)(anim[3] - 0x100);
+            if ((s32)pos >= (s32)p->colorCount - 0x100)
+                p->colorPos = (u16)(p->colorCount - 0x100);
             p->sprite.rgba = p->colors[p->colorPos >> 8];
         }
 
