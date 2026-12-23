@@ -352,7 +352,7 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
     hal_SetBorderFlagC(m->borderFlagC);
     hal_SetBorderFlagB(m->borderFlagB);
     hal_SetBorderFlagA(m->borderFlagB || m->borderFlagC);
-    memset(&g_MenuView, 0, sizeof g_MenuView);
+    memset(&g_MenuView, 0, 0x84);       // with the camera behind it (0x00555FA8)
     g_MenuView.width = (s16)g_AppDescriptor.video.width;
     g_MenuView.height = (s16)g_AppDescriptor.video.height;
     g_MenuView.centerX = (s16)((s16)g_AppDescriptor.video.width >> 1);

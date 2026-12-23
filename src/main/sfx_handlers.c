@@ -1280,16 +1280,16 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
                 g_WakeShadowTime = g_Time;
                 ShadowObj_CreateFading(3, pos->x, pos->z, 0x3FC00000 /* 1.5f */, 0x3FC00000, 0.5f);
             }
-        }
-        s32 r = (s16)Random_Next() % 100;
-        if (r < 4) {
-            HalVec3 up;
-            up.x = -vel->z;
-            up.y = (f32)(-5.0f - (double)Random_Float() * 8.0f);
-            up.z = -vel->x;
-            Sfx_SpawnDebris(pos, &up, 20.0f, 1.5f, 0.7f, room);
-        } else if (r < 0xE) {
-            Sfx_SpawnSmokeEmitter(pos, 0xFFFF, 2.5f, 3.0f, 2.0f, 0.5f);
+            s32 r = (s16)Random_Next() % 100;
+            if (r < 4) {
+                HalVec3 up;
+                up.x = -vel->z;
+                up.y = (f32)(-5.0f - (double)Random_Float() * 8.0f);
+                up.z = -vel->x;
+                Sfx_SpawnDebris(pos, &up, 20.0f, 1.5f, 0.7f, room);
+            } else if (r < 0xE) {
+                Sfx_SpawnSmokeEmitter(pos, 0xFFFF, 2.5f, 3.0f, 2.0f, 0.5f);
+            }
         }
         return 0;
     }

@@ -40,9 +40,7 @@
 00533260	g_JoystickEnabled	u8	
 00533261	g_MouseEnabled	u8	
 00533262	g_KeyboardEnabled	u8	
-00533264	g_MouseRange	s32	mouse travel for a full deflection
-00533268	g_MouseRange80	s32	
-0053326c	g_MouseRangeCopy	s32	
+00533264	g_MouseRange	s32[3]	mouse travel for a full deflection, per axis
 00533270	g_Keyboard	GsysKeyboardState*	
 00533404	g_PadNames	const char*[]	pads with their own default bindings
 00533410	g_PadBinds	u16[]	

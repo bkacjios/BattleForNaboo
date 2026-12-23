@@ -95,7 +95,13 @@ extern unsigned char re_image[] __asm__("re_image");
 
 // Register `fn` as the replacement for the original function at `addr`.
 // Place at file scope after the function definition.
+#ifdef RE_COMPARE       // tests/compare: every hooked function is called, never compiled into its callers
+#define RE_HOOK_ALONE(fn) __typeof__(fn) fn __attribute__((noipa));
+#else
+#define RE_HOOK_ALONE(fn)
+#endif
 #define RE_HOOK(addr, fn)                                                                   \
+    RE_HOOK_ALONE(fn)                                                                       \
     static re_HookReg RE_CAT(re_hook_, __LINE__) = {(uintptr_t)(addr), (void*)&(fn), #fn, 0}; \
     __attribute__((constructor)) static void RE_CAT(re_hookreg_, __LINE__)(void)            \
     {                                                                                       \

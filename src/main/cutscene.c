@@ -145,9 +145,9 @@ void __fastcall Cutscene_StartIntro(u8* obj)
 {
     if (g_Unk542A1F || g_InCutscene || (g_LoopFlags & 0x5000))
         return;
-    u8* o = (u8*)Obj_Get(*(u32*)(obj + 0x38));
+    Obj_Get(*(u32*)(obj + 0x38));       // the original does not use the result
     g_Unk542A1F = 1;
-    Camera_StartWatch(0, *(u32*)(o + 0x38), 0, NULL);
+    Camera_StartWatch(0, *(u32*)(obj + 0x38), 0, NULL);
     c_Intro = 4.0f;
     s32 h = Screen_GetHeight();
     s32 v = h * 170 / 224;

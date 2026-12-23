@@ -80,6 +80,7 @@
 #define h_Shrink            ((f32*)RE_ADDR(0x0055CD3C))                  // [3]
 #define h_Eye               RE_GLOBAL(0x0055CDA0, ObjFrame)
 #define h_EyeStart          RE_GLOBAL(0x0055B898, ObjFrame)
+#define COPY_BODY(to, from) memcpy(&(to), &(from), sizeof(ObjBody))    // all of it, not only the frame
 #define h_EyeOffset         RE_GLOBAL(0x0055CD08, HalVec3)
 
 // The models of the other craft standing in the hangar (26 with little memory, else 39) and their shared part settings.
@@ -785,8 +786,8 @@ void __cdecl Hangar_StartDeparture(void)
     h_Eye.pos.x = hal_Rounded((long double)h_Eye.pos.x + moved.x);
     h_Eye.pos.y = hal_Rounded((long double)h_Eye.pos.y + moved.y);
     h_Eye.pos.z = hal_Rounded((long double)h_Eye.pos.z + moved.z);
-    g_Camera = h_Eye;
-    h_EyeStart = h_Eye;
+    COPY_BODY(g_Camera, h_Eye);
+    COPY_BODY(h_EyeStart, h_Eye);
     h_EyeOffset.x = h_Eye.pos.x - copy.frame.pos.x;
     h_EyeOffset.y = h_Eye.pos.y - copy.frame.pos.y;
     h_EyeOffset.z = h_Eye.pos.z - copy.frame.pos.z;
@@ -827,11 +828,11 @@ void __stdcall Hangar_UpdateDeparture(f32 dt)
         long double z = drop * dt + h_Eye.pos.z;
         h_Eye.pos.z = (f32)z;
         if (z > h_EyeStart.pos.z)
-            h_Eye = h_EyeStart;
-        g_Camera = h_Eye;
+            COPY_BODY(h_Eye, h_EyeStart);
+        COPY_BODY(g_Camera, h_Eye);
         HangarEngines_Nop(&h_CraftPos, 0, dt);
     } else {
-        g_Camera = h_EyeStart;
+        COPY_BODY(g_Camera, h_EyeStart);
         if (h_Trail != NULL) {
             EngineGlow_Free(h_Trail);
             h_Trail = NULL;

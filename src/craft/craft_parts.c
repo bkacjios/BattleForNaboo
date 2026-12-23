@@ -114,7 +114,7 @@ u8 __thiscall Craft_IsStopped(const u8* vars, f32 unused)
         if (v <= 1.0f && v == 0.0f)
             return 0;
     }
-    return speed <= 1.0f;
+    return !(speed > 1.0f);
 }
 RE_HOOK(0x0048EFC0, Craft_IsStopped);
 

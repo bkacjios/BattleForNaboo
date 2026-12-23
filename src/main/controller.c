@@ -22,9 +22,7 @@ typedef f32 CtrlTimerRow[CTRL_TIMERS];
 #define g_JoystickEnabled RE_GLOBAL(0x00533260, u8)
 #define g_MouseEnabled    RE_GLOBAL(0x00533261, u8)
 #define g_KeyboardEnabled RE_GLOBAL(0x00533262, u8)
-#define g_MouseRange      RE_GLOBAL(0x00533264, s32)     // mouse travel for a full deflection
-#define g_MouseRange80    RE_GLOBAL(0x00533268, s32)
-#define g_MouseRangeCopy  RE_GLOBAL(0x0053326C, s32)
+#define g_MouseRange      RE_ARRAY(0x00533264, s32)      // [3] mouse travel for a full deflection, per axis
 #define g_Keyboard        RE_GLOBAL(0x00533270, GsysKeyboardState*)
 #define g_PadNames        RE_ARRAY(0x00533404, const char*)    // pads with their own default bindings
 #define g_PadBinds        RE_ARRAY(0x00533410, CtrlBindRow)
@@ -210,10 +208,10 @@ RE_HOOK(0x004F0A80, Ctrl_MouseRangeFor);
 
 void __fastcall Ctrl_SetMouseRange(s32 range)
 {
-    g_MouseRange = range;
+    g_MouseRange[0] = range;
     double part = range * (double)0.8f;
-    g_MouseRange80 = part > 0.0 ? (s32)(part + 0.5) : (s32)(part - 0.5);
-    g_MouseRangeCopy = range;
+    g_MouseRange[1] = part > 0.0 ? (s32)(part + 0.5) : (s32)(part - 0.5);
+    g_MouseRange[2] = range;
 }
 RE_HOOK(0x004F0AD0, Ctrl_SetMouseRange);
 
@@ -433,7 +431,7 @@ void __stdcall Ctrl_Update(f32 dt)
         f32 scaled[CTRL_AXES];
         for (int i = 0; i < CTRL_AXES; i++) {
             f32 v = g_MouseAccum[i];
-            s32 range = g_MouseRange;
+            s32 range = g_MouseRange[i];
             double clamped = v < -range ? -range : v > range ? range : v;
             g_MouseAccum[i] = (f32)clamped;
             scaled[i] = (f32)(clamped * (g_MouseInvert[i] ? -1.0 : 1.0) / range);

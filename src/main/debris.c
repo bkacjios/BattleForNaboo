@@ -91,12 +91,10 @@ void __cdecl Debris_LoadSheet(void)
             HalTexInfo* tex = (HalTexInfo*)(entry + 4);
             Bitmap_Relocate(tex, (u32)(uintptr_t)tex);
             *(u32*)(entry + 0x34) |= 0x80000000;
-            char name[16];
-            crt_sprintf(name, (const char*)RE_ADDR(0x005322AC), i);      // "npl%d"
-            *(char**)(entry + 0x28) = name;
             HalMaterial material;
+            crt_sprintf(material.name, (const char*)RE_ADDR(0x005322AC), i);     // "npl%d"
+            *(char**)(entry + 0x28) = material.name;
             material.flags = 1;
-            material.name[0] = 0;
             materials[i] = hal_MaterialCreateAuto(&material, tex, 0);
         }
         offset += (*(u32*)entry + 7) & ~3u;

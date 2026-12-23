@@ -202,7 +202,7 @@ RE_HOOK(0x004DF3D0, FxScroll_AddItem);
 
 void __fastcall FxScroll_RemoveFromSet(u32 unused, u8* item, u16 set)
 {
-    FxScroll_RemoveItem(&g_ScrollSets[set], item);
+    FxScroll_RemoveItem(&g_ScrollSets[set - 1], item);      // 1-4, as FxScroll_AddInst
 }
 RE_HOOK(0x004DF410, FxScroll_RemoveFromSet);
 

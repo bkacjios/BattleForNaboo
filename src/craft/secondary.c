@@ -173,16 +173,17 @@ void __fastcall Secondary_Reset(Secondary* s)
 RE_HOOK(0x004E1570, Secondary_Reset);
 
 // The unit's ammunition and upgrade, from the game's configuration.
+// Quirk: only the upgrades of unit 0 are looked up; the original passes the number of any other unit on in their place.
 void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
 {
-    u8 upgraded = 0;
+    u8 upgraded = unit;
     if (unit == 0) {
         switch (*(const s32*)(g_GameConfig + 0x110)) {
-        case 4:
-        case 5: upgraded = (g_ConfigFlags >> 2) & 1; break;
-        case 6: upgraded = (g_ConfigFlags >> 4) & 1; break;
-        case 7:
-        case 10: upgraded = (g_ConfigFlags >> 3) & 1; break;
+        case 2:
+        case 3: upgraded = (g_ConfigFlags >> 2) & 1; break;
+        case 4: upgraded = (g_ConfigFlags >> 4) & 1; break;
+        case 5:
+        case 8: upgraded = (g_ConfigFlags >> 3) & 1; break;
         }
     }
     const u8* craft = *(const u8* const*)(g_GameConfig + 0x6C);

@@ -111,7 +111,6 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
         m->radius = radius;
         m->angle = angle;
         m->pos = frame->pos;
-        m->jinkT = 0.0f;
         m->jink = 0.0f;
         m->swaying = 0;
         m->swayPhase = 0.0f;

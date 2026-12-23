@@ -489,7 +489,7 @@ void __fastcall Camera_LiftCorners(u32 player, Camera* cam)
             hit.t = 1.0f;
         else if (!(hit.t >= 0.0f))
             hit.t = 0.0f;
-        long double up = d.y - (long double)hit.t * d.y;
+        long double up = (long double)hit.t * d.y - d.y;
         cam->body.frame.pos.y = hal_Rounded(up + cam->body.frame.pos.y);
         total = hal_Rounded(up + total);
     }
