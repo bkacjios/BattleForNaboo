@@ -18,11 +18,11 @@ RE_VAR(0x0053A4FC, const HalMatrix44* P32, g_d3dProjection);   // DL opcode 6
 RE_VAR_DEF(0x0053A4FC, 4, const HalMatrix44* P32, g_d3dProjection);
 #define g_d3dClipMatrix     RE_ARRAY(0x0053A888, f32)
 #define g_d3dModulate    RE_GLOBAL(0x0059E83B, u32)                  // R, G, B, A
-RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);   // DL opcode 0x63: x, y, z masks, then offsets
-RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);   // DL opcode 0x69: x, y, z minima, then sizes
-#define g_d3dUnk59e848   RE_GLOBAL(0x0059E848, u32)                  // DL opcode 0x66
-RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);   // DL opcode 0x64: 4 s16 per entry
-RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);   // DL opcode 0x65
+RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
+RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
+#define g_d3dUnk59e848   RE_GLOBAL(0x0059E848, const void*)          // DL opcode 0x66
+RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
+RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);           // DL opcode 0x65
 #define g_d3dForceUnlit  RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
 #define g_d3dEnvMap      RE_GLOBAL(0x0059E856, u8)
@@ -33,13 +33,10 @@ RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);   // DL opcode 0x65
 
 enum { MAX_CALL_DEPTH = 8 };
 
-#define U8(o)  (*(const u8*)(p + (o)))
 #define U16(o) (*(const u16*)(p + (o)))
-#define S16(o) (*(const s16*)(p + (o)))
 #define U32(o) (*(const u32*)(p + (o)))
-#define S32(o) (*(const s32*)(p + (o)))
 #define F32(o) (*(const f32*)(p + (o)))
-#define PTR(o) (*(u8* const*)(p + (o)))
+#define PTR    (((const DLCmdPointer*)p)->ptr)
 
 // A projection that only maps z to w for the device's own clipping and fog: the vertices arrive transformed. Returns
 // the last HRESULT, or 1 if farV is not above nearV.
@@ -200,7 +197,7 @@ static inline void SetTexture(const u8* p)
         return;
 
     u32 flags = g_d3d.texture->flags;
-    if (!(g_d3d.caps[0x68] & 0x10)) {
+    if (!(((const D3DDEVICEDESC7*)g_d3d.caps)->dpcTriCaps.dwTextureAddressCaps & D3DPTADDRESSCAPS_INDEPENDENTUV)) {
         SetTSS(D3DTSS_ADDRESS, (flags & 0x3000000) ? 1 : 3);
     } else {
         SetTSS(D3DTSS_ADDRESSU, (flags & 0x2000000) ? 1 : 3);
@@ -289,7 +286,8 @@ static inline void BeginView(void)
     if (g_d3d.borderBottom)
         d3d_ClearBorders(0, (u16)(g_halModeHeight - g_d3d.borderBottom - 1), g_halWidth, g_halModeHeight);
     if (g_d3d.useZBuffer)
-        SetRS(D3DRENDERSTATE_ZENABLE, (*(const u32*)(g_d3d.caps + 0x44) & 0x40000) ? 2 : 1);
+        SetRS(D3DRENDERSTATE_ZENABLE,
+              (((const D3DDEVICEDESC7*)g_d3d.caps)->dpcTriCaps.dwRasterCaps & D3DPRASTERCAPS_WBUFFER) ? 2 : 1);
     d3d_SetDepthState(1, 1);
     SetRS(D3DRENDERSTATE_TEXTUREPERSPECTIVE, 1);
     SetRS(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
@@ -297,35 +295,35 @@ static inline void BeginView(void)
 
 // DL opcode 0x60: a sprite at each vertex of a heightmap, 32 vertices per row. The sprite's colour and size come from
 // the tables of the heightmap, indexed by the vertex's two last bytes.
-static inline void HeightmapSprites(const u8* p)
+static inline void HeightmapSprites(const DLCmdPoints* c)
 {
-    const u8* data = PTR(4);
-    const u8* hm = PTR(0x2c);
-    for (u32 row = 0; row < U32(8); row++) {
-        d3d_TransformVertices(data, 32, 0);
+    const HalPoint* pt = c->points;
+    const HalHeightmap* hm = c->map;
+    for (u32 row = 0; row < c->rows; row++) {
+        d3d_TransformVertices(pt, 32, 0);
         const D3DTLVert* tl = TL_VERTS;
         const D3DClipVert* clip = CLIP_VERTS;
-        for (u32 i = 0; i < 32; i++, tl++, clip++, data += 8) {
-            if (!(U32(0x28) & (1u << i)) || clip->code != 0)
+        for (u32 i = 0; i < 32; i++, tl++, clip++, pt++) {
+            if (!(c->enabled & (1u << i)) || clip->code != 0)
                 continue;
-            u32 sizeIndex = data[6] >> 2;
-            const u8* col = *(u8* const*)(hm + 0x14) + (data[7] >> 2) * 4;
+            u32 sizeIndex = pt->size >> 2;
+            const u8* col = hm->colours[pt->colour >> 2];
             u8 rgba[4];
             for (int k = 0; k < 4; k++)
-                rgba[k] = (u8)((col[k] * U8(0x0c + k)) >> 8);
-            const u16* size = *(const u16* const*)(hm + 0x18) + sizeIndex * 2;
-            f32 sx = (x87)F32(0x18) * F32(0x10) * (x87)0.5f * (s32)size[0] * (x87)(1.0f / 65536.0f);
-            x87 sy = (x87)F32(0x1c) * F32(0x14) * (x87)0.5f * (s32)size[1] * (x87)(1.0f / 65536.0f);
+                rgba[k] = (u8)((col[k] * c->rgba[k]) >> 8);
+            const u16* size = hm->sizes[sizeIndex];
+            f32 sx = (x87)c->width * c->texWidth * (x87)0.5f * (s32)size[0] * (x87)(1.0f / 65536.0f);
+            x87 sy = (x87)c->height * c->texHeight * (x87)0.5f * (s32)size[1] * (x87)(1.0f / 65536.0f);
             if (!(sx >= 1.0f))
                 sx = 1.0f;
-            else if (sx > F32(0x20))
-                sx = F32(0x20);
+            else if (sx > c->maxWidth)
+                sx = c->maxWidth;
             if (!(sy >= 1.0f))
                 sy = 1.0f;
-            else if (sy > F32(0x24))
-                sy = F32(0x24);
-            f32 v1 = (x87)1.0f / F32(0x14) + (x87)1.0f;
-            f32 u1 = (x87)1.0f / F32(0x10) + (x87)1.0f;
+            else if (sy > c->maxHeight)
+                sy = c->maxHeight;
+            f32 v1 = (x87)1.0f / c->texHeight + (x87)1.0f;
+            f32 u1 = (x87)1.0f / c->texWidth + (x87)1.0f;
             f32 y1 = sy + tl->y;
             f32 x1 = (x87)sx + tl->x;
             f32 y0 = (x87)tl->y - sy;
@@ -373,7 +371,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             depth++;
             // fall through
         case 0x01:                              // jump
-            p = PTR(4);
+            p = (u8*)PTR;
             block = hal_DLBlockFromData(p);
             break;
         case 0x03:
@@ -386,11 +384,11 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 0x14;
             break;
         case 0x05:                              // clip matrix = projection * modelview
-            hal_Mtx44MulMtx(g_d3dProjection, *(const HalMatrix* const*)(p + 4), (HalMatrix44*)g_d3dClipMatrix);
+            hal_Mtx44MulMtx(g_d3dProjection, PTR, (HalMatrix44*)g_d3dClipMatrix);
             p += 8;
             break;
         case 0x06:
-            g_d3dProjection = *(const HalMatrix44* const*)(p + 4);
+            g_d3dProjection = PTR;
             p += 8;
             break;
         case 0x07:
@@ -419,12 +417,14 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             g_d3d.material = &g_halMaterials[U16(2)];
             p += 4;
             break;
-        case 0x0b:                              // load vertices
-            d3d_TransformVertices(PTR(4), U32(0x0c), p[1]);
+        case 0x0b: {                            // load vertices
+            const DLCmdVertices* c = (const DLCmdVertices*)p;
+            d3d_TransformVertices(c->verts, c->numVerts, c->floatVerts);
             if (g_d3d.lightingOn)
-                light_SetVertexArrays(PTR(4), PTR(0x0c), p[1], PTR(8), p[2]);
+                light_SetVertexArrays(c->verts, c->numVerts, c->floatVerts, c->normals, c->floatNormals);
             p += 0x14;
             break;
+        }
         case 0x0c:                              // screen transform
             *(u32*)&g_d3d.screenX = U32(4);
             *(u32*)&g_d3d.screenY = U32(8);
@@ -523,15 +523,15 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 4;
             break;
         case 0x53:
-            light_SetMatrix(*(const HalMatrix* const*)(p + 4));
+            light_SetMatrix(PTR);
             p += 8;
             break;
         case 0x60:
-            HeightmapSprites(p);
+            HeightmapSprites((const DLCmdPoints*)p);
             p += 0x30;
             break;
         case 0x61:
-            d3d_UpdateParticles(p, &age);
+            d3d_UpdateParticles((const DLCmdMovePoints*)p, &age);
             p += 0x20;
             break;
         case 0x62:
@@ -539,19 +539,19 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 8;
             break;
         case 0x63:
-            g_d3dRespawnBox = (const s16*)PTR(4);
+            g_d3dRespawnBox = PTR;
             p += 8;
             break;
         case 0x64:
-            g_d3dVelocityA = (const s16*)PTR(4);
+            g_d3dVelocityA = PTR;
             p += 8;
             break;
         case 0x65:
-            g_d3dVelocityB = (const s16*)PTR(4);
+            g_d3dVelocityB = PTR;
             p += 8;
             break;
         case 0x66:
-            g_d3dUnk59e848 = U32(4);
+            g_d3dUnk59e848 = PTR;
             p += 8;
             break;
         case 0x67:
@@ -563,7 +563,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 4;
             break;
         case 0x69:
-            g_d3dWrapBox = (const s16*)PTR(4);
+            g_d3dWrapBox = PTR;
             p += 8;
             break;
         case 0x70:

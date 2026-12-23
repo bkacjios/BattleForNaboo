@@ -160,22 +160,39 @@ typedef struct HalSprite {
     u32  rgba;                  /* +0x28 */
 } HalSprite;
 
-/* A cell of a heightmap. */
+/* A sprite of a heightmap object: ground of the first game, here rain, snow and the sparks of the engines. */
+typedef struct HalPoint {
+    s16  pos[3];
+    u8   size;                  /* +0x06 four times the entry of HalHeightmap.sizes */
+    u8   colour;                /* +0x07 four times the entry of HalHeightmap.colours */
+} HalPoint;
+
+/* How it moves (DL opcode 0x61). */
+typedef struct HalPointState {
+    u16  age;                   /* +0x00 in 1/4096 of its life */
+    u16  rate;                  /* +0x02 of its age, for a second */
+    u8   velocityA;             /* +0x04 entries of the cell's velocities */
+    u8   velocityB;
+    u8   unk_06[2];
+} HalPointState;
+
+/* 32 of them. */
 typedef struct HalHeightCell {
-    u32  enabled;               /* +0x00 */
+    u32  enabled;               /* +0x00 a bit for each point */
     u32  unk_04;
     struct HalHeightCell * P32 next; /* +0x08 */
-    u32  unk_0c;                /* +0x0c  DL opcode 0x66 */
-    u32  unk_10;                /* +0x10  DL opcode 0x64 */
-    u32  unk_14;                /* +0x14  DL opcode 0x65 */
-    u8   data[4];               /* +0x18 */
+    HalPointState * P32 state;       /* +0x0c  DL opcode 0x66 */
+    s16 (* P32 velocityA)[4];        /* +0x10  DL opcode 0x64 */
+    s16 (* P32 velocityB)[4];        /* +0x14  DL opcode 0x65 */
+    HalPoint points[32];        /* +0x18 */
 } HalHeightCell;
+RE_LAYOUT(HalHeightCell, 0x118);
 
 enum {
     HALHM_CELLS  = 0x0001,      /* drawn cell by cell */
     HALHM_DETAIL = 0x0002,      /* with a second set of passes first */
-    HALHM_UNK8   = 0x0008,      /* DL opcode 0x69 */
-    HALHM_UNK4000 = 0x4000      /* DL opcode 0x63 */
+    HALHM_WRAP   = 0x0008,      /* points that leave wrapBox come in on the other side */
+    HALHM_RESPAWN = 0x4000      /* points begin again somewhere in respawnBox */
 };
 
 /* Geometry of a HALOBJ_HEIGHTMAP object. */
@@ -183,19 +200,23 @@ typedef struct HalHeightmap {
     u32  flags;                 /* +0x00 HALHM_* */
     u16  material;              /* +0x04 */
     u16  size;                  /* +0x06 a multiple of 32 */
-    f32  unk_08;
-    f32  unk_0c;
+    f32  width;                 /* +0x08 of a point, in textures */
+    f32  height;
     u8   rgba[4];               /* +0x10 alpha 0: not drawn */
-    u32  unk_14[3];
-    f32  unk_20;
-    f32  unk_24;
+    const u8 (* P32 colours)[4];     /* +0x14 */
+    const u16 (* P32 sizes)[2];      /* +0x18 */
+    u16  unk_1c;
+    u16  unk_1e;
+    f32  maxWidth;              /* +0x20 on the screen */
+    f32  maxHeight;
     HalHeightCell * P32 cells;       /* +0x28 */
-    f32  unk_2c;
-    u32  unk_30;
-    u32  unk_34;
-    u8   unk_38[0x10];          /* +0x38 DL opcode 0x69 */
-    u8   unk_48[4];             /* +0x48 DL opcode 0x63 */
+    f32  frameTime;             /* +0x2c */
+    s16  velocity[4];           /* +0x30 of all points; the last is not used */
+    s16  wrapBox[8];            /* +0x38 DL opcode 0x69: x, y, z minima, then sizes */
+    s16  respawnBox[8];         /* +0x48 DL opcode 0x63: x, y, z masks, then offsets */
+    u8   unk_58[8];
 } HalHeightmap;
+RE_LAYOUT(HalHeightmap, 0x60);
 
 /* Node of a sort bucket while a mesh is compiled. */
 typedef struct HalSortNode {
@@ -545,7 +566,7 @@ typedef struct HalDebugChar {
 
 // ---------------------------------------------------------------- lights (light.c)
 
-void __fastcall light_SetVertexArrays(const void* verts, void* vertsExtra, u8 vertsFloat, const void* normals,
+void __fastcall light_SetVertexArrays(const void* verts, u32 numVerts, u8 vertsFloat, const void* normals,
                                       u8 normalsFloat);
 void __fastcall light_SetMatrix(const HalMatrix* m);
 void __cdecl light_InitPool(void);

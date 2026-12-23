@@ -2,24 +2,11 @@
 // of a four-component value.
 #include "re/hook.h"
 #include "hal/hal.h"
+#include "world/anim.h"
 
-// 8-byte entries, searched by key.
-typedef struct KeyEntry {
-    u16 key, a, b, c;
-} KeyEntry;
-
-// What (*obj)->+0x40 points at.
-typedef struct KeyList {
-    u8 unk_00[0x20];
-    f32 unk_20, unk_24;
-    u8 unk_28[8];
-    u32 count;                  /* +0x30 */
-    KeyEntry* P32 entries;          /* +0x34 */
-} KeyList;
-
-static inline const KeyList* KeyList_Of(const void* obj)
+static inline const AnimData* AnimData_Of(const ModelInst* inst)
 {
-    return RE_AT(RE_AT(obj, const u8* P32) + 0x40, const KeyList* P32);
+    return inst->def->unk_40;
 }
 
 u32 __cdecl Anim_Zero_4A33D0(void)
@@ -39,25 +26,25 @@ void __cdecl Anim_Nothing_4A6220(void)
 RE_HOOK(0x004A6220, Anim_Nothing_4A6220);
 
 // Makes the offsets of a loaded block into pointers.
-void __fastcall Anim_Relocate(u8* block)
+void __fastcall Anim_Relocate(AnimData* block)
 {
-    RE_AT(block + 0x2c, u32) += (u32)block;
-    RE_AT(block, u32) = 0;
-    for (u32 i = 0; i < RE_AT(block + 0x28, u32); i++) {
-        u8* e = RE_AT(block + 0x2c, u8* P32) + i * 0x20;
-        if (RE_AT(e + 0x10, u32) > 0)
-            RE_AT(e + 0x14, u32) += (u32)block;
+    *(u32*)&block->tracks += (u32)block;
+    block->def = NULL;
+    for (u32 i = 0; i < block->numTracks; i++) {
+        AnimTrack* e = &block->tracks[i];
+        if (e->numPos > 0)
+            *(u32*)&e->pos += (u32)block;
         else
-            RE_AT(e + 0x14, u32) = 0;
-        if (RE_AT(e + 0x18, u32) > 0)
-            RE_AT(e + 0x1c, u32) += (u32)block;
+            e->pos = NULL;
+        if (e->numRot > 0)
+            *(u32*)&e->rot += (u32)block;
         else
-            RE_AT(e + 0x1c, u32) = 0;
+            e->rot = NULL;
     }
-    if (RE_AT(block + 0x30, u32) > 0)
-        RE_AT(block + 0x34, u32) += (u32)block;
+    if (block->numEntries > 0)
+        *(u32*)&block->entries += (u32)block;
     else
-        RE_AT(block + 0x34, u32) = 0;
+        block->entries = NULL;
 }
 RE_HOOK(0x004A3620, Anim_Relocate);
 
@@ -74,32 +61,32 @@ void __fastcall Anim_Normalize4(f32* v)
 }
 RE_HOOK(0x004A3CF0, Anim_Normalize4);
 
-x87_ret __fastcall Anim_Get20(const void* obj)
+x87_ret __fastcall Anim_Get20(const ModelInst* inst)
 {
-    const KeyList* l = KeyList_Of(obj);
-    return l ? l->unk_20 : 0.0f;
+    const AnimData* l = AnimData_Of(inst);
+    return l ? l->start : 0.0f;
 }
 RE_HOOK(0x004A4220, Anim_Get20);
 
-x87_ret __fastcall Anim_Get24(const void* obj)
+x87_ret __fastcall Anim_Get24(const ModelInst* inst)
 {
-    const KeyList* l = KeyList_Of(obj);
-    return l ? l->unk_24 : 0.0f;
+    const AnimData* l = AnimData_Of(inst);
+    return l ? l->end : 0.0f;
 }
 RE_HOOK(0x004A4250, Anim_Get24);
 
 // The three values of the entry with this key. The search stops at the first entry below the key.
-u8 __fastcall Anim_FindKey(const void* obj, u32 key, u16* a, u16* b, u16* c)
+u8 __fastcall Anim_FindKey(const ModelInst* inst, u32 key, u16* a, u16* b, u16* c)
 {
-    const KeyList* l = KeyList_Of(obj);
+    const AnimData* l = AnimData_Of(inst);
     if (!l)
         return 0;
-    for (u32 i = 0; i < l->count; i++) {
-        u16 k = l->entries[i].key;
+    for (u32 i = 0; i < l->numEntries; i++) {
+        u16 k = l->entries[i].frame;
         if ((u16)key == k) {
-            *a = l->entries[i].a;
-            *b = l->entries[i].b;
-            *c = l->entries[i].c;
+            *a = l->entries[i].end;
+            *b = l->entries[i].unk_04;
+            *c = l->entries[i].mark;
             return 1;
         }
         if ((u16)key > k)
@@ -110,20 +97,20 @@ u8 __fastcall Anim_FindKey(const void* obj, u32 key, u16* a, u16* b, u16* c)
 RE_HOOK(0x004A4280, Anim_FindKey);
 
 // Copies the entries with keys from first to last, at most max; returns how many.
-u32 __fastcall Anim_CopyKeys(const void* obj, u32 first, u32 last, KeyEntry* out, u32 max)
+u32 __fastcall Anim_CopyKeys(const ModelInst* inst, u32 first, u32 last, AnimEntry* out, u32 max)
 {
-    const KeyList* l = KeyList_Of(obj);
+    const AnimData* l = AnimData_Of(inst);
     if (!l)
         return 0;
     u32 i = 0;
-    for (; i < l->count; i++)
-        if (l->entries[i].key >= (u16)first)
+    for (; i < l->numEntries; i++)
+        if (l->entries[i].frame >= (u16)first)
             break;
-    if (i == l->count)
+    if (i == l->numEntries)
         return 0;
     u32 n = 0;
-    for (; i < l->count; i++) {
-        if (l->entries[i].key > (u16)last || n >= max)
+    for (; i < l->numEntries; i++) {
+        if (l->entries[i].frame > (u16)last || n >= max)
             break;
         out[n++] = l->entries[i];
     }
@@ -131,29 +118,29 @@ u32 __fastcall Anim_CopyKeys(const void* obj, u32 first, u32 last, KeyEntry* out
 }
 RE_HOOK(0x004A4310, Anim_CopyKeys);
 
-// For a key inside a run (from an entry with a = 1 to one with a = 0xffff): the key the run starts at.
-u8 __fastcall Anim_FindRunStart(const void* obj, u32 key, u16* out)
+// For a key inside a run (from an entry with end = 1 to one with 0xffff): the key the run starts at.
+u8 __fastcall Anim_FindRunStart(const ModelInst* inst, u32 key, u16* out)
 {
-    const KeyList* l = KeyList_Of(obj);
+    const AnimData* l = AnimData_Of(inst);
     if (!l)
         return 0;
     u16 start = 0;
     bool inside = false;
-    for (u32 i = 0; i < l->count; i++) {
-        const KeyEntry* e = &l->entries[i];
-        if (e->a == 1) {
-            start = e->key;
+    for (u32 i = 0; i < l->numEntries; i++) {
+        const AnimEntry* e = &l->entries[i];
+        if (e->end == 1) {
+            start = e->frame;
             inside = true;
         }
-        if (e->key == (u16)key) {
+        if (e->frame == (u16)key) {
             if (!inside)
                 return 0;
             *out = start;
             return 1;
         }
-        if (e->a == 0xffff)
+        if (e->end == 0xffff)
             inside = false;
-        if (e->key > (u16)key)
+        if (e->frame > (u16)key)
             break;
     }
     return 0;
@@ -161,14 +148,14 @@ u8 __fastcall Anim_FindRunStart(const void* obj, u32 key, u16* out)
 RE_HOOK(0x004A43B0, Anim_FindRunStart);
 
 // The key of the first run end at or after this key.
-u8 __fastcall Anim_FindRunEnd(const void* obj, u32 key, u16* out)
+u8 __fastcall Anim_FindRunEnd(const ModelInst* inst, u32 key, u16* out)
 {
-    const KeyList* l = KeyList_Of(obj);
+    const AnimData* l = AnimData_Of(inst);
     if (!l)
         return 0;
-    for (u32 i = 0; i < l->count; i++) {
-        if (l->entries[i].key >= (u16)key && l->entries[i].a == 0xffff) {
-            *out = l->entries[i].key;
+    for (u32 i = 0; i < l->numEntries; i++) {
+        if (l->entries[i].frame >= (u16)key && l->entries[i].end == 0xffff) {
+            *out = l->entries[i].frame;
             return 1;
         }
     }
@@ -176,18 +163,18 @@ u8 __fastcall Anim_FindRunEnd(const void* obj, u32 key, u16* out)
 }
 RE_HOOK(0x004A4450, Anim_FindRunEnd);
 
-void __fastcall Anim_InitState(u32* state, u32 table)
+void __fastcall Anim_InitState(AnimState* state, AnimSpan* spans)
 {
-    state[0] = 0;
-    state[10] = 0;
-    state[1] = table;
+    state->flags = 0;
+    state->frame = 0;
+    state->spans = spans;
 }
 RE_HOOK(0x004A44C0, Anim_InitState);
 
-// The length of entry n of the state's table.
-s32 __fastcall Anim_SpanLength(const u32* state, u32 n)
+// The length of span n of the state's table.
+s32 __fastcall Anim_SpanLength(const AnimState* state, u32 n)
 {
-    const u8* e = (const u8*)state[1] + n * 16;
-    return (s32)RE_AT(e + 2, const u16) - (s32)RE_AT(e, const u16);
+    const AnimSpan* e = &state->spans[n];
+    return (s32)e->end - (s32)e->start;
 }
 RE_HOOK(0x004A4960, Anim_SpanLength);

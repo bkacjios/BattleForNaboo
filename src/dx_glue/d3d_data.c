@@ -10,19 +10,14 @@
 #include "dx_glue/d3d.h"
 
 RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
-RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);   // DL opcode 0x63: x, y, z masks, then offsets
+RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
 RE_VAR_DEF(0x0059E840, 4, const s16* P32, g_d3dRespawnBox);
-RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);   // DL opcode 0x69: x, y, z minima, then sizes
+RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
 RE_VAR_DEF(0x0059E844, 4, const s16* P32, g_d3dWrapBox);
-RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);   // DL opcode 0x64: 4 s16 per entry
+RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
 RE_VAR_DEF(0x0059E84C, 4, const s16* P32, g_d3dVelocityA);
-RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);   // DL opcode 0x65
+RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);           // DL opcode 0x65
 RE_VAR_DEF(0x0059E850, 4, const s16* P32, g_d3dVelocityB);
-#define U8(o)  (*(const u8*)(p + (o)))
-#define S16(o) (*(const s16*)(p + (o)))
-#define U32(o) (*(const u32*)(p + (o)))
-#define S32(o) (*(const s32*)(p + (o)))
-#define PTR(o) (*(u8* P32 const*)(p + (o)))
 
 u8* __fastcall d3dtex_GetPaletteData(u16 palette)
 {
@@ -290,37 +285,35 @@ u8 d3d_IsAlphaTestSupported(void)
 }
 RE_HOOK(0x00421A30, d3d_IsAlphaTestSupported);
 
-// DL opcode 0x61: advance the particles of a heightmap cell. Each has a position (s16 x, y, z and two bytes) and a
-// state: u16 age, u16 speed, two velocity table indices. An old particle is moved into the respawn box, or disabled
+// DL opcode 0x61: advance the particles of a heightmap cell. An old particle is moved into the respawn box, or disabled
 // (flags 0x4000 clear). flags: 0x2000 no ageing, 0x40 and 0x20 age into the two bytes, 0x380 and 0x1c00 the two
 // velocity tables (indexed by state byte, age or vertex), 8 wrap around the box. *age keeps the last computed age, which
 // particles without ageing use.
-void d3d_UpdateParticles(const u8* p, u32* age)
+void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age)
 {
-    u8* pos = PTR(4);
-    u8* state = PTR(8);
-    s32 dt = S32(0x14);
-    u32 mask = **(u32* P32 const*)(p + 0x1c);
+    HalPoint* pt = cmd->points;
+    HalPointState* st = cmd->state;
+    s32 dt = cmd->dt;
+    u32 mask = cmd->cell->enabled;
     s32 min[3], max[3], size[3];
-    if (U8(0x18) & 8) {
+    if (cmd->flags & 8) {
         for (int k = 0; k < 3; k++) {
             min[k] = g_d3dWrapBox[k];
             size[k] = g_d3dWrapBox[4 + k];
             max[k] = size[k] + min[k];
         }
     }
-    for (u32 i = 0; i < 32; i++, pos += 8, state += 8) {
+    for (u32 i = 0; i < 32; i++, pt++, st++) {
         u32 bit = 1u << i;
         if (!(mask & bit))
             continue;
-        u16* st = (u16*)state;
-        s16* v = (s16*)pos;
-        if (!(U32(0x18) & 0x2000)) {
-            st[0] += (u16)(((u32)st[1] * (u32)dt) >> 12);
-            if (st[0] >= 0x1000) {
+        s16* v = pt->pos;
+        if (!(cmd->flags & 0x2000)) {
+            st->age += (u16)(((u32)st->rate * (u32)dt) >> 12);
+            if (st->age >= 0x1000) {
                 do {
-                    st[0] += 0xf000;
-                    if (!(U32(0x18) & 0x4000)) {
+                    st->age += 0xf000;
+                    if (!(cmd->flags & 0x4000)) {
                         mask &= ~bit;
                         goto next;
                     }
@@ -328,33 +321,33 @@ void d3d_UpdateParticles(const u8* p, u32* age)
                         u16 r = (u16)game_Rand();
                         v[k] = (s16)((r & (u16)g_d3dRespawnBox[k]) + (u16)g_d3dRespawnBox[4 + k]);
                     }
-                    st[0] += (u16)(((u32)st[1] * (u32)dt) >> 12);
-                } while (st[0] >= 0x1000);
+                    st->age += (u16)(((u32)st->rate * (u32)dt) >> 12);
+                } while (st->age >= 0x1000);
             }
-            *age = st[0] >> 4;
-            if (U8(0x18) & 0x40)
-                pos[6] = *age & 0xfc;
-            if (U8(0x18) & 0x20)
-                pos[7] = *age & 0xfc;
+            *age = st->age >> 4;
+            if (cmd->flags & 0x40)
+                pt->size = *age & 0xfc;
+            if (cmd->flags & 0x20)
+                pt->colour = *age & 0xfc;
         }
         s32 at[3];
         for (int k = 0; k < 3; k++)
-            at[k] = S16(0x0c + 2 * k) * dt + (s32)((u32)(s32)v[k] << 12);
-        u32 flags = U32(0x18);
+            at[k] = cmd->velocity[k] * dt + (s32)((u32)(s32)v[k] << 12);
+        u32 flags = cmd->flags;
         if (flags & 0x380) {
-            u32 n = (flags & 0x100) ? state[4] : (flags & 0x80) ? *age >> 3 : i;
+            u32 n = (flags & 0x100) ? st->velocityA : (flags & 0x80) ? *age >> 3 : i;
             for (int k = 0; k < 3; k++)
                 at[k] += g_d3dVelocityA[n * 4 + k] * dt;
         }
-        flags = U32(0x18);
+        flags = cmd->flags;
         if (flags & 0x1c00) {
-            u32 n = (flags & 0x800) ? state[5] : (flags & 0x400) ? *age >> 3 : i;
+            u32 n = (flags & 0x800) ? st->velocityB : (flags & 0x400) ? *age >> 3 : i;
             for (int k = 0; k < 3; k++)
                 at[k] += g_d3dVelocityB[n * 4 + k] * dt;
         }
         for (int k = 0; k < 3; k++)
             at[k] >>= 12;
-        if (U8(0x18) & 8) {
+        if (cmd->flags & 8) {
             for (int k = 0; k < 3; k++) {
                 if (at[k] < min[k])
                     at[k] += size[k];
@@ -366,5 +359,5 @@ void d3d_UpdateParticles(const u8* p, u32* age)
             v[k] = (s16)at[k];
     next:;
     }
-    **(u32* P32 const*)(p + 0x1c) = mask;
+    cmd->cell->enabled = mask;
 }

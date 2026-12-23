@@ -19,6 +19,7 @@
 #include <bgfx/c99/bgfx.h>
 #include "bgfx_glue/modern.h"
 #include "bgfx_glue/modern_window.h"
+#include "world/ground.h"
 
 #define g_halWidth      RE_GLOBAL(0x005F54C0, s16)
 #define g_halViewHeight RE_GLOBAL(0x005F54C2, s16)
@@ -30,7 +31,7 @@
 #define g_d3dModulate     RE_ARRAY(0x0059E83B, u8)              // R, G, B, A
 RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);
 RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);
-#define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, u32)
+#define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, const void* P32)
 RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);
 RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);
 #define g_d3dForceUnlit   RE_GLOBAL(0x0059E854, u8)
@@ -717,28 +718,27 @@ static void DrawRect(const u8* rgba, f32 x0, f32 y0, f32 x1, f32 y1, f32 u0, f32
 }
 
 // A sprite at each vertex of a heightmap (HeightmapSprites of d3d_exec.c), 32 vertices per row.
-static void HeightmapSprites(const u8* p)
+static void HeightmapSprites(const DLCmdPoints* c)
 {
-    const f32* f = (const f32*)p;
-    const u8* data = *(const u8* P32 const*)(p + 4);
-    const u8* hm = *(const u8* P32 const*)(p + 0x2c);
-    const f32 v1 = 1.0f / f[5] + 1.0f, u1 = 1.0f / f[4] + 1.0f;
-    for (u32 row = 0; row < *(const u32*)(p + 8); row++) {
-        Transform(data, 32, 0);
-        for (u32 i = 0; i < 32; i++, data += 8) {
+    const HalPoint* pt = c->points;
+    const HalHeightmap* hm = c->map;
+    const f32 v1 = 1.0f / c->texHeight + 1.0f, u1 = 1.0f / c->texWidth + 1.0f;
+    for (u32 row = 0; row < c->rows; row++) {
+        Transform(pt, 32, 0);
+        for (u32 i = 0; i < 32; i++, pt++) {
             Project(&s_verts[i]);
-            if (!(*(const u32*)(p + 0x28) & (1u << i)) || s_verts[i].code)
+            if (!(c->enabled & (1u << i)) || s_verts[i].code)
                 continue;
             const D3DTLVert* tl = &s_verts[i].tl;
-            const u8* col = *(u8* P32 const*)(hm + 0x14) + (data[7] >> 2) * 4;
-            const u16* size = *(const u16* P32 const*)(hm + 0x18) + (data[6] >> 2) * 2;
+            const u8* col = hm->colours[pt->colour >> 2];
+            const u16* size = hm->sizes[pt->size >> 2];
             u8 rgba[4];
             for (int k = 0; k < 4; k++)
-                rgba[k] = (u8)((col[k] * p[0x0c + k]) >> 8);
-            f32 sx = f[6] * f[4] * 0.5f * (f32)size[0] * (1.0f / 65536.0f);
-            f32 sy = f[7] * f[5] * 0.5f * (f32)size[1] * (1.0f / 65536.0f);
-            sx = !(sx >= 1.0f) ? 1.0f : sx > f[8] ? f[8] : sx;
-            sy = !(sy >= 1.0f) ? 1.0f : sy > f[9] ? f[9] : sy;
+                rgba[k] = (u8)((col[k] * c->rgba[k]) >> 8);
+            f32 sx = c->width * c->texWidth * 0.5f * (f32)size[0] * (1.0f / 65536.0f);
+            f32 sy = c->height * c->texHeight * 0.5f * (f32)size[1] * (1.0f / 65536.0f);
+            sx = !(sx >= 1.0f) ? 1.0f : sx > c->maxWidth ? c->maxWidth : sx;
+            sy = !(sy >= 1.0f) ? 1.0f : sy > c->maxHeight ? c->maxHeight : sy;
             DrawRect(rgba, tl->x - sx, tl->y - sy, tl->x + sx, tl->y + sy, 0.0f, 0.0f, u1, v1, tl->z, tl->rhw);
         }
     }
@@ -904,10 +904,10 @@ int modern_AllocVerts(void)
     return s_verts != NULL;
 }
 
-// The level's ground (main/shadows.c): from +0x34 the way to its sun, by which the game moves its own shadow pictures.
+// The level's ground (main/shadows.c): lightDir is the way to its sun, by which the game moves its own shadow pictures.
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
-#define g_Ground        RE_GLOBAL(0x00543120, const u8* P32)
+#define g_Ground        RE_GLOBAL(0x00543120, const GroundMap* P32)
 
 void modern_RtNoteCamera(const HalMatrix* camera)
 {
@@ -921,7 +921,7 @@ void modern_RtNoteCamera(const HalMatrix* camera)
         const int sun = g_HasGround && !g_LevelHasRooms && g_Ground;
         s_cameraHasSun[s_cameraCount] = (u8)sun;
         if (sun)
-            memcpy(s_cameraSun[s_cameraCount], g_Ground + 0x34, sizeof s_cameraSun[0]);
+            memcpy(s_cameraSun[s_cameraCount], &g_Ground->lightDir, sizeof s_cameraSun[0]);
     }
     s_cameraCount++;
 }
@@ -986,8 +986,7 @@ static void RtStatsFrame(double gather, double build, double submit, u32 tris, u
 }
 
 #define U16(o) (*(const u16*)(p + (o)))
-#define U32(o) (*(const u32*)(p + (o)))
-#define PTR(o) (*(void* P32*)(p + (o)))
+#define PTR    ((void*)((const DLCmdPointer*)p)->ptr)
 
 u8 modern_RenderFrame(u8* dl)
 {
@@ -1036,7 +1035,7 @@ u8 modern_RenderFrame(u8* dl)
             stack[depth++].block = block;
             [[fallthrough]];
         case 0x01:                              // jump
-            p = PTR(4);
+            p = PTR;
             block = hal_DLBlockFromData(p);
             break;
         case 0x03:                              // clear {target, depth, -, R, G, B, A}
@@ -1049,14 +1048,14 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x14;
             break;
         case 0x05:                              // model view matrix
-            if (s_modelView != PTR(4))              // the rooms of a level load the same one again: one object
+            if (s_modelView != PTR)              // the rooms of a level load the same one again: one object
                 s_object = (s_object + 1) & 0xffffff;   // exact in a float
-            s_modelView = PTR(4);
+            s_modelView = PTR;
             hal_Mtx44MulMtx(s_projection, s_modelView, &s_clipMatrix);
             p += 8;
             break;
         case 0x06:
-            s_projection = PTR(4);
+            s_projection = PTR;
             s_viewLens[12] = s_projection->m[0];
             s_viewLens[13] = s_projection->m[5];
             p += 8;
@@ -1077,13 +1076,15 @@ u8 modern_RenderFrame(u8* dl)
             g.textured = g.alphaTest = 0;
             p += 4;
             break;
-        case 0x0b:                              // vertices
-            Transform(PTR(4), U32(0x0c), p[1]);
+        case 0x0b: {                            // vertices
+            const DLCmdVertices* c = (const DLCmdVertices*)p;
+            Transform(c->verts, c->numVerts, c->floatVerts);
             if (g.lighting)
-                light_SetVertexArrays(PTR(4), PTR(0x0c), p[1], PTR(8), p[2]);
+                light_SetVertexArrays(c->verts, c->numVerts, c->floatVerts, c->normals, c->floatNormals);
             s_polyRow = -1;
             p += 0x14;
             break;
+        }
         case 0x0c: {                            // screen transform
             const f32* f = (const f32*)(p + 4);
             g.screenX = f[0];
@@ -1195,15 +1196,15 @@ u8 modern_RenderFrame(u8* dl)
             p += 4;
             break;
         case 0x53:
-            light_SetMatrix((const HalMatrix*)PTR(4));
+            light_SetMatrix((const HalMatrix*)PTR);
             p += 8;
             break;
         case 0x60:
-            HeightmapSprites(p);
+            HeightmapSprites((const DLCmdPoints*)p);
             p += 0x30;
             break;
         case 0x61:
-            d3d_UpdateParticles(p, &age);
+            d3d_UpdateParticles((const DLCmdMovePoints*)p, &age);
             p += 0x20;
             break;
         case 0x62:
@@ -1211,19 +1212,19 @@ u8 modern_RenderFrame(u8* dl)
             p += 8;
             break;
         case 0x63:
-            g_d3dRespawnBox = PTR(4);
+            g_d3dRespawnBox = PTR;
             p += 8;
             break;
         case 0x64:
-            g_d3dVelocityA = PTR(4);
+            g_d3dVelocityA = PTR;
             p += 8;
             break;
         case 0x65:
-            g_d3dVelocityB = PTR(4);
+            g_d3dVelocityB = PTR;
             p += 8;
             break;
         case 0x66:
-            g_d3dUnk59e848 = U32(4);
+            g_d3dUnk59e848 = PTR;
             p += 8;
             break;
         case 0x67:
@@ -1236,7 +1237,7 @@ u8 modern_RenderFrame(u8* dl)
             p += 4;
             break;
         case 0x69:
-            g_d3dWrapBox = PTR(4);
+            g_d3dWrapBox = PTR;
             p += 8;
             break;
         case 0x70:

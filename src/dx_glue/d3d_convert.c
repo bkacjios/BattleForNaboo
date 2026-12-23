@@ -5,8 +5,13 @@
 #define g_d3dTexFormats     RE_ARRAY(0x0059E3E0, D3DTexFormat)      // [D3D_MAX_TEXFORMATS]
 #define g_d3dTexFormatIndex RE_ARRAY(0x0053AEE0, u32)               // [D3D_FMT_COUNT]
 
-// Offset of lpSurface in a DDSURFACEDESC2 and its size.
-enum { DESC_SURFACE = 0x24, DESC_SIZE = 0x7c };
+// A DDSURFACEDESC2, without ddraw.h.
+typedef struct SurfaceDesc {
+    u8 unk_00[0x24];
+    u8* P32 surface;            // +0x24
+    u8 unk_28[0x54];
+} SurfaceDesc;
+RE_LAYOUT(SurfaceDesc, 0x7c);
 
 #define FMT(e) (e)->rShift, (e)->rBits, (e)->gShift, (e)->gBits, (e)->bShift, (e)->bBits, (e)->aShift, (e)->aBits
 // The 16 bit routine for a format of kind RGB16, else the 32 bit one.
@@ -33,7 +38,7 @@ u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip,
     u16 w = t->width, h = t->height;
     u8 ok = 1;
     for (s32 i = 0; i < t->mipCount; i++) {
-        u8* dst = *(u8* P32 const*)((const u8*)levels + i * DESC_SIZE + DESC_SURFACE);
+        u8* dst = ((const SurfaceDesc*)levels)[i].surface;
         u32 flags = t->flags;
         const D3DTexFormat* e;
         switch (flags & 7) {
@@ -79,10 +84,10 @@ u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip,
             break;
         case 2:             // 1555
             if (flags & 0x0c000000) {
-                u32 plane[2] = { (u32)mip[i + 1], (u8)alphaShift };
+                const BlitAlpha plane = { mip[i + 1], (u8)alphaShift };
                 e = Format(D3D_FMT_RGB1555_ALPHA);
                 BY_DEPTH(e, hal_Blit1555To)(dst, w, h, (const u16*)mip[i], srcW, srcH, FMT(e), NULL,
-                                            (flags & 0x08000000) ? 1 : 2, plane);
+                                            (flags & 0x08000000) ? 1 : 2, &plane);
             } else {
                 e = Format(D3D_FMT_RGB1555);
                 BY_DEPTH(e, hal_Blit1555To)(dst, w, h, (const u16*)mip[i], srcW, srcH, FMT(e), colourKey, 0, NULL);
@@ -114,12 +119,12 @@ u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip,
                     hal_BlitI4ToAI88(dst, w, h, mip[i], srcW, srcH, NULL, 0xc);
             } else if (flags & 0x0c000000) {
                 u32 mode = (flags & 0x08000000) ? 1 : 2;
-                u32 plane[2] = { (u32)mip[i + 1], (u8)alphaShift };
+                const BlitAlpha plane = { mip[i + 1], (u8)alphaShift };
                 e = Format(D3D_FMT_I4_ALPHA);
                 if (!IS_GREY(e))
-                    BY_DEPTH(e, hal_BlitI4AlphaPlaneTo)(dst, w, h, mip[i], srcW, srcH, FMT(e), mode, plane);
+                    BY_DEPTH(e, hal_BlitI4AlphaPlaneTo)(dst, w, h, mip[i], srcW, srcH, FMT(e), mode, &plane);
                 else if (e->gBits != 4)         // Quirk: nothing for an AI44 format
-                    hal_BlitI4AlphaPlaneToAI88(dst, w, h, mip[i], srcW, srcH, mode, plane);
+                    hal_BlitI4AlphaPlaneToAI88(dst, w, h, mip[i], srcW, srcH, mode, &plane);
             } else if (flags & 0x40000000) {
                 e = Format(D3D_FMT_I4_ALPHA);
                 if (!IS_GREY(e))
@@ -153,13 +158,13 @@ u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip,
                     BY_DEPTH(e, hal_BlitI8To)(dst, w, h, mip[i], srcW, srcH, FMT(e), NULL, 4);
             } else if (flags & 0x0c000000) {
                 u32 mode = (flags & 0x08000000) ? 1 : 2;
-                u32 plane[2] = { (u32)mip[i + 1], (u8)alphaShift };
+                const BlitAlpha plane = { mip[i + 1], (u8)alphaShift };
                 e = Format(D3D_FMT_I8_ALPHA);
                 if (IS_GREY(e))
                     (e->gBits == 4 ? hal_BlitI8AlphaPlaneToAI44 : hal_BlitI8AlphaPlaneToAI88)(dst, w, h, mip[i], srcW,
-                                                                                               srcH, mode, plane);
+                                                                                               srcH, mode, &plane);
                 else
-                    BY_DEPTH(e, hal_BlitI8AlphaPlaneTo)(dst, w, h, mip[i], srcW, srcH, FMT(e), mode, plane);
+                    BY_DEPTH(e, hal_BlitI8AlphaPlaneTo)(dst, w, h, mip[i], srcW, srcH, FMT(e), mode, &plane);
             } else if (flags & 0x40000000) {
                 e = Format(D3D_FMT_I8_ALPHA);
                 if (IS_GREY(e))

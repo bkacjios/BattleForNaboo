@@ -4,28 +4,28 @@
 // actors with the detail level, moves the static actors out of the first table, snaps the level's box to the spawn
 // grid and loads the model package.
 #include "world/l3d_local.h"
+#include "ai/ai_move.h"
 #include "main/hal_helper.h"
+#include "main/light_set.h"
 #include "world/spline.h"
 
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 
-RE_VAR_DEF(0x0054C4D4, 4, void* P32, g_LevelBuf_54C4D4);
 RE_VAR_DEF(0x0054C508, 4, void* P32, g_LevelBuf_54C508);
 
-RE_FUNC(0x00431100, void, __fastcall, Model_LoadPackage,
-        (const char* name, void* tint, u32 objFlags, u32 texFlags, u32 a, u32 b, u32 c));
-RE_FUNC(0x00431A90, u32, __fastcall, Model_IsLoaded_431A90, (const char* name));
+RE_VAR_DEF(0x0054C4D4, 4, void* P32, g_LevelBuf_54C4D4);
+
 RE_FUNC(0x00443F20, u8, __fastcall, World_Unk_443F20, (s32 flag));
 RE_FUNC(0x00449970, void, __fastcall, World_Unk_449970, (LevelActor* zone));
 RE_FUNC(0x004CDF90, void, __cdecl, Radar_ClearList, (void));
 RE_FUNC(0x004CDFB0, void, __fastcall, Radar_AddToList, (LevelActor* zone));
 RE_FUNC(0x004E70B0, u32, __cdecl, World_Unk_4E70B0, (void));
 
-#define g_Unk_54310C     RE_GLOBAL(0x0054310C, u8)     // the light direction comes from g_Unk_543120
-#define g_Unk_543120     RE_GLOBAL(0x00543120, u8* P32)
-RE_VAR(0x0055B618, u8* P32, g_LightSet);   // light direction at +0x424, light colour at +0x430
+#define g_Unk_54310C     RE_GLOBAL(0x0054310C, u8)     // the light direction comes from g_Map
+#define g_Map     RE_GLOBAL(0x00543120, const GroundMap* P32)
+RE_VAR(0x0055B618, LightSet* P32, g_LightSet);
 
 typedef struct LevelBounds {
     f32 min[3], max[3];
@@ -162,15 +162,15 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->numPaths > 0) {
-        f->paths = (u8* P32*)((u8*)f + (u32)f->paths);
+        f->paths = (AiPathDef* P32*)((u8*)f + (u32)f->paths);
         for (u32 i = 0; i < f->numPaths; i++) {
             RelocateEntry(f->paths, i);
-            u8* p = f->paths[i];
-            Relocate(p + 0x0c, p);
-            Relocate(p + 0x24, p);
-            if (*(u32*)(p + 0x28) != 0)
-                *(u32*)(p + 0x2c) += (u32)p;
-            *(u32*)(p + 0x30) = ACTOR_NONE;
+            AiPathDef* p = f->paths[i];
+            Relocate(&p->name, p);
+            Relocate(&p->lengths, p);
+            if (p->numEvents != 0)
+                *(u32*)&p->events += (u32)p;
+            p->users = ACTOR_NONE;
         }
     } else {
         f->paths = NULL;
@@ -209,13 +209,13 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->num_40 > 0) {
-        f->table_44 = (u8* P32*)((u8*)f + (u32)f->table_44);
+        f->table_44 = (LevelZone* P32*)((u8*)f + (u32)f->table_44);
         for (u32 i = 0; i < f->num_40; i++) {
             RelocateEntry(f->table_44, i);
-            u8* p = f->table_44[i];
-            Relocate(p + 0x0c, p);
-            *(u32*)(p + 0x1c) += (u32)p;
-            *(u32*)(p + 0x24) += (u32)p;
+            LevelZone* p = f->table_44[i];
+            Relocate(&p->name, p);
+            *(u32*)&p->planes += (u32)p;
+            *(u32*)&p->nodes += (u32)p;
         }
     }
 
@@ -243,17 +243,17 @@ u32 __fastcall L3d_Load(const char* level)
     World_Unk_4E70B0();
 
     if (g_LightSet != NULL) {
-        HalVec3* dir = (HalVec3*)(g_LightSet + 0x424);
+        HalVec3* dir = &g_LightSet->sun.dir;
         if (g_Unk_54310C && g_StartLevel != 8) {
-            *dir = *(HalVec3*)(g_Unk_543120 + 0x34);
+            *dir = g_Map->lightDir;
         } else {
             if (g_Unk_54310C || g_LevelHasRooms)
                 *dir = (HalVec3){1.0f, 1.0f, 1.0f};
             else
                 *dir = (HalVec3){1.0f, 0.0f, -1.0f};
-            hal_VecNormalize((HalVec3*)(g_LightSet + 0x424));
+            hal_VecNormalize(&g_LightSet->sun.dir);
         }
-        *(HalVec3*)(g_LightSet + 0x430) = (HalVec3){1.0f, 1.0f, 1.0f};
+        g_LightSet->sun.color = (HalVec3){1.0f, 1.0f, 1.0f};
     }
     Spawn_Init();
     Spawn_LoadTypes();
@@ -347,10 +347,10 @@ s32 __fastcall Actor_GetValue(LevelActor* actor)
     switch (actor->type) {
     case 0x03:
         if (actor->objId != ACTOR_NONE && Obj_Get(actor->objId) != NULL)
-            return (s32)*(f32*)(g_GameConfig + 0xec);
+            return (s32)g_PlayerCraft->unk_EC;
         break;
     case 0x15: case 0x2a: case 0x32: case 0x33:
-        return *(s32*)((u8*)actor + 0x64);
+        return *(const s32*)&actor->condition;     // another block, for these types
     }
     return -1;
 }
@@ -449,14 +449,14 @@ LevelActor* __fastcall L3d_FindByName(const char* name)
 }
 RE_HOOK(0x004829A0, L3d_FindByName);
 
-// Of a record that holds a list (count at +0x1c, entries at +0x24): count, entries and the last entry but one.
-void __fastcall L3d_GetList(const LevelFile* file, u32* out, const char* name)
+// Of a path: the count, the lengths and the last of them but one.
+void __fastcall L3d_GetList(const LevelFile* file, LevelPathList* out, const char* name)
 {
-    u8* a = (u8*)L3d_FindIn(file, name);
+    const AiPathDef* a = (const AiPathDef*)L3d_FindIn(file, name);
     if (a != NULL && out != NULL) {
-        out[0] = *(u32*)(a + 0x1c);
-        out[1] = *(u32*)(a + 0x24);
-        out[2] = (*(u32* P32*)(a + 0x24))[(s32)(*(u32*)(a + 0x1c) - 2)];
+        out->count = a->numPoints;
+        out->lengths = a->lengths;
+        out->speed = a->lengths[a->numPoints - 2];
     }
 }
 RE_HOOK(0x00482A60, L3d_GetList);
@@ -472,7 +472,7 @@ ObjId __fastcall Actor_Spawn(LevelActor* actor)
         id = Obj_Create(handler, actor, (u16)flags, priority);
         actor->objId = id;
         if (actor->flags & ACTOR_UNK_200)
-            Obj_Get(id)[0x18] |= 0x20;
+            Obj_Get(id)->flags |= OBJF_NO_MSG4;
     }
     return id;
 }
@@ -492,7 +492,7 @@ typedef struct CraftModel {
 // Loads the model package of a craft. Returns 1, 0 when it is loaded already, -1 for an unknown name.
 u32 __fastcall Actor_LoadCraftModel(const char* name)
 {
-    if (Model_IsLoaded_431A90(name) != 0)
+    if (Model_Find(name) != NULL)
         return 0;
     s32 i = 0;
     while (g_CraftModels[i].name != NULL && strcmp(g_CraftModels[i].name, name) != 0)

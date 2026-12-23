@@ -80,6 +80,16 @@ typedef struct GroundMap {
     u16* P32 lightLists;            /* +0x70 a count, then numbers of lights */
 } GroundMap;
 
+// The node the ground is drawn with, at 0x543140, and how far the level is seen.
+typedef struct GroundNode {
+    HalNode node;               /* +0x00 */
+    HalNodeData data;           /* +0x10 */
+    HalObject object;           /* +0x44 its lists are the ground and the water */
+    f32 distance[5];            /* +0x94 in squares: the end and the start of the fade; the change to the coarse shape */
+    f32 sink;                   /* +0xa8 */
+} GroundNode;
+RE_LAYOUT(GroundNode, 0xac);
+
 u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face);
 u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT,
                              WorldHit* hit, u32 mask);

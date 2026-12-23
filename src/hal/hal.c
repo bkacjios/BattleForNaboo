@@ -456,18 +456,18 @@ void __cdecl hal_RenderUnlock(void)
 }
 RE_HOOK(0x0040CEB0, hal_RenderUnlock);
 
-void __fastcall hal_ClearObjectViewFlags(u8* object)
+void __fastcall hal_ClearObjectViewFlags(HalObject* object)
 {
-    *(u32*)(object + 0x2C) = 0;
+    object->flags2 = 0;
 }
 RE_HOOK(0x0040CEE0, hal_ClearObjectViewFlags);
 
 // Queues the object's block chain for freeing and drops its cache flags. No limit check.
-void __fastcall hal_UncacheObject(u8* object)
+void __fastcall hal_UncacheObject(HalObject* object)
 {
-    g_halUncacheList[g_halUncacheCount] = *(HalDLBlock* P32*)(object + 0x3C);
+    g_halUncacheList[g_halUncacheCount] = object->dlBlocks;
     g_halUncacheCount++;
-    *(u32*)(object + 8) &= ~0x18u;
+    object->flags &= ~0x18u;
 }
 RE_HOOK(0x0040CF00, hal_UncacheObject);
 

@@ -17,27 +17,29 @@ RE_VAR(0x005F52B8, HalMatrix* P32, g_halMatrixPoolCur);
 static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
     dl = DLReserve(dl, 8);
-    dl[0] = op;
-    *(const void* P32*)(dl + 4) = p;
+    DLCmdPointer* c = (DLCmdPointer*)dl;
+    c->op = op;
+    c->ptr = p;
     return dl + 8;
 }
 
-// DL opcode 0x60: the parameters of the map, or of one cell.
-static inline u8* EmitMap(u8* dl, const void* data, u32 count, const HalHeightmap* hm, const u16* texture, u32 last)
+// The parameters of the map, or of one cell.
+static inline u8* EmitMap(u8* dl, const HalPoint* points, u32 rows, const HalHeightmap* hm, const u16* texture, u32 enabled)
 {
     dl = DLReserve(dl, 0x30);
-    dl[0] = 0x60;
-    *(const void* P32*)(dl + 4) = data;
-    *(u32*)(dl + 8) = count;
-    *(u32*)(dl + 0xc) = *(const u32*)hm->rgba;
-    *(f32*)(dl + 0x10) = (f32)texture[3];
-    *(f32*)(dl + 0x14) = (f32)texture[4];
-    *(f32*)(dl + 0x18) = hm->unk_08;
-    *(f32*)(dl + 0x1c) = hm->unk_0c;
-    *(f32*)(dl + 0x20) = hm->unk_20;
-    *(f32*)(dl + 0x24) = hm->unk_24;
-    *(u32*)(dl + 0x28) = last;
-    *(const HalHeightmap* P32*)(dl + 0x2c) = hm;
+    DLCmdPoints* c = (DLCmdPoints*)dl;
+    c->op = 0x60;
+    c->points = points;
+    c->rows = rows;
+    *(u32*)c->rgba = *(const u32*)hm->rgba;
+    c->texWidth = (f32)texture[3];
+    c->texHeight = (f32)texture[4];
+    c->width = hm->width;
+    c->height = hm->height;
+    c->maxWidth = hm->maxWidth;
+    c->maxHeight = hm->maxHeight;
+    c->enabled = enabled;
+    c->map = hm;
     return dl + 0x30;
 }
 
@@ -100,41 +102,44 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
 
     if (hm->flags & HALHM_CELLS) {
         if (hm->flags & HALHM_DETAIL) {
-            u32 last64 = 0, last65 = 0, last66 = 0;
-            if (hm->flags & HALHM_UNK8)
-                dl = EmitPointer(dl, 0x69, hm->unk_38);
-            if (hm->flags & HALHM_UNK4000)
-                dl = EmitPointer(dl, 0x63, hm->unk_48);
+            const s16 (*lastA)[4] = NULL;
+            const s16 (*lastB)[4] = NULL;
+            const HalPointState* lastState = NULL;
+            if (hm->flags & HALHM_WRAP)
+                dl = EmitPointer(dl, 0x69, hm->wrapBox);
+            if (hm->flags & HALHM_RESPAWN)
+                dl = EmitPointer(dl, 0x63, hm->respawnBox);
             for (const HalHeightCell* cell = hm->cells; cell != NULL; cell = cell->next) {
                 if (!cell->enabled)
                     continue;
-                if (cell->unk_10 != last64) {
-                    dl = EmitPointer(dl, 0x64, (const void*)cell->unk_10);
-                    last64 = cell->unk_10;
+                if (cell->velocityA != lastA) {
+                    dl = EmitPointer(dl, 0x64, cell->velocityA);
+                    lastA = cell->velocityA;
                 }
-                if (cell->unk_14 != last65) {
-                    dl = EmitPointer(dl, 0x65, (const void*)cell->unk_14);
-                    last65 = cell->unk_14;
+                if (cell->velocityB != lastB) {
+                    dl = EmitPointer(dl, 0x65, cell->velocityB);
+                    lastB = cell->velocityB;
                 }
-                if (cell->unk_0c != last66) {
-                    dl = EmitPointer(dl, 0x66, (const void*)cell->unk_0c);
-                    last66 = cell->unk_0c;
+                if (cell->state != lastState) {
+                    dl = EmitPointer(dl, 0x66, cell->state);
+                    lastState = cell->state;
                 }
                 dl = DLReserve(dl, 0x20);
-                dl[0] = 0x61;
-                *(const void* P32*)(dl + 4) = cell->data;
-                *(u32*)(dl + 8) = cell->unk_0c;
-                *(u32*)(dl + 0xc) = hm->unk_30;
-                *(u32*)(dl + 0x10) = hm->unk_34;
-                *(s32*)(dl + 0x14) = (s32)(hm->unk_2c * 4096.0f);
-                *(u32*)(dl + 0x18) = hm->flags;
-                *(const HalHeightCell* P32*)(dl + 0x1c) = cell;
+                DLCmdMovePoints* c = (DLCmdMovePoints*)dl;
+                c->op = 0x61;
+                c->points = (HalPoint*)cell->points;
+                c->state = cell->state;
+                ((u32*)c->velocity)[0] = ((const u32*)hm->velocity)[0];
+                ((u32*)c->velocity)[1] = ((const u32*)hm->velocity)[1];
+                c->dt = (s32)(hm->frameTime * 4096.0f);
+                c->flags = hm->flags;
+                c->cell = (HalHeightCell*)cell;
                 dl += 0x20;
             }
         }
         for (const HalHeightCell* cell = hm->cells; cell != NULL; cell = cell->next) {
             if (cell->enabled)
-                dl = EmitMap(dl, cell->data, 1, hm, texture, cell->enabled);
+                dl = EmitMap(dl, cell->points, 1, hm, texture, cell->enabled);
         }
     } else {
         dl = EmitMap(dl, obj->verts, (u32)hm->size >> 5, hm, texture, 0xffffffff);

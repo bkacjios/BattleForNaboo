@@ -43,7 +43,7 @@ static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8* P32* mip
 {
     const u8* src = mip[level];
     const u16 w = t->w >> level, h = t->h >> level, sw = t->srcW >> level, sh = t->srcH >> level;
-    const u32 plane[2] = {(fl & TEX_PLANE) ? (u32)mip[level + 1] : 0, alphaShift};
+    const BlitAlpha plane = {(fl & TEX_PLANE) ? mip[level + 1] : NULL, alphaShift};
     const u32 mode = (fl & 0x08000000) ? 1 : 2;
     if (!w || !h || !sw || !sh)
         return;
@@ -64,7 +64,7 @@ static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8* P32* mip
         break;
     case 2:
         if (fl & TEX_PLANE)
-            hal_Blit1555To32(dst, w, h, (const u16*)src, sw, sh, RGBA8, NULL, mode, plane);
+            hal_Blit1555To32(dst, w, h, (const u16*)src, sw, sh, RGBA8, NULL, mode, &plane);
         else
             hal_Blit1555To32(dst, w, h, (const u16*)src, sw, sh, RGBA8, key, 0, NULL);
         break;
@@ -80,7 +80,7 @@ static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8* P32* mip
         else if (fl & TEX_INTENSITY_A)
             hal_BlitI4To32(dst, w, h, src, sw, sh, RGBA8, NULL, 4);
         else if (fl & TEX_PLANE)
-            hal_BlitI4AlphaPlaneTo32(dst, w, h, src, sw, sh, RGBA8, mode, plane);
+            hal_BlitI4AlphaPlaneTo32(dst, w, h, src, sw, sh, RGBA8, mode, &plane);
         else
             hal_BlitI4To32(dst, w, h, src, sw, sh, RGBA8, key, 0);
         break;
@@ -90,7 +90,7 @@ static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8* P32* mip
         else if (fl & TEX_INTENSITY_A)
             hal_BlitI8To32(dst, w, h, src, sw, sh, RGBA8, NULL, 4);
         else if (fl & TEX_PLANE)
-            hal_BlitI8AlphaPlaneTo32(dst, w, h, src, sw, sh, RGBA8, mode, plane);
+            hal_BlitI8AlphaPlaneTo32(dst, w, h, src, sw, sh, RGBA8, mode, &plane);
         else
             hal_BlitI8To32(dst, w, h, src, sw, sh, RGBA8, key, 0);
         break;

@@ -149,15 +149,15 @@ void __fastcall Terrain_Ramp(s32 sign, s32 amount, f32 from, f32 to, s32* start,
 }
 RE_HOOK(0x004717D0, Terrain_Ramp);
 
-void __thiscall Terrain_SetDraw(const u8* draw, f32 dt)
+void __thiscall Terrain_SetDraw(const GroundNode* draw, f32 dt)
 {
     const s32 eyeX = (s32)(((long double)g_EyeX - g_EyeCellX) * 65536.0f);
     const s32 eyeZ = (s32)(((long double)g_EyeZ - g_EyeCellZ) * 65536.0f);
     s32 fade[4], sink[4], fog[4], far[4], amount, farAmount;
     u8 rgb[4], farRgb[4];
     f32 start, end;
-    Terrain_Ramp(-1, 0x7fff, RE_AT(draw + 0x98, f32), RE_AT(draw + 0x94, f32), &fade[0], &fade[1], &fade[2], &fade[3]);
-    Terrain_Ramp(1, 0x7fff, 0.0f, hal_Rounded((long double)g_MapScaleX * RE_AT(draw + 0xa8, f32) * g_Gravity * 0.25f + 5.0f),
+    Terrain_Ramp(-1, 0x7fff, draw->distance[1], draw->distance[0], &fade[0], &fade[1], &fade[2], &fade[3]);
+    Terrain_Ramp(1, 0x7fff, 0.0f, hal_Rounded((long double)g_MapScaleX * draw->sink * g_Gravity * 0.25f + 5.0f),
                  &sink[0], &sink[1], &sink[2], &sink[3]);
     Fog_Update(rgb, farRgb, &start, &end, &amount, &farAmount, dt);
     Terrain_Ramp(-1, amount, 0.0f, hal_Rounded((long double)g_MapScaleX * g_Gravity * start * 0.25f), &fog[0], &fog[1], &fog[2],
@@ -179,7 +179,7 @@ void __thiscall Terrain_SetDraw(const u8* draw, f32 dt)
 }
 RE_HOOK(0x00471410, Terrain_SetDraw);
 
-void __fastcall Terrain_SetDetail(const u8* draw, s32 lod)
+void __fastcall Terrain_SetDetail(const GroundNode* draw, s32 lod)
 {
     const s32 step = 1 << lod;
     s32 lift = lod == 1 ? 0xd000 : 0xb000;
@@ -188,7 +188,7 @@ void __fastcall Terrain_SetDetail(const u8* draw, s32 lod)
     const long double diagonal = sqrtl(2.0);
     const s32 amount = lod >= 1 ? 0 : 0x7fff;
     s32 blend[4];
-    Terrain_Ramp(-1, amount, hal_Rounded(diagonal * step + RE_AT(draw + 0x9c + lod * 4, f32)), RE_AT(draw + 0xa0 + lod * 4, f32),
+    Terrain_Ramp(-1, amount, hal_Rounded(diagonal * step + draw->distance[2 + lod]), draw->distance[3 + lod],
                  &blend[0], &blend[1], &blend[2], &blend[3]);
     Draw_SetDetail(&g_GroundDL, g_VertexStride[lod] << 2, step, step * step, lift, blend[0], blend[1], blend[2],
                    blend[3]);
@@ -306,11 +306,11 @@ RE_HOOK(0x004727C0, Outline_NextEdge);
 
 // Splits the rows of the near list: what is within the second circle stays, what is outside goes to the far lists, as
 // double squares. Rows are taken in pairs.
-void __fastcall Terrain_SplitSpans(const u8* draw)
+void __fastcall Terrain_SplitSpans(const GroundNode* draw)
 {
     DrawSpan all = kNoSpan, circle;
     s32 k = 3, side = 1, empty[2] = { 0, 0 };
-    Circle_Start(&circle, 1, hal_Rounded(sqrtl(2.0) + RE_AT(draw + 0xa0, f32)));
+    Circle_Start(&circle, 1, hal_Rounded(sqrtl(2.0) + draw->distance[3]));
     for (s32 row = g_FirstRow[0]; row <= g_LastRow[0]; row += 2, k++) {
         Circle_NextRow(&circle, 1);
         all = Join(all, circle);
@@ -357,7 +357,7 @@ void __fastcall Terrain_SplitSpans(const u8* draw)
 RE_HOOK(0x00472320, Terrain_SplitSpans);
 
 // Goes down the outline of the view, a polygon in squares, and notes the columns of each row.
-void __fastcall Terrain_FindSpans(const u8* draw, const s32* outline, const f32 (*points)[2])
+void __fastcall Terrain_FindSpans(const GroundNode* draw, const s32* outline, const f32 (*points)[2])
 {
     s32 edge[2] = { -1, -1 }, column[2] = { 0, 0 }, before[2], right[2] = { 0, 0 }, at = 0;
     f32 leftX[2] = { 1.0f, 1.0f }, leftZ[2] = { 1.0f, 1.0f }, stepX[2] = { 0.0f, 0.0f }, stepZ[2] = { 0.0f, 0.0f };
@@ -366,7 +366,7 @@ void __fastcall Terrain_FindSpans(const u8* draw, const s32* outline, const f32 
     g_FirstRow[0] = 3;
     g_CameraRow[0] = top - g_EyeCellZ + 3;
     DrawSpan circle;
-    Circle_Start(&circle, 0, hal_Rounded(sqrtl(2.0) * 0.5f + RE_AT(draw + 0x94, f32)));
+    Circle_Start(&circle, 0, hal_Rounded(sqrtl(2.0) * 0.5f + draw->distance[0]));
     const s32 end = top - bottom + 4;
     s32 row = 3;
     for (; row < end; row++) {
@@ -606,7 +606,7 @@ void __fastcall Terrain_DrawColumns(u8 right, s32 lod, s32 x, s32 firstZ, s32 la
 RE_HOOK(0x004708D0, Terrain_DrawColumns);
 
 // The far ground, then the near one; of each what is left of the camera, from the edge inwards, then the right.
-void __thiscall Terrain_DrawGround(const u8* draw, f32 dt)
+void __thiscall Terrain_DrawGround(const GroundNode* draw, f32 dt)
 {
     Terrain_SetDraw(draw, dt);
     for (s32 lod = 1; lod >= 0; lod--) {

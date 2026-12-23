@@ -21,15 +21,15 @@ RE_VAR_DEF(0x0054BDD8, 4, u8* P32, g_SplineData);
 // An empty function in this build: the read of a record that is not in memory.
 RE_FUNC(0x004290F0, void, __fastcall, Spline_ReadRecord_4290F0, (s32 slot, u32 offset, u32 length, void* dest));
 
-// Record `index` of a set (its records start at the offset in set +8). user +0x44 keeps the handle of its cache entry.
+// Record `index` of a set. The point keeps the handle of its cache entry.
 // Without the file in memory nothing ever fills the entries.
-void* __fastcall Spline_Get(const void* set, void* user, s32 index)
+const SplineRecord* __fastcall Spline_Get(const SplineSet* set, SplinePoint* user, s32 index)
 {
-    u32 offset = *(const u32*)((const u8*)set + 8) + index * 0x6c;
+    u32 offset = set->offset + index * 0x6c;
     if (g_SplineData != NULL)
-        return g_SplineData + offset;
+        return (const SplineRecord*)(g_SplineData + offset);
 
-    u32* handle = (u32*)((u8*)user + 0x44);
+    u32* handle = &user->cacheHandle;
     u32 slot = *handle & 0x3f;
     if (g_SplineTags[slot] == *handle && g_SplineCache[slot].offset == offset)
         return &g_SplineCache[slot];
@@ -143,12 +143,12 @@ static inline long double Cubic_Numerator(long double p0, long double p1, long d
 void __fastcall Spline_Eval(const SplineSet* set, SplinePoint* out, f32 at)
 {
     s32 seg = Spline_FindSegment(set, out, at);
-    const u8* rec = Spline_Get(set, out, seg);
-    const HalVec3* p = (const HalVec3*)rec;
+    const SplineRecord* rec = Spline_Get(set, out, seg);
+    const HalVec3* p = rec->points;
     const f32* knots = set->knots;
     f32 into = hal_Rounded((long double)at - knots[seg]);
     f32 span = hal_Rounded((long double)knots[seg + 1] - knots[seg]);
-    f32 u = hal_Rounded((long double)Spline_EvalSeries((const f32*)(rec + 0x30), span, into) * 0.16666667f);
+    f32 u = hal_Rounded((long double)Spline_EvalSeries(rec->lengths, span, into) * 0.16666667f);
 
     f32 p0[3] = { p[0].x, p[0].y, p[0].z }, p1[3] = { p[1].x, p[1].y, p[1].z };
     f32 p2[3] = { p[2].x, p[2].y, p[2].z }, p3[3] = { p[3].x, p[3].y, p[3].z };
@@ -243,12 +243,12 @@ static inline void Cubic_Through(long double p0, long double p1, long double p2,
 void __fastcall Spline_EvalThrough(const SplineSet* set, SplinePoint* out, f32 at)
 {
     s32 seg = Spline_FindSegment(set, out, at);
-    const u8* rec = Spline_Get(set, out, seg);
-    const HalVec3* p = (const HalVec3*)rec;
+    const SplineRecord* rec = Spline_Get(set, out, seg);
+    const HalVec3* p = rec->points;
     const f32* knots = set->knots;
     f32 into = hal_Rounded((long double)at - knots[seg]);
     f32 span = hal_Rounded((long double)knots[seg + 1] - knots[seg]);
-    f32 u = hal_Rounded((long double)Spline_EvalSeries((const f32*)(rec + 0x30), span, into) * 0.5f);
+    f32 u = hal_Rounded((long double)Spline_EvalSeries(rec->lengths, span, into) * 0.5f);
 
     f32 p0[3] = { p[0].x, p[0].y, p[0].z }, p1[3] = { p[1].x, p[1].y, p[1].z };
     f32 p2[3] = { p[2].x, p[2].y, p[2].z }, p3[3] = { p[3].x, p[3].y, p[3].z };

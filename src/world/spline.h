@@ -6,11 +6,11 @@
 #include "hal/hal.h"
 
 typedef struct SplineRecord {
-    u8 data[0x6c];
+    HalVec3 points[4];
+    f32 lengths[15];            /* +0x30 series for the parameter from the length */
     u32 offset;                 /* +0x6c in the file */
 } SplineRecord;
 
-void* __fastcall Spline_Get(const void *set, void *user, s32 index);
 void __fastcall Spline_LoadFile(const char *level);
 void __cdecl Spline_CloseFile(void);
 
@@ -33,6 +33,7 @@ typedef struct SplinePoint {
     u32 cacheHandle;            /* +0x44 kept by Spline_Get */
 } SplinePoint;
 
+const SplineRecord* __fastcall Spline_Get(const SplineSet* set, SplinePoint* user, s32 index);
 s32 __fastcall Spline_FindSegment(const SplineSet* set, SplinePoint* user, f32 at);
 // ghidra: off
 x87_ret __thiscall Spline_EvalSeries(const f32* coef, f32 span, f32 x);
