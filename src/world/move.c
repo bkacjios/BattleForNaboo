@@ -8,7 +8,7 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
-#define g_Obstacles       RE_GLOBAL(0x005499AC, const u8* P32)    // records of 0x1c bytes, position first
+#define g_Obstacles       RE_GLOBAL(0x005499AC, const Obstacle* P32)
 #define g_PlayersObj      ((void*)RE_ADDR(0x0054C558))
 
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
@@ -19,13 +19,10 @@ RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
         (u32 room, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
 
-// The room of an instance.
-#define InstRoom(inst) RE_AT((u8*)(inst) + 0xe, u16)
-
 u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius,
                               WorldHit* hit, u32 mask)
 {
-    return World_QueryRoom(InstRoom(inst), self, from, step, radius, hit, mask);
+    return World_QueryRoom(inst->unk_0e, self, from, step, radius, hit, mask);
 }
 RE_HOOK(0x00497800, World_QueryStep);
 
@@ -74,7 +71,7 @@ static inline HalVec3 Subtracted(const HalVec3* a, const HalVec3* b)
 // Touching an obstacle: its normal becomes the level direction away from it, and the body steps out.
 static inline void PushFromObstacle(HalVec3* at, WorldHit* hit)
 {
-    const HalVec3* from = (const HalVec3*)(g_Obstacles + hit->object * 0x1c);
+    const HalVec3* from = &g_Obstacles[hit->object].pos;
     HalVec3 d;
     d.x = hal_Rounded((long double)at->x - from->x);
     long double dz = (long double)at->z - from->z;
@@ -153,7 +150,7 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
         WorldHit hit;
         if (!World_QueryStep(inst, self, &at, &step, radius, &hit, 0xff)) {
             if (g_LevelHasRooms)
-                World_TrackRoom(InstRoom(inst), &at, &next, &InstRoom(inst), 0, 0, 1);
+                World_TrackRoom(inst->unk_0e, &at, &next, &inst->unk_0e, 0, 0, 1);
             *vel = cur;
             body->frame.pos = Added(&offset, &next);
             break;
@@ -167,7 +164,7 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
             HalVec3 moved = at;
             count = 0;
             if (g_LevelHasRooms)
-                World_TrackRoom(InstRoom(inst), &old, &moved, &InstRoom(inst), 0, 0, 1);
+                World_TrackRoom(inst->unk_0e, &old, &moved, &inst->unk_0e, 0, 0, 1);
             base = cur;
         }
         if (!g_LevelHasRooms && g_Unk_54310c && hit.t == 0.0f)

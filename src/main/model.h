@@ -142,7 +142,7 @@ typedef struct ModelInst {
     u8     alpha;           // +0b
     u8     lod;             // +0c
     u8     sphereSlot;      // +0d in g_ModelSpheres, 0 = none
-    u16    unk_0e;
+    u16    unk_0e;              // its room
     ModelInstNode nodes[1]; // +10, then the HalObjects
 } ModelInst;
 

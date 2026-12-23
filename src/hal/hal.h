@@ -566,7 +566,7 @@ typedef struct HalDebugChar {
 
 // ---------------------------------------------------------------- lights (light.c)
 
-void __fastcall light_SetVertexArrays(const void* verts, void* vertsExtra, u8 vertsFloat, const void* normals,
+void __fastcall light_SetVertexArrays(const void* verts, u32 numVerts, u8 vertsFloat, const void* normals,
                                       u8 normalsFloat);
 void __fastcall light_SetMatrix(const HalMatrix* m);
 void __cdecl light_InitPool(void);

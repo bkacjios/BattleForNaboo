@@ -176,6 +176,7 @@ void __cdecl Spawn_Update(void);
 u8 __fastcall Actor_Despawn(LevelActor *actor);
 u8 __fastcall Actor_Requeue(LevelActor *actor);
 u8 __fastcall Spawn_IsNear(const HalVec3 *pos);
+struct GameObj;
 u32 __fastcall Actor_SceneryHandler(struct GameObj *obj, u32 msg, LevelActor *actor);
 s32 __fastcall Actor_CollectObjects(ObjId *out, s32 max, LevelActor *actor, s32 count);
 void __cdecl L3d_Nop_483FC0(void);

@@ -2,6 +2,7 @@
 // ghidra: 21
 #pragma once
 #include "hal/hal.h"
+#include "hal/hal_dl.h"
 #include "gsys/gsys.h"
 
 struct IDirectDraw7;
@@ -257,22 +258,28 @@ s32 __stdcall d3d_EnumModeCallback(const struct _DDSURFACEDESC2* desc, u8* count
 u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 borderBottom, u32 vsync);
 
 // d3d_convert.c
+
+// A separate alpha plane.
+typedef struct BlitAlpha {
+    const u8* P32 plane;
+    u32 log2Scale;              // +0x04
+} BlitAlpha;
 u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip, const u8* palette, u32 alphaShift,
                                   const u8* colourKey);
 
 // d3d_blit.c
 void __fastcall hal_BlitSetInvertAlpha(u8 invert);
 // ghidra: off
-void* __fastcall hal_BlitI4AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI4AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const BlitAlpha* alpha);
 void* __fastcall hal_BlitI4ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
 void* __fastcall hal_BlitI4To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
 void* __fastcall hal_BlitI4To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
 void* __fastcall hal_BlitI8To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
 void* __fastcall hal_BlitI8To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 flags);
-void* __fastcall hal_BlitI4AlphaPlaneTo16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
-void* __fastcall hal_BlitI4AlphaPlaneTo32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
-void* __fastcall hal_BlitI8AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const u32* alphaInfo);
-void* __fastcall hal_BlitI8AlphaPlaneToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI4AlphaPlaneTo16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const BlitAlpha* alpha);
+void* __fastcall hal_BlitI4AlphaPlaneTo32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const BlitAlpha* alpha);
+void* __fastcall hal_BlitI8AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const BlitAlpha* alpha);
+void* __fastcall hal_BlitI8AlphaPlaneToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode, const BlitAlpha* alpha);
 void* __fastcall hal_BlitIA88ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
 void* __fastcall hal_BlitIA44ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
 void* __fastcall hal_BlitIA88ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
@@ -280,16 +287,16 @@ void* __fastcall hal_BlitI4ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
 void* __fastcall hal_BlitIA44ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused);
 void* __fastcall hal_BlitI8ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
 void* __fastcall hal_BlitI8ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags);
-void* __fastcall hal_BlitI8AlphaPlaneTo16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
-void* __fastcall hal_BlitI8AlphaPlaneTo32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_BlitI8AlphaPlaneTo16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const BlitAlpha* alpha);
+void* __fastcall hal_BlitI8AlphaPlaneTo32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 planeMode, const BlitAlpha* alpha);
 void* __fastcall hal_BlitIA44To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
 void* __fastcall hal_BlitIA44To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
 void* __fastcall hal_BlitIA88To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
 void* __fastcall hal_BlitIA88To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
 void* __fastcall hal_BlitRGB24To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
 void* __fastcall hal_BlitRGB24To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB);
-void* __fastcall hal_Blit1555To16(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 planeMode, const u32* alphaInfo);
-void* __fastcall hal_Blit1555To32(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 planeMode, const u32* alphaInfo);
+void* __fastcall hal_Blit1555To16(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 planeMode, const BlitAlpha* alpha);
+void* __fastcall hal_Blit1555To32(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, const u8* keyRGB, u32 planeMode, const BlitAlpha* alpha);
 void* __fastcall hal_BlitRGB24ToARGB8332(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH);
 void* __fastcall hal_BlitRGBA32To16(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 unused);
 void* __fastcall hal_BlitRGBA32To32(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u8 rShift, u8 rBits, u8 gShift, u8 gBits, u8 bShift, u8 bBits, u8 aShift, u8 aBits, u32 unused);
@@ -330,7 +337,7 @@ void __fastcall d3d_ClearBorders(u16 x0, u16 y0, u16 x1, u16 y1);
 void __fastcall d3d_Clear(const u8* cmd);
 
 // d3d_data.c
-void d3d_UpdateParticles(const u8* p, u32* age);         // display list command 0x61
+void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age);         // display list command 0x61
 struct IDirectDrawPalette* __fastcall d3dtex_GetDDPalette(u16 palette);
 u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);

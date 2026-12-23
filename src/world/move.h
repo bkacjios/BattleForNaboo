@@ -13,7 +13,16 @@ typedef struct WorldHit {
     HalVec3 normal;             /* +0x10 */
     f32 t;                      /* +0x1c fraction of the step before the contact */
     f32 dist;                   /* +0x20 */
-    u8 unk_24[0x10];
+    union {
+        u8 unk_24[0x10];
+        struct {
+            f32 volume;         /* +0x24 of the shape hit, as in ModelHit */
+            void* P32 part;     /* +0x28 */
+            u16 room;           /* +0x2c */
+            u16 unk_2e;
+            ObjId objId;        /* +0x30 the object that was hit, 0xffff = none */
+        };
+    };
 } WorldHit;                     /* 0x34 */
 _Static_assert(sizeof(WorldHit) == 0x34, "WorldHit");
 

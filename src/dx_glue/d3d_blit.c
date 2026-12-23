@@ -3,6 +3,7 @@
 #include <string.h>
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "dx_glue/d3d.h"
 
 #define g_halBlitInvertAlpha RE_GLOBAL(0x0053A01C, u8)
 
@@ -50,14 +51,13 @@ RE_HOOK(0x00412540, hal_BlitExpandAlphaPlane);
 // An I4 nibble n expanded to a full byte.
 static inline u8 nib8(u8 n) { return (u8)(n | (n << 4)); }
 
-// 00412C60 (fastcall, ecx dst, edx dstW, stack dstH, src, srcW, srcH, planeMode, alphaInfo; ret 0x18): I4 colour plus a
-// separate alpha plane (alphaInfo[0] = plane, alphaInfo[1] = log2 of its scale) to AI88 (byte 0 intensity, byte 1
-// alpha). Quirk kept: the expanded alpha plane has srcW bytes per row but is read with a stride of srcW rounded up
+// 00412C60 (fastcall, ecx dst, edx dstW, stack dstH, src, srcW, srcH, planeMode, alpha; ret 0x18): I4 colour plus a
+// separate alpha plane to AI88 (byte 0 intensity, byte 1 alpha). Quirk kept: the expanded alpha plane has srcW bytes per row but is read with a stride of srcW rounded up
 // to even.
 void* __fastcall hal_BlitI4AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode,
-                                            const u32* alphaInfo)
+                                            const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     u32 pw = ((u32)srcW + 1) & 0xfffe;
     const u8* a = plane;
     for (u32 y = 0; y < srcH; y++) {
@@ -268,11 +268,11 @@ void* __fastcall hal_BlitI8To32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, const u8* keyRG
 RE_HOOK(0x00416D20, hal_BlitI8To32);
 
 // 00412D50 / 00412FD0: I4 colour plus alpha plane to a generic 16 or 32 bpp format (ecx dst, edx dstW, stack dstH, src,
-// srcW, srcH, eight channel parameters, planeMode, alphaInfo; ret 0x38). The alpha plane has srcW bytes per row but is read with
+// srcW, srcH, eight channel parameters, planeMode, alpha; ret 0x38). The alpha plane has srcW bytes per row but is read with
 // a stride of srcW rounded up to even, as in hal_BlitI4AlphaPlaneToAI88.
-void* __fastcall hal_BlitI4AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const u32* alphaInfo)
+void* __fastcall hal_BlitI4AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     ChFmt f = BLIT_FMT;
     u32 pw = ((u32)srcW + 1) & 0xfffe;
     const u8* a = plane;
@@ -294,9 +294,9 @@ void* __fastcall hal_BlitI4AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 p
 }
 RE_HOOK(0x00412D50, hal_BlitI4AlphaPlaneTo16);
 
-void* __fastcall hal_BlitI4AlphaPlaneTo32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const u32* alphaInfo)
+void* __fastcall hal_BlitI4AlphaPlaneTo32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     ChFmt f = BLIT_FMT;
     u32 pw = ((u32)srcW + 1) & 0xfffe;
     const u8* a = plane;
@@ -320,11 +320,11 @@ RE_HOOK(0x00412FD0, hal_BlitI4AlphaPlaneTo32);
 
 // ---- 8 bit and AI44 / AI88 targets ----------------------------------------------------------------------------------
 
-// 00414A70 (ecx dst, edx dstW, stack dstH, src, srcW, srcH, planeMode, alphaInfo; ret 0x18): I8 plus alpha plane to AI88.
+// 00414A70 (ecx dst, edx dstW, stack dstH, src, srcW, srcH, planeMode, alpha; ret 0x18): I8 plus alpha plane to AI88.
 void* __fastcall hal_BlitI8AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode,
-                                            const u32* alphaInfo)
+                                            const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     const u8* a = plane;
     for (u32 y = 0; y < srcH; y++) {
         for (u32 x = 0; x < srcW; x++) {
@@ -341,9 +341,9 @@ RE_HOOK(0x00414A70, hal_BlitI8AlphaPlaneToAI88);
 
 // 00414B30 (same arguments; ret 0x18): I8 plus alpha plane to AI44 (alpha in the high nibble, intensity in the low).
 void* __fastcall hal_BlitI8AlphaPlaneToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode,
-                                            const u32* alphaInfo)
+                                            const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     const u8* a = plane;
     for (u32 y = 0; y < srcH; y++) {
         for (u32 x = 0; x < srcW; x++) {
@@ -568,11 +568,11 @@ static u32 i8plane_pixel(void* p, const ChFmt* f)
     return ch_pack(f, v, v, v, a);
 }
 
-// 00414C00 / 00414EB0 (ecx dst, edx dstW, stack dstH, src, srcW, srcH, eight channel parameters, planeMode, alphaInfo; ret
+// 00414C00 / 00414EB0 (ecx dst, edx dstW, stack dstH, src, srcW, srcH, eight channel parameters, planeMode, alpha; ret
 // 0x38): I8 plus alpha plane to a generic 16 / 32 bpp format, padded to dstW x dstH.
-void* __fastcall hal_BlitI8AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const u32* alphaInfo)
+void* __fastcall hal_BlitI8AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     ChFmt f = BLIT_FMT;
     PlaneSt st = {src, plane};
     void* r = blit_rows(dst, dstW, dstH, srcH, srcW, 2, i8plane_pixel, &st, &f);
@@ -581,9 +581,9 @@ void* __fastcall hal_BlitI8AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 p
 }
 RE_HOOK(0x00414C00, hal_BlitI8AlphaPlaneTo16);
 
-void* __fastcall hal_BlitI8AlphaPlaneTo32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const u32* alphaInfo)
+void* __fastcall hal_BlitI8AlphaPlaneTo32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 planeMode, const BlitAlpha* alpha)
 {
-    u8* plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+    u8* plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     ChFmt f = BLIT_FMT;
     PlaneSt st = {src, plane};
     void* r = blit_rows(dst, dstW, dstH, srcH, srcW, 4, i8plane_pixel, &st, &f);
@@ -731,15 +731,15 @@ void* __fastcall hal_BlitRGB24To32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, const u8* ke
 RE_HOOK(0x00415D10, hal_BlitRGB24To32);
 
 // 00415260 (16) / 004155D0 (32): ARGB1555 to generic 16 / 32 bpp, padded to dstW x dstH (stack dstH, src, srcW, srcH,
-// eight channel parameters, keyRGB, planeMode, alphaInfo; ret 0x3c). planeMode & 3 selects an alpha plane taken from
-// alphaInfo as in the I4/I8 plane converters.
+// eight channel parameters, keyRGB, planeMode, alpha; ret 0x3c). planeMode & 3 selects an alpha plane taken from
+// alpha as in the I4/I8 plane converters.
 void* __fastcall hal_Blit1555To16(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, BLIT_FMT_ARGS,
-                                  const u8* keyRGB, u32 planeMode, const u32* alphaInfo)
+                                  const u8* keyRGB, u32 planeMode, const BlitAlpha* alpha)
 {
     ChFmt f = BLIT_FMT;
     u8* plane = NULL;
     if (planeMode & 3)
-        plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+        plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     RgbSt st = {NULL, src, keyRGB, plane, 0};
     void* r = blit_rows(dst, dstW, dstH, srcH, srcW, 2, argb1555_pixel, &st, &f);
     if (planeMode & 3)
@@ -749,12 +749,12 @@ void* __fastcall hal_Blit1555To16(u8* dst, u16 dstW, u16 dstH, const u16* src, u
 RE_HOOK(0x00415260, hal_Blit1555To16);
 
 void* __fastcall hal_Blit1555To32(u8* dst, u16 dstW, u16 dstH, const u16* src, u16 srcW, u16 srcH, BLIT_FMT_ARGS,
-                                  const u8* keyRGB, u32 planeMode, const u32* alphaInfo)
+                                  const u8* keyRGB, u32 planeMode, const BlitAlpha* alpha)
 {
     ChFmt f = BLIT_FMT;
     u8* plane = NULL;
     if (planeMode & 3)
-        plane = hal_BlitExpandAlphaPlane((const u8*)alphaInfo[0], srcW, srcH, (u8)alphaInfo[1], planeMode);
+        plane = hal_BlitExpandAlphaPlane(alpha->plane, srcW, srcH, (u8)alpha->log2Scale, planeMode);
     RgbSt st = {NULL, src, keyRGB, plane, 0};
     void* r = blit_rows(dst, dstW, dstH, srcH, srcW, 4, argb1555_pixel, &st, &f);
     if (planeMode & 3)

@@ -205,13 +205,14 @@ static inline u8* EmitHeader(u8* dl, const HalObject* geometry, const HalView* v
     dl[1] = (u8)(~(geometry->flags >> 20) & 1);
     dl += 4;
     dl = DLReserve(dl, 0x14);
-    dl[0] = 0x0B;                                       // vertices
-    dl[1] = (u8)(geometry->flags & 1);
-    dl[2] = (u8)((geometry->flags >> 1) & 1);
-    *(void* P32*)(dl + 4) = geometry->verts;
-    *(void* P32*)(dl + 8) = geometry->normals;
-    *(u32*)(dl + 0xc) = geometry->numVerts;
-    *(u32*)(dl + 0x10) = geometry->numNormals;
+    DLCmdVertices* c = (DLCmdVertices*)dl;
+    c->op = 0x0B;
+    c->floatVerts = (u8)(geometry->flags & 1);
+    c->floatNormals = (u8)((geometry->flags >> 1) & 1);
+    c->verts = geometry->verts;
+    c->normals = geometry->normals;
+    c->numVerts = geometry->numVerts;
+    c->numNormals = geometry->numNormals;
     return dl + 0x14;
 }
 

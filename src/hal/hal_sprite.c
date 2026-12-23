@@ -276,13 +276,14 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
     }
 
     dl = DLReserve(dl, 0x14);
-    dl[0] = 0x0B;                               // vertices: four floats, no normals
-    dl[1] = 1;
-    dl[2] = 1;
-    *(f32* P32*)(dl + 4) = v;
-    *(u32*)(dl + 8) = 0;
-    *(u32*)(dl + 0xc) = 4;
-    *(u32*)(dl + 0x10) = 0;
+    DLCmdVertices* verts = (DLCmdVertices*)dl;
+    verts->op = 0x0B;                           // four of floats, no normals
+    verts->floatVerts = 1;
+    verts->floatNormals = 1;
+    verts->verts = v;
+    verts->normals = NULL;
+    verts->numVerts = 4;
+    verts->numNormals = 0;
     dl += 0x14;
 
     int rotated = (spr->flags & HALSPR_ROT90) != 0;

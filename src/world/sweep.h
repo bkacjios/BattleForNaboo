@@ -16,14 +16,15 @@ enum {
 // A surface that a line through the rooms meets, nearest first. In the units and axes of the rooms.
 typedef struct RoomHit {
     u32     flags;              // +00 ROOMHIT_
-    u8      unk_04[8];
+    u32     unk_04;
+    const RoomSurface* P32 surface; // +08 NULL of a portal
     s32     link;               // +0c an entry of "plst"; bits 16-27: the room behind the portal
     HalVec3 normal;             // +10
     f32     dist;               // +1c
     u8      used;               // +20
     u8      unk_21[3];
     HalVec3 pos;                // +24
-    u8      unk_30[4];
+    const RoomDef* P32 room;    // +30 not set of a portal
 } RoomHit;                      // 0x34
 _Static_assert(sizeof(RoomHit) == 0x34, "RoomHit");
 

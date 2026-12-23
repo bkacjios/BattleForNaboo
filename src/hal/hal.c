@@ -70,7 +70,7 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halBigPool       RE_ARRAY(0x005F52B0, u8* P32)                // [2], 0xc0000 bytes
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halBitmapNodeCount     RE_GLOBAL(0x005F52BC, u32)
-#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u32)
+#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u8* P32)
 #define g_halBitmapCount     RE_GLOBAL(0x005FB874, u32)
 #define g_halTransCount     RE_GLOBAL(0x005FB878, u32)
 #define g_halSpriteVertCount     RE_GLOBAL(0x006024C8, u32)
@@ -356,7 +356,7 @@ void __cdecl hal_BeginFrame(void)
     g_halFrameChain[g_halFrameParity] = NULL;
     hal_ResetFrameDL();
     g_halUncacheCount = 0;
-    g_halFrameDLTail = 0;
+    g_halFrameDLTail = NULL;
     g_halSpriteVertCount = 0;
     g_halMatrixPoolCur = g_halMatrixPool[g_halFrameParity];
     hal_ClearTransBuckets();
@@ -451,18 +451,18 @@ void __cdecl hal_RenderUnlock(void)
 }
 RE_HOOK(0x0040CEB0, hal_RenderUnlock);
 
-void __fastcall hal_ClearObjectViewFlags(u8* object)
+void __fastcall hal_ClearObjectViewFlags(HalObject* object)
 {
-    *(u32*)(object + 0x2C) = 0;
+    object->flags2 = 0;
 }
 RE_HOOK(0x0040CEE0, hal_ClearObjectViewFlags);
 
 // Queues the object's block chain for freeing and drops its cache flags. No limit check.
-void __fastcall hal_UncacheObject(u8* object)
+void __fastcall hal_UncacheObject(HalObject* object)
 {
-    g_halUncacheList[g_halUncacheCount] = *(HalDLBlock* P32*)(object + 0x3C);
+    g_halUncacheList[g_halUncacheCount] = object->dlBlocks;
     g_halUncacheCount++;
-    *(u32*)(object + 8) &= ~0x18u;
+    object->flags &= ~0x18u;
 }
 RE_HOOK(0x0040CF00, hal_UncacheObject);
 

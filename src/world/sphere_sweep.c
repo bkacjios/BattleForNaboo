@@ -1,5 +1,6 @@
 // A moving sphere against another sphere, and against the objects around it.
 #include "re/hook.h"
+#include "ai/ai.h"
 #include "craft/craft_vars.h"
 #include "main/collide.h"
 #include "main/room.h"
@@ -284,7 +285,7 @@ u8 __thiscall World_RamObjects(RamBody* self, f32 radius, f32 dt)
             if (!inst || inst->flags & 0x10)
                 continue;
             if (o->unk_10)
-                RE_AT(o->unk_10 + 8, u32) &= ~0x40u;
+                ((AiRec*)(uintptr_t)o->unk_10)->flags &= ~0x40u;
             const ObjBody* body = (const ObjBody*)o->frame;
             if (!(body->vel.x < 0.0f || body->vel.x > 0.0f) && !(body->vel.y < 0.0f || body->vel.y > 0.0f) &&
                 !(body->vel.z < 0.0f || body->vel.z > 0.0f))
@@ -374,7 +375,7 @@ u8 __thiscall World_RamObjects(RamBody* self, f32 radius, f32 dt)
                     Sfx_PlayAt(&hit.pos, sphereMsg.sound);
             }
             if (o->unk_10)
-                RE_AT(o->unk_10 + 8, u32) |= 0x40;
+                ((AiRec*)(uintptr_t)o->unk_10)->flags |= 0x40;
             hitAny = 1;
         }
     }

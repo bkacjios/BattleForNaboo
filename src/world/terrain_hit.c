@@ -262,7 +262,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
             }
         }
         if (flags & HITF_VOLUME)
-            RE_AT(hit->unk_24, f32) = (long double)box->half.z * box->half.y * box->half.x * 8.0f;
+            hit->volume = (long double)box->half.z * box->half.y * box->half.x * 8.0f;
     } else {
         const GroundMap* map = g_Map;
         hit->unk_00 = TERRAIN_GROUND;

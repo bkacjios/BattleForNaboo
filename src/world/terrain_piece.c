@@ -86,13 +86,14 @@ static inline void Quad_Texture(u8* p, const f32* uv)
 
 static inline void Vertices_Command(u8* p, const PieceVertex* vertices)
 {
-    p[0] = DL_VERTICES;
-    p[1] = 0;
-    p[2] = 0;
-    RE_AT(p + 4, const PieceVertex* P32) = vertices;
-    RE_AT(p + 8, u32) = 0;
-    RE_AT(p + 0xc, u32) = 27;
-    RE_AT(p + 0x10, u32) = 0;
+    DLCmdVertices* c = (DLCmdVertices*)p;
+    c->op = DL_VERTICES;
+    c->floatVerts = 0;
+    c->floatNormals = 0;
+    c->verts = vertices;
+    c->normals = NULL;
+    c->numVerts = 27;
+    c->numNormals = 0;
 }
 
 static inline u8* Ground_Command(u8* P32* dl, u32 size)

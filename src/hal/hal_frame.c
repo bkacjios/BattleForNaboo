@@ -79,8 +79,9 @@ static inline u8* EmitViewport(u8* dl, s16 x0, s16 y0, s16 x1, s16 y1, f32 zNear
 static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
     dl = DLReserve(dl, 8);
-    dl[0] = op;
-    *(const void* P32*)(dl + 4) = p;
+    DLCmdPointer* c = (DLCmdPointer*)dl;
+    c->op = op;
+    c->ptr = p;
     return dl + 8;
 }
 
@@ -261,8 +262,9 @@ void __cdecl hal_LinkFrameDL(void)
     u8* dl = hal_DLAllocBlock()->data;
     g_halDLEnd = dl + 0xfff;
     if (g_halFrameDLTail != NULL) {
-        g_halFrameDLTail[0] = 0x01;                     // jump
-        *(u8* P32*)(g_halFrameDLTail + 4) = dl;
+        DLCmdPointer* jump = (DLCmdPointer*)g_halFrameDLTail;
+        jump->op = 0x01;
+        jump->ptr = dl;
     } else {
         g_halFrameDL = dl;
     }

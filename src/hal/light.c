@@ -9,7 +9,7 @@
 #define g_lightObjLights     RE_GLOBAL(0x00539E50, HalLight* P32)
 #define g_lightMatrix        RE_GLOBAL(0x00539590, HalMatrix)   // object -> view
 #define g_lightVerts         RE_GLOBAL(0x00539584, const u8* P32)
-#define g_lightVertsExtra    RE_GLOBAL(0x00539E4C, void* P32)
+#define g_lightNumVerts      RE_GLOBAL(0x00539E4C, u32)
 #define g_lightVertsFloat    RE_GLOBAL(0x00539E48, u8)
 #define g_lightNormals       RE_GLOBAL(0x00539580, const u8* P32)
 #define g_lightNormalsFloat  RE_GLOBAL(0x00539588, u8)
@@ -25,11 +25,11 @@ enum { LIGHT_AMBIENT = 0, LIGHT_DIRECTIONAL = 1, LIGHT_POINT = 2, LIGHT_RADIAL =
 
 // Vertex and normal arrays for light_ShadeVertices: f32 xyz (12 bytes) when the flag is set, else s16 xyz + pad in
 // 8.8 fixed point.
-void __fastcall light_SetVertexArrays(const void* verts, void* vertsExtra, u8 vertsFloat, const void* normals,
+void __fastcall light_SetVertexArrays(const void* verts, u32 numVerts, u8 vertsFloat, const void* normals,
                                       u8 normalsFloat)
 {
     g_lightVerts = verts;
-    g_lightVertsExtra = vertsExtra;
+    g_lightNumVerts = numVerts;
     g_lightVertsFloat = vertsFloat;
     g_lightNormals = normals;
     g_lightNormalsFloat = normalsFloat;

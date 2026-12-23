@@ -462,10 +462,10 @@ void __fastcall RoomHits_AddSurface(const RoomSurface* surface, u32 flags, f32 d
         return;
     g_NumRoomHits[depth] = n + 1;
     RoomHit* h = &g_RoomHits[depth].hit[n];
-    RE_AT((u8*)h + 8, const RoomSurface* P32) = surface;
-    RE_AT((u8*)h + 0x30, const RoomDef* P32) = room;
+    h->surface = surface;
+    h->room = room;
     h->flags = flags;
-    RE_AT((u8*)h + 4, u32) = 0;
+    h->unk_04 = 0;
     h->used = 0;
     h->dist = dist;
     if (normal)
@@ -485,9 +485,9 @@ void __fastcall RoomHits_AddPortal(u32 link, u32 flags, f32 dist, const HalVec3*
     RoomHit* h = &g_RoomHits[depth].hit[n];
     h->link = (s32)link;
     h->flags = flags;
-    RE_AT((u8*)h + 4, u32) = 0;
+    h->unk_04 = 0;
     h->used = 0;
-    RE_AT((u8*)h + 8, u32) = 0;
+    h->surface = NULL;
     h->dist = dist;
     if (normal)
         h->normal = *normal;
