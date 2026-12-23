@@ -4,6 +4,8 @@
 #include "hal/hal.h"
 #include "main/object.h"
 #include "main/model.h"
+#include "main/room.h"
+#include "world/l3d.h"
 
 enum {
     LIGHTSET_RECORDS = 32,  // lights added in a frame
@@ -75,8 +77,7 @@ typedef struct LightSet {
     HalLight sentinel;      // +384 its next: the lights in view
     HalLight ambient;       // +3c8
     HalLight sun;           // +40c
-    HalLight near[LIGHTSET_NEAR];          // +450
-    u8 unk_5e8[0x62c - 0x450 - LIGHTSET_NEAR * 0x44];
+    HalLight near[LIGHTSET_NEAR + 1];      // +450 the last is never used
     HalLight copies[LIGHTSET_COPIES];      // +62c
     u32 numCopies;          // +e24
     GroundLight ground[20]; // +e28
@@ -104,7 +105,7 @@ typedef struct LightSeen {
 LightSet* __cdecl LightSet_Create(void);
 HalLight* __fastcall LightSet_Update(LightSet* set, const ModelView* view);
 void __fastcall LightSet_Add(LightSet* set, LightState* state, const HalVec3* pos, f32 range, const u8* rgb, f32 ground);
-u8 __fastcall LightSet_Touches(const HalSprite* sprite);
+u8 __fastcall LightSet_Touches(const RoomDef* room);
 u8 __fastcall LightRecord_InView(const LightRecord* r, LightSeen* seen, const ModelView* view);
 LightEntry* __cdecl LightSet_AllocEntry(void);
 u8 __fastcall LightSet_AddSteady(const HalVec3* pos, const u32* rgb, f32 range, u32 owner, u32 flags, f32 ground);
@@ -116,8 +117,8 @@ u8 __fastcall LightSet_AddFlash(const HalVec3* pos, u32 flags, f32 range, f32 sp
 void __fastcall LightSet_Remove(LightEntry* e);
 void __fastcall LightSet_RemoveOwned(u32 owner);
 void __stdcall LightSet_Animate(f32 dt);
-void __fastcall Light_RoomColour(const u8* room, u8* rgb, const HalVec3* pos);
-u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3* pos, u8* shade);
+void __fastcall Light_RoomColour(const RoomDef* room, u8* rgb, const HalVec3* pos);
+u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3* pos, LevelActor* actor);
 void __fastcall Model_SetLit(ModelInst* inst, u8 lit);
 u8 __fastcall Model_AttachLights(ModelInst* inst);
 u8 __fastcall Model_UpdateLights(ModelInst* inst, u8 force);

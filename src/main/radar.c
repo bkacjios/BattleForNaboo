@@ -6,6 +6,8 @@
 #include "main/hal_helper.h"
 #include "gsys/gsys.h"
 #include "ai/ai.h"
+#include "main/room.h"
+#include "world/ground.h"
 
 #include <math.h>
 #include <string.h>
@@ -16,12 +18,12 @@
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)
 #define g_AlertBlink    RE_GLOBAL(0x005570EC, u32)
 #define g_ListCount     RE_GLOBAL(0x005570F4, s16)
-#define g_List          RE_ARRAY(0x00557114, u32)       // [32]
+#define g_List          RE_ARRAY(0x00557114, RadarMarker* P32) // [32]
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain    RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain       RE_GLOBAL(0x00543120, const u8* P32)
-#define g_LevelData     RE_GLOBAL(0x00544914, u8* P32* P32)
-#define g_LevelFile     RE_GLOBAL(0x0054C4B8, u8* P32)
+#define g_Terrain       RE_GLOBAL(0x00543120, const GroundMap* P32)
+#define g_LevelData     RE_GLOBAL(0x00544914, RoomLevel* P32)
+#define g_LevelFile     RE_GLOBAL(0x0054C4B8, LevelFile* P32)
 #define g_StartLevel    RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)       // [4]
 #define g_LevelCounters RE_ARRAY(0x00542D54, s32)       // [0x80]
@@ -109,20 +111,20 @@ void __cdecl Radar_ClearList(void)
 }
 RE_HOOK(0x004CDF90, Radar_ClearList);
 
-void __fastcall Radar_AddToList(u32 obj)
+void __fastcall Radar_AddToList(RadarMarker* marker)
 {
     s16 count = g_ListCount;
     if (count < 32) {
-        g_List[count] = obj;
+        g_List[count] = marker;
         g_ListCount = count + 1;
     }
 }
 RE_HOOK(0x004CDFB0, Radar_AddToList);
 
-// Starts the alert for the object named at data + 0x38.
-void __fastcall Radar_Alert(const u8* data)
+// Starts the alert for the object of an actor.
+void __fastcall Radar_Alert(const LevelActor* actor)
 {
-    u32 id = *(const u32*)(data + 0x38);
+    u32 id = actor->objId;
     if (id == 0xFFFF)
         return;
     GameObj* obj = Obj_Get(id);
@@ -162,8 +164,8 @@ Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx)
         radar->scaleX = third;
         radar->stepX = 0.768f;
         radar->stepZ = (f32)(1.0 / third * 0.256f);
-        radar->originX = (f32)((double)*(const f32*)(*g_LevelData + 0x40) * -10.0f);
-        radar->originZ = (f32)((double)*(const f32*)(*g_LevelData + 0x44) * -10.0f);
+        radar->originX = (f32)((double)g_LevelData->header->origin.x * -10.0f);
+        radar->originZ = (f32)((double)g_LevelData->header->origin.y * -10.0f);
         g_MapRows = 0;
         g_MapColumns = 0;
         memset(radar->pixels, 0, sizeof(radar->pixels));
@@ -174,9 +176,9 @@ Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx)
         radar->mapHeight = (u16)(radar->mapRes[0x17] << 8 | radar->mapRes[0x16]);
         radar->mapBits = radar->mapRes + (radar->mapRes[0xB] << 8 | radar->mapRes[0xA]);
         radar->originX = (f32)(((double)radar->mapWidth * -1.953125f
-                                - (double)*(const f32*)(*g_LevelData + 0x40) * 10.0f) * -0.256f);
+                                - (double)g_LevelData->header->origin.x * 10.0f) * -0.256f);
         radar->originZ = (f32)(((double)radar->mapHeight * -1.953125f
-                                - (double)*(const f32*)(*g_LevelData + 0x44) * 10.0f) * -0.256f);
+                                - (double)g_LevelData->header->origin.y * 10.0f) * -0.256f);
         radar->mapWidth = (u16)((radar->mapWidth + 0x1F) & 0xFFE0);
         // The bitmap is stored upside down.
         u32 half = radar->mapHeight >> 1;
@@ -192,13 +194,13 @@ Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx)
         f32 scale = hal_Rounded(g_HasTerrain ? 0.05f : 0.025f);
         radar->scaleZ = scale;
         radar->scaleX = scale;
-        const u8* terrain = g_Terrain;
-        radar->stepX = (f32)(1.0 / ((double)*(const f32*)(terrain + 0x1C) * 4.0f) * (1.0 / radar->scaleX));
-        radar->stepZ = (f32)(1.0 / ((double)*(const f32*)(terrain + 0x24) * 4.0f) * (1.0 / radar->scaleZ));
-        radar->originX = (f32)(1.0 / ((double)*(const f32*)(terrain + 0x1C) * 4.0f) * *(const f32*)(terrain + 0x10));
-        radar->originZ = (f32)(1.0 / ((double)*(const f32*)(terrain + 0x24) * 4.0f) * *(const f32*)(terrain + 0x18));
-        g_MapColumns = *(const u16*)terrain + 1;
-        g_MapRows = *(const u16*)(terrain + 2) + 1;
+        const GroundMap* terrain = g_Terrain;
+        radar->stepX = (f32)(1.0 / ((double)terrain->scale.x * 4.0f) * (1.0 / radar->scaleX));
+        radar->stepZ = (f32)(1.0 / ((double)terrain->scale.z * 4.0f) * (1.0 / radar->scaleZ));
+        radar->originX = (f32)(1.0 / ((double)terrain->scale.x * 4.0f) * terrain->origin.x);
+        radar->originZ = (f32)(1.0 / ((double)terrain->scale.z * 4.0f) * terrain->origin.z);
+        g_MapColumns = terrain->cols + 1;
+        g_MapRows = terrain->rows + 1;
         g_MarkerNear = 50.0f;
         g_MarkerFar = 150.0f;
     }
@@ -384,7 +386,7 @@ void __fastcall Radar_TerrainRow(Radar* radar, s32 row)
     s32 i = radar->column - 32;
     s32 z = (s32)(((double)i * radar->stepZ + radar->originZ) * 256.0f);
     s32 zStep = (s32)((double)radar->stepZ * 256.0f);
-    const s8* heights = *(const s8* P32 const*)(g_Terrain + 0x50);
+    const s8* heights = g_Terrain->heights;
     u8* out = radar->pixels + ((row >> 1) & 0x1F);
     for (s32 end = i + 64; i < end; i++) {
         u32 sample = Radar_SampleTerrain(heights, x0, x1, z);
@@ -403,7 +405,7 @@ void __fastcall Radar_TerrainColumn(Radar* radar, s32 column)
     s32 z = (s32)(((double)column * radar->stepZ + radar->originZ) * 256.0f);
     s32 z1 = z - (s32)((double)radar->stepZ * -256.0f);
     s32 xStep = (s32)((double)radar->stepX * 256.0f);
-    const s8* heights = *(const s8* P32 const*)(g_Terrain + 0x50);
+    const s8* heights = g_Terrain->heights;
     u8* out = radar->pixels + ((column & 0x3F) << 6) / 2;
     s32 i = first / 2;
     for (s32 end = i + 32; i < end; i++) {
@@ -620,9 +622,7 @@ static bool MarkerCounter(u32 value)
     return value != 0 && (value & 0xFFFF) != 0xFFFF && (value & 0xFFFF0000) == 0x30000 && (value & 0x7F) != 0;
 }
 
-// Picks the nearest marker whose conditions hold and aims the pointer at it. A marker record: +10 position, +2c the
-// object it follows, +30 a flag that must be set, +34 a counter condition that must hold, +40 a flag that hides it,
-// +44 a counter condition that hides it.
+// Picks the nearest marker whose conditions hold and aims the pointer at it.
 void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const HalVec3* forward, f32 alpha)
 {
     (void)forward;
@@ -630,13 +630,13 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
     f32 bestDist = 0.0f; // rounded
     u8 ok = 1;
     for (s32 i = 0; i < g_ListCount; i++) {
-        u8* m = (u8*)(uintptr_t)g_List[i];
+        RadarMarker* m = g_List[i];
         ok = 1;
-        if (MarkerFlag(*(u32*)(m + 0x30)) == 0)
+        if (MarkerFlag(m->show.flagRef) == 0)
             goto hidden;
-        if (MarkerCounter(*(u32*)(m + 0x34))) {
-            u32 op = *(u32*)(m + 0x38);
-            s32 c = g_LevelCounters[*(u32*)(m + 0x34) & 0x7F], v = *(const s32*)(m + 0x3C);
+        if (MarkerCounter(m->show.counterRef)) {
+            u32 op = m->show.op;
+            s32 c = g_LevelCounters[m->show.counterRef & 0x7F], v = m->show.count;
             if (op <= 5) {
                 switch (op) {
                 case 0: ok = c == v; break;
@@ -650,11 +650,11 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
                     goto hidden;
             }
         }
-        if (MarkerFlag(*(u32*)(m + 0x40)) == 1 || !ok)
+        if (MarkerFlag(m->hide.flagRef) == 1 || !ok)
             goto hidden;
-        if (MarkerCounter(*(u32*)(m + 0x44))) {
-            u32 op = *(u32*)(m + 0x48);
-            s32 c = g_LevelCounters[*(u32*)(m + 0x44) & 0x7F], v = *(const s32*)(m + 0x4C);
+        if (MarkerCounter(m->hide.counterRef)) {
+            u32 op = m->hide.op;
+            s32 c = g_LevelCounters[m->hide.counterRef & 0x7F], v = m->hide.count;
             switch (op) {
             case 0: ok = c != v; break;
             case 1: ok = c == v; break;
@@ -666,16 +666,16 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
         }
         if (!ok)
             goto hidden;
-        u32 link = *(u32*)(m + 0x2C);
+        u32 link = m->follow;
         if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
-            const u8* target = ((u8* P32*)*(u8* P32*)(g_LevelFile + 0x54))[(s32)(link - 1)];
-            u32 id = *(const u32*)(target + 0x38);
+            const LevelActor* target = g_LevelFile->byId[(s32)(link - 1)];
+            u32 id = target->objId;
             const ObjFrame* f = id != 0xFFFF ? Obj_GetFrame(id) : NULL;
-            *(HalVec3*)(m + 0x10) = f != NULL ? f->pos : *(const HalVec3*)(target + 0x10);
+            m->pos = f != NULL ? f->pos : target->pos;
         }
         {
-            long double dx = (long double)*(const f32*)(m + 0x10) - frame->pos.x;
-            long double dz = (long double)*(const f32*)(m + 0x18) - frame->pos.z;
+            long double dx = (long double)m->pos.x - frame->pos.x;
+            long double dz = (long double)m->pos.z - frame->pos.z;
             long double d = dz * dz + dx * dx;
             if (best < 0 || d < bestDist) {
                 bestDist = hal_Rounded(d);
@@ -691,9 +691,9 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
     // Another marker takes over if it is clearly nearer.
     bool change = radar->marker < 0;
     if (!change && best != radar->marker && best >= 0) {
-        const u8* m = (const u8*)(uintptr_t)g_List[radar->marker];
-        long double dx = (long double)*(const f32*)(m + 0x10) - frame->pos.x;
-        long double dz = (long double)*(const f32*)(m + 0x18) - frame->pos.z;
+        const RadarMarker* m = g_List[radar->marker];
+        long double dx = (long double)m->pos.x - frame->pos.x;
+        long double dz = (long double)m->pos.z - frame->pos.z;
         change = (dz * dz + dx * dx) * 1.5625f > bestDist;
     }
     if (change) {
@@ -702,9 +702,9 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
     }
 
     if (radar->marker >= 0) {
-        const u8* m = (const u8*)(uintptr_t)g_List[radar->marker];
-        f32 dx = hal_Rounded((long double)*(const f32*)(m + 0x10) - frame->pos.x);
-        long double dz = (long double)*(const f32*)(m + 0x18) - frame->pos.z;
+        const RadarMarker* m = g_List[radar->marker];
+        f32 dx = hal_Rounded((long double)m->pos.x - frame->pos.x);
+        long double dz = (long double)m->pos.z - frame->pos.z;
         f32 dzf = hal_Rounded(dz);
         long double dist = __builtin_sqrtl(dz * dzf + (long double)dx * dx);
         if (dist > g_MarkerNear) {

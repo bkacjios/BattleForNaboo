@@ -496,7 +496,7 @@ u8 __fastcall Script_RadarAlert(const u8* cmd, u32 unused, LevelActor* actor)
     LevelActor* P32 found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--)
-        Radar_Alert((const u8*)found[i]);
+        Radar_Alert(found[i]);
     return 0;
 }
 RE_HOOK(0x00440F90, Script_RadarAlert);

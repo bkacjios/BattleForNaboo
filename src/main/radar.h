@@ -3,6 +3,7 @@
 #pragma once
 #include "hal/hal.h"
 #include "main/object.h"
+#include "world/l3d.h"
 
 // One triangle of the radar's mesh: the first eight are the direction pointer, the other eight show the map.
 typedef struct RadarTri {
@@ -25,6 +26,31 @@ typedef struct RadarBlip {
     u16 ofs;                // byte offset in the image
     u8 saved[4];            // at ofs, ofs + 1, ofs + 0x20, ofs + 0x21
 } RadarBlip;
+
+// A level flag and a counter of a marker, 0 = none (LevelRef).
+typedef struct RadarCondition {
+    u32 flagRef;
+    u32 counterRef;         // +04
+    u32 op;                 // +08 the comparison: 0 ==, 1 !=, 2 <, 3 <=, 4 >, 5 >=
+    s32 count;              // +0c
+} RadarCondition;
+
+// A level actor that the pointer leads to.
+typedef struct RadarMarker {
+    u16 type;
+    u8 state;
+    u8 owner;
+    u16 id;                 // +04
+    u16 unk_06;
+    u32 unk_08;
+    char* P32 name;             // +0c
+    HalVec3 pos;            // +10
+    u8 unk_1c[0x10];
+    u32 follow;             // +2c id of the actor whose place it takes
+    RadarCondition show;    // +30 have to hold
+    RadarCondition hide;    // +40 hide it
+} RadarMarker;
+_Static_assert(__builtin_offsetof(RadarMarker, show) == 0x30, "RadarMarker");
 
 typedef struct Radar {
     u8 pixels[0x800];       // +000 64 rows of 32, two 4 bit texels a byte
@@ -72,8 +98,8 @@ x87_ret __fastcall Radar_GetAlignment(const Radar* radar);
 void __thiscall Radar_UpdateTimers(Radar* radar, f32 dt);
 void __cdecl Radar_Reset(void);
 void __cdecl Radar_ClearList(void);
-void __fastcall Radar_AddToList(u32 obj);
-void __fastcall Radar_Alert(const u8* data);
+void __fastcall Radar_AddToList(RadarMarker* marker);
+void __fastcall Radar_Alert(const LevelActor* actor);
 void __fastcall Radar_SwizzleTexture(u8* dst, const u8* src);
 Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx);
 void __fastcall Radar_Update(Radar* radar);

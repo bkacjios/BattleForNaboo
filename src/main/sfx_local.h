@@ -155,7 +155,8 @@ typedef struct WaterSprayFx {
 // The head of an effect that draws one primitive: FxInst from its link on.
 typedef struct FxLink {
     void* P32 next;             // link in FxView.instances
-    u32 unk_04, unk_08;
+    void* P32 unk_04;
+    void* P32 unk_08;
     HalObject* P32* P32 unk_0c;     // &object
     HalObject* P32 object;
     HalMatrix matrix;       // +14

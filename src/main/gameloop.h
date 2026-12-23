@@ -33,6 +33,13 @@ typedef struct DrawView {
 } DrawView;
 _Static_assert(sizeof(DrawView) == 0x148, "DrawView");
 
+// Data of the draw message.
+typedef struct DrawMsg {
+    DrawView views[2];
+    f32 dt;                     // +0x290
+} DrawMsg;
+_Static_assert(__builtin_offsetof(DrawMsg, dt) == 0x290, "DrawMsg");
+
 // Argument of the update message.
 typedef struct UpdateMsg {
     f32 dt;

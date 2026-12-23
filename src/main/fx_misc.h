@@ -6,7 +6,9 @@
 void __cdecl Unk_4E4200_Free(void);
 void __fastcall Unk_4E4230_Clear(u8* p);
 void __fastcall Unk_4E4590_Clear(u8* rgb);
-void __fastcall Unk_4E4A20_Link(u8* e);
+struct LightEntry;
+struct LightSet;
+void __fastcall Unk_4E4A20_Link(struct LightEntry* e);
 void __cdecl Unk_4E4A70_Reset(void);
 void __cdecl Unk_4E6340_ClearSet(void);
 void __fastcall Unk_4E6370_AddToSet(u32 value);
