@@ -104,7 +104,7 @@ s32 __fastcall Sfx_ShockwaveHandler(GameObj* obj, s32 msg, void* data)
             s32 i = (s32)((1.0 - fx->life) * 20.0f);
             if (i >= 20)
                 i = 19;
-            *(void**)&fx->inst.obj.renderFlags = g_ShockFrames[i];
+            fx->inst.obj.source = g_ShockFrames[i];
         }
         double size;
         if (!(fx->type & 0x8000)) {
