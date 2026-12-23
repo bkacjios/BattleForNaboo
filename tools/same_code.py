@@ -68,7 +68,7 @@ def loose(f):
         i=re.sub(r'%(e?[abcd][xhl]|e?[sd]i|e?bp|[abcd][hl])\b','%r',i); i=re.sub(r'-?(0x[0-9a-f]+)?\((%esp|%r)(,%r(,\d)?)?\)',lambda m:'M' if m[2]=='%esp' else (m[1] or '')+'(R)',i)
         o=i.split()[0]
         if o in ('mov','push','pop','lea','jmp','xor','test','cmp','movl','add','sub','movzwl','movzbl','leave') or o[0]=='j':
-            i=' '.join(re.findall(r'\$?0x[0-9a-f]{5,}|<[^>]*>',i))    # only what it refers to
+            i=' '.join(re.findall(r'\$?0x[0-9a-f]{5,}|(?:0x[0-9a-f]+)\(R\)|<[^>]*>',i))    # only what it refers to, with the field's offset
             if not i: continue
         r[i]+=1
     return r

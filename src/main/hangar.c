@@ -50,7 +50,6 @@ RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
 // The level actor of a hangar, type 0x23.
 typedef struct HangarActor {
     LevelActor head;
-    u32 unk_7c;
     u32 flagRef;                // +80 set while the hangar is open
 } HangarActor;
 

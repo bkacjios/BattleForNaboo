@@ -59,8 +59,8 @@ void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)
     Frame_ToMatrix(&m, (const ObjFrame*)frame, 1.0f);
     hal_QuatFromMtx(&m, &goal);
     f32* q = &v->quat.w;
-    f32 dot = hal_Rounded((long double)goal.w * q[3] + (long double)goal.z * q[2] + (long double)goal.x * q[0] +
-                          (long double)goal.y * q[1]);
+    f32 dot = hal_Rounded((long double)goal.z * q[3] + (long double)goal.y * q[2] + (long double)goal.w * q[0] +
+                          (long double)goal.x * q[1]);
     long double angle = Math_Acos(dot) * 57.29578f;
     f32 whole = hal_Rounded(angle);
     if (__builtin_fabsl(angle) > 1.0) {

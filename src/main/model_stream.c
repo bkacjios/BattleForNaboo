@@ -94,7 +94,7 @@ void __cdecl Stream_Init(void)
     g_StreamThread = 0;
     g_StreamModelSize = 0;
     g_StreamRequest = NULL;
-    g_StreamRestart = 0;
+    RE_GLOBAL(0x00543E1C, u32) = 0;     // g_StreamRestart, with the three bytes behind it
     g_StreamBufferSize = g_StartLevel == 0x14 ? 0x10000 : 0x8400;
     g_StreamBuffer = gsys_malloc(g_StreamBufferSize, 0);
     memset(g_StreamBuffer, 0, g_StreamBufferSize);

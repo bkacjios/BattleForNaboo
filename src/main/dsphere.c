@@ -84,7 +84,6 @@ _Static_assert(sizeof(Ripple) == 0xa8, "ripple");
 // The level actor of a sphere, type 0x27.
 typedef struct DsphereActor {
     LevelActor head;
-    u32 unk_7c;
     u32 link;               // +80 id of the actor it follows, 0 or 0xffff: none
 } DsphereActor;
 

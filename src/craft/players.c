@@ -222,11 +222,9 @@ void __thiscall Players_Reload(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
     CraftObj* v = c->obj;
-    if (!(c->unk_120 & 0x80) || (c->unk_120 & 0x100000) || (c->unk_120 & 0x80000))
-        return;
     s32* count = (s32*)&v->ammo;
     f32* timer = &v->reload2;
-    if (*count < (s32)c->unk_E8) {
+    if ((c->unk_120 & 0x80) && !(c->unk_120 & 0x100000) && !(c->unk_120 & 0x80000) && *count < (s32)c->unk_E8) {
         long double t = (long double)*timer - dt;
         *timer = (f32)t;
         if (t > 0.0f)

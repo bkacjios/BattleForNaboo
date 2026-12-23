@@ -119,7 +119,6 @@ RE_FUNC(0x004D1680, void, __fastcall, Unk_4D1680, (u32 a));
 // A level actor of type 0x2c.
 typedef struct CraftActor {
     LevelActor head;
-    u32 unk_7c;
     u32 craft;              // +80 from 0
 } CraftActor;
 
