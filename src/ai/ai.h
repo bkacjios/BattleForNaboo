@@ -70,7 +70,7 @@ typedef struct AiRec {
     f32   threat;               /* +0x264 */
     u16   mode;                 /* +0x268 0..3, mirrored in GameObj.flags bits 9-10 as 3 - mode */
     u16   unk_26a;
-    void* P32 spawner;              /* +0x26c */
+    struct AiSpawner* P32 spawner;              /* +0x26c */
     u8    despawnCount;         /* +0x270 */
     u8    alert;                /* +0x271 */
     u8    unk_272[2];
@@ -110,6 +110,23 @@ typedef struct AiHitMsg {
     u16 unk_08;
     u16 damage;                 /* +0x0a */
 } AiHitMsg;
+
+// A level record that spawns actors.
+typedef struct AiSpawner {
+    u8 unk_00[0x24];
+    u32 marked;                 /* +0x24 a bit for each id, set when it is destroyed */
+    u32 unk_28;
+    u32 script;                 /* +0x2c offset from the record of the script then run, 0 none */
+    u32 counterRef;             /* +0x30 level counter of the spawned objects, 0 none */
+    u32 ids[5];                 /* +0x34 the actors, 0 or 0xffff none */
+} AiSpawner;
+RE_LAYOUT32(AiSpawner, 0x48);
+
+// The level actor of type 0x1a: a group of others.
+typedef struct AiGroupActor {
+    u8 unk_00[0x64];
+    u32 ids[20];                /* +0x64 0 none */
+} AiGroupActor;
 
 // Data of message 7: an order of a level script.
 typedef struct AiOrderMsg {

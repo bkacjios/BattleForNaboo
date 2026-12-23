@@ -9,11 +9,12 @@
 #include "main/random.h"
 #include "ai/ai.h"
 #include "ai/static_actor.h"
+#include "craft/craft_vars.h"
 #include "world/l3d.h"
 
 #define g_Level                 RE_GLOBAL(0x0054C4B8, LevelFile* P32)
 #define g_LevelHasRooms         RE_GLOBAL(0x00542D35, u8)
-#define g_GameConfig            RE_GLOBAL(0x0054C700, u8* P32)
+#define g_GameConfig            RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_ObjLists              RE_ARRAY(0x005430A8, ObjId)
 #define g_PlayerObjIds          RE_ARRAY(0x0054C708, u32)          // 2
 #define g_PlayerShots           RE_ARRAY(0x00543810, u32)

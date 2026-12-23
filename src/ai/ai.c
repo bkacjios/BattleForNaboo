@@ -43,7 +43,7 @@ s32 __fastcall Ai_CollectGroup(LevelActor* P32* out, s32 max, LevelActor* actor,
         out[count] = actor;
         return count + 1;
     }
-    const u32* ids = (const u32*)((const u8*)actor + 0x64);
+    const u32* ids = ((const AiGroupActor*)actor)->ids;
     for (s32 i = 0; i < 20; i++) {
         if (ids[i] == 0)
             continue;

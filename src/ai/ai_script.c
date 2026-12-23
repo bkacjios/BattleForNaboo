@@ -1,6 +1,7 @@
 // The level script commands of 0x4400F0-0x441730.
 #include <string.h>
 #include "ai/ai_local.h"
+#include "ai/bdroid.h"
 #include "ai/ai_move.h"
 #include "ai/ai_script.h"
 #include "main/gameloop.h"
@@ -69,13 +70,6 @@ static inline f32 Cmd_F32(const u8* cmd, u32 off)
     return v;
 }
 
-static inline u8* Config_Player(void)
-{
-    u8* P32 p;
-    memcpy(&p, g_GameConfig + 0x6c, 4);
-    return p;
-}
-
 // The record a command names by its id, else the one the script runs for.
 static inline LevelActor* Script_Actor(const u8* cmd, LevelActor* actor)
 {
@@ -123,7 +117,7 @@ u8 __fastcall Script_If_Health(const u8* cmd, u32 unused, LevelActor* actor)
         return 0;
     s32 hp;
     if (actor->type == 3)
-        hp = (s32)(Cmd_F32(Config_Player(), 0x34) * 100.0f);
+        hp = (s32)(g_GameConfig->obj->shield * 100.0f);
     else
         hp = (s32)((u32)actor->value * 100u);
     s32 percent = hp / full;
@@ -135,7 +129,7 @@ RE_HOOK(0x00440200, Script_If_Health);
 
 u8 __fastcall Script_If_Config118(const u8* cmd)
 {
-    u32 value = Cmd_U32(g_GameConfig, 0x118);
+    u32 value = (u32)g_GameConfig->type;
     if (cmd[3] > 10)
         return 0;
     return value == (u32)cmd[3] + 1;
@@ -220,10 +214,8 @@ u8 __fastcall Script_SetMode48(const u8* cmd, u32 unused, LevelActor* actor)
             a->unk_48 = 3;
             break;
         }
-        if (a->type == 0x14 || a->type == 0x16) {
-            u32 v = cmd[4];
-            memcpy((u8*)a + 0xa8, &v, 4);
-        }
+        if (a->type == 0x14 || a->type == 0x16)
+            ((AiBdroidActor*)a)->behaviour = cmd[4];    // AiDroidekaActor has it in the same place
         if (a->objId != 0xffff)
             Ai_HandleMessage(a->objId, cmd);
     }
@@ -297,9 +289,9 @@ u8 __fastcall Script_Spawn(const u8* cmd, u32 unused, LevelActor* actor)
     (void)unused;
     u16 id = Cmd_U16(cmd, 2);
     if (id != 0 && id != 0xffff)
-        AiSpawner_Spawn(L3d_GetById(id), cmd[4] - 1);
+        AiSpawner_Spawn((AiSpawner*)L3d_GetById(id), cmd[4] - 1);
     else if (actor != NULL && actor->type == 0x1c)
-        AiSpawner_Spawn(actor, cmd[4] - 1);
+        AiSpawner_Spawn((AiSpawner*)actor, cmd[4] - 1);
     return 0;
 }
 RE_HOOK(0x004408A0, Script_Spawn);
@@ -420,8 +412,7 @@ u8 __fastcall Script_SetCondition18(const u8* cmd, u32 unused, LevelActor* actor
         ActorCondition* cond = Actor_GetCondition(a);
         if (cond == NULL)
             continue;
-        u32 v = cmd[4];
-        memcpy((u8*)cond + 0x18, &v, 4);    // past ActorCondition, a field of the type's block
+        cond->aiMode = cmd[4];
         if (a->objId != 0xffff && Obj_Get(a->objId) != NULL)
             Ai_HandleMessage(a->objId, cmd);
     }
@@ -697,18 +688,14 @@ RE_HOOK(0x00441510, Script_Call_48D9C0);
 // b3 = 1 turns flag 0x40 of the config's +0x120 on (and starts sound 30), else off.
 u8 __fastcall Script_SetMode120(const u8* cmd)
 {
-    if (Config_Player()[0x420] == 0) {
-        u8* config = g_GameConfig;
-        u32 flags = Cmd_U32(config, 0x120);
+    if (g_GameConfig->obj->recharging == 0) {
+        CraftVars* config = g_GameConfig;
         if (cmd[3] == 1) {
-            flags |= 0x40;
-            memcpy(config + 0x120, &flags, 4);
+            config->unk_120 |= 0x40;
             config = g_GameConfig;
-            f32 v = hal_Rounded((long double)Cmd_F32(config, 0xec) * 0.06f);
-            memcpy(config + 0xf0, &v, 4);
+            config->unk_F0 = hal_Rounded((long double)config->unk_EC * 0.06f);
         } else {
-            flags &= ~0x40u;
-            memcpy(config + 0x120, &flags, 4);
+            config->unk_120 &= ~0x40u;
         }
     }
     if (cmd[3] == 1)

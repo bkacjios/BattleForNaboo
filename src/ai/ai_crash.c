@@ -58,7 +58,7 @@ void __fastcall AiMove_StartCrash(AiRec* ai, const ObjId* srcId, u32 spinMask)
         if (src != NULL && hal_VecDot(&src->fwd, &ai->body.frame.fwd) < -0.9396926f)
             behind = 1;
     }
-    const HalVec3* camera = *(const HalVec3* P32 const*)(g_GameConfig + 0x6c);
+    const HalVec3* camera = &g_GameConfig->obj->body.frame.pos;
     long double limit = g_LevelHasRooms ? 10.0f : g_HasGround ? 20.0f : 40.0f;
     long double dx = (long double)camera->x - ai->body.frame.pos.x;
     long double dy = (long double)camera->y - ai->body.frame.pos.y;
