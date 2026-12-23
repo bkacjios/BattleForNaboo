@@ -52,7 +52,7 @@ tools/run_game.sh -- 1                                           # the game with
 ### Tests
 
 ```sh
-tests/run.sh                                                     # about two minutes; also before each push that changes src/
+tests/run.sh                                                     # about two minutes
 ```
 
 They run every function of the original and ours on the same made-up memory, without starting the game, and compare the

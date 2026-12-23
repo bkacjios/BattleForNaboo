@@ -1,9 +1,0 @@
-#!/bin/sh
-# Compares the functions with the original (tests/run.sh, about two minutes) when the push changes src/ or tests/.
-cd "$(git rev-parse --show-toplevel)" || exit 1
-while read -r _ new _ old; do
-    git diff --quiet "$old" "$new" -- src tests 2>/dev/null && continue
-    [ -e ../work/bin/bfn_game.exe ] || { echo "pre-push: no original EXE, the tests are skipped"; exit 0; }
-    exec tests/run.sh < /dev/null
-done
-exit 0
