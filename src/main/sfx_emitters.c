@@ -10,6 +10,7 @@
 #include "main/sfx.h"
 #include "main/sfx_emitters.h"
 #include "weapons/explosions.h"
+#include "weapons/shot.h"
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
@@ -72,11 +73,10 @@ static long double ColumnLength(const f32* m)
 // The size of an object's model box under its matrix's scale, and its middle in the object's frame.
 void __fastcall Sfx_GetObjectExtents(ObjId id, HalVec3* size, HalVec3* center)
 {
-    const u8* inst = (const u8*)Obj_Get(id)->inst;
-    const HalMatrix* m = (const HalMatrix*)(inst + 0x24);
-    const u8* def = *(const u8* P32 const*)inst;
-    const HalVec3* low = (const HalVec3*)(def + 0x68);
-    const HalVec3* high = (const HalVec3*)(def + 0x74);
+    const ModelInst* inst = Obj_Get(id)->inst;
+    const HalMatrix* m = &inst->nodes[0].draw.local;
+    const HalVec3* low = &inst->def->boxLow;
+    const HalVec3* high = &inst->def->boxHigh;
     HalVec3 a, b;
     hal_MtxTransformPoint(m, low, &a);
     hal_MtxTransformPoint(m, high, &b);
@@ -156,16 +156,17 @@ void __fastcall Sfx_RandomSurfacePointEx(ObjId id, HalVec3* world, HalVec3* loca
 }
 RE_HOOK(0x004D83D0, Sfx_RandomSurfacePointEx);
 
-// The flash where a shot hits. damage: the kind at +8, the hit record at +18. type 0: a glow and an explosion; else
+// The flash where a shot hits. damage: a DamageMsg. type 0: a glow and an explosion; else
 // sparks as well, coloured by type 2 or not.
-void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
+void __fastcall Sfx_DamageEffect(const void* damage, u32 type)
 {
-    const u8* hit = *(const u8* P32 const*)(damage + 0x18);
+    const DamageMsg* msg = damage;
+    const ShotHit* hit = msg->hit;
     if (hit == NULL)
         return;
     HalVec3 point;
     Sfx_PointOnRay(hit, NULL, &point, 0.2f);
-    u16 kind = *(const u16*)(damage + 8);
+    u16 kind = msg->kind;
     if (kind >= 7 && kind <= 8)
         return;
     long double distance = Sfx_DistanceToView(&point);
@@ -177,12 +178,12 @@ void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
         if (s > 6.0f)
             size = 6.0f;
     }
-    hit = *(const u8* P32 const*)(damage + 0x18);
+    hit = msg->hit;
     ObjBody body;
     body.frame.pos = point;
-    body.frame.fwd.x = -*(const f32*)(hit + 0x10);
-    body.frame.fwd.y = -*(const f32*)(hit + 0x14);
-    body.frame.fwd.z = -*(const f32*)(hit + 0x18);
+    body.frame.fwd.x = -hit->normal.x;
+    body.frame.fwd.y = -hit->normal.y;
+    body.frame.fwd.z = -hit->normal.z;
     HalVec3 f = body.frame.fwd;
     body.frame.up = (HalVec3){f.y, f.z, f.x};
     if (f.y > 0.0f || f.y < 0.0f)
@@ -216,7 +217,7 @@ void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
     f32 reach = hal_Rounded(wide);
     if (wide < least)
         reach = least;
-    body.frame.pos = *(const HalVec3*)(*(const u8* P32 const*)(damage + 0x18) + 4);
+    body.frame.pos = ((const ShotHit*)msg->hit)->pos;
     Explosion_SpawnPair(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.02f),
                         hal_Rounded((long double)reach * 0.04f));
     Explosion_SpawnDouble(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.005f));
@@ -300,12 +301,12 @@ static void JetCreate(GameObj* obj, const JetParams* p)
         fx->color[0] = 0xFF;
     }
     fx->color[3] = 0xFF;
-    const u8* def = *(const u8* P32 const*)&fx->instA;
+    const ModelDef* def = fx->instA.def;
     fx->scale.x = 0.6f;
     fx->scale.y = 0.6f;
     fx->grow.x = 1.2f;
     fx->grow.y = 1.2f;
-    fx->radius = hal_Rounded((long double)*(const f32*)(def + 0x50) * 1.5f);
+    fx->radius = hal_Rounded((long double)def->drawScale * 1.5f);
     fx->scale.z = hal_Rounded((long double)p->length * 0.6f);
     fx->time = 0.0f;
     fx->grow.z = hal_Rounded((long double)p->length + p->length);
@@ -437,16 +438,16 @@ x87_ret __fastcall Sfx_SurfaceHeight(const GameObj* obj, const HalVec3* pos, u8 
     }
     if (!g_LevelHasRooms || obj->frame == NULL)
         return pos->y;
-    const u8* inst = (const u8*)obj->inst;
+    const ModelInst* inst = obj->inst;
     if ((const HalVec3*)obj->frame == pos)
-        return Ground_Height(pos, inst != NULL ? *(const u16*)(inst + 0xe) : 0xFFFF, NULL);
+        return Ground_Height(pos, inst != NULL ? inst->unk_0e : 0xFFFF, NULL);
 #ifdef RE_FIXES
     if (inst == NULL)
         return Ground_Height(pos, 0xFFFF, NULL);
 #endif
     // Quirk: no test for a missing model. The room found is written over the low half of the probe argument.
     u16 room = probe;
-    World_TrackRoom(*(const u16*)(inst + 0xe), &obj->frame->pos, pos, &room, 0, 0, 1);
+    World_TrackRoom(inst->unk_0e, &obj->frame->pos, pos, &room, 0, 0, 1);
     return Ground_Height(pos, room, NULL);
 }
 RE_HOOK(0x004DAB60, Sfx_SurfaceHeight);

@@ -27,7 +27,7 @@
 #define g_DetailLevel   RE_GLOBAL(0x00542FB4, u8)
 #define g_FadingList    RE_GLOBAL(0x005430D0, ObjId)
 #define g_ParticleTex   RE_GLOBAL(0x00559B84, u16* P32)
-#define g_BurstQuads    RE_GLOBAL(0x00559724, u8* P32)
+#define g_BurstQuads    RE_GLOBAL(0x00559724, BurstQuads* P32)
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
@@ -191,7 +191,7 @@ typedef struct SparkFx {
     u8 unk_ec[8];
     ObjBody body;           // +f4
     QupaGroup* P32 groups;      // +124
-    u8* P32 ages;               // +128
+    s16 (*P32 ages)[32][4];     // +128 of each group
     f32 width, height;      // +12c
     u32 owner;              // +134
     u8 age;                 // +138 0 while the sparks keep coming, then counts up
@@ -247,13 +247,13 @@ static void SparkCreate(GameObj* obj, const FireworkParams* p)
         g->alive = 0xFFFFFFFF;
         g->velocities = g_Sparks->dir;
         g->extra = g_Sparks->drift;
-        g->ages = fx->ages + i * 0x100;
+        g->ages = fx->ages[i];
         g->next = g + 1;
         for (int j = 0; j < 32; j++) {
-            *(s16*)&g->particles[j * 8] = (s16)((Random_Next() & 0x1FF) - 0xFF);
-            *(s16*)&g->particles[j * 8 + 4] = (s16)((Random_Next() & 0x1FF) - 0xFF);
+            g->particles[j][0] = (s16)((Random_Next() & 0x1FF) - 0xFF);
+            g->particles[j][2] = (s16)((Random_Next() & 0x1FF) - 0xFF);
             long double r = (s16)(Random_Next() & 0xFF);
-            *(u16*)(fx->ages + i * 0x100 + j * 8 + 2) = (u16)(s32)(4096.0f / (r * 0.0039f + 0.9f));
+            fx->ages[i][j][1] = (s16)(u16)(s32)(4096.0f / (r * 0.0039f + 0.9f));
         }
     }
     fx->groups[(s32)(g_SparkGroups - 1)].next = NULL;
@@ -333,14 +333,14 @@ static void BurstCreate(GameObj* obj, const FireworkBurstParams* p)
     fx->link.object = &fx->link.obj;
     fx->link.obj.prims = (void*)&fx->prim;
     fx->prim.next = NULL;
-    fx->link.obj.verts = g_BurstQuads;
+    fx->link.obj.verts = g_BurstQuads->dirs;
     fx->prim.unk_06 = 0x100;
     fx->prim.unk_1c = 4;
     fx->prim.unk_1e = 4;
     fx->prim.material = g_ParticleTex[15];
-    fx->prim.uv = g_BurstQuads + 0x800;
+    fx->prim.uv = g_BurstQuads->color;
     memset(fx->prim.color, 0xFF, 4);
-    fx->prim.unk_18 = g_BurstQuads + 0x804;
+    fx->prim.unk_18 = (const u8*)g_BurstQuads->uv;
     fx->scale = p->scale;
     fx->body = *(const ObjBody*)(uintptr_t)p->body;
     fx->time = 0.0f;

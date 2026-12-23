@@ -1,3 +1,4 @@
+#include "main/gameloop.h"
 #include "main/glows.h"
 #include "main/object.h"
 #include "re/hook.h"
@@ -123,9 +124,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         g_GlowStamp = g_FrameCount;
         g_GlowSpriteCount = 0;
         g_GlowCamera = Camera_Frame(0);
-        f32 dt;
-        memcpy(&dt, (const u8*)views + 0x290, 4); // follows the views
-        UpdatePulses(dt);
+        UpdatePulses(((const DrawMsg*)views)->dt);
     }
     if (inst->flags & 0x2000) {
         ModelGlow_Free(inst);

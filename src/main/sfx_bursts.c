@@ -19,84 +19,81 @@
 #define g_ModelList        RE_GLOBAL(0x005430AC, ObjId)      // g_ObjLists[1]
 #define g_ObjFreeTop       RE_GLOBAL(0x00543C68, s32)
 #define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
-#define g_BurstQuads       RE_GLOBAL(0x00559724, u8* P32)        // 256 directions, then a colour and UVs
-#define g_QupaData         RE_GLOBAL(0x0055972C, u8* P32)        // the streams' first state
+#define g_BurstQuads       RE_GLOBAL(0x00559724, BurstQuads* P32)
+#define g_QupaData         RE_GLOBAL(0x0055972C, QupaTable* P32) // the streams' first state
 #define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
 #define g_LogoId           RE_GLOBAL(0x005598EC, u32)        // the logo being blown up, 0xffff: none
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 
-enum { BURST_QUADS_SIZE = 0x808, QUPA_SIZE = 0xb60 };
-
 // The directions of a ball of quads.
 void __cdecl Sfx_InitBurstQuads(void)
 {
     Sfx_InitQupa();
-    g_BurstQuads = gsys_malloc(BURST_QUADS_SIZE, 0);
-    u8* out = g_BurstQuads;
-    for (int i = 0; i < 0x100; i++, out += 8) {
+    g_BurstQuads = gsys_malloc(sizeof(BurstQuads), 0);
+    s16 (*out)[4] = g_BurstQuads->dirs;
+    for (int i = 0; i < 0x100; i++, out++) {
         HalVec3 v;
         v.x = hal_Rounded((s32)(s16)(Random_Next() & 0x1FF) - 256.0);
         v.y = hal_Rounded((s32)(s16)(Random_Next() & 0x1FF) - 256.0);
         v.z = hal_Rounded((s32)(s16)(Random_Next() & 0x1FF) - 256.0);
         hal_VecNormalize(&v);
-        ((s16*)out)[0] = (s16)(s32)((long double)v.x * 256.0f);
-        ((s16*)out)[1] = (s16)(s32)((long double)v.y * 256.0f);
-        ((s16*)out)[2] = (s16)(s32)((long double)v.z * 256.0f);
-        out[7] = 0;
-        out[6] = 0;
+        (*out)[0] = (s16)(s32)((long double)v.x * 256.0f);
+        (*out)[1] = (s16)(s32)((long double)v.y * 256.0f);
+        (*out)[2] = (s16)(s32)((long double)v.z * 256.0f);
+        (*out)[3] = 0;
     }
-    g_BurstQuads[0x803] = 0xFF;
-    g_BurstQuads[0x802] = 0xFF;
-    g_BurstQuads[0x801] = 0xFF;
-    g_BurstQuads[0x800] = 0xFF;
-    *(u16*)(g_BurstQuads + 0x806) = 0x7FFF;
-    *(u16*)(g_BurstQuads + 0x804) = 0x7FFF;
+    g_BurstQuads->color[3] = 0xFF;
+    g_BurstQuads->color[2] = 0xFF;
+    g_BurstQuads->color[1] = 0xFF;
+    g_BurstQuads->color[0] = 0xFF;
+    g_BurstQuads->uv[1] = 0x7FFF;
+    g_BurstQuads->uv[0] = 0x7FFF;
 }
 RE_HOOK(0x004D9980, Sfx_InitBurstQuads);
 
 // The first state of the particle streams: four groups of 32, then their velocities and a wave.
 void __cdecl Sfx_InitQupa(void)
 {
-    g_QupaData = gsys_malloc(QUPA_SIZE, 0);
-    memset(g_QupaData, 0, QUPA_SIZE);
+    g_QupaData = gsys_malloc(sizeof(QupaTable), 0);
+    memset(g_QupaData, 0, sizeof(QupaTable));
     for (int g = 0; g < 4; g++) {
         for (int i = 0; i < 32; i++) {
-            u8* at = g_QupaData + 0x18 + g * 0x118 + i * 8;
+            s16* at = g_QupaData->groups[g].particles[i];
             s32 r = (s16)Random_Next() - 0x3FFF;
-            *(s16*)at = (s16)(s32)((long double)r * 6.1035156e-05f * 256.0f);
+            at[0] = (s16)(s32)((long double)r * 6.1035156e-05f * 256.0f);
             r = (s16)(Random_Next() & 0xFF);
-            *(s16*)(at + 2) = (s16)(s32)((long double)r * -6.1035156e-05f * 256.0f);
+            at[1] = (s16)(s32)((long double)r * -6.1035156e-05f * 256.0f);
             r = (s16)Random_Next();
-            *(s16*)(at + 4) = (s16)(s32)((long double)r * -0.00061035156f * 256.0f);
+            at[2] = (s16)(s32)((long double)r * -0.00061035156f * 256.0f);
             long double life = 4096.0f / ((long double)Random_Float() * 1.7f + 0.5f);
             if (life < 1.0f)
                 life = 1.0f;
             else if (life > 32767.0f)
                 life = 32767.0f;
-            s32 age = 0x460 + (g * 32 + i) * 8;
-            *(s16*)(g_QupaData + age + 2) = (s16)(s32)life;
+            s16* age = g_QupaData->ages[g][i];
+            age[1] = (s16)(s32)life;
             s32 phase = (s32)(Random_Next() & 0xFF);
-            *(s16*)(g_QupaData + age) = (s16)phase;
+            age[0] = (s16)phase;
         }
     }
-    u8* out = g_QupaData + 0x860;
+    s16 (*out)[4] = g_QupaData->velocities;
     f32 last = 0.0f;
-    for (int i = 1; i <= 32; i++, out += 8) {
-        *(s16*)out = 0;
+    for (int i = 1; i <= 32; i++, out++) {
+        (*out)[0] = 0;
         long double s = __builtin_sinl((long double)i * 0.09817477315664291);
-        *(s16*)(out + 2) = (s16)(s32)((s - last) * -4096.0f);
+        (*out)[1] = (s16)(s32)((s - last) * -4096.0f);
         last = hal_Rounded(s);
-        *(s16*)(out + 4) = 0;
+        (*out)[2] = 0;
     }
-    out = g_QupaData + 0x960;
-    for (int i = 0; i < 32; i++, out += 8) {
-        *(s16*)out = (s16)(s32)(((long double)Random_Float() - 0.5f) * 0.4f * 256.0f);
-        *(s16*)(out + 2) = 0;
-        *(s16*)(out + 4) = 0;
+    out = g_QupaData->extra;
+    for (int i = 0; i < 32; i++, out++) {
+        (*out)[0] = (s16)(s32)(((long double)Random_Float() - 0.5f) * 0.4f * 256.0f);
+        (*out)[1] = 0;
+        (*out)[2] = 0;
     }
-    *(u16*)(g_QupaData + 0xa60) = 0x147;
-    *(u16*)(g_QupaData + 0xa62) = 0x147;
+    g_QupaData->uv[0] = 0x147;
+    g_QupaData->uv[1] = 0x147;
 }
 RE_HOOK(0x004D9B00, Sfx_InitQupa);
 
@@ -163,13 +160,13 @@ s32 __fastcall Sfx_BurstSphereHandler(GameObj* obj, s32 msg, void* data)
         memset(fx, 0, sizeof(*fx));
         InitLink(&fx->link, &fx->prim);
         fx->prim.next = NULL;
-        fx->link.obj.verts = g_BurstQuads;
+        fx->link.obj.verts = g_BurstQuads->dirs;
         fx->prim.unk_06 = p->count;
         fx->prim.unk_1c = 1;
         fx->prim.unk_1e = 1;
         fx->prim.material = g_ParticleTex[15];
-        fx->prim.uv = g_BurstQuads + 0x800;
-        fx->prim.unk_18 = g_BurstQuads + 0x804;
+        fx->prim.uv = g_BurstQuads->color;
+        fx->prim.unk_18 = (const u8*)g_BurstQuads->uv;
         fx->radius = p->radius;
         fx->body = p->body;
         fx->flags = 0;
@@ -252,7 +249,7 @@ static void QupaCreate(GameObj* obj, const void* data)
     prim->colorC = def->colorB;
     memcpy(prim->color, def->color, 4);
     prim->colors = g_QupaColors;
-    prim->unk_18 = g_QupaData + 0xa60;
+    prim->unk_18 = (const u8*)g_QupaData->uv;
     prim->unk_1c = 0x40;
     prim->unk_1e = 1;
     prim->height = def->size;
@@ -271,13 +268,13 @@ static void QupaCreate(GameObj* obj, const void* data)
     fx->scale.y = def->scaleY;
     fx->rate = def->rate;
     // Quirk: no limit on the groups; there is room for four.
-    hal_MemCopy(fx->groups, g_QupaData, fx->count * sizeof(QupaGroup));
-    hal_MemCopy(fx->ages, g_QupaData + 0x460, (u32)fx->count << 8);
+    hal_MemCopy(fx->groups, g_QupaData->groups, fx->count * sizeof(QupaGroup));
+    hal_MemCopy(fx->ages, g_QupaData->ages, (u32)fx->count << 8);
     for (s32 i = 0; i < fx->count; i++) {
         QupaGroup* g = &fx->groups[i];
         g->alive = 0xFFFFFFFF;
-        g->velocities = g_QupaData + 0x860;
-        g->extra = g_QupaData + 0x960;
+        g->velocities = g_QupaData->velocities;
+        g->extra = g_QupaData->extra;
         g->ages = fx->ages[i];
         if (i < fx->count - 1)
             g->next = g + 1;
@@ -591,12 +588,12 @@ static void ChunkCreate(GameObj* obj, const ChunkParams* p)
 #ifdef RE_FIXES
     if (inst != NULL) {
         inst->unk_0e = p->room;
-        fx->size = hal_Rounded((long double)*(const f32*)((const u8*)inst->def + 0x3c) * fx->size);
+        fx->size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * fx->size);
     }
 #else
     inst->unk_0e = p->room;
     // Quirk: no test for a missing model.
-    fx->size = hal_Rounded((long double)*(const f32*)((const u8*)inst->def + 0x3c) * fx->size);
+    fx->size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * fx->size);
 #endif
     List_Insert(g_FadingList, obj);
 }
@@ -644,7 +641,7 @@ s32 __fastcall Sfx_ChunkHandler(GameObj* obj, s32 msg, void* data)
     case MSG_4: {
         ModelInst* inst = fx->inst;
         if (inst != NULL) {
-            Frame_ToMatrix(&((FxInst*)inst)->matrix, &fx->body.frame, fx->size);
+            Frame_ToMatrix(&inst->nodes[0].draw.local, &fx->body.frame, fx->size);
             Model_Draw((ModelView*)data, inst, &fx->body.frame.pos, 1.0f, 3);
         }
         break;

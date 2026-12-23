@@ -5,6 +5,7 @@
 #include "main/sfx_local.h"
 #include "main/object.h"
 #include "main/sfx_emitters.h"
+#include "weapons/shot.h"
 
 #define g_Unk_54310c RE_GLOBAL(0x0054310C, u8)
 
@@ -95,14 +96,14 @@ u32 __fastcall Sfx_SpawnSpriteDefault(const HalVec3* pos, u32 unused, f32 startS
 }
 RE_HOOK(0x004D8300, Sfx_SpawnSpriteDefault);
 
-// The point at t along an object's direction, or the given point without an object.
-void __fastcall Sfx_PointOnRay(const u8* obj, const HalVec3* fallback, HalVec3* out, f32 t)
+// The point at t along the normal of a ShotHit, or the given point without one.
+void __fastcall Sfx_PointOnRay(const void* hit, const HalVec3* fallback, HalVec3* out, f32 t)
 {
-    if (obj != NULL) {
-        const f32* ray = (const f32*)obj;
-        out->x = (f32)((double)t * ray[4] + ray[1]);
-        out->y = (f32)((double)t * ray[5] + ray[2]);
-        out->z = (f32)((double)t * ray[6] + ray[3]);
+    if (hit != NULL) {
+        const ShotHit* h = hit;
+        out->x = (f32)((double)t * h->normal.x + h->pos.x);
+        out->y = (f32)((double)t * h->normal.y + h->pos.y);
+        out->z = (f32)((double)t * h->normal.z + h->pos.z);
     } else {
         *out = *fallback;
     }

@@ -14,7 +14,7 @@ void __thiscall Sfx_SpawnBigExplosion(const HalVec3* pos, f32 size);
 u32 __fastcall Sfx_SpawnSprite(const HalVec3* pos, u32 unused, f32 startSize, f32 endSize, f32 aspect, f32 widthScale,
                                f32 heightScale, f32 approach, f32 fadeStart, f32 seconds);
 u32 __fastcall Sfx_SpawnSpriteDefault(const HalVec3* pos, u32 unused, f32 startSize, f32 endSize, f32 seconds);
-void __fastcall Sfx_PointOnRay(const u8* obj, const HalVec3* fallback, HalVec3* out, f32 t);
+void __fastcall Sfx_PointOnRay(const void* hit, const HalVec3* fallback, HalVec3* out, f32 t);
 void __fastcall Sfx_RandomSurfacePoint(ObjId id, HalVec3* world, f32 spread);
 void __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread);
 u32 __fastcall Sfx_Spawn_4DA3A0(u32 a, u16 b);
@@ -59,7 +59,7 @@ void __fastcall Sfx_SpawnImpactGlows(const ObjBody* body, const HalVec3* scale, 
 u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u32 unused, u16 room,
                               const ObjBody* body);
 void __fastcall Sfx_GetTopFace(ObjId id, HalVec3* corner, HalVec3* edgeA, HalVec3* edgeB, f32 scale);
-void __fastcall Sfx_SurfaceBurst(const u8* hit);
+void __fastcall Sfx_SurfaceBurst(const void* damage);
 void __fastcall Sfx_SpawnJet(u32 owner, const ObjBody* body, f32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,
                              u32 e);
 void __fastcall Sfx_SpawnWaterJet(u32 owner, const ObjBody* body, u32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,

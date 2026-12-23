@@ -4,6 +4,7 @@
 // its own. Text is positioned on a 640x448 screen around its middle (512x224 for the normalized positions).
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "main/fx_scroll.h"
 #include "main/hal_helper.h"
 #include "frontend/fonts.h"
 #include "dx_glue/screen_size.h"
@@ -15,8 +16,8 @@
 #define g_AppDescriptor  RE_GLOBAL(0x00521590, AppDescriptor)
 #define g_HudFont        RE_GLOBAL(0x00555FE4, Font* P32)  // its characters from 0x80 on are taken from g_HudFontHigh
 #define g_HudFontHigh    RE_GLOBAL(0x00555FE8, Font* P32)
-#define g_MaterialSlots  RE_ARRAY(0x00604D02, u16)     // texture slot of a material, stride 0x24 bytes
-#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8* P32)    // records of 0x28 bytes
+#define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)
+#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, TexRecord* P32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040D850, u32, __stdcall, hal_Stub_40d850, (u32 a, u32 b, u32 c, const void* d, u32 e));
@@ -129,12 +130,12 @@ u32 __fastcall Font_UpdateTextures(Font* font, u32 previous)
             continue;
         const u8* P32 pixels = data + g->offset + sizeof(FontTable);
         u16 material = (u16)(font->table->glyphs[i].material + font->firstMaterial);
-        u8* rec = g_Unk_5448ec + g_MaterialSlots[material * 18] * 0x28;
-        *(u32*)(rec + 8) = previous;
+        TexRecord* rec = &g_Unk_5448ec[g_halMaterials[material].texture];
+        rec->unk_08 = previous;
         previous = hal_Stub_40d850(g->width, g->height, 1, &pixels, 0);
-        if (*(u32*)(rec + 0x24) != 0) {
-            u32 local[2] = { 0, *(u32*)(rec + 8) };
-            u32 src = *(u32*)(rec + 0x24) + 0x1f;
+        if (rec->unk_24 != 0) {
+            u32 local[2] = { 0, rec->unk_08 };
+            u32 src = rec->unk_24 + 0x1f;
             hal_Stub_40d890(0, 0, &src, &local[0], 0, &local[1], 0);
         }
     }
