@@ -49,6 +49,16 @@ cmake -S . -B build -G Ninja && cmake --build build              # build/bfn_re.
 tools/run_game.sh -- 1                                           # the game with our functions, straight into level 1
 ```
 
+### Tests
+
+```sh
+tests/run.sh                                                     # about two minutes; also before each push that changes src/
+```
+
+They run every function of the original and ours on the same made-up memory, without starting the game, and compare the
+calls with their parameters, the results and everything written. `tests/compare/known.txt` lists the differences that are
+no mistakes, with the reason. Needs a 32-bit `gcc` on Linux and `python3` with `capstone` and `clang`.
+
 ### Standalone EXE
 
 ```sh

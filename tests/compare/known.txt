@@ -1,0 +1,133 @@
+# function, what differs, why that is no mistake of ours (see verdict.py)
+AiFlapper_Handler	call	made-up counts, sizes, indices or pointers that the game does not have
+AiMove_SetSway	returns #, ours #	the original returns or passes on what a register or its stack happens to hold
+Ai_CheckLineOfFire	returns 0, ours #	made-up counts, sizes, indices or pointers that the game does not have
+App_ParseCommandLine	#	sprintf and the path functions do nothing in the test
+App_WinMain	the original crashed (# at #), ours returned (0 at #)	other headers or another program structure on Linux
+Backdrop_LoadRaw	call	made-up counts, sizes, indices or pointers that the game does not have
+Backdrop_Open	record 154, element # +#	an output that holds something else before the call
+Codes_UpdateItem	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+Controls_UpdateYesNo	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+CraftPart_Slide	call, hal_MtxAddTranslation, parameter 2	the original returns or passes on what a register or its stack happens to hold
+CraftType5_Effects	call, Model_GetLocatorFrame, parameter 2	an output that holds something else before the call
+CraftType9_Spray	call, Model_GetLocatorFrame, parameter 2	an output that holds something else before the call
+Credits_ReadPage	the original returned (0 at #), ours crashed (# at #)	made-up counts, sizes, indices or pointers that the game does not have
+Ctrl_GetHeldTime	call, Ctrl_ButtonBitIndex, parameter 1	garbage in the upper bits of a small parameter or result
+Ctrl_SetHeldTime	call, Ctrl_ButtonBitIndex, parameter 1	garbage in the upper bits of a small parameter or result
+Cutscene_Update	call	garbage in the upper bits of a small parameter or result
+Debris_LoadSheet	call, Bitmap_Relocate, parameter 1	made-up counts, sizes, indices or pointers that the game does not have
+EngineTrail_Update	the original returned (0 at #), ours crashed (# at #)	made-up counts, sizes, indices or pointers that the game does not have
+Fireworks_UpdateShow	call, Fireworks_SpawnBurst, parameter 6	garbage in the upper bits of a small parameter or result
+Gallery_Run	call	a selection that does not exist: the original prints with an unset scale
+Gallery_SetSong	call	sprintf and the path functions do nothing in the test
+Game_ThreadMain	call	other headers or another program structure on Linux
+Ground_DrawPiece	record 30, element # +0	made-up counts, sizes, indices or pointers that the game does not have
+Ground_SweepCells	call, StaticActor_GetBoxes, parameter 2	an output that holds something else before the call
+Hangar_Open	call, Text_PrintLine, parameter 2	sprintf and the path functions do nothing in the test
+JpegDec_AllocBlocks	call, gsys_malloc, parameter 2	garbage in the upper bits of a small parameter or result
+JpegDec_BuildHuffCodes	call, gsys_malloc, parameter 2	garbage in the upper bits of a small parameter or result
+JpegDec_BuildHuffSizes	call, gsys_malloc, parameter 2	garbage in the upper bits of a small parameter or result
+JpegDec_BuildRangeLimit	call, gsys_malloc, parameter 2	garbage in the upper bits of a small parameter or result
+JpegDec_DecodeBlock	call, JpegDec_DecodeHuff, parameter 1	made-up counts, sizes, indices or pointers that the game does not have
+JpegDec_DecodeHuff	the original returned (0 at #), ours crashed (# at #)	made-up counts, sizes, indices or pointers that the game does not have
+JpegDec_DecodeMcuRow	call, JpegDec_Idct8x8, parameter 4	made-up counts, sizes, indices or pointers that the game does not have
+JpegDec_InitIdctTables	call, gsys_malloc, parameter 2	garbage in the upper bits of a small parameter or result
+LightSet_Update	call, LightRecord_InView, parameter 2	an output that holds something else before the call
+LogWin_Clear	call	other headers or another program structure on Linux
+LogWin_Create	call	other headers or another program structure on Linux
+LogWin_GetHeight	call	other headers or another program structure on Linux
+LogWin_GetWidth	call	other headers or another program structure on Linux
+LogWin_NewLine	#	other headers or another program structure on Linux
+LogWin_Paint	call	other headers or another program structure on Linux
+LogWin_WndProc	call	other headers or another program structure on Linux
+Missile_PickTarget	call, hal_MemCopy, parameter 1	made-up counts, sizes, indices or pointers that the game does not have
+ModelNode_Point	call	the address of a constant, or a tail call
+Model_GetNodeMatrix	call, hal_MtxMul, parameter 3	made-up counts, sizes, indices or pointers that the game does not have
+Model_LoadPackage	call, Texture_HalveSize, parameter 1	made-up counts, sizes, indices or pointers that the game does not have
+Model_RelocNodes	call, Model_RelocObjects, parameter 1	made-up counts, sizes, indices or pointers that the game does not have
+Open_Choose	returns #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+Open_SortByPortal	#	made-up counts, sizes, indices or pointers that the game does not have
+Options_FadeTextsAway	memory #	made-up counts, sizes, indices or pointers that the game does not have
+Options_InitPictures	memory #	made-up counts, sizes, indices or pointers that the game does not have
+Options_PrintMenu	calls the pointer #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+Options_UpdateMenu	calls the pointer #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+Options_UpdateQuestion	call	a selection that does not exist: the original prints with an unset scale
+Players_Reload	memory #	made-up counts, sizes, indices or pointers that the game does not have
+Players_Respawn	call, Craft_GetHeight, parameter 2	an output that holds something else before the call
+Players_SwitchCraft	call, Craft_GetHeight, parameter 2	an output that holds something else before the call
+PvsCache_Get	call, PvsCache_Unpack, parameter 2	made-up counts, sizes, indices or pointers that the game does not have
+Radar_Load	calls the pointer #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+Radar_SampleTerrain	returns #, ours #	garbage in the upper bits of a small parameter or result
+Radar_TerrainColumn	call	made-up counts, sizes, indices or pointers that the game does not have
+Radar_TerrainRow	call	made-up counts, sizes, indices or pointers that the game does not have
+Ranking_Enter	the original lost the stack (# at #), ours returned (0 at #)	made-up counts, sizes, indices or pointers that the game does not have
+Records_BuildRows	record 204, element # +#	sprintf and the path functions do nothing in the test
+Records_ShowSheet	call, Text_PrintLine, parameter 2	sprintf and the path functions do nothing in the test
+Records_UpdateAsk	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+Records_UpdateMenu	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+Results_DrawChoice	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+RoomCache_Create	returns #, ours #	the original returns or passes on what a register or its stack happens to hold
+RoomSurface_Sweep	call, RoomPlane_Reach, parameter 7	an output that holds something else before the call
+Room_FindVisible	call	made-up counts, sizes, indices or pointers that the game does not have
+Ruin_Effects	call	the original returns or passes on what a register or its stack happens to hold
+Scroller_BuildLetters	calls the pointer #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+SelectGame_InitCards	call	sprintf and the path functions do nothing in the test
+SelectGame_UpdateChoice	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+SelectGame_UpdateQuestion	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+Sfx_ScriptExplosion	call, Fireworks_SpawnBurst, parameter 4	the original returns or passes on what a register or its stack happens to hold
+Sfx_SpawnWake	returns #, ours #	the original returns or passes on what a register or its stack happens to hold
+Sfx_SurfaceHeight	call, World_TrackRoom, parameter 4	an output that holds something else before the call
+Sfx_WaterSprayHandler	memory #	made-up counts, sizes, indices or pointers that the game does not have
+Speech_BankChecksum	returns 0, ours #	the original returns or passes on what a register or its stack happens to hold
+Spray_RandomPoints	record 104, element # +#	made-up counts, sizes, indices or pointers that the game does not have
+StaticCells_Build	call	made-up counts, sizes, indices or pointers that the game does not have
+Stream_AddModel	call, Stream_AddPart, parameter 2	made-up counts, sizes, indices or pointers that the game does not have
+Terrain_DrawColumn	call, Ground_DrawPiece, parameter 16	garbage in the upper bits of a small parameter or result
+Terrain_FillMap	call	made-up counts, sizes, indices or pointers that the game does not have
+Text_Get	returns #, ours #	the address of a constant, or a tail call
+Title_UpdateQuestion	call, Text_PrintLine, parameter 3	a selection that does not exist: the original prints with an unset scale
+d3dtex_ConvertImage	the original crashed (# at #), ours returned (0 at #)	other headers or another program structure on Linux
+d3dtex_CreateSoftPalette	the original called a pointer (# at #), ours returned (0 at #)	other headers or another program structure on Linux
+d3dtex_FreePalette	the original called a pointer (# at #), ours returned (0 at #)	other headers or another program structure on Linux
+d3dtex_RotatePalette	the original called a pointer (# at #), ours returned (0 at #)	other headers or another program structure on Linux
+d3dtex_UploadPaletteEntries	the original called a pointer (# at #), ours returned (0 at #)	other headers or another program structure on Linux
+ds_CommitMix	calls the pointer #, ours #	other headers or another program structure on Linux
+ds_CreateBuffers	calls the pointer #, ours #	other headers or another program structure on Linux
+ds_GetWritableBytes	calls the pointer #, ours #	other headers or another program structure on Linux
+ds_ReleaseBuffers	calls the pointer #, ours #	other headers or another program structure on Linux
+ds_Shutdown	calls the pointer #, ours #	other headers or another program structure on Linux
+gsys_AllocJob	#	made-up counts, sizes, indices or pointers that the game does not have
+gsys_AllocJobMsg	#	made-up counts, sizes, indices or pointers that the game does not have
+gsys_ChangeMode	call, hal_SetMode, parameter 3	garbage in the upper bits of a small parameter or result
+gsys_FindFirst	call	sprintf and the path functions do nothing in the test
+gsys_FindNext	call	sprintf and the path functions do nothing in the test
+gsys_GetData	call	a made-up callee changes the message that the original reads again
+gsys_LoadResource	call	a made-up callee changes the message that the original reads again
+gsys_LogLine	call, LogWin_Print, parameter 1	garbage in the upper bits of a small parameter or result
+gsys_LogPrintf	call, LogWin_Print, parameter 1	garbage in the upper bits of a small parameter or result
+gsys_SaveStub_4290f0	returns #, ours #	the original returns or passes on what a register or its stack happens to hold
+gsys_UnloadResource	call	a made-up callee changes the message that the original reads again
+hal_BlitI8ToAI44	record 16, element # +0	made-up counts, sizes, indices or pointers that the game does not have
+hal_BlitP8ToAP88PalAlpha	record 16, element # +0	made-up counts, sizes, indices or pointers that the game does not have
+hal_BlitP8ToP8Keyed	record 16, element # +0	made-up counts, sizes, indices or pointers that the game does not have
+hal_CaptureScreen	memory #	made-up counts, sizes, indices or pointers that the game does not have
+hal_EmitBitmap	#	made-up counts, sizes, indices or pointers that the game does not have
+hal_EmitViewRectBars	returns #, ours #	meant as it is: the test for a view rectangle at -1
+hal_EndFrame	call	other headers or another program structure on Linux
+hal_LinkFrameDL	the original returned (0 at #), ours crashed (# at #)	made-up counts, sizes, indices or pointers that the game does not have
+hal_PaletteCreate	calls the pointer #, ours #	other headers or another program structure on Linux
+hal_TimerLap	returns #, ours #	reads the clock of the processor
+hal_TimerStart	record 9, element # +0	reads the clock of the processor
+inpGetExCtrlValue	returns #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+macGetCtrlValue	returns #, ours #	garbage in the upper bits of a small parameter or result
+salCpuHasMMX	returns #, ours #	made-up counts, sizes, indices or pointers that the game does not have
+salMixVoiceMMX	memory #	made-up counts, sizes, indices or pointers that the game does not have
+sndInit	call	garbage in the upper bits of a small parameter or result
+sndReinit	call	garbage in the upper bits of a small parameter or result
+synthKillAllVoices	call	made-up counts, sizes, indices or pointers that the game does not have
+gsys_ChangeMode	call, hal_SetMode, parameter 4	garbage in the upper bits of a small parameter or result
+Camera_CollideCorners	call, Ground_HitSegment, parameter 3	an output that holds something else before the call
+Players_FindAim	call, Craft_FindAimTarget, parameter 1	garbage in the upper bits of a small parameter or result
+Missile_Handler	call, Shot_Sweep, parameter 1	garbage in the upper bits of a small parameter or result
+Laser_Handler	call, Shot_Sweep, parameter 1	garbage in the upper bits of a small parameter or result
+Laser_Impact	call, Shot_Sweep, parameter 1	garbage in the upper bits of a small parameter or result
