@@ -2,6 +2,7 @@
 // of a four-component value.
 #include "re/hook.h"
 #include "hal/hal.h"
+#include "world/anim_play.h"
 
 // 8-byte entries, searched by key.
 typedef struct KeyEntry {
@@ -176,18 +177,18 @@ u8 __fastcall Anim_FindRunEnd(const void* obj, u32 key, u16* out)
 }
 RE_HOOK(0x004A4450, Anim_FindRunEnd);
 
-void __fastcall Anim_InitState(u32* state, u32 table)
+void __fastcall Anim_InitState(AnimState* s, AnimSpan* spans)
 {
-    state[0] = 0;
-    state[10] = 0;
-    state[1] = table;
+    s->flags = 0;
+    s->frame = 0;
+    s->spans = spans;
 }
 RE_HOOK(0x004A44C0, Anim_InitState);
 
-// The length of entry n of the state's table.
-s32 __fastcall Anim_SpanLength(const u32* state, u32 n)
+// The length of entry n of the state's spans.
+s32 __fastcall Anim_SpanLength(const AnimState* s, u32 n)
 {
-    const u8* e = (const u8*)state[1] + n * 16;
-    return (s32)RE_AT(e + 2, const u16) - (s32)RE_AT(e, const u16);
+    const AnimSpan* e = &s->spans[n];
+    return (s32)e->end - (s32)e->start;
 }
 RE_HOOK(0x004A4960, Anim_SpanLength);

@@ -11,7 +11,7 @@
 #include "sound/sound.h"
 #include "weapons/weapons.h"
 
-#define g_DroidekaSpans         RE_ADDR(0x00527AA0)             // of the animation
+#define g_DroidekaSpans         RE_ARRAY(0x00527AA0, AnimSpan)  // of the animation
 #define g_DroidekaGuns          RE_ARRAY(0x00527B10, u8)        // [4] the order of the locator groups
 #define g_DroidekaSpine         ((const char*)RE_ADDR(0x00527B2C))       // "spineRfl"
 #define g_DroidekaLocator       ((const char*)RE_ADDR(0x00527B38))       // "gn%d"
@@ -24,22 +24,12 @@
 
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
 
-enum { ANIM_WHEEL = 0, ANIM_ENDED = 0x20000, ANIM_MARKED = 0x40000 };
+enum { ANIM_WHEEL = 0 };
 enum { MSG_DROIDEKA_CALL = 0x1000, ROLL_SOUND = 5 };
-
-// world/anim_play.c and anim_keys.c
-typedef struct AnimState AnimState;
-void __fastcall Anim_InitState(u32* state, u32 table);
-void __thiscall Anim_Advance(AnimState* s, f32 dt);
-void __fastcall Anim_Apply(AnimState* s, ModelInst* inst);
-void __fastcall Anim_Play(AnimState* s, u32 span, u8 loop, f32 rate, f32 offset, f32 blendTime);
-s32 __fastcall Anim_SpanLength(const u32* state, u32 n);
-
-#define ANIM(d) ((AnimState*)&(d)->anim)
 
 static void Play(AiDroideka* d, u32 span, u8 loop, f32 rate, f32 blend)
 {
-    Anim_Play(ANIM(d), span, loop, rate, 0.0f, blend);
+    Anim_Play(&d->anim, span, loop, rate, 0.0f, blend);
 }
 
 // A random number -1 to 1 times `scale`, not rounded.
@@ -75,7 +65,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         Ai_InitFromActor(d->ai, NULL, 0, 80.0f, 450.0f, 0.0f);
         d->state = DROID_NONE;
         d->shots = 30000;
-        Anim_InitState((u32*)&d->anim, (u32)g_DroidekaSpans);
+        Anim_InitState(&d->anim, g_DroidekaSpans);
         if (!AiMove_StartFromActor(d->ai, actor)) {
             d->ai->body.frame.pos = actor->pos;
             Frame_SetRotation(&d->ai->body.frame, actor->euler.x, actor->euler.y, actor->euler.z);
@@ -118,7 +108,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         }
         if (d->state == DROID_GONE)
             break;
-        Anim_Advance(ANIM(d), dt);
+        Anim_Advance(&d->anim, dt);
         AiMove_Update(d->ai, dt);
         if (!AiDroideka_Update(d, data)) {
             Obj_Delete(obj->id);
@@ -150,7 +140,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
             if ((d->anim.flags & 1) && d->anim.span == 2)
                 d->anim.rate = (f32)((long double)d->speed * 24.0f);
             if (!(d->anim.span == 5 && d->aimAnim))
-                Anim_Apply(ANIM(d), d->inst);
+                Anim_Apply(&d->anim, d->inst);
             const HalVec3* vel = &((const ObjBody*)obj->frame)->vel;
             const long double x = vel->x, y = vel->y, z = vel->z;
             const long double speed = __builtin_sqrtl(x * x + y * y + z * z) * 0.2857142984867096f;
@@ -303,12 +293,12 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
         }
         AiMove_SetMode(d->ai, 0);
         if (d->prevState == DROID_WALK || d->prevState == DROID_CHANGE) {
-            d->turnRate = (f32)(48.0f / (long double)Anim_SpanLength((const u32*)&d->anim, 3));
+            d->turnRate = (f32)(48.0f / (long double)Anim_SpanLength(&d->anim, 3));
             Play(d, 3, 0, 48.0f, 0.0f);
             Sfx_PlayAt(&body->frame.pos, 0x23);
             d->unfolding = 1;
         } else {
-            d->turnRate = (f32)(24.0f / (long double)Anim_SpanLength((const u32*)&d->anim, 4));
+            d->turnRate = (f32)(24.0f / (long double)Anim_SpanLength(&d->anim, 4));
             Play(d, 4, 0, 24.0f, 0.0f);
             d->unfolding = 0;
         }
@@ -325,10 +315,10 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
         d->nextState = d->prevState;
         d->turnLeft = 1.0f;
         if (d->prevState == DROID_WALK) {
-            d->turnRate = (f32)(35.0f / (long double)Anim_SpanLength((const u32*)&d->anim, 1));
+            d->turnRate = (f32)(35.0f / (long double)Anim_SpanLength(&d->anim, 1));
             Play(d, 1, 0, 35.0f, 0.0f);
         } else {
-            d->turnRate = (f32)(24.0f / (long double)Anim_SpanLength((const u32*)&d->anim, 6));
+            d->turnRate = (f32)(24.0f / (long double)Anim_SpanLength(&d->anim, 6));
             Play(d, 6, 0, 24.0f, 0.0f);
         }
         if (d->shieldUp == 1) {

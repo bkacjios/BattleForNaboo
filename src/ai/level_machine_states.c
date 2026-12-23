@@ -1,5 +1,6 @@
 // What a level machine does each frame by its state, and the effects of its special parts.
 // ghidra: 131
+#include <string.h>
 #include "ai/level_machine.h"
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
@@ -72,7 +73,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
     ObjBody* body = &m->ai->body;
     HalVec3* pos = &body->frame.pos;
     GameObj* obj = Obj_Get(m->ai->objId);
-    HalVec3* axis = (HalVec3*)(void*)(m->u.bytes + 0x18);
+    HalVec3* axis = &m->u.spin.axis;
 
     switch (m->state) {
     case 1:
@@ -86,15 +87,15 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         AiMachine_Effects(obj, m, u->seconds);
         return 1;
     case 3: {                                       // spins down until it hits the ground
-        f32* spun = (f32*)(void*)(m->u.bytes + 0x10);
-        f32* spark = (f32*)(void*)(m->u.bytes + 0x14);
+        f32* spun = &m->u.spin.spun;
+        f32* dust = &m->u.spin.dust;
         if (!(*spun >= 30.0f)) {
             *spun = (f32)((long double)u->seconds * 10.0f + *spun);
             Frame_Rotate(&body->frame, axis, (f32)((long double)u->seconds * 10.0f), 0);
-            long double left = (long double)*spark - u->seconds;
-            *spark = (f32)left;
+            long double left = (long double)*dust - u->seconds;
+            *dust = (f32)left;
             if (!(left > 0.0f)) {
-                *spark = 1.0f / 30.0f;
+                *dust = 1.0f / 30.0f;
                 HalVec3 corner, a, b, at;
                 Sfx_GetTopFace(obj->id, &corner, &a, &b, 0.8f);
                 f32 r1 = (f32)Random_Float();
@@ -148,14 +149,14 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         const HalVec3* centre = (const HalVec3*)(const void*)sphere;
         HalVec3 at;
         Sfx_RandomSurfacePoint(obj->id, &at, 0.7f);
-        Explosion_Spawn(&at, (m->u.bytes[4] & 3) == 0, 0.2f, 0, 0xffffffff);
-        u8 count = (u8)(m->u.bytes[4] - 1);
-        m->u.bytes[4] = count;
+        Explosion_Spawn(&at, (m->u.burst.left & 3) == 0, 0.2f, 0, 0xffffffff);
+        u8 count = (u8)(m->u.burst.left - 1);
+        m->u.burst.left = count;
         if (count == 0)
             return 0;
         if (g_MachineDeathSound[m->cls] != 0xffffffff && (count & 1))
             Sfx_PlayAt(centre, g_MachineDeathSound[m->cls]);
-        count = m->u.bytes[4];
+        count = m->u.burst.left;
         if (count == 0x5c)
             return 0;
         if (count == 0x64) {
@@ -199,7 +200,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         return 1;
     }
     case 8: {                                       // a satellite's chain of blasts
-        f32* age = (f32*)(void*)(m->u.bytes + 4);
+        f32* age = &m->u.blasts.age;
         *age = (f32)((long double)*age + u->seconds);
         long double left = (long double)m->u.seconds - u->seconds;
         m->u.seconds = (f32)left;
@@ -241,23 +242,23 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
                 Explosion_Spawn(&at, (i & 3) == 0, size, Machine_Bits(a), 0xffffffff);
             }
         }
-        if (*age > 8.0f && m->u.bytes[8] == 0) {
+        if (*age > 8.0f && m->u.blasts.flashed == 0) {
             u8 color[4] = { 0xdc, 0xdc, 0xff, 0xc8 };
-            m->u.bytes[8] = 1;
+            m->u.blasts.flashed = 1;
             HalVec3 up;
             Sfx_RandomUnitVector(&up);
             Sfx_SpawnExplosionFlash(0x8001, pos, &up, color, 80.0f, 140.0f, 3.0f, 0.6f);
             Sfx_SpawnExplosionFlash(1, pos, NULL, NULL, 80.0f, 400.0f, 2.0f, 1.0f);
             Machine_Sound3d(pos, 0x88);
         }
-        if (*age > 11.0f && m->u.bytes[9] == 0) {
-            m->u.bytes[9] = 1;
+        if (*age > 11.0f && m->u.blasts.ended == 0) {
+            m->u.blasts.ended = 1;
             Sfx_SpawnExplosionFlash(2, pos, NULL, NULL, 80.0f, 200.0f, 1.0f, 1.0f);
-            const u8* cam = (const u8*)Camera_Get(0);
+            const ObjFrame* cam = (const ObjFrame*)(const void*)Camera_Get(0);
             HalVec3 at;
-            at.x = (f32)((long double)pos->x - (long double)RE_AT(cam + 0xc, f32) * 100.0f);
-            at.y = (f32)((long double)pos->y - (long double)RE_AT(cam + 0x10, f32) * 100.0f);
-            at.z = (f32)((long double)pos->z - (long double)RE_AT(cam + 0x14, f32) * 100.0f);
+            at.x = (f32)((long double)pos->x - (long double)cam->fwd.x * 100.0f);
+            at.y = (f32)((long double)pos->y - (long double)cam->fwd.y * 100.0f);
+            at.z = (f32)((long double)pos->z - (long double)cam->fwd.z * 100.0f);
             Explosion_Spawn(&at, 1, 2.0f, 0, 0xffffffff);
         }
         Machine_Sound3d(pos, 3);
@@ -296,7 +297,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         m->scale = (f32)scale;
         if (!(scale > 1.0f))
             m->scale = 1.0f;
-        f32* age = (f32*)(void*)(m->u.bytes + 0xc);
+        f32* age = &m->u.satrot.turned;
         long double older = (long double)*age + u->seconds;
         *age = (f32)older;
         return !(older > 2.5f);
@@ -313,7 +314,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         return;
     if (m->special == AIMACHINE_NONE) {
         if (m->cls == 6) {
-            if (RE_AT(m->u.bytes + 4, u32) == 0xffff)
+            if (m->u.fireworks.id == 0xffff)
                 return;
             long double left = (long double)m->u.seconds - seconds;
             m->u.seconds = (f32)left;
@@ -343,7 +344,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
             if (left > 0.0f)
                 return;
             char name[4];
-            *(u32*)(void*)name = RE_AT(g_MachineJetName, u32);
+            memcpy(name, g_MachineJetName, sizeof name);
             m->u.seconds = 0.1f;
             const HalVec3* v = &((const ObjBody*)obj->frame)->vel;
             long double speed = __builtin_sqrtl((long double)v->x * v->x + (long double)v->z * v->z) * 0.2f;
@@ -375,12 +376,12 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
     case AIMACHINE_CONVOY: {
         const HalVec3* v = &((const ObjBody*)obj->frame)->vel;
         f32 speed = (f32)__builtin_sqrtl((long double)v->x * v->x + (long double)v->z * v->z);
-        f32* turned = (f32*)(void*)(m->u.bytes + 0xc);
+        f32* turned = &m->u.convoy.turned;
         long double angle = Ai_Fmod((long double)speed * 20.0f * seconds + *turned, 360.0);
         *turned = (f32)angle;
-        u8* wheel = RE_AT(m->u.bytes + 4, u8* P32);
-        void* node = RE_AT(m->u.bytes + 8, void* P32);
-        ModelNode_Matrix((HalMatrix*)(void*)(wheel + 0x14), node, NULL, (f32)-angle, 0.0f, 0.0f);
+        ModelInstNode* wheel = m->u.convoy.wheel;
+        const ModelNode* node = m->u.convoy.wheelDef;
+        ModelNode_Matrix(&wheel->draw.local, node, NULL, (f32)-angle, 0.0f, 0.0f);
         long double left = (long double)m->u.seconds - seconds;
         m->u.seconds = (f32)left;
         if (left > 0.0f)
@@ -391,7 +392,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         if (part > 1.0f)
             s = 1.0f;
         HalVec3 at;
-        ModelNode_Point(&at, RE_AT(m->u.bytes + 4, void* P32), RE_AT(m->u.bytes + 8, void* P32));
+        ModelNode_Point(&at, m->u.convoy.wheel, m->u.convoy.wheelDef);
         ObjBody body;
         hal_MemCopy(&body, obj->frame, sizeof body);
         HalVec3 side;
@@ -425,13 +426,13 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         break;
     }
     case AIMACHINE_SPHERE: {                        // lightning from a turning point to what it caught
-        u8* p = (u8*)(uintptr_t)m->u.word;
-        HalVec3* tip = (HalVec3*)(void*)(p + 0x80);
+        AiMachineSphere* p = m->u.sphere;
+        HalVec3* tip = &p->tip;
         HalVec3 was = *tip;
         u32 offX;
         union { u32 u; f32 f; } offY;
         FxScroll_GetOffset(&offX, &offY.u);
-        f32* spin = (f32*)(void*)(p + 0x90);
+        f32* spin = &p->spin;
         *spin = (f32)Ai_Fmod((long double)seconds * 21.3312f + *spin, 360.0);
         f32 tilt = (f32)(Ai_Fsin((long double)offY.f * 6.2831854820251465) * 20.0f);
         HalQuat q1, q2, q3;
@@ -453,8 +454,8 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
             f32 angle = (f32)((long double)Math_Acos(dot) * 57.29578f);
             HalQuat q;
             hal_QuatFromUnitAxisAngle(&q, &axis, angle);
-            u32* ids = (u32*)(void*)p;
-            HalVec3* points = (HalVec3*)(void*)(p + 0x20);
+            u32* ids = p->ids;
+            HalVec3* points = p->points;
             for (s32 i = 0; i < 8; i++) {
                 if (ids[i] == 0xffff)
                     continue;
@@ -471,14 +472,14 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
                 msg_SendToList((ObjId)ids[i], 8, &to);
             }
         }
-        f32* wait = (f32*)(void*)(p + 0x8c);
+        f32* wait = &p->wait;
         long double left = (long double)*wait - seconds;
         *wait = (f32)left;
         if (left > 0.0f)
             return;
         u8 color[4] = { 0xff, 0xff, 0xff, 0xff };
         *wait = (f32)((long double)Random_Float() * 0.15f + 0.1f);
-        u32* ids = (u32*)(void*)p;
+        u32* ids = p->ids;
         u32 i = 0;
         while (ids[i] != 0xffff)
             if (++i >= 8)
@@ -486,7 +487,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         HalVec3 at;
         Sfx_RandomUnitVector(&at);
         long double reach = (long double)m->scale * 0.92f;
-        HalVec3* point = (HalVec3*)(void*)(p + 0x20) + i;
+        HalVec3* point = &p->points[i];
         at.x = (f32)((long double)at.x * reach);
         at.y = (f32)((long double)at.y * reach);
         at.z = (f32)((long double)at.z * reach);
@@ -499,23 +500,23 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         break;
     }
     case AIMACHINE_BEAM: {                          // fades out once its level flag says so
-        m->u.bytes[2] = (u8)g_LevelCounters[m->u.bytes[0] & 0x7f];
+        m->u.beam.value = (u8)g_LevelCounters[m->u.beam.counter & 0x7f];
         s32 step = 1;
         u8 target;
-        switch (m->u.bytes[2]) {
+        switch (m->u.beam.value) {
         case 1: target = 0x60; break;
         case 2: target = 0x40; break;
         case 3: target = 0; step = 3; break;
         default: target = 0x80; break;
         }
-        s32 alpha = m->u.bytes[1];
+        s32 alpha = m->u.beam.alpha;
         if (alpha == target)
             return;
         if (alpha - step >= 0)
             target = (u8)(alpha - step);
-        m->u.bytes[1] = target;
+        m->u.beam.alpha = target;
         FxScroll_SetAlpha(target);
-        if (m->u.bytes[1] == 0) {
+        if (m->u.beam.alpha == 0) {
             Ai_Destroyed(m->ai);
             Obj_Delete(obj->id);
         }
@@ -523,7 +524,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
     }
     case AIMACHINE_SATROT: {
         f32 turn = (f32)((long double)seconds * 90.0f);
-        f32* turned = (f32*)(void*)(m->u.bytes + 0xc);
+        f32* turned = &m->u.satrot.turned;
         *turned = (f32)Ai_Fmod((long double)seconds * 90.0f + *turned, 360.0);
         ObjFrame* f = obj->frame;
         Frame_Rotate(f, &f->up, turn, 0);

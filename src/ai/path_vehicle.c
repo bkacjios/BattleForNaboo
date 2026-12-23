@@ -13,6 +13,7 @@
 #include "main/shadows.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
+#include "weapons/shot.h"
 
 #define g_InCutscene            RE_GLOBAL(0x005430FC, u8)
 #define g_StartCraft            RE_ARRAY(0x005216BC, u8)            // [level]
@@ -30,40 +31,39 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
     AiPathVehicle* v = obj->mem;
     switch (msg) {
     case 6:
-        Actor_LoadCraftModel(g_PathVehicleNames[RE_AT((const u8*)data + 0x80, u32)]);
+        Actor_LoadCraftModel(g_PathVehicleNames[((const AiPathVehicleActor*)data)->kind]);
         return 0;
     case 1: {
-        LevelActor* actor = data;
-        u8* a = data;
+        AiPathVehicleActor* actor = data;
         long double d = Sfx_GetDistanceUnit() * 50.0f;
         v->nearDist2 = (f32)(d * d);
         v->passSpeed = (f32)(Sfx_GetDistanceUnit() * 100.0f);
         v->loopSlot = 0xff;
-        v->actor = actor;
-        v->kind = RE_AT(a + 0x80, u32);
+        v->actor = &actor->head;
+        v->kind = actor->kind;
         if (g_InCutscene) {
-            Actor_LoadCraftModel(g_PathVehicleNames[RE_AT(a + 0x80, u32)]);
-            if (RE_AT(a + 0x80, u32) == PATHVEHICLE_BSTAP)
-                RE_AT(a + 0xa8, f32) = g_StartCraft[g_StartLevel] == 1 ? 0.35f : 0.6f;
+            Actor_LoadCraftModel(g_PathVehicleNames[actor->kind]);
+            if (actor->kind == PATHVEHICLE_BSTAP)
+                actor->path.height = g_StartCraft[g_StartLevel] == 1 ? 0.35f : 0.6f;
         }
-        obj->inst = Model_CreateInst(g_PathVehicleNames[RE_AT(a + 0x80, u32)], NULL);
+        obj->inst = Model_CreateInst(g_PathVehicleNames[actor->kind], NULL);
         ModelInst* inst = obj->inst;
         if (g_HasGround)
             inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
         v->scale = (f32)scale;
-        if (RE_AT(a + 0x80, u32) == PATHVEHICLE_SINF2)
+        if (actor->kind == PATHVEHICLE_SINF2)
             v->scale = (f32)(scale * 0.3f);
         v->radius = (f32)((long double)inst->def->drawScale * hal_Rounded(v->scale));
-        v->frameDist = RE_AT(a + 0x84, f32);
-        inst->lodDist = (f32*)actor->range;
+        v->frameDist = actor->frameDist;
+        inst->lodDist = (f32*)actor->head.range;
         if (g_HasGround || g_LevelHasRooms)
             inst->flags |= INSTF_FADE;
         v->emitterOn = 0;
         Model_CountLocators(obj->inst, "gn1", &v->group[0]);
         Model_CountLocators(obj->inst, "gn2", &v->group[1]);
-        AiSys_Create(&v->ai, obj, actor, 0, (void*)AiPathVehicle_Init, NULL);
-        switch (RE_AT(a + 0x80, u32)) {
+        AiSys_Create(&v->ai, obj, &actor->head, 0, (void*)AiPathVehicle_Init, NULL);
+        switch (actor->kind) {
         case PATHVEHICLE_BSTAP: case PATHVEHICLE_TFWC: case PATHVEHICLE_AAT: case PATHVEHICLE_SINF2:
             v->ai->flags |= AIF_UNK_20;
             break;
@@ -71,7 +71,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
             v->ai->flags &= ~(u32)AIF_UNK_20;
             break;
         }
-        v->moving = AiMove_StartFromActor(v->ai, actor) != 0;
+        v->moving = AiMove_StartFromActor(v->ai, &actor->head) != 0;
         if (g_InCutscene)
             v->soundOn = g_StartLevel == 0x15 ? 0 : !v->moving;
         else
@@ -80,26 +80,26 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, v->scale);
         Unk_4E62F0_Query(obj->inst, v->colour, (u32)(uintptr_t)&v->ai->body, (u32)(uintptr_t)v->ai->actor);
-        const PathVehicleShadow* kind = &g_PathVehicleShadows[RE_AT(a + 0x80, u32)];
+        const PathVehicleShadow* kind = &g_PathVehicleShadows[actor->kind];
         v->shadow = NULL;
-        if (__builtin_islessgreater(kind->alpha, 0.0f)
+        if (__builtin_islessgreater(kind->fadeHeight, 0.0f)
             && !(g_LevelHasRooms && ((const ModelInst*)obj->inst)->unk_0e == 0xffff)
             && g_LevelHasRooms + g_HasGround != 0) {
-            u8* shadow = (u8*)GroundShadow_Create(kind->texture, 0,
+            GroundShadow* shadow = GroundShadow_Create(kind->texture, 0,
                                                   Handler_Bits((f32)((long double)kind->length * hal_Rounded(v->radius))),
                                                   Handler_Bits((f32)((long double)kind->width * hal_Rounded(v->radius))), 1);
-            v->shadow = (struct GroundShadow*)shadow;
+            v->shadow = shadow;
             if (shadow != NULL) {
-                RE_AT(shadow + 0x18, u32) = Handler_Bits(g_PathVehicleShadows[RE_AT(a + 0x80, u32)].alpha);
-                RE_AT(shadow + 0x14, u32) = Handler_Bits(g_PathVehicleShadows[RE_AT(a + 0x80, u32)].fadeHeight);
-                RE_AT(shadow + 0x08, u32) = Handler_Bits(g_PathVehicleShadows[RE_AT(a + 0x80, u32)].unk_10);
-                RE_AT(shadow + 0x1c, u32) = Handler_Bits(g_PathVehicleShadows[RE_AT(a + 0x80, u32)].unk_14);
+                shadow->fadeHeight = g_PathVehicleShadows[actor->kind].fadeHeight;
+                shadow->sunFactor = g_PathVehicleShadows[actor->kind].sunFactor;
+                shadow->offsetForward = g_PathVehicleShadows[actor->kind].offsetForward;
+                shadow->alpha = g_PathVehicleShadows[actor->kind].alpha;
             }
         }
         v->drawn = 0;
         AiPathVehicle_ResetJets(v);
         v->callout.set = -1;
-        AiCallout_Init(&v->callout, (s32)RE_AT(a + 0x80, u32));
+        AiCallout_Init(&v->callout, (s32)actor->kind);
         break;
     }
     case 2:
@@ -150,10 +150,10 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
             }
         }
         if (drawn) {
-            // Quirk: the byte at +0x47 of the actor is put back after the lights.
-            u8 saved = RE_AT((const u8*)v->ai->actor + 0x47, u8);
+            // Quirk: the alpha of the actor's colour is put back after the lights.
+            u8 saved = v->ai->actor->colour[3];
             Model_UpdateLights(obj->inst, 0);
-            RE_AT((u8*)v->ai->actor + 0x47, u8) = saved;
+            v->ai->actor->colour[3] = saved;
         }
         break;
     }
@@ -173,10 +173,10 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         }
         if ((u8)v->callout.set == 0xff)
             break;
-        u16 type = RE_AT((const u8*)data + 8, u16);
+        u16 type = ((const DamageMsg*)data)->kind;
         if (type >= 0xe || type == 6)
             break;
-        u32 source = RE_AT((const u8*)data + 4, u32);
+        u32 source = ((const DamageMsg*)data)->ownerId;
         if (source == 0xffff)
             break;
         for (s32 i = 0; i < 2; i++) {
@@ -368,7 +368,7 @@ u32 __fastcall AiPathVehicle_Fire(GameObj* obj, s32 burst)
         hal_MemCopy(&muzzle, obj->frame, sizeof muzzle);
     else
         Model_GetLocatorFrameEx(obj->inst, NULL, 0, &group, &muzzle.frame, NULL, 0);
-    f32 rate = RE_AT((const u8*)v->ai->actor + 0xe0, f32);
+    f32 rate = ((const AiPathVehicleActor*)v->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(v->ai, &muzzle.frame, speed, rate);
     Ai_Wobble(v->ai, &muzzle.frame, 0);

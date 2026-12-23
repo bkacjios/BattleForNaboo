@@ -5,6 +5,15 @@
 #include "main/particle.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
+
+// The level actor of type 0x19.
+typedef struct AiTankActor {
+    LevelActor head;
+    AiPathBlock path;           // +80
+    AiWeaponDef weapon;         // +a8
+} AiTankActor;
+RE_LAYOUT(AiTankActor, 0xd0);
 
 typedef struct AiTank {
     const LevelActor* P32 actor;    // +00

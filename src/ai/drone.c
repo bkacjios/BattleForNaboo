@@ -3,6 +3,7 @@
 #include "ai/handler_local.h"
 #include "ai/mounted_gun.h"
 #include "ai/static_actor.h"
+#include "craft/craft_vars.h"
 #include "main/frame.h"
 #include "main/fx_misc.h"
 #include "main/light_set.h"
@@ -12,7 +13,7 @@
 #include "weapons/shot.h"
 #include "main/frame_step.h"
 
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)     // +0x6c the variables of the craft object
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_StaticTable       RE_GLOBAL(0x005499AC, StaticActor* P32)
 #define g_DroneDiveSound    RE_ARRAY(0x0051AF68, u32)          // by AiDrone.kind
 #define g_DroneDeathSound   RE_ARRAY(0x0051AF74, u32)
@@ -157,17 +158,17 @@ void __fastcall AiDrone_Explode(AiDrone* d, GameObj* obj)
         for (s32 i = 0; id != 0xffff && i < 2; i++) {
             if (id != g_PlayerObjIds[i])
                 continue;
-            u8* craft = (u8*)g_PlayerCraft[0];
-            if ((RE_AT(craft + 0x120, u32) & 4) != 4)
+            CraftVars* craft = g_PlayerCraft[0];
+            if ((craft->unk_120 & 4) != 4)
                 hit.force.y = (f32)((long double)hit.force.y - 5.0f);
-            u8* vars = RE_AT(craft + 0x6c, u8* P32);
+            CraftObj* vars = craft->obj;
             for (s32 k = 0; k < 5; k++) {
-                u8* slot = vars + k * 0x14;
-                if (!(RE_AT(slot + 0x3c0, f32) > 0.0f) && slot[0x3c4] == 0) {
-                    slot[0x3c4] = 1;
-                    *(HalVec3*)(void*)(slot + 0x3b4) = hit.force;
-                    RE_AT(slot + 0x3c0, f32) = 0.5f;
-                    slot[0x3c5] = 1;
+                CraftKnock* knock = &vars->knocks[k];
+                if (!(knock->time > 0.0f) && knock->once == 0) {
+                    knock->once = 1;
+                    knock->push = hit.force;
+                    knock->time = 0.5f;
+                    knock->spins = 1;
                     break;
                 }
             }
@@ -242,12 +243,12 @@ RE_HOOK(0x0046A840, AiDrone_Fire);
 // A frame of the drone. 0: it has blown up.
 u8 __fastcall AiDrone_Update(AiDrone* d, GameObj* obj, const FxUpdate* u)
 {
-    const f32* player = (const f32*)RE_AT((const u8*)g_PlayerCraft[0] + 0x6c, void* P32);
+    const HalVec3* player = &g_PlayerCraft[0]->obj->body.frame.pos;
     ObjBody* body = (ObjBody*)obj->frame;
     HalVec3 to;
-    to.x = hal_Rounded((long double)player[0] - body->frame.pos.x);
-    to.y = hal_Rounded((long double)player[1] - body->frame.pos.y);
-    long double z = (long double)player[2] - body->frame.pos.z;
+    to.x = hal_Rounded((long double)player->x - body->frame.pos.x);
+    to.y = hal_Rounded((long double)player->y - body->frame.pos.y);
+    long double z = (long double)player->z - body->frame.pos.z;
     to.z = hal_Rounded(z);
     long double dist2 = z * to.z + (long double)to.y * to.y + (long double)to.x * to.x;
     if (dist2 > 0.0f)

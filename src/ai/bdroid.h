@@ -7,17 +7,7 @@
 #include "main/model.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
-
-// The animation player's state (world/anim_play.c), as far as the droid reads it.
-typedef struct BdroidAnim {
-    u32 flags;                  // +00
-    u32 spans;                  // +04
-    u16 span, nextSpan;         // +08
-    u16 mark, nextMark;         // +0c
-    f32 time, nextTime;         // +10 frames
-    f32 rate, nextRate;         // +18
-    u8  unk_20[0x10];
-} BdroidAnim;                   // 0x30
+#include "world/anim_play.h"
 
 // The values of state (the animation and what is going on).
 enum {
@@ -30,7 +20,7 @@ typedef struct AiBdroid {
     ModelInst* P32 inst;            // +00
     LevelActor* P32 actor;          // +04
     AiRec* P32 ai;                  // +08
-    BdroidAnim anim;            // +0c
+    AnimState anim;             // +0c
     SND_EMITTER em;             // +3c steps
     u8 emitterOn;               // +84
     u8 walking;                 // +85

@@ -25,23 +25,12 @@
 #define g_BdroidFidgeting       RE_GLOBAL(0x00549BB9, u8)         // droids in view that move while idle
 #define g_BdroidCacheFrame      RE_GLOBAL(0x00549BBC, u32)
 #define g_BdroidFidgets         RE_GLOBAL(0x00549BC0, u8)         // the count of the frame before
-#define g_BdroidSpans           RE_ADDR(0x00549BC8)               // AnimSpan[18]
-#define g_BdroidSpan9End        RE_GLOBAL(0x00549C5A, u16)
-#define g_BdroidSpan10Start     RE_GLOBAL(0x00549C68, u16)
-#define g_BdroidSpan10End       RE_GLOBAL(0x00549C6A, u16)
+#define g_BdroidSpans           RE_ARRAY(0x00549BC8, AnimSpan)    // [18]
 #define g_BdroidCache           RE_ADDR(0x00549CE8)               // BdroidPose[8]
 #define g_BdroidFrame           RE_GLOBAL(0x00549D28, u32)
 #define g_PlayerCraft           RE_ARRAY(0x0054C700, u8* P32)         // +0x6c the variables of the craft object
 
 u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags);
-
-// The animation player, ported in world/.
-void __fastcall Anim_ReadSpans(const char* model, void* spans, u32 max);
-void __fastcall Anim_InitState(u32* state, u32 table);
-s32 __fastcall Anim_SpanLength(const u32* state, u32 n);
-void __thiscall Anim_Advance(void* state, f32 dt);
-void __fastcall Anim_Apply(void* state, ModelInst* inst);
-void __fastcall Anim_Play(void* state, u32 span, u8 loop, f32 rate, f32 offset, f32 blendTime);
 
 enum {
     BDROID_SPANS = 18, BDROID_CACHE = 8,
@@ -77,8 +66,8 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         }
         if (!RE_AT(kinds + 0xb4, u32) && !RE_AT(kinds + 0xb8, u32)) {
             if ((s32)Actor_LoadCraftModel("bdroid") > 0) {
-                Anim_ReadSpans("bdroid", (void*)g_BdroidSpans, BDROID_SPANS);
-                g_BdroidSpan9End = 0x131;
+                Anim_ReadSpans("bdroid", g_BdroidSpans, BDROID_SPANS);
+                g_BdroidSpans[SPAN_FALL].end = 0x131;
                 g_BdroidCacheFrame = 0xffffffff;
             }
             if (RE_AT(kinds + 0xb0, u32) && (s32)Actor_LoadCraftModel("bdroidred") > 0) {
@@ -127,7 +116,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Create(&b->ai, obj, actor, 0, NULL, NULL);
         Ai_InitFromActor(b->ai, NULL, 0, 80.0f, 450.0f, 0.0f);
         b->state = 0;
-        Anim_InitState((u32*)&b->anim, (u32)(uintptr_t)g_BdroidSpans);
+        Anim_InitState(&b->anim, g_BdroidSpans);
         if (b->figure || !AiMove_StartFromActor(b->ai, actor)) {
             b->ai->body.frame.pos = actor->pos;
             Frame_SetRotation(&b->ai->body.frame, actor->euler.x, actor->euler.y, actor->euler.z);
@@ -393,7 +382,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
         if (b->figure) {
             b->turnRate = 4.0f;
         } else {
-            const s32 length = Anim_SpanLength((const u32*)&b->anim, SPAN_TURN);
+            const s32 length = Anim_SpanLength(&b->anim, SPAN_TURN);
             b->turnRate = (f32)(48.0f / (long double)length);
             Anim_Play(&b->anim, SPAN_TURN, 0, 48.0f, 0.0f, 0.0f);
         }
@@ -409,7 +398,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
         b->resume = b->previous;
         b->state = BDROID_FLINCH;
         b->turnLeft = 1.0f;
-        const s32 length = Anim_SpanLength((const u32*)&b->anim, SPAN_FLINCH);
+        const s32 length = Anim_SpanLength(&b->anim, SPAN_FLINCH);
         b->turnRate = (f32)(24.0f / (long double)length);
         if (!b->figure)
             Anim_Play(&b->anim, SPAN_FLINCH, 0, 24.0f, 0.0f, 0.0f);
@@ -596,8 +585,8 @@ u8 __fastcall AiBdroid_Update(AiBdroid* b, const FxUpdate* u)
             break;
         // It has run into something.
         if (b->u.death.sliding) {
-            const s32 start = g_BdroidSpan10Start;
-            const s32 half = ((s32)g_BdroidSpan10End - start) / 2;
+            const s32 start = g_BdroidSpans[SPAN_TUMBLE].start;
+            const s32 half = ((s32)g_BdroidSpans[SPAN_TUMBLE].end - start) / 2;
             if ((s32)(s64)b->anim.time - start >= half) {
                 const f32* sphere = Model_GetBoundingSphere(b->inst);
                 const HalVec3 centre = { sphere[0], sphere[1], sphere[2] };

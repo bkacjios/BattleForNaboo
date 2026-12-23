@@ -167,13 +167,6 @@ typedef struct ModelView {
 } ModelView;                // 0x148
 _Static_assert(sizeof(ModelView) == 0x148, "ModelView");
 
-// Data of message 4 (draw).
-typedef struct ModelViewsMsg {
-    ModelView views[2];
-    f32 seconds;            // +290
-} ModelViewsMsg;
-RE_LAYOUT(ModelViewsMsg, 0x294);
-
 typedef struct ModelHit {
     u32     unk_00;
     HalVec3 pos;            // +04

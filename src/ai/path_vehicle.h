@@ -6,13 +6,25 @@
 #include "main/particle.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
 #include "ai/callouts.h"
 
-// AiPathVehicle.kind, the level actor's +0x80.
+// AiPathVehicle.kind.
 enum {
     PATHVEHICLE_BSTAP, PATHVEHICLE_GIAN, PATHVEHICLE_FSPDR, PATHVEHICLE_NSTAR, PATHVEHICLE_TFWC, PATHVEHICLE_NPC,
     PATHVEHICLE_NBMBR, PATHVEHICLE_AAT, PATHVEHICLE_SWSPDR, PATHVEHICLE_SINF, PATHVEHICLE_SINF2, PATHVEHICLE_KINDS
 };
+
+// The level actor of type 0x2c.
+typedef struct AiPathVehicleActor {
+    LevelActor head;
+    u32 kind;                   // +80 PATHVEHICLE_
+    f32 frameDist;              // +84 AiPathVehicle.frameDist
+    AiPathBlock path;           // +88
+    AiDodgeBlock dodge;         // +b0
+    AiWeaponDef weapon;         // +c0
+} AiPathVehicleActor;
+RE_LAYOUT(AiPathVehicleActor, 0xe8);
 
 // The object's variables (obj->mem).
 typedef struct AiPathVehicle {
