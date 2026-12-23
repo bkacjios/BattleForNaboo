@@ -106,6 +106,9 @@ def scan(path):
         args = ['--target=i686-w64-mingw32'] + [a for a in args if a not in ('-m32', '-Isrc/linux/include')] + ['-isystem', '/usr/i686-w64-mingw32/include']
     # Globals are macros: a declaration of each one's type at the end of the file, for the parser to resolve.
     globs = re.findall(r'^#define (\w+)\s+RE_(GLOBAL|ARRAY)\((0x\w+), ([^()]+?)\)\s*(?://.*|/\*.*)?$', text, re.M)
+    for a, t in re.findall(r'^RE_VAR\((0x\w+), (.*), \w+\);', text, re.M):
+        elem = re.sub(r'\[\w+\]$', '', t)
+        globs.append(('', 'GLOBAL' if elem == t else 'ARRAY', a, elem))
     extra = ''.join(f'\nextern __typeof__({t}) re_glob_{a}_{k};' for _, k, a, t in globs)
     tu = cr.ci.Index.create().parse(str(path), args, unsaved_files=[
         (str(path), text + extra), ('src/re/hook.h', hook), ('./src/re/hook.h', hook), (str(ROOT / 'src/re/hook.h'), hook)])
