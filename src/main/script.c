@@ -13,7 +13,7 @@
 #define g_Timers           RE_ARRAY(0x00542FB8, f32)        // [32]
 #define g_TimersActive     RE_GLOBAL(0x005423E8, u32)
 #define g_TimersExpired    RE_GLOBAL(0x00542D30, u32)
-#define g_Level            RE_GLOBAL(0x0054C4B8, u8*)
+#define g_Level            RE_GLOBAL(0x0054C4B8, u8* P32)
 #define g_SpeechChoices    RE_ARRAY(0x005483B8, u16)        // [8] for Script_SpeakOne
 #define g_NumSpeechChoices RE_GLOBAL(0x00548556, u16)
 #define g_ScriptSounds     RE_ARRAY(0x00522D14, u32)        // [11][3]
@@ -195,7 +195,7 @@ u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)
     }
     u16 index = U16(cmd + 2);
     if (index != 0) {
-        LevelActor* actor = (*(LevelActor***)(g_Level + 0x54))[index - 1];
+        LevelActor* actor = (*(LevelActor* P32* P32*)(g_Level + 0x54))[index - 1];
         const ObjFrame* frame = actor->objId != 0xffff ? Obj_GetFrame(actor->objId) : NULL;
         const HalVec3* pos = frame != NULL ? (const HalVec3*)frame : &actor->pos;
         if (sound < 11)

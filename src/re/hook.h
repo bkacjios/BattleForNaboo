@@ -51,9 +51,9 @@
 
 typedef struct re_HookReg {
     uintptr_t original;          // original function address in the game EXE
-    void* replacement;           // our function
-    const char* name;            // for logs and RE_DISABLE
-    struct re_HookReg* next;
+    void* P32 replacement;           // our function
+    const char* P32 name;            // for logs and RE_DISABLE
+    struct re_HookReg* P32 next;
 } re_HookReg;
 
 // Adds `h` to the hook list (RE_HOOK does this from a constructor at DLL load).
@@ -80,7 +80,12 @@ void re_Log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
 //        may assume that two objects never overlap, and many of these globals do (a struct and its fields).
 #ifdef RE_STANDALONE
 
+#ifdef __clang__
+#define RE_HOOK_STR(x) #x
+#define RE_HOOK(addr, fn) extern __typeof__(fn) re_fn_##addr __attribute__((alias(RE_HOOK_STR(fn))));
+#else
 #define RE_HOOK(addr, fn) __asm__(".globl re_fn_" #addr "\n.set re_fn_" #addr ", %cc0" :: "i"(fn));
+#endif
 #define RE_FUNC(addr, ret, cc, name, params) \
     extern ret cc name params __asm__("re_fn_" #addr)
 #define RE_CODE(addr)                                        \
@@ -123,6 +128,50 @@ extern unsigned char re_image[] __asm__("re_image");
 #endif
 
 // RE_ADDR(0x0053CC80): address of original data as a number.
+
+// A variable of the original that is a real C variable in a standalone build. Everything that holds pointers has to become
+// one before those pointers can have the machine's own size. RE_VAR declares it, in a header or in the file that uses it;
+// RE_VAR_DEF makes it, in one file, with the size it has in the original:
+//
+//     RE_VAR(0x00558594, void* P32, g_GlowFrames);
+//     RE_VAR_DEF(0x00558594, 4, void* P32, g_GlowFrames);
+//
+// In the hook build the name is the original's address. A standalone build's variable starts as zeros; what the EXE has there
+// is read with RE_IMAGE. The macros above must not reach into it: tools/make_image.py checks that.
+// RE_VIEW is the variable `name` seen as another pointer type. A type of another size (a u32) does not compile.
+#define RE_VIEW(type, name) (*(__typeof__(type)*)((void)sizeof(char[sizeof(type) == sizeof(name) ? 1 : -1]), &(name)))
+
+// RE_VAR_DATA is RE_VAR_DEF for a variable that starts with values: they follow the name, as C writes them after `=`.
+#define RE_VAR_SIZE(size, type) _Static_assert(sizeof(void*) != 4 || sizeof(type) == (size), #type)
+#ifdef RE_STANDALONE
+#define RE_VAR(addr, type, name) extern __typeof__(type) name
+#define RE_VAR_DEF(addr, size, type, name) RE_VAR_SIZE(size, type); __typeof__(type) name
+#define RE_VAR_DATA(addr, size, type, name, ...) RE_VAR_SIZE(size, type); __typeof__(type) name = __VA_ARGS__
+
+// The original's bytes at `addr`, for the code that fills a RE_VAR from them. Pointers in it are 32 bits, the low half of the
+// address: RE_IMAGE_PTR makes a pointer of one.
+#define RE_IMAGE(addr, type) ((const type*)RE_ADDR(addr))
+#define RE_IMAGE_PTR(word) ((void*)(re_image + (uint32_t)((word) - (uint32_t)(uintptr_t)re_image)))
+#else
+#define RE_IMAGE(addr, type) ((const type*)(addr))
+#define RE_IMAGE_PTR(word) ((void*)(uintptr_t)(word))
+#ifdef _WIN32
+#define RE_VAR_SYMBOL "_re_var_"
+#else
+#define RE_VAR_SYMBOL "re_var_"
+#endif
+#ifdef _WIN32
+#define RE_VAR(addr, type, name) extern __typeof__(type) name __asm__(RE_VAR_SYMBOL #addr)
+#else   // a test may include the one file that declares the variable and not the one that makes it
+#define RE_VAR(addr, type, name)                                                              \
+    __asm__(".weak " RE_VAR_SYMBOL #addr "\n.set " RE_VAR_SYMBOL #addr ", " #addr);            \
+    extern __typeof__(type) name __asm__(RE_VAR_SYMBOL #addr)
+#endif
+#define RE_VAR_DEF(addr, size, type, name)                                                    \
+    RE_VAR_SIZE(size, type);                                                                  \
+    __asm__(".globl " RE_VAR_SYMBOL #addr "\n.set " RE_VAR_SYMBOL #addr ", " #addr)
+#define RE_VAR_DATA(addr, size, type, name, ...) RE_VAR_DEF(addr, size, type, name)
+#endif
 
 // Lvalue of an original global of type `type` at `addr`.
 #define RE_GLOBAL(addr, type) (*(type*)RE_ADDR(addr))

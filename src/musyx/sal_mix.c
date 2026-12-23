@@ -42,15 +42,15 @@
 
 #include <math.h>
 
-#define g_salBusLeft      RE_GLOBAL(0x0061EE2C, void*)
-#define g_salBusRight     RE_GLOBAL(0x0061EE30, void*)
-#define g_salBusSurround  RE_ARRAY(0x0061EE34, void*)      // [2], double buffered
-#define g_salBusAux       RE_ARRAY(0x0061EE3C, void*)      // [512] ring
+#define g_salBusLeft      RE_GLOBAL(0x0061EE2C, void* P32)
+#define g_salBusRight     RE_GLOBAL(0x0061EE30, void* P32)
+#define g_salBusSurround  RE_ARRAY(0x0061EE34, void* P32)      // [2], double buffered
+#define g_salBusAux       RE_ARRAY(0x0061EE3C, void* P32)      // [512] ring
 #define g_salRate         RE_GLOBAL(0x0061EE20, u32)
 #define g_salChunk        RE_GLOBAL(0x0061EE28, u32)
-#define g_salReverbMem    RE_GLOBAL(0x0061F640, u8*)
+#define g_salReverbMem    RE_GLOBAL(0x0061F640, u8* P32)
 #define g_salReverbHistory RE_ARRAY(0x0061F644, s16)       // [4]
-#define g_salReverb       RE_GLOBAL(0x0061F64C, const SAL_REVERB*)
+#define g_salReverb       RE_GLOBAL(0x0061F64C, const SAL_REVERB* P32)
 #define g_salSurroundToggle RE_GLOBAL(0x0061F650, u8)
 #define g_salAuxIdx       RE_GLOBAL(0x0061F652, u16)
 #define g_salReverbLength RE_GLOBAL(0x0061F658, u32)
@@ -91,7 +91,7 @@ static inline int32_t Tap4Q15(SamplePos* pos, const SalMixParams* p)
 }
 
 // Scales 4 samples by the gains of one bus, ramps the gains, keeps the result in lastOut and adds it to the bus.
-static inline void MixBusQ15(SalMixParams* p, int bus, void** busPtr, const int16_t x[4])
+static inline void MixBusQ15(SalMixParams* p, int bus, void* P32* busPtr, const int16_t x[4])
 {
     int32_t* gain = p->i.gain[bus];
     const int32_t* step = p->i.step[bus];
@@ -143,7 +143,7 @@ static inline double NearestF(SamplePos* pos, const SalMixParams* p)
     return x;
 }
 
-static inline void MixBusF(void** busPtr, double out)
+static inline void MixBusF(void* P32* busPtr, double out)
 {
     float* bus = (float*)*busPtr;
     *bus = (float)(out + *bus);

@@ -63,18 +63,18 @@ void __fastcall Sky_BuildDome(u8* sky)
     LevelParams_Get38(&fog);
     LevelParams_GetColour((u8*)&g_SkyColour_54a19c);
     ModelDef* def = Model_FindSimple((const char*)RE_ADDR(0x00528154));
-    u8* node = *(u8**)((u8*)def + 0x10);
-    const u8* object = *(const u8**)*(u8**)(node + 0xc);
-    u8* mesh = *(u8**)(object + 0x20);
-    const s16* verts = *(const s16**)(object + 0x24);
+    u8* node = *(u8* P32*)((u8*)def + 0x10);
+    const u8* object = *(const u8* P32*)*(u8* P32*)(node + 0xc);
+    u8* mesh = *(u8* P32*)(object + 0x20);
+    const s16* verts = *(const s16* P32*)(object + 0x24);
     u16 counts[16];             // the dome's faces by sector, then those with a rim vertex
-    u16* lists[16];
+    u16* P32 lists[16];
     __builtin_memset(counts, 0, sizeof counts);
     for (s32 i = 0; i < 16; i++)
         lists[i] = gsys_malloc(RE_AT(mesh + 0xc, u32) << 1, 0);
 
     u32 numFaces = RE_AT(mesh + 0xc, u32);
-    const u8* face = *(const u8**)(mesh + 8);
+    const u8* face = *(const u8* P32*)(mesh + 8);
     for (u32 n = 0; n < numFaces; n++) {
         u32 word = RE_AT(face + 4, const u32);
         if (face[0] & 8) {
@@ -94,7 +94,7 @@ void __fastcall Sky_BuildDome(u8* sky)
 
     u32 offset = 0, rim = 0;
     numFaces = RE_AT(mesh + 0xc, u32);
-    face = *(const u8**)(mesh + 8);
+    face = *(const u8* P32*)(mesh + 8);
     for (u32 n = 0; n < numFaces; n++) {
         const u16* index = (const u16*)(face + ((RE_AT(face + 4, const u32) >> 16) & 0xfc));
         const s16* a = verts + index[0] * 4;
@@ -122,18 +122,18 @@ void __fastcall Sky_BuildDome(u8* sky)
 
     offset &= 0xffff;
     u8* copy = gsys_malloc(offset, 0);
-    hal_MemCopy(copy, *(void**)(mesh + 8), offset);
+    hal_MemCopy(copy, *(void* P32*)(mesh + 8), offset);
     s32 drop = LevelParams_Get40();
-    u8* write = *(u8**)(mesh + 8);
+    u8* write = *(u8* P32*)(mesh + 8);
     u32 quads = 0;
     for (s32 s = 0; s < 16; s++) {
         u8* obj = sky + SKY_SECTORS + s * 0x50;
         u32* rec = (u32*)(sky + SKY_MESHES + s * 0x10);
-        hal_MemCopy(obj, *(const void**)*(u8**)(*(u8**)((u8*)def + 0x10) + 0xc), 0x50);
+        hal_MemCopy(obj, *(const void* P32*)*(u8* P32*)(*(u8* P32*)((u8*)def + 0x10) + 0xc), 0x50);
         RE_AT(obj, u32) = 0;
         RE_AT(obj + 8, u32) = 0x170008;
         RE_AT(obj + 0xc, u32) = 0;
-        RE_AT(obj + 0x20, u32*) = rec;
+        RE_AT(obj + 0x20, u32* P32) = rec;
         RE_AT(obj + 0x4c, f32) = 127.0f;
         hal_ClearObjectViewFlags((HalObject*)obj);
         rec[0] = 0;
@@ -154,7 +154,7 @@ void __fastcall Sky_BuildDome(u8* sky)
         u8* vb = sky + SKY_SKIRT_VERTS + quads * 0x80 / 4;
         rec[2] = (u32)dl;
         rec[3] = count;
-        RE_AT(obj + 0x24, u8*) = vb;
+        RE_AT(obj + 0x24, u8* P32) = vb;
         u32 i = 0;
         if (count > 0) {
             quads += count;
@@ -218,27 +218,27 @@ u8* __fastcall Weather_Create(u8 rain)
     __builtin_memset(w, 0, 0x304);
     u32 bytes = (u32)(g_WeatherCount * 0x118) >> 5;
     u8* groups = gsys_malloc(bytes, 0);
-    RE_AT(w, u8*) = groups;
+    RE_AT(w, u8* P32) = groups;
     __builtin_memset(groups, 0, (u32)(g_WeatherCount * 0x118) >> 5);
     s32 i = 0;
     for (; i < g_WeatherCount / 32; i++) {
-        u8* g = RE_AT(w, u8*) + i * 0x118;
-        RE_AT(g + 0xc, u8*) = w + 4;
-        RE_AT(g + 0x10, u8*) = w + 0x104;
-        RE_AT(g + 8, u8*) = g + 0x118;
+        u8* g = RE_AT(w, u8* P32) + i * 0x118;
+        RE_AT(g + 0xc, u8* P32) = w + 4;
+        RE_AT(g + 0x10, u8* P32) = w + 0x104;
+        RE_AT(g + 8, u8* P32) = g + 0x118;
         RE_AT(g, u32) = 0xffffffff;
     }
-    RE_AT(RE_AT(w, u8*) + i * 0x118 - 0x110, u32) = 0;
+    RE_AT(RE_AT(w, u8* P32) + i * 0x118 - 0x110, u32) = 0;
     s16* shape = (s16*)(w + 0x104);
     for (s32 k = 0; k < 32; k++, shape += 4) {
         shape[0] = (s16)((Random_Next() & 0x3f) - 0x20);
         shape[1] = (s16)(rain ? (k * 5 + 100) * 10 : (k * 5 + 50) * 2);
         shape[2] = (s16)((Random_Next() & 0x3f) - 0x20);
     }
-    RE_AT(w + 0x270, u8*) = w + 0x274;
+    RE_AT(w + 0x270, u8* P32) = w + 0x274;
     RE_AT(w + 0x204, u32) = 0x220f;
-    RE_AT(w + 0x274, u8*) = w + 0x2a8;
-    RE_AT(w + 0x2c8, u8*) = w + 0x204;
+    RE_AT(w + 0x274, u8* P32) = w + 0x2a8;
+    RE_AT(w + 0x2c8, u8* P32) = w + 0x204;
     RE_AT(w + 0x2b0, u32) = 0x300200;
     if (rain) {
         RE_AT(w + 0x208, u16) = Texture_LoadResource((const char*)RE_ADDR(0x0052817C), NULL, 0);
@@ -265,7 +265,7 @@ u8* __fastcall Weather_Create(u8 rain)
     RE_AT(w + 0x220, u16) = 4;
     RE_AT(w + 0x222, u16) = 4;
     RE_AT(w + 0x218, u32) = g_StartLevel == 0x15 ? RE_ADDR(0x005280C4) : RE_ADDR(0x005280B4);
-    RE_AT(w + 0x22c, u8*) = RE_AT(w, u8*);
+    RE_AT(w + 0x22c, u8* P32) = RE_AT(w, u8* P32);
     __builtin_memset(w + 0x214, 0xff, 4);
     RE_AT(w + 0x228, f32) = hal_Rounded((long double)RE_AT(w + 0x224, f32) * 1.3333334f);
     RE_AT(w + 0x23e, u16) = 0xf800;
@@ -275,7 +275,7 @@ u8* __fastcall Weather_Create(u8 rain)
     RE_AT(w + 0x248, u16) = 0x4000;
     RE_AT(w + 0x244, u16) = 0x4000;
     for (s32 k = 0; k < g_WeatherCount; k++) {
-        u8* p = RE_AT(w, u8*) + (k >> 5) * 0x118 + 0x18 + (k & 31) * 8;
+        u8* p = RE_AT(w, u8* P32) + (k >> 5) * 0x118 + 0x18 + (k & 31) * 8;
         RE_AT(p, u16) = (u16)((Random_Next() & 0x3fff) - 0x2000);
         RE_AT(p + 2, u16) = (u16)((((s32)Random_Next() >> 1) & 0x1fff) - 0x800);
         RE_AT(p + 4, u16) = (u16)((Random_Next() & 0x3fff) - 0x2000);
@@ -299,11 +299,11 @@ void __fastcall Sky_StartWeather(u8* sky)
         RE_AT(sky + SKY_VOICE, u32) = Sky_PlayLoop(4, 0x40);
         break;
     case 5:
-        RE_AT(sky + SKY_WEATHER, u8*) = Weather_Create(0);
+        RE_AT(sky + SKY_WEATHER, u8* P32) = Weather_Create(0);
         RE_AT(sky + SKY_VOICE, u32) = Sky_PlayLoop(9, 0x40);
         break;
     case 3:
-        RE_AT(sky + SKY_WEATHER, u8*) = Weather_Create(1);
+        RE_AT(sky + SKY_WEATHER, u8* P32) = Weather_Create(1);
         RE_AT(sky + SKY_VOICE, u32) = Sky_PlayLoop(3, 0x40);
         RE_AT(sky + SKY_TIMER, f32) = hal_Rounded((long double)(s16)(Random_Next() & 0xff) * 0.039215688f);
         break;
@@ -315,7 +315,7 @@ void __fastcall Sky_StartWeather(u8* sky)
         RE_AT(sky + SKY_TIMER, f32) = 0.0f;
         break;
     case 21:
-        RE_AT(sky + SKY_WEATHER, u8*) = Weather_Create(0);
+        RE_AT(sky + SKY_WEATHER, u8* P32) = Weather_Create(0);
         RE_AT(sky + SKY_VOICE, u32) = Sky_PlayLoop(2, 0x40);
         break;
     }
@@ -408,7 +408,7 @@ RE_HOOK(0x0047F9B0, Sky_UpdateSounds);
 static void Sky_Make(void* obj)
 {
     u8* sky = gsys_malloc(SKY_SIZE, 0);
-    RE_AT((u8*)obj + 4, u8*) = sky;
+    RE_AT((u8*)obj + 4, u8* P32) = sky;
     __builtin_memset(sky, 0, SKY_SIZE);
     s32 level = g_StartLevel, model = level;
     switch (level) {
@@ -437,10 +437,10 @@ static void Sky_Make(void* obj)
         crt_sprintf(name, (const char*)RE_ADDR(0x00528158), model);
         Model_LoadPackage(name, NULL, 2, 0, 0, 0, 0);
         u8* inst = (u8*)Model_CreateInst((const char*)RE_ADDR(0x00528154), NULL);
-        RE_AT(sky + SKY_INST, u8*) = inst;
+        RE_AT(sky + SKY_INST, u8* P32) = inst;
         RE_AT(sky + SKY_HEIGHT, f32) = LevelParams_Get30();
         RE_AT(sky + SKY_FOLLOW, f32) = LevelParams_Get34();
-        ModelInst* dome = RE_AT(sky + SKY_INST, ModelInst*);
+        ModelInst* dome = RE_AT(sky + SKY_INST, ModelInst* P32);
         RE_AT(sky + SKY_SCALE, f32) = hal_Rounded((long double)RE_AT((u8*)dome->def + 0x3c, f32) * 10.0);
         if (model == 6)
             RE_AT(sky + SKY_SCALE, f32) = hal_Rounded((long double)RE_AT((u8*)dome->def + 0x3c, f32) * 100.0f);
@@ -455,8 +455,8 @@ static void Sky_Make(void* obj)
     RE_AT(sky + SKY_UNK_E58, u32) = 0;
     if (g_StartLevel == 6 || g_StartLevel == 0x10) {
         Model_LoadPackage((const char*)RE_ADDR(0x00528140), NULL, 0, 0x70000, 0, 0, 0);
-        RE_AT(sky + SKY_PLANET, ModelInst*) = Model_CreateInst((const char*)RE_ADDR(0x00528134), NULL);
-        RE_AT(sky + SKY_PLANET + 4, ModelInst*) = Model_CreateInst((const char*)RE_ADDR(0x00528128), NULL);
+        RE_AT(sky + SKY_PLANET, ModelInst* P32) = Model_CreateInst((const char*)RE_ADDR(0x00528134), NULL);
+        RE_AT(sky + SKY_PLANET + 4, ModelInst* P32) = Model_CreateInst((const char*)RE_ADDR(0x00528128), NULL);
         HalVec3* dir = (HalVec3*)(sky + SKY_PLANET_DIR);
         if (g_StartLevel == 6) {
             Vec_FromAngles(&dir[0], 0, 2000.0f, 10.0f, 0.0f, 0.0f);
@@ -465,8 +465,8 @@ static void Sky_Make(void* obj)
             Vec_FromAngles(&dir[0], 0, 2000.0f, 10.0f, 140.0f, 0.0f);
             Vec_FromAngles(&dir[1], 0, 2000.0f, 20.0f, 260.0f, 0.0f);
         }
-        ModelInst* a = RE_AT(sky + SKY_PLANET, ModelInst*);
-        ModelInst* b = RE_AT(sky + SKY_PLANET + 4, ModelInst*);
+        ModelInst* a = RE_AT(sky + SKY_PLANET, ModelInst* P32);
+        ModelInst* b = RE_AT(sky + SKY_PLANET + 4, ModelInst* P32);
         RE_AT(sky + SKY_PLANET_SCALE, f32) = hal_Rounded((long double)RE_AT((u8*)a->def + 0x3c, f32) * 12.0f);
         RE_AT(sky + SKY_PLANETS, u32) = 2;
         RE_AT(sky + SKY_PLANET_SCALE + 4, f32) = hal_Rounded((long double)RE_AT((u8*)b->def + 0x3c, f32) * 30.0f);
@@ -479,13 +479,13 @@ static void Sky_Destroy(u8* sky)
 {
     LevelParams_StopSound(sky);
     for (s32 i = 0; i < RE_AT(sky + SKY_PLANETS, s32); i++)
-        Model_FreeInst(RE_AT(sky + SKY_PLANET + i * 4, ModelInst*));
-    if (RE_AT(sky + SKY_INST, ModelInst*))
-        Model_FreeInst(RE_AT(sky + SKY_INST, ModelInst*));
-    u8* extra = RE_AT(sky + SKY_UNK_E58, u8*);
+        Model_FreeInst(RE_AT(sky + SKY_PLANET + i * 4, ModelInst* P32));
+    if (RE_AT(sky + SKY_INST, ModelInst* P32))
+        Model_FreeInst(RE_AT(sky + SKY_INST, ModelInst* P32));
+    u8* extra = RE_AT(sky + SKY_UNK_E58, u8* P32);
     if (extra) {
-        gsys_free(RE_AT(extra + 0x26b4, void*));
-        gsys_free(RE_AT(sky + SKY_UNK_E58, void*));
+        gsys_free(RE_AT(extra + 0x26b4, void* P32));
+        gsys_free(RE_AT(sky + SKY_UNK_E58, void* P32));
     }
     // The particle block is not freed here.
     if (g_StartLevel == 0x15)
@@ -498,7 +498,7 @@ static void Sky_Draw(u8* sky, ModelView* views)
     u8* lists = (u8*)views;
     f32 dt = RE_AT(lists + 0x290, f32);
     s32 draws = ++RE_AT(sky + SKY_DRAWS, s32);
-    u8* w = RE_AT(sky + SKY_WEATHER, u8*);
+    u8* w = RE_AT(sky + SKY_WEATHER, u8* P32);
     if (draws == 1 && w)
         *(HalVec3*)(w + 0x2f8) = views->camera->pos;
     if (RE_AT(sky + SKY_SPACE, u32))
@@ -509,8 +509,8 @@ static void Sky_Draw(u8* sky, ModelView* views)
     for (s32 i = 0; i < RE_AT(sky + SKY_PLANETS, s32); i++) {
         if (i == 0 && g_StartLevel == 0x10 && g_Unk_54A1A0 == 0)
             continue;
-        u8* node = RE_AT(sky + SKY_PLANET + i * 4, u8*) + 0x10;
-        u8* data = RE_AT(node + 0xc, u8*);
+        u8* node = RE_AT(sky + SKY_PLANET + i * 4, u8* P32) + 0x10;
+        u8* data = RE_AT(node + 0xc, u8* P32);
         const HalVec3* dir = (const HalVec3*)(sky + SKY_PLANET_DIR) + i;
         ObjFrame f;
         f.pos.x = hal_Rounded((long double)x + dir->x);
@@ -525,11 +525,11 @@ static void Sky_Draw(u8* sky, ModelView* views)
         f.up.z = 0.0f;
         Frame_Orthonormalize(&f);
         Frame_ToMatrix((HalMatrix*)(data + 4), &f, RE_AT(sky + SKY_PLANET_SCALE + i * 4, f32));
-        u8** list = (u8**)(lists + (RE_AT(sky + SKY_SPACE, u32) ? 0xc : 8));
-        RE_AT(node, u8*) = *list;
+        u8* P32* list = (u8* P32*)(lists + (RE_AT(sky + SKY_SPACE, u32) ? 0xc : 8));
+        RE_AT(node, u8* P32) = *list;
         *list = node;
     }
-    w = RE_AT(sky + SKY_WEATHER, u8*);
+    w = RE_AT(sky + SKY_WEATHER, u8* P32);
     if (w) {
         const HalVec3* c = &views->camera->pos;
         long double dx = (long double)RE_AT(w + 0x2f8, f32) - c->x;
@@ -546,22 +546,22 @@ static void Sky_Draw(u8* sky, ModelView* views)
         c = &views->camera->pos;
         hal_MtxAddTranslation(m, c->x, c->y, c->z);
         RE_AT(w + 0x230, f32) = dt;
-        u8** link = (u8**)(lists + 0x14);
+        u8* P32* link = (u8* P32*)(lists + 0x14);
         while (*link)
-            link = (u8**)*link;
+            link = (u8* P32*)*link;
         *link = w + 0x264;
-        RE_AT(w + 0x264, u8*) = NULL;
+        RE_AT(w + 0x264, u8* P32) = NULL;
     }
-    u8* inst = RE_AT(sky + SKY_INST, u8*);
+    u8* inst = RE_AT(sky + SKY_INST, u8* P32);
     if (inst) {
         u8* node = inst + 0x10;
-        HalMatrix* m = (HalMatrix*)(RE_AT(node + 0xc, u8*) + 4);
+        HalMatrix* m = (HalMatrix*)(RE_AT(node + 0xc, u8* P32) + 4);
         f32 scale = RE_AT(sky + SKY_SCALE, f32);
         hal_MtxSetScale(m, scale, scale, scale);
         hal_MtxAddTranslation(m, x, y, z);
         Sky_LinkVisible((const u8*)views->camera, sky);
-        RE_AT(node, u8*) = RE_AT(lists + 8, u8*);
-        RE_AT(lists + 8, u8*) = node;
+        RE_AT(node, u8* P32) = RE_AT(lists + 8, u8* P32);
+        RE_AT(lists + 8, u8* P32) = node;
     }
     Sky_UpdateSounds(sky, dt);
 }
@@ -569,7 +569,7 @@ static void Sky_Draw(u8* sky, ModelView* views)
 // Handler of the sky object.
 u32 __fastcall Sky_Handler(void* obj, u32 msg, ModelView* views)
 {
-    u8* sky = RE_AT((u8*)obj + 4, u8*);
+    u8* sky = RE_AT((u8*)obj + 4, u8* P32);
     switch ((u16)msg) {
     case 1:
         Sky_Make(obj);

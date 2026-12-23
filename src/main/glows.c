@@ -12,19 +12,20 @@ typedef struct ObjFrameSlot {
 
 #define g_GlowSlots       RE_ARRAY(0x00558130, GlowSlot)      // [0x40]; an instance holds one more than the index
 #define g_GlowSets        RE_ARRAY(0x00558370, GlowSet)       // [0x20]
-#define g_GlowFrames      RE_GLOBAL(0x00558594, ObjFrameSlot*)// [0x80]
+RE_VAR(0x00558594, void* P32, g_GlowFrames);
+#define g_GlowFrameSlots RE_VIEW(ObjFrameSlot* P32, g_GlowFrames)   // [0x80]
 #define g_GlowStamp       RE_GLOBAL(0x00559318, u32)          // frame of the last drawn glow
 #define g_GlowFrameFreeCount RE_GLOBAL(0x0055931C, u16)
-#define g_GlowFrameFree   RE_GLOBAL(0x00559320, u16*)
+#define g_GlowFrameFree   RE_GLOBAL(0x00559320, u16* P32)
 #define g_GlowSetCount    RE_GLOBAL(0x00559328, u32)
 #define g_GlowSlotFree    RE_ARRAY(0x0055932C, u8)
 #define g_GlowSlotFreeCount RE_GLOBAL(0x00558810, u8)
 #define g_GlowSprites     RE_ARRAY(0x00558818, HalSprite)     // [0x40]
 #define g_GlowSpriteCount RE_GLOBAL(0x005587A8, u32)
-#define g_GlowCamera      RE_GLOBAL(0x0055880C, const ObjFrame*)
+#define g_GlowCamera      RE_GLOBAL(0x0055880C, const ObjFrame* P32)
 #define g_GlowPulses      RE_ARRAY(0x005328F8, GlowPulse)     // [6]
 #define g_GlowTypes       RE_ARRAY(0x00532570, GlowType)
-#define g_ParticleTex     RE_GLOBAL(0x00559B84, u16*)
+#define g_ParticleTex     RE_GLOBAL(0x00559B84, u16* P32)
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 
@@ -148,12 +149,12 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         ObjFrame temp;
         u8 cached = slot->frame[i];
         if (cached != 0) {
-            frame = &g_GlowFrames[cached - 1].frame;
+            frame = &g_GlowFrameSlots[cached - 1].frame;
         } else if ((inst->flags & 0x20) && g_GlowFrameFreeCount > 0) { // a still instance keeps its frames
             u16 index = g_GlowFrameFree[--g_GlowFrameFreeCount];
             u8 one = (u8)(index + 1);
             slot->frame[i] = one;
-            ObjFrame* keep = &g_GlowFrames[one - 1].frame;
+            ObjFrame* keep = &g_GlowFrameSlots[one - 1].frame;
             Model_GetLocatorFrameEx(inst, NULL, 0, &group, keep, NULL, 0);
             frame = keep;
         } else {

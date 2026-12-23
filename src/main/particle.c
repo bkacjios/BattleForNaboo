@@ -10,10 +10,10 @@
 #include "main/random.h"
 #include "main/frame_step.h"
 
-#define g_Particles      RE_GLOBAL(0x00559BB4, Particle*)     // [128]
+#define g_Particles      RE_GLOBAL(0x00559BB4, Particle* P32)     // [128]
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
-#define g_ParticleTex    RE_GLOBAL(0x00559B84, u16*)
-#define g_ParticlePal    RE_GLOBAL(0x00559B88, u8*)
+#define g_ParticleTex    RE_GLOBAL(0x00559B84, u16* P32)
+#define g_ParticlePal    RE_GLOBAL(0x00559B88, u8* P32)
 #define g_FadingList     RE_GLOBAL(0x005430D0, ObjId)
 #define g_ObjFreeTop     RE_GLOBAL(0x00543C68, s32)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
@@ -34,7 +34,7 @@ static f32 Stored(double value)
 // An emitter answers this message with a pointer to its variables.
 ParticleEmitter* __fastcall Particle_GetEmitter(u32 emitter)
 {
-    ParticleEmitter* e = NULL;
+    ParticleEmitter* P32 e = NULL;
     if (emitter != 0xFFFF)
         msg_SendToList(emitter, MSG_EMITTER_GET, &e);
     return e;
@@ -60,7 +60,7 @@ void __fastcall Particle_AttachEmitter(u32 emitter, u32 parent, const HalVec3* o
 {
     if (emitter == 0xFFFF || parent == 0xFFFF)
         return;
-    ParticleEmitter* e = NULL;
+    ParticleEmitter* P32 e = NULL;
     msg_SendToList(emitter, MSG_EMITTER_GET, &e);
     if (e == NULL)
         return;
@@ -218,7 +218,7 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         if (!(rate >= 0.0))
             e->dead = 1;
         e->obj.prims = NULL;
-        Particle_UpdateList(e, &move, time, (HalSprite**)&e->obj.prims, view);
+        Particle_UpdateList(e, &move, time, (HalSprite* P32*)&e->obj.prims, view);
         e->time = 0.0f;
         if (e->obj.prims != NULL) {
             hal_MtxSetTranslation(&e->matrix, e->p.pos.x, e->p.pos.y, e->p.pos.z);
@@ -230,7 +230,7 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         break;
     }
     case MSG_EMITTER_GET:
-        *(ParticleEmitter**)data = e;
+        *(ParticleEmitter* P32*)data = e;
         break;
     }
     return 1;
@@ -322,8 +322,8 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
     if (e->p.flags & PF_CHILD_OBJECT) {
         *(f32*)&p->childLife = (f32)life;
         struct {
-            ParticleEmitter* e;
-            Particle* p;
+            ParticleEmitter* P32 e;
+            Particle* P32 p;
             u32 unk_8, unk_c;
         } params = {e, p, 0, 0};
         p->child = Obj_Create(e->p.childHandler, &params, (e->p.flags & PF_CHILD_MODE2) ? 2 : 1, 15);
@@ -398,11 +398,11 @@ static void Unlink(ParticleEmitter* e, Particle* p, u16 index)
 
 // Ages the particles by seconds, frees the dead ones and moves the others: the forces, drag, their velocity and the
 // emitter's move. Plain particles are animated and linked into sprites (if not NULL); game objects get message 4.
-void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32 seconds, HalSprite** sprites,
+void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32 seconds, HalSprite* P32* sprites,
                                     FxView* view)
 {
     f32 drag = e->p.drag;
-    const ParticleForce* const* forces = e->forces;
+    const ParticleForce* P32 const* forces = e->forces;
     double gx = 0.0, gy = 0.0, gz = 0.0;
     u16 points = 0;
     for (u16 i = 0; forces[i] != NULL; i++) {
@@ -479,10 +479,10 @@ void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32
         if (flags & PF_CHILD_OBJECT) {
             if (Obj_Get(p->child) != NULL) {
                 struct {
-                    ParticleEmitter* e;
-                    Particle* p;
+                    ParticleEmitter* P32 e;
+                    Particle* P32 p;
                     f32 seconds;
-                    FxView* view;
+                    FxView* P32 view;
                 } params = {e, p, seconds, view};
                 msg_SendToList(p->child, MSG_4, &params);
             }

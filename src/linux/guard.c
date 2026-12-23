@@ -13,12 +13,18 @@
 enum { PAGE = 4096, MAX_BLOCKS = 1 << 18, DEPTH = 9 };
 #define MAX_LOCKED (1200u << 20)            // address space for freed blocks
 
-typedef struct Block { u8* map; u32 length, bytes; void* user; void* made[DEPTH]; void* freed[DEPTH]; u8 state; } Block;
+typedef struct Block { u8* P32 map; u32 length, bytes; void* P32 user; void *made[DEPTH], *freed[DEPTH]; u8 state; } Block;
 enum { UNUSED, LIVE, LOCKED };
 
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
-static Block* s_blocks;                     // a ring: s_oldest is the first that may still be locked
+static Block* P32 s_blocks;                     // a ring: s_oldest is the first that may still be locked
 static u32 s_next, s_oldest, s_locked;
+#ifdef RE_64                                    // within the game's addresses (kernel.c), the next one behind the last
+#define MAP_AT(size) (void*)(s_at = s_at + (size) > 0x1d0000000 ? 0x150000000 : s_at + (size))
+static uintptr_t s_at = 0x150000000;
+#else
+#define MAP_AT(size) NULL
+#endif
 
 int linux_GuardOn(void)
 {
@@ -43,9 +49,9 @@ void* linux_GuardAlloc(size_t bytes)        // zeros
     const u32 whole = (u32)((bytes + PAGE - 1) & ~(size_t)(PAGE - 1)), length = whole + PAGE;
     pthread_mutex_lock(&s_lock);
     if (!s_blocks)
-        s_blocks = mmap(NULL, MAX_BLOCKS * sizeof *s_blocks, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+        s_blocks = mmap(MAP_AT(MAX_BLOCKS * sizeof *s_blocks), MAX_BLOCKS * sizeof *s_blocks, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     u8* map;
-    while ((map = mmap(NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)) == MAP_FAILED && s_oldest != s_next)
+    while ((map = mmap(MAP_AT(length), length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)) == MAP_FAILED && s_oldest != s_next)
         Unlock();
     if (map == MAP_FAILED) {
         pthread_mutex_unlock(&s_lock);
@@ -94,9 +100,9 @@ void linux_GuardFree(void* p)
 
 static void Trace(const char* what, void* const* at)
 {
-    char line[DEPTH * 12 + 1] = "";
+    char line[DEPTH * 20 + 1] = "";
     for (int i = 2; i < DEPTH && at[i]; i++)
-        sprintf(line + strlen(line), " %p", at[i]);
+        snprintf(line + strlen(line), sizeof line - strlen(line), " %p", at[i]);
     re_Log("crash: %s from%s", what, line);
 }
 

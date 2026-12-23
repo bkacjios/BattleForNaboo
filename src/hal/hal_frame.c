@@ -18,12 +18,12 @@
 #define g_halViewRecords   RE_ARRAY(0x005FB720, HalViewRecord)      // [16]
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void*)              // [16][0x60]: 0x40 of HalTransEntry, 0x20 of HalBitmapNode
-#define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8*)                // one list per bitmap
+#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void* P32)              // [16][0x60]: 0x40 of HalTransEntry, 0x20 of HalBitmapNode
+#define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8* P32)                // one list per bitmap
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8*)
-#define g_halFrameDL       RE_GLOBAL(0x005F5514, u8*)               // start of the linked list
-#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u8*)               // unwritten slot at its end
+#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8* P32)
+#define g_halFrameDL       RE_GLOBAL(0x005F5514, u8* P32)               // start of the linked list
+#define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u8* P32)               // unwritten slot at its end
 #define g_halIdentity      RE_ADDR(0x0051DF70)
 #define g_halDefaultColour RE_GLOBAL(0x0051DFA0, u32)
 #define g_halClipX0        RE_GLOBAL(0x006024E0, s16)
@@ -50,8 +50,8 @@
 #define g_halViewRectG     RE_GLOBAL(0x005F550B, u8)
 #define g_halViewRectB     RE_GLOBAL(0x005F550C, u8)
 #define g_halViewRectOn    RE_GLOBAL(0x005F550E, u8)
-#define g_halClearRects    RE_GLOBAL(0x005394F8, HalRectList*)
-#define g_halRenderSemaphore RE_GLOBAL(0x00539540, HANDLE)
+#define g_halClearRects    RE_GLOBAL(0x005394F8, HalRectList* P32)
+#define g_halRenderSemaphore RE_GLOBAL(0x00539540, HANDLE P32)
 #define g_AppActive        RE_GLOBAL(0x005FB870, u8)
 
 typedef struct {
@@ -80,7 +80,7 @@ static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
     dl = DLReserve(dl, 8);
     dl[0] = op;
-    *(const void**)(dl + 4) = p;
+    *(const void* P32*)(dl + 4) = p;
     return dl + 8;
 }
 
@@ -228,7 +228,7 @@ RE_HOOK(0x0040BF30, hal_FinishView);
 
 // The commands of one list entry: matrices, the object's state and lights, then a call of its list.
 static inline u8* EmitEntry(u8* dl, const HalMatrix* modelView, const HalMatrix* viewToModel, const HalObject* obj,
-                            u8* const* list)
+                            u8* P32 const* list)
 {
     dl = EmitPointer(dl, 0x05, modelView != NULL ? (const void*)modelView : (const void*)g_halIdentity);
     if (obj->renderFlags & HALOBJR_UNK8) {
@@ -262,14 +262,14 @@ void __cdecl hal_LinkFrameDL(void)
     g_halDLEnd = dl + 0xfff;
     if (g_halFrameDLTail != NULL) {
         g_halFrameDLTail[0] = 0x01;                     // jump
-        *(u8**)(g_halFrameDLTail + 4) = dl;
+        *(u8* P32*)(g_halFrameDLTail + 4) = dl;
     } else {
         g_halFrameDL = dl;
     }
 
     for (u32 v = 0; v < g_halViewCount; v++) {
         const HalViewRecord* rec = &g_halViewRecords[v];
-        void** buckets = &g_halTransBuckets[v * 0x60];
+        void* P32* buckets = &g_halTransBuckets[v * 0x60];
 
         dl = EmitPointer(dl, 0x02, g_halSolidList[rec->firstSolid].dl);
         dl = EmitValue(dl, 0x70, 0);
@@ -282,7 +282,7 @@ void __cdecl hal_LinkFrameDL(void)
         }
         for (int b = 0x3f; b >= 0; b--) {
             for (const HalTransEntry* t = buckets[b]; t != NULL; t = t->next)
-                dl = EmitEntry(dl, t->modelView, t->viewToModel, t->object, (u8* const*)&t->dl);
+                dl = EmitEntry(dl, t->modelView, t->viewToModel, t->object, (u8* P32 const*)&t->dl);
         }
         for (int i = rec->firstSolid + 1; i < (int)rec->endSolid; i++) {
             const HalObject* obj = g_halSolidList[i].object;
@@ -293,7 +293,7 @@ void __cdecl hal_LinkFrameDL(void)
         for (int i = rec->overlayFirst; i < rec->overlayEnd; i++)
             dl = EmitPointer(dl, 0x02, g_halBitmapDL[i]);
         for (int b = 0x5f; b >= 0x40; b--) {
-            for (void* const* node = buckets[b]; node != NULL; node = node[0])
+            for (void* P32 const* node = buckets[b]; node != NULL; node = node[0])
                 dl = EmitPointer(dl, 0x02, node[1]);
         }
     }

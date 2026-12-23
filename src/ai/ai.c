@@ -37,7 +37,7 @@ RE_HOOK(0x00441820, Ai_ClearScripts);
 
 // Adds the actor to out, or for a group actor (type 0x1a: ids at +0x64) its members, nested groups at most 5 deep.
 // Returns the new count.
-s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32 count)
+s32 __fastcall Ai_CollectGroup(LevelActor* P32* out, s32 max, LevelActor* actor, s32 count)
 {
     if (actor->type != 0x1a) {
         out[count] = actor;
@@ -491,8 +491,8 @@ RE_HOOK(0x00442970, AiTarget_Set);
 // The nearest member of the fixed target actor (or group) inside the first cone.
 u32 __fastcall Ai_PickFromGroup(AiRec* ai, u32 actorId)
 {
-    LevelActor* members[20];
-    s32 n = Ai_CollectGroup(members, 20, g_Level->byId[actorId - 1], 0);
+    LevelActor* P32 members[20];
+    s32 n = Ai_CollectGroup(members, 20, g_Level->byId[(s32)(actorId - 1)], 0);
     if (n <= 0)
         return NODE_NIL;
     u32 best = NODE_NIL;

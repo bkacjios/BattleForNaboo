@@ -24,7 +24,7 @@ typedef struct AiGun {
     f32   timer;                /* +0x0c to the next shot */
     f32   delay;                /* +0x10 burst delay: the callback once per expiry */
     f32   damageScale;          /* +0x14 of gun 0: the object's damage scale */
-    void* callback;             /* +0x18 AiGunCallback; non-zero return detaches it */
+    void* P32 callback;             /* +0x18 AiGunCallback; non-zero return detaches it */
     s16   shots;                /* +0x1c per burst, at least 1 */
     s16   shot;                 /* +0x1e */
     f32   fireRange;            /* +0x20 of the last line-of-fire test */
@@ -52,7 +52,7 @@ typedef struct AiTarget {
 } AiTarget;                     /* 0x20 */
 
 typedef struct AiRec {
-    void* page;                 /* +0x000 of the allocator */
+    void* P32 page;                 /* +0x000 of the allocator */
     u8    slotCount;            /* +0x004 */
     u8    slot;                 /* +0x005 */
     u8    unk_006[2];
@@ -65,16 +65,16 @@ typedef struct AiRec {
     AiGun guns[2];              /* +0x1d0 */
     s32   health;               /* +0x228 with AIF_OWN_HEALTH */
     u32   objId;                /* +0x22c */
-    LevelActor* actor;          /* +0x230 */
+    LevelActor* P32 actor;          /* +0x230 */
     ObjBody body;               /* +0x234 the object's frame */
     f32   threat;               /* +0x264 */
     u16   mode;                 /* +0x268 0..3, mirrored in GameObj.flags bits 9-10 as 3 - mode */
     u16   unk_26a;
-    void* spawner;              /* +0x26c */
+    void* P32 spawner;              /* +0x26c */
     u8    despawnCount;         /* +0x270 */
     u8    alert;                /* +0x271 */
     u8    unk_272[2];
-    void* vars;                 /* +0x274 the object's own variables, right after the record */
+    void* P32 vars;                 /* +0x274 the object's own variables, right after the record */
 } AiRec;                        /* 0x278 */
 _Static_assert(sizeof(AiRec) == 0x278, "AiRec");
 _Static_assert(__builtin_offsetof(AiRec, target) == 0x1b0, "AiRec.target");
@@ -82,8 +82,8 @@ _Static_assert(__builtin_offsetof(AiRec, body) == 0x234, "AiRec.body");
 
 // A queued level script call.
 typedef struct AiScriptCall {
-    const void* script;         /* +0x00 */
-    void* zone;                 /* +0x04 */
+    const void* P32 script;         /* +0x00 */
+    void* P32 zone;                 /* +0x04 */
     u8 flag;                    /* +0x08 */
     u8 unk_09[3];
 } AiScriptCall;                 /* 0x0c */
@@ -117,7 +117,7 @@ typedef struct AiConeQuery {
     f32 coneDeg;                /* +0x18 half angle */
     f32 maxRange;               /* +0x1c */
     f32 minRange;               /* +0x20 */
-    const u8* lists;            /* +0x24 indices of g_ObjLists, ended by 0xff */
+    const u8* P32 lists;            /* +0x24 indices of g_ObjLists, ended by 0xff */
     u32 ignoreId;               /* +0x28 */
     u8 skipFlag800;             /* +0x2c */
     u8 unk_2d[3];
@@ -133,7 +133,7 @@ typedef u32 (__fastcall *AiGunCallback)(GameObj* obj, s32 burst);
 u8 __fastcall Ai_QueueScript(const void* script, u8 flag, void* zone);
 void __cdecl Ai_RunScripts(void);
 void __cdecl Ai_ClearScripts(void);
-s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32 count);
+s32 __fastcall Ai_CollectGroup(LevelActor* P32* out, s32 max, LevelActor* actor, s32 count);
 s32 __fastcall Ai_GetHealth(AiRec* ai);
 s32 __fastcall Ai_SubHealth(AiRec* ai, s32 damage);
 s32 __fastcall Ai_GetDamageTaken(AiRec* ai);

@@ -44,7 +44,9 @@ endif()
 if(RE_SDL AND NOT RE_MODERN_RENDERER)
     message(FATAL_ERROR "RE_SDL needs RE_MODERN_RENDERER")
 endif()
-foreach(flag RE_FIXES RE_NO_CD RE_ENHANCEMENTS RE_MODERN_RENDERER RE_SDL)
+#   RE_64               a 64-bit program: cmake/x86_64-linux.cmake, docs/64bit.md
+option(RE_64 "64-bit build" OFF)
+foreach(flag RE_FIXES RE_NO_CD RE_ENHANCEMENTS RE_MODERN_RENDERER RE_SDL RE_64)
     if(${flag})
         add_compile_definitions(${flag})
     endif()
@@ -90,7 +92,7 @@ enable_language(ASM)
 set(RE_IMAGE ${CMAKE_BINARY_DIR}/re_image.S)
 add_custom_command(OUTPUT ${RE_IMAGE}
     COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_image.py ${RE_ORIGINAL_EXE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RE_IMAGE} $<$<NOT:$<BOOL:${WIN32}>>:elf>
+        ${CMAKE_CURRENT_SOURCE_DIR}/src ${RE_IMAGE} $<$<NOT:$<BOOL:${WIN32}>>:$<IF:$<BOOL:${RE_64}>,elf64,elf>>
     DEPENDS tools/make_image.py ${RE_ORIGINAL_EXE} ${RE_SOURCES} VERBATIM COMMAND_EXPAND_LISTS)
 set_source_files_properties(${RE_IMAGE} PROPERTIES COMPILE_OPTIONS "-x;assembler")
 target_sources(bfn_re PRIVATE ${RE_IMAGE})

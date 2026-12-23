@@ -7,14 +7,14 @@
 #include "main/light_set.h"
 #include "main/frame_step.h"
 
-#define g_LightSet          RE_GLOBAL(0x0055B618, LightSet*)
+#define g_LightSet          RE_GLOBAL(0x0055B618, LightSet* P32)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const u8*)
-#define g_LevelData         RE_GLOBAL(0x00544914, const u8*)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
+#define g_Terrain           RE_GLOBAL(0x00543120, const u8* P32)
+#define g_LevelData         RE_GLOBAL(0x00544914, const u8* P32)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_WeaponLightsPal   RE_GLOBAL(0x0054CA94, const u8*)
+#define g_WeaponLightsPal   RE_GLOBAL(0x0054CA94, const u8* P32)
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
 #define g_FlickerFirst      RE_ARRAY(0x0052BBB0, u8)          // [kind]
 #define g_BlastFirst        RE_ARRAY(0x0052BBC0, u8)          // [kind]
@@ -52,7 +52,7 @@ LightSet* __cdecl LightSet_Create(void)
     set->ambient.next = &set->sun;
     set->sun.next = NULL;
     for (u32 i = 0; i < LIGHTSET_ENTRIES; i++) {
-        set->entries[i].prev = i != 0 ? &set->entries[i - 1] : NULL;
+        set->entries[i].prev = i != 0 ? &set->entries[(s32)(i - 1)] : NULL;
         set->entries[i].next = i < LIGHTSET_ENTRIES - 1 ? &set->entries[i + 1] : NULL;
     }
     for (int i = 0; i < 30; i++)
@@ -158,7 +158,7 @@ u8 __fastcall LightSet_Touches(const HalSprite* sprite)
     f32 z = hal_Rounded((long double)*(const s16*)(s + 0x28) * 0.00390625f);
     long double radius = (long double)*(const s16*)(s + 0x22) * 0.005859375f;
     f32 r2 = hal_Rounded(radius * radius);
-    const u8* ground = *(const u8* const*)g_LevelData;
+    const u8* ground = *(const u8* P32 const*)g_LevelData;
     for (s32 i = 0; i < n; i++) {
         const LightRecord* r = &set->records[i];
         long double lx = (long double)r->pos.x * (double)0.1f + *(const f32*)(ground + 0x40);
@@ -466,9 +466,9 @@ u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3
         const u8* room = NULL;
         if (g_LevelHasRooms) {
             u16 r = inst->unk_0e;
-            const u8* level = *(const u8* const*)g_LevelData;
+            const u8* level = *(const u8* P32 const*)g_LevelData;
             if (r < *(const u16*)(level + 0x14))
-                room = *(const u8* const*)(g_LevelData + 0x10) + r * 0x40;
+                room = *(const u8* P32 const*)(g_LevelData + 0x10) + r * 0x40;
         }
         Light_RoomColour(room, col, pos);
         if (shade != NULL) {
@@ -535,7 +535,7 @@ void __fastcall Model_SetLit(ModelInst* inst, u8 lit)
 }
 RE_HOOK(0x004E5860, Model_SetLit);
 
-static void CopyLights(const HalLight* l, const f32* sphere, HalLight** head, u32* used)
+static void CopyLights(const HalLight* l, const f32* sphere, HalLight* P32* head, u32* used)
 {
     for (; l != NULL; l = l->next) {
         LightSet* set = g_LightSet;
@@ -562,7 +562,7 @@ u8 __fastcall Model_AttachLights(ModelInst* inst)
     const f32* s = Model_GetBoundingSphere(inst);
     f32 sphere[4] = { s[0], s[1], s[2], s[3] };
     LightSet* set = g_LightSet;
-    HalLight* head = &set->ambient;
+    HalLight* P32 head = &set->ambient;
     u32 used = 0;
     if (set->sentinel.next != NULL && set->numCopies < LIGHTSET_COPIES) {
         CopyLights(set->sentinel.next, sphere, &head, &used);
@@ -633,13 +633,13 @@ RE_HOOK(0x004E5B30, Model_UpdateLights);
 void __stdcall Craft_UpdateLighting(f32 dt)
 {
     LightSet* set = g_LightSet;
-    u8* craft = *(u8**)(g_GameConfig + 0x6C);
+    u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
     const u8* room = NULL;
     if (g_LevelHasRooms) {
-        u16 r = *(const u16*)(*(const u8* const*)(craft + 0x30) + 0xE);
-        const u8* level = *(const u8* const*)g_LevelData;
+        u16 r = *(const u16*)(*(const u8* P32 const*)(craft + 0x30) + 0xE);
+        const u8* level = *(const u8* P32 const*)g_LevelData;
         if (r < *(const u16*)(level + 0x14))
-            room = *(const u8* const*)(g_LevelData + 0x10) + r * 0x40;
+            room = *(const u8* P32 const*)(g_LevelData + 0x10) + r * 0x40;
     }
     HalVec3 pos = *(const HalVec3*)craft;
     if (g_LevelHasRooms && room != NULL) {
@@ -712,8 +712,8 @@ void __stdcall Craft_UpdateLighting(f32 dt)
         if (++used >= 3)
             break;
     }
-    *(HalLight**)(craft + 0x178) = used != 0 ? lights : NULL;
+    *(HalLight* P32*)(craft + 0x178) = used != 0 ? lights : NULL;
     if (used != 0)
-        lights[used - 1].next = NULL;
+        lights[(s32)(used - 1)].next = NULL;
 }
 RE_HOOK(0x004E5D30, Craft_UpdateLighting);

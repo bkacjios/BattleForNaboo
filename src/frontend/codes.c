@@ -26,11 +26,11 @@ enum { LINE_TITLE, LINE_CODE, LINE_ENTER, LINE_BACK, LINE_HINT = 5, LINE_HINT_IT
 enum { CHEAT_GALLERY = 0x20000, CHEAT_CREDITS = 0x4000000 };
 enum { KEY_UP = 0x800, KEY_DOWN = 0x400 };
 
-#define g_HudFont           RE_GLOBAL(0x00555FE4, Font*)
+#define g_HudFont           RE_GLOBAL(0x00555FE4, Font* P32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Cheats       RE_GLOBAL(0x00543074, u32)
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
-#define g_Wheel             RE_GLOBAL(0x00556EE0, u8*)
+#define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
+#define g_Wheel             RE_GLOBAL(0x00556EE0, u8* P32)
 #define g_CodePictures      RE_ARRAY(0x0052F230, Picture)       // [18]
 #define g_CodeRects         RE_ARRAY(0x0052F398, MenuRect)      // [18]
 #define g_CodeAnims         RE_ARRAY(0x0052F4B8, MenuAnim)      // [9]

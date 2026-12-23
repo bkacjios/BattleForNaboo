@@ -34,8 +34,8 @@ typedef struct TrailCreate {
     u8 unk_07;
     s32 group;                  // +08
     f32 width;                  // +0c
-    const HalVec3* offset;      // +10 may be NULL with a locator
-    const u32* color;           // +14 may be NULL
+    const HalVec3* P32 offset;      // +10 may be NULL with a locator
+    const u32* P32 color;           // +14 may be NULL
     u8 unk_18;
     u8 perSegment;              // +19 color is a list, one per cross line
 } TrailCreate;
@@ -67,7 +67,7 @@ typedef struct TrailFx {
     HalVec3 last;               // +28 the trail's point then, from pos
     HalVec3 offset;             // +34
     u32 color;                  // +40
-    const u8* colors;           // +44
+    const u8* P32 colors;           // +44
     u8 link[0x14];              // +48 the copy of the shared strip from here
     HalMatrix matrix;           // +5c
     u8 object[0x50];            // +8c
@@ -92,11 +92,11 @@ static void TrailCreateFx(GameObj* obj, const TrailCreate* p)
     obj->mem = fx;
     fx->target = p->obj;
     hal_MemCopy(fx->link, g_StripLink, TRAIL_STRIP_SIZE);
-    *(void**)(fx->link + 0x0c) = fx->link + 0x10;
-    *(void**)(fx->link + 0x10) = fx->object;
-    *(void**)(fx->object + 0x20) = fx->mesh;
-    *(void**)(fx->object + 0x24) = fx->vertex;
-    *(void**)(fx->mesh + 0x08) = fx->prim;
+    *(void* P32*)(fx->link + 0x0c) = fx->link + 0x10;
+    *(void* P32*)(fx->link + 0x10) = fx->object;
+    *(void* P32*)(fx->object + 0x20) = fx->mesh;
+    *(void* P32*)(fx->object + 0x24) = fx->vertex;
+    *(void* P32*)(fx->mesh + 0x08) = fx->prim;
     if (p->color == NULL) {
         u8* c = (u8*)&fx->color;
         c[3] = 0x80;

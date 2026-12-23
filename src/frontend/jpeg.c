@@ -94,7 +94,7 @@ static void FreeTable(void* table)
         gsys_free(table);
 }
 
-static void FreeClamp(u8** table)
+static void FreeClamp(u8* P32* table)
 {
     if (*table != NULL) {
         *table -= 0x100;
@@ -481,7 +481,7 @@ static void AddCarry(u8* carry, const s32 error[3], s32 factor, s32 shift)
 
 static void ConvertColour(JpegDec* d, u16* out, u8 swapped)
 {
-    const u8* limits[3];
+    const u8* P32 limits[3];
     for (s32 i = 0; i < 3; i++)
         limits[i] = d->cfg.flags & (1 << i) ? d->clamp + d->cfg.bias[i] : d->clamp;
     const s32 pitch = d->comps[0].width, chromaPitch = d->comps[1].width;

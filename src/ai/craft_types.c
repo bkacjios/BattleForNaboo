@@ -8,7 +8,7 @@
 #include "sound/sound.h"
 
 #define g_Players           RE_ADDR(0x0054C558)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)     // +0x70 f32 the craft's speed for dust
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)     // +0x70 f32 the craft's speed for dust
 #define g_Analog            RE_ARRAY(0x0055D888, f32)      // [9]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
@@ -23,9 +23,9 @@ RE_FUNC(0x0048D900, void, __fastcall, Craft_FreeVars, (u32 players, u32 unused, 
 RE_FUNC(0x004308A0, void, __fastcall, Frame_ToMatrix, (HalMatrix* out, const ObjFrame* f, f32 scale));
 RE_FUNC(0x0044BED0, u8, __fastcall, Camera_Unk44BED0, (u32 player));
 RE_FUNC(0x004A4250, x87_ret, __fastcall, Anim_Get24, (const void* inst));
-RE_FUNC(0x004A3D70, void, __fastcall, Anim_Unk_4A3D70, (void* inst, u8 flag, f32 time, u32 a, u32 b));
+RE_FUNC(0x004A3D70, void, __thiscall, Anim_Pose, (void* inst, f32 time, f32 next, f32 blend));
 RE_FUNC(0x004D9840, void, __fastcall, Fx_Thrust_4D9840,
-        (u32 water, ObjId owner, const ObjFrame* frame, f32 speed, u32 a, f32 angle, f32 life, f32 b,
+        (u32 water, ObjId owner, const ObjFrame* frame, f32 speed, f32 yaw, f32 pitch, f32 life, f32 b,
          const HalVec3* dir, f32 size, f32 c, u32 d));
 RE_FUNC(0x004DAB60, x87_ret, __fastcall, Fx_SurfaceHeight_4DAB60, (const GameObj* obj, const HalVec3* pos, u8 flag));
 // ghidra: off
@@ -40,7 +40,7 @@ enum {
 
 // The parameters of the exhaust at type 5's third locator.
 typedef struct ExhaustParams {
-    const HalVec3* pos;         // +00
+    const HalVec3* P32 pos;         // +00
     ObjId owner;
     u32 colour;                 // +08
     f32 unk_0c;
@@ -96,7 +96,7 @@ static inline void Damage(GameObj* obj, void* data)
 
 static inline void Create(GameObj* obj, void* data)
 {
-    u8* vars = RE_AT((u8*)data + 0x6c, u8*);
+    u8* vars = RE_AT((u8*)data + 0x6c, u8* P32);
     Players_CreateObject(g_Players, RE_AT(vars + CRAFTV_PLAYER, u32), obj);
 }
 
@@ -122,7 +122,7 @@ void __fastcall CraftType5_Effects(GameObj* obj, u8* vars, f32 dt)
     f32* timers = (f32*)(vars + CRAFTV_TIMERS);        // +0 jets, +4 last speed, +8 glow, +c trail
     f32 speed = hal_Rounded(LevelSpeed(obj) * 0.02f);
     f32 jet = speed;
-    ModelInst* inst = RE_AT(vars + CRAFTV_INST, ModelInst*);
+    ModelInst* inst = RE_AT(vars + CRAFTV_INST, ModelInst* P32);
     const HalVec3* vel = (const HalVec3*)((const u8*)obj->frame + CRAFTV_VEL);
     ObjBody body;
 
@@ -236,10 +236,10 @@ static inline void Type1_Animate(u8* vars, f32 dt)
         step = step > 0.0f ? 120.0f : -120.0f;
     long double t = step * rate + g_Type1AnimTime[player];
     f32 time = !(t < 1.0f) ? hal_Rounded(t) : 1.0f;
-    void* inst = RE_AT(vars + CRAFTV_INST, void*);
+    void* inst = RE_AT(vars + CRAFTV_INST, void* P32);
     if (!(Anim_Get24(inst) > time))
         time = hal_Rounded((long double)Anim_Get24(inst) - 0.5f);
-    Anim_Unk_4A3D70(inst, 1, time, 0, 0);
+    Anim_Pose(inst, time, 0.0f, 0.0f);
     g_Type1AnimTime[player] = time;
 }
 
@@ -249,7 +249,7 @@ s32 __fastcall CraftType1_Handler(GameObj* obj, s32 msg, void* data)
     switch ((u16)msg) {
     case MSG_CREATE:
         Create(obj, data);
-        g_Type1AnimTime[RE_AT(RE_AT((u8*)data + 0x6c, u8*) + CRAFTV_PLAYER, u32)] = 15.0f;
+        g_Type1AnimTime[RE_AT(RE_AT((u8*)data + 0x6c, u8* P32) + CRAFTV_PLAYER, u32)] = 15.0f;
         ZeroTimers(obj, 0x43c, 6);
         break;
     case MSG_DESTROY:
@@ -618,7 +618,7 @@ RE_HOOK(0x0045DE30, CraftType11_Handler);
 // The body of a spray at a locator of the craft's model: the locator's place and up, moving with the craft.
 static inline void LocatorBody(GameObj* obj, u8* vars, const char* name, ObjBody* body)
 {
-    Model_GetLocatorFrame(RE_AT(vars + CRAFTV_INST, ModelInst*), name, 0, &body->frame, NULL, 0);
+    Model_GetLocatorFrame(RE_AT(vars + CRAFTV_INST, ModelInst* P32), name, 0, &body->frame, NULL, 0);
     body->vel = *(const HalVec3*)((const u8*)obj->frame + CRAFTV_VEL);
     body->frame.fwd = body->vel;
 }
@@ -740,7 +740,7 @@ static inline void ThrustDust(GameObj* obj, u8* vars, f32 dt, f32 reach, f32 sca
     dir.z = hal_Rounded((long double)frame->fwd.z * scale);
     f32 life = !(d >= 5.0f) ? nearLife : farLife;
     f32 size = hal_Rounded((long double)Random_Float() * 0.005 + 0.02500000037252903);
-    Fx_Thrust_4D9840(*(const u16*)ground == 3, obj->id, frame, speed, 0, 90.0f, life, 0.8f, &dir, size, 1.0f, 0);
+    Fx_Thrust_4D9840(*(const u16*)ground == 3, obj->id, frame, speed, 0.0f, 90.0f, life, 0.8f, &dir, size, 1.0f, 0);
     *timer = hal_Rounded((long double)Random_Float() * 0.13333334f);
 }
 
@@ -792,7 +792,7 @@ void __fastcall CraftType9_Spray(GameObj* obj, u8* vars, f32 dt)
     for (s32 i = 0; i < 2; i++) {
         ObjBody body;
         name[3] = (char)('a' + i);
-        Model_GetLocatorFrame(RE_AT(vars + CRAFTV_INST, ModelInst*), name, 0, &body.frame, NULL, 0);
+        Model_GetLocatorFrame(RE_AT(vars + CRAFTV_INST, ModelInst* P32), name, 0, &body.frame, NULL, 0);
         body.frame.pos.x = hal_Rounded((long double)body.frame.fwd.x * 0.1f + body.frame.pos.x);
         body.frame.pos.y = hal_Rounded((long double)body.frame.fwd.y * 0.1f + body.frame.pos.y);
         body.frame.pos.z = hal_Rounded((long double)body.frame.fwd.z * 0.1f + body.frame.pos.z);

@@ -59,7 +59,7 @@ enum { LOOPMODE_PAUSED = 5 };
 #define g_BorderTo        RE_ARRAY(0x00543848, u8)              // [3] level 20: the border colour fades
 #define g_NoSky           RE_GLOBAL(0x0054384B, u8)
 #define g_BorderToTime    RE_GLOBAL(0x0054384C, f32)
-#define g_LevelScript     RE_GLOBAL(0x00543850, u8*)
+#define g_LevelScript     RE_GLOBAL(0x00543850, u8* P32)
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)            // LOOP_*
 #define g_LoopMode        RE_GLOBAL(0x00543858, u32)
 #define g_FrameTimes      RE_ARRAY(0x0054385C, f32)             // [25]
@@ -110,20 +110,20 @@ enum { LOOPMODE_PAUSED = 5 };
 #define g_KeyboardBuffer  RE_ADDR(0x00542A20)
 #define g_MouseBuffer     RE_ADDR(0x00542F58)
 #define g_Gravity         RE_GLOBAL(0x005423F0, f32)
-#define g_StartActor      RE_GLOBAL(0x00543800, u8*)
+#define g_StartActor      RE_GLOBAL(0x00543800, u8* P32)
 #define g_ModelChromeMaterial RE_GLOBAL(0x00543D34, u16)       // 0xffff = none
 #define g_ModelEnvMaterial RE_GLOBAL(0x00543D3C, u16)
 #define g_PlayersPtr      RE_ADDR(0x0054C558)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)             // [2]
 #define g_PlayerLives     RE_GLOBAL(0x0054C710, s32)
-#define g_GameConfig      RE_GLOBAL(0x0054C700, u8*)
-#define g_LevelFile       RE_GLOBAL(0x0054C4B8, u8*)
+#define g_GameConfig      RE_GLOBAL(0x0054C700, u8* P32)
+#define g_LevelFile       RE_GLOBAL(0x0054C4B8, u8* P32)
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
-#define g_LightSet        RE_GLOBAL(0x0055B618, u8*)
+#define g_LightSet        RE_GLOBAL(0x0055B618, u8* P32)
 #define g_Unk_55B6FC      RE_GLOBAL(0x0055B6FC, f32)
 #define g_Unk_55B704      RE_GLOBAL(0x0055B704, f32)
-#define g_ScreenOverlay   RE_GLOBAL(0x00555F48, HalBitmap*)
-#define g_BeforeFlipFn    RE_GLOBAL(0x005F5288, void*)
+#define g_ScreenOverlay   RE_GLOBAL(0x00555F48, HalBitmap* P32)
+#define g_BeforeFlipFn    RE_GLOBAL(0x005F5288, void* P32)
 #define g_StartCraft      RE_ARRAY(0x005216BC, u8)              // [20] by level
 #define g_LevelCutscenes  RE_ARRAY(0x005216D0, s8)              // [level][4] number + 1, -1 ends
 
@@ -816,7 +816,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
         Unk_4DD2B0(msg);
     Sound_UpdateReverb(msg->dt);
     Sound_KeepAmbient();
-    Zone_UpdateList(g_StartActor, *(const HalVec3**)(g_GameConfig + 0x6c));
+    Zone_UpdateList(g_StartActor, *(const HalVec3* P32*)(g_GameConfig + 0x6c));
     if (!g_InCutscene)
         Spawn_Update();
     Camera_Update(dt);
@@ -1038,7 +1038,7 @@ void __cdecl GameLoop_Run(void)
         g_Stats.bonusActors = 0;
     g_Stats.time = (s32)((long double)g_Time + 3.45f);
     s32 count = *(s32*)(g_LevelFile + 0x50);
-    u8** actors = *(u8***)(g_LevelFile + 0x54);
+    u8* P32* actors = *(u8* P32* P32*)(g_LevelFile + 0x54);
     for (s32 i = 0; i < count; i++) {
         const u8* a = actors[i];
         if (a[2] == 0 && (*(u32*)(a + 0x3c) & 0x1000) && *(s32*)(a + 0x40) >= 1)

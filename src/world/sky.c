@@ -25,13 +25,13 @@ RE_FUNC(0x00478010, void, __fastcall, Flare_Init_478010, (void* settings));
 
 
 typedef struct SkyLink {
-    struct SkyLink* next;       /* +0x00 */
+    struct SkyLink* P32 next;       /* +0x00 */
     u8 unk_04[0x4c];
 } SkyLink;                      /* 0x50 */
 
 typedef struct SkyRing {
     u8 unk_00[0x1c];
-    u8* head;                   /* +0x1c the chain starts at *(head + 0x1c) */
+    u8* P32 head;                   /* +0x1c the chain starts at *(head + 0x1c) */
     SkyLink first[8];           /* +0x20 */
     SkyLink second[8];          /* +0x2a0 */
 } SkyRing;
@@ -54,7 +54,7 @@ void __fastcall Sky_LinkVisible(const u8* view, SkyRing* ring)
         ring->second[n].next = i == b ? NULL : &ring->first[(i + 1) & 7];
     }
     // Behind the object of the dome model, which has the matrix.
-    **(SkyLink***)(ring->head + 0x1c) = &ring->first[a & 7];
+    **(SkyLink* P32* P32*)(ring->head + 0x1c) = &ring->first[a & 7];
 }
 RE_HOOK(0x0047F210, Sky_LinkVisible);
 

@@ -7,10 +7,10 @@
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
-#define g_GameConfig       RE_ARRAY(0x0054C700, u8*)            // one per player
+#define g_GameConfig       RE_ARRAY(0x0054C700, u8* P32)            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
-#define g_Unk_543120       RE_GLOBAL(0x00543120, const u16*)    // height map: width, depth
+#define g_Unk_543120       RE_GLOBAL(0x00543120, const u16* P32)    // height map: width, depth
 #define g_Unk_543128       RE_GLOBAL(0x00543128, f32)           // map units in x
 #define g_Unk_543130       RE_GLOBAL(0x00543130, f32)           // and in z
 #define g_Unk_543134       RE_GLOBAL(0x00543134, f32)           // origin in x
@@ -204,7 +204,7 @@ RE_HOOK(0x004891C0, Players_InitGlobal);
 void __thiscall Players_Recharge(Players* p, u32 n, f32 amount)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
-    u8* v = *(u8**)((u8*)c + 0x6c);
+    u8* v = *(u8* P32*)((u8*)c + 0x6c);
     if (!(c->unk_120 & 0x40) || (c->unk_120 & 0x100000) || (c->unk_120 & 0x80000))
         return;
     f32* charge = (f32*)(v + 0x34);
@@ -221,7 +221,7 @@ RE_HOOK(0x004898E0, Players_Recharge);
 void __thiscall Players_Reload(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
-    u8* v = *(u8**)((u8*)c + 0x6c);
+    u8* v = *(u8* P32*)((u8*)c + 0x6c);
     if (!(c->unk_120 & 0x80) || (c->unk_120 & 0x100000) || (c->unk_120 & 0x80000))
         return;
     s32* count = (s32*)(v + 0x150);
@@ -344,7 +344,7 @@ x87_ret __fastcall Players_GetExtent(u32 n)
 {
     // Quirk: a player number above 1 reads through a null pointer.
     const u8* config = n < 2 ? g_GameConfig[n] : NULL;
-    const f32* v = (const f32*)(*(u8* const*)(config + 0x6c) + 0x16c);
+    const f32* v = (const f32*)(*(u8* P32 const*)(config + 0x6c) + 0x16c);
     long double x = v[0], y = v[1], z = v[2];
     return __builtin_sqrtl((x * x + z * z) + y * y) / 1.7320508f;
 }

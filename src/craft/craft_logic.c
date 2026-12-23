@@ -30,16 +30,16 @@
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
 #define g_Unk_543100     RE_GLOBAL(0x00543100, f32)    // seconds since the craft appeared
 #define g_Unk_54381c     RE_GLOBAL(0x0054381C, u8)
-#define g_LevelData      RE_GLOBAL(0x00544914, RoomLevel*)
+#define g_LevelData      RE_GLOBAL(0x00544914, RoomLevel* P32)
 #define g_ObjLists       RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_Unk_54c9c0     RE_GLOBAL(0x0054C9C0, u8)     // the falling craft has exploded
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_PlayerCraft    RE_ARRAY(0x0054C700, CraftVars*)
+#define g_PlayerCraft    RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
-#define g_CraftModelName RE_ARRAY(0x0052B7C0, const char*)     // by craft type
-#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, const char*)     // [2] with the cheat: any level, level 5
+#define g_CraftModelName RE_ARRAY(0x0052B7C0, const char* P32)     // by craft type
+#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, const char* P32)     // [2] with the cheat: any level, level 5
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x00455610, void, __cdecl, Sfx_UpdateListener, (void));
@@ -83,11 +83,11 @@ static inline u32 FloatBits(f32 x)
 // Takes a node of the craft's model into `slot` and puts it back to its resting matrix.
 static void Craft_TakePart(u8* v, const char* name, u32 slot)
 {
-    ModelNode* def;
-    ModelInstNode* node = Model_GetNode(RE_AT(v + 0x30, ModelInst*), name, &def);
-    RE_AT(v + 0x2e8 + slot * 4, ModelInstNode*) = node;
-    RE_AT(v + 0x2d8 + slot * 4, ModelNode*) = def;
-    __builtin_memcpy(RE_AT((u8*)node + 0xc, u8*) + 4, (const u8*)def + 0x14, 0x30);
+    ModelNode* P32 def;
+    ModelInstNode* node = Model_GetNode(RE_AT(v + 0x30, ModelInst* P32), name, &def);
+    RE_AT(v + 0x2e8 + slot * 4, ModelInstNode* P32) = node;
+    RE_AT(v + 0x2d8 + slot * 4, ModelNode* P32) = def;
+    __builtin_memcpy(RE_AT((u8*)node + 0xc, u8* P32) + 4, (const u8*)def + 0x14, 0x30);
 }
 
 // Finds the parts of the craft's model that the guns move, and the ground below it.
@@ -101,12 +101,12 @@ void __thiscall Players_SetUpModel(Players* p, u32 n)
         pos.y = (f32)((long double)VF(8) * 0.1f + g_LevelData->header->origin.y);
         pos.z = (f32)(g_LevelData->header->origin.z - (long double)VF(4) * 0.1f);
         s16 room = Room_Find(&pos, 0xffff);
-        RE_AT(RE_AT(v + 0x30, u8*) + 0xe, s16) = room;
+        RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, s16) = room;
     }
-    static const char* const names[4] = { "gn1", "gn2", "gn3", "gn4" };
+    static const char* P32 const names[4] = { "gn1", "gn2", "gn3", "gn4" };
     for (s32 i = 0; i < 4; i++) {
         s32 group;
-        if (Model_CountLocators(RE_AT(v + 0x30, ModelInst*), names[i], &group))
+        if (Model_CountLocators(RE_AT(v + 0x30, ModelInst* P32), names[i], &group))
             VB(0x2d4 + i) = (u8)group;
         else
             VB(0x2d4 + i) = 0xff;
@@ -148,7 +148,7 @@ void __fastcall Players_SwitchCraft(u32 n)
     u32 type = CU(0x118);
     HalQuat q = *(HalQuat*)(v + 0x68);
     u32 view = VU(0x340);
-    u16 room = RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16);
+    u16 room = RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16);
     Camera_StopBlend(n);
     Players_Remove(&g_Players, n);
     if (g_LevelHasRooms) {
@@ -181,7 +181,7 @@ void __fastcall Players_SwitchCraft(u32 n)
     const f32* k = (const f32*)(v + 0x68);
     Craft_ApplyQuat(v, &saved.m, (long double)k[2] * k[2] + (long double)k[3] * k[3] + (long double)k[0] * k[0] +
                                  (long double)k[1] * k[1]);
-    RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16) = room;
+    RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16) = room;
     WorldHit hit;
     VF(0x12c) = (f32)Craft_GetHeight(v, &hit);
     *(HalVec3*)(v + 0x120) = hit.normal;
@@ -207,7 +207,7 @@ void __stdcall Players_ChangeCraft(u32 n, u32 type)
     __builtin_memcpy(saved.frame, v, sizeof saved.frame);
     HalQuat q = *(HalQuat*)(v + 0x68);
     if (g_LevelHasRooms && VU(0x30))
-        room = RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16);
+        room = RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16);
     u32 view = VU(0x340);
     Camera_StopBlend(n);
     Players_Remove(&g_Players, n);
@@ -221,14 +221,14 @@ void __stdcall Players_ChangeCraft(u32 n, u32 type)
     Craft_ApplyQuat(v, &saved.m, Craft_QuatLengthSq(v));
     if (g_LevelHasRooms) {
         if (room != 0xffff) {
-            RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16) = room;
+            RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16) = room;
         } else {
             HalVec3 pos;
             pos.x = (f32)((long double)VF(0) * 0.1f + g_LevelData->header->origin.x);
             pos.y = (f32)((long double)VF(8) * 0.1f + g_LevelData->header->origin.y);
             pos.z = (f32)(g_LevelData->header->origin.z - (long double)VF(4) * 0.1f);
             s16 found = Room_Find(&pos, 0xffff);
-            RE_AT(RE_AT(v + 0x30, u8*) + 0xe, s16) = found;
+            RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, s16) = found;
         }
     }
     VF(0x12c) = (f32)Craft_GetHeight(v, &saved.hit);
@@ -255,15 +255,15 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     CraftVars* c2 = n < 2 ? p->craft[n] : NULL;
     u8* v = Players_Vars(c2);
     s32 sound = -1;
-    RE_AT((u8*)obj + 4, u8*) = v;
-    RE_AT((u8*)obj + 8, u8*) = v;
+    RE_AT((u8*)obj + 4, u8* P32) = v;
+    RE_AT((u8*)obj + 8, u8* P32) = v;
     Actor_LoadCraftModel((g_Unk_543074 & 0x80000) && CU(0x118) == 2 ? g_CraftModelAlt[g_StartLevel == 5]
                                                                    : g_CraftModelName[CU(0x118)]);
     ModelInst* inst = Model_CreateInst((g_Unk_543074 & 0x80000) && CU(0x118) == 2 ? g_CraftModelAlt[g_StartLevel == 5]
                                                                                  : g_CraftModelName[CU(0x118)], NULL);
-    RE_AT(v + 0x30, ModelInst*) = inst;
-    RE_AT((u8*)obj + 0xc, ModelInst*) = inst;
-    inst = RE_AT(v + 0x30, ModelInst*);
+    RE_AT(v + 0x30, ModelInst* P32) = inst;
+    RE_AT((u8*)obj + 0xc, ModelInst* P32) = inst;
+    inst = RE_AT(v + 0x30, ModelInst* P32);
     long double scale = (long double)RE_AT((u8*)inst->def + 0x3c, f32) * 0.008f;
     VF(0x30c) = hal_Rounded(scale);
     if (CU(0x118) == 0xb)
@@ -277,7 +277,7 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     VB(0x118) = 1;
     VB(0x119) = 0;
     Players_Unk496D90(p, n);
-    VU(0x84) = Fx_Unk4D0910(RE_AT(v + 0x30, void*), 0);
+    VU(0x84) = Fx_Unk4D0910(RE_AT(v + 0x30, void* P32), 0);
     VU(0x80) = 0;
 
     // The shadow and the engine sound, by type.
@@ -292,9 +292,9 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
         if (g_Unk_543074 & 0x80000) {
             sound = 0x22;
             Shadow* shadow = Shadow_Create(2, 0x3fcccccd, 0x40333333);      // 1.6 by 2.8
-            RE_AT(v + 0x80, Shadow*) = shadow;
+            RE_AT(v + 0x80, Shadow* P32) = shadow;
             RE_AT((u8*)shadow + 0x18, f32) = 0.5f;
-            shadow = RE_AT(v + 0x80, Shadow*);
+            shadow = RE_AT(v + 0x80, Shadow* P32);
             if (shadow)
                 RE_AT((u8*)shadow + 0x10, f32) = 0.25f;
         } else {
@@ -321,7 +321,7 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     }
     if (shadows && width != 0.0f) {
         Shadow* shadow = Shadow_Create((u8)kind, FloatBits(width), FloatBits(length));
-        RE_AT(v + 0x80, Shadow*) = shadow;
+        RE_AT(v + 0x80, Shadow* P32) = shadow;
         if (shadow)
             RE_AT((u8*)shadow + 0x10, f32) = strength;
     }
@@ -350,7 +350,7 @@ CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)
     p->craft[n] = record;
     __builtin_memset(record, 0, 0x124);
     void* memory = crt_new(0x454);
-    *(void**)((u8*)p->craft[n] + 0x6c) = memory;
+    *(void* P32*)((u8*)p->craft[n] + 0x6c) = memory;
     u8* v = Players_Vars(p->craft[n]);
 
     static const u16 zero[] = {
@@ -432,12 +432,12 @@ void __thiscall Players_Draw(Players* p, u32 n, ModelView* view)
     u8* v = Players_Vars(c);
     f32 fade = (f32)Camera_Get178(n);
     if (!(fade < 0.0f || fade > 0.0f)) {
-        Model_FreeSphere(RE_AT(v + 0x30, ModelInst*));
+        Model_FreeSphere(RE_AT(v + 0x30, ModelInst* P32));
         return;
     }
     if (fade > 1.0f)
         fade = 1.0f;
-    Model_SetAlpha(RE_AT(v + 0x30, void*), (u8)(s32)((long double)fade * 255.0f));
+    Model_SetAlpha(RE_AT(v + 0x30, void* P32), (u8)(s32)((long double)fade * 255.0f));
     VF(0x33c) = fade;
     c = n < 2 ? g_PlayerCraft[n] : NULL;
     if (CU(0x120) & 0x80000)
@@ -448,17 +448,17 @@ void __thiscall Players_Draw(Players* p, u32 n, ModelView* view)
             return;
     }
     f32 radius = (f32)((long double)VF(0x310) + VF(0x310));
-    if (!Model_Draw(view, RE_AT(v + 0x30, ModelInst*), NULL, radius, 3))
+    if (!Model_Draw(view, RE_AT(v + 0x30, ModelInst* P32), NULL, radius, 3))
         return;
     Players_Tint(p, n, RE_AT((u8*)view + 0x290, f32));
     if (VU(0x84))
-        Fx_Unk4D0CC0(RE_AT(v + 0x84, void*), v + 0x24, RE_AT((u8*)view + 0x290, f32));
+        Fx_Unk4D0CC0(RE_AT(v + 0x84, void* P32), v + 0x24, RE_AT((u8*)view + 0x290, f32));
     if (!VU(0x80) || !Camera_Unk44BED0(VU(0x140)))
         return;
     CraftVars* own = n < 2 ? p->craft[n] : NULL;
     u32 flags = RE_AT((u8*)own + 0x120, u32) & 0x40000000;
-    u32 room = RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16);
-    Shadow_Project(view, (const ObjFrame*)v, RE_AT(v + 0x80, Shadow*), flags | room, flags == 0x40000000);
+    u32 room = RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16);
+    Shadow_Project(view, (const ObjFrame*)v, RE_AT(v + 0x80, Shadow* P32), flags | room, flags == 0x40000000);
 }
 RE_HOOK(0x0048D700, Players_Draw);
 
@@ -515,7 +515,7 @@ void __fastcall Craft_GetGunFrame(CraftVars* c, u32 gun, ObjBody* out)
     if (locator == 0xff) {
         __builtin_memcpy(out, v, 0x30);
     } else {
-        Model_GetLocatorFrameEx(RE_AT(v + 0x30, ModelInst*), NULL, 0, &locator, (ObjFrame*)out, NULL, 0);
+        Model_GetLocatorFrameEx(RE_AT(v + 0x30, ModelInst* P32), NULL, 0, &locator, (ObjFrame*)out, NULL, 0);
         out->vel = *(const HalVec3*)(v + 0x24);
     }
     if (CU(0x120) & 0x2000) {
@@ -930,7 +930,7 @@ void __thiscall Players_UpdateDead(Players* p, u32 n, f32 dt)
             VU(0x24) = VU(0x28) = VU(0x2c) = 0;
             CU(0x120) |= 0x80000;
             WorldHit hit;
-            VF(4) = (f32)Ground_Height((const HalVec3*)v, RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), &hit);
+            VF(4) = (f32)Ground_Height((const HalVec3*)v, RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), &hit);
             if (hit.unk_00 == 3) {
                 Sfx_PlayOnCraft(v, 0x64);
             } else {

@@ -19,7 +19,7 @@ typedef struct MedalInfo {
 } MedalInfo;
 _Static_assert(sizeof(MedalInfo) == 16, "MedalInfo");
 
-#define g_MedalInfo         RE_GLOBAL(0x005570A0, const MedalInfo*)
+#define g_MedalInfo         RE_GLOBAL(0x005570A0, const MedalInfo* P32)
 #define g_MedalNeeds        RE_GLOBAL(0x005570A8, MedalNeeds)
 
 enum { MEDAL_KINDS = 4, MEDAL_LEVELS = 20, RANK_TOP = 12 };

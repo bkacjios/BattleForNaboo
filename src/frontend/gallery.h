@@ -6,10 +6,10 @@
 
 // The line of choices under the concept art.
 typedef struct GalleryMenu {
-    const char* title;              /* +0x00 */
+    const char* P32 title;              /* +0x00 */
     u32  kind;                      /* +0x04 */
     u32  back;                      /* +0x08 the page the back button goes to; kind: leave */
-    char* texts[8];                 /* +0x0c */
+    char* P32 texts[8];                 /* +0x0c */
     u32  ids[8];                    /* +0x2c GALLERY_ITEM_; 0: cannot be chosen */
     s16  pos[8][2];                 /* +0x4c in the 640 x 480 layout */
     s16  titlePos[2];               /* +0x6c */

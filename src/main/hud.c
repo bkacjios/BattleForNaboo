@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define g_HudCraft       RE_ARRAY(0x0054C700, u8*)         // [2] CraftVars
+#define g_HudCraft       RE_ARRAY(0x0054C700, u8* P32)         // [2] CraftVars
 #define g_HudLives       RE_GLOBAL(0x0054C710, s32)
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)        // colour of the wipe; alpha set: the wipe closes
 #define g_RadarAlpha     RE_GLOBAL(0x005570D4, f32)
@@ -23,13 +23,13 @@
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LowMemory      RE_GLOBAL(0x00543418, u8)
-#define g_PictureBuffer  RE_GLOBAL(0x00555F3C, u8*)
-#define g_Fonts          RE_ARRAY(0x00555FE0, Font*)       // [2]
+#define g_PictureBuffer  RE_GLOBAL(0x00555F3C, u8* P32)
+#define g_Fonts          RE_ARRAY(0x00555FE0, Font* P32)       // [2]
 #define g_ScreenWidth    RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight   RE_GLOBAL(0x00542D2E, u16)
-#define g_CraftPictures  RE_ARRAY(0x00531AD0, const char*) // [12] by craft type
+#define g_CraftPictures  RE_ARRAY(0x00531AD0, const char* P32) // [12] by craft type
 #define g_CraftOffsets   RE_ARRAY(0x00531B00, s8)          // [12][2]
-#define g_WeaponPictures RE_ARRAY(0x00531B18, const char*) // [9]
+#define g_WeaponPictures RE_ARRAY(0x00531B18, const char* P32) // [9]
 #define g_WeaponOffsets  RE_ARRAY(0x00531B3C, s8)          // [9][2] with little memory, else
 #define g_WeaponColours  RE_ARRAY(0x00531B50, u32)         // rgba
 
@@ -114,7 +114,7 @@ static void LoadHalo(Hud* hud, u32 which, const char* name, f32 x)
 static void Create(GameObj* obj)
 {
     char name[20];
-    HalMatrix* mtx;
+    HalMatrix* P32 mtx;
     Hud* hud = gsys_malloc(sizeof(Hud), 0);
     obj->mem = hud;
     hud->player = 0;
@@ -291,7 +291,7 @@ static void UpdateLives(Hud* hud, u32 ticks)
 
 static void UpdateAmmo(Hud* hud)
 {
-    s32 ammo = RE_AT(RE_AT(PlayerCraft(hud) + 0x6c, u8*) + 0x150, s32);
+    s32 ammo = RE_AT(RE_AT(PlayerCraft(hud) + 0x6c, u8* P32) + 0x150, s32);
     if (ammo > 99)
         ammo = 99;
     hud->ammoDigits[0] = hud->digits[ammo / 10];
@@ -378,7 +378,7 @@ static void DrawWipe(HalView* view, Hud* hud)
 
 static void Draw(Hud* hud, ModelView* views)
 {
-    HalView* view = *(HalView**)views;
+    HalView* view = *(HalView* P32*)views;
     if (!g_InCutscene) {
         Radar_Update(hud->radar);
 #ifdef RE_ENHANCEMENTS

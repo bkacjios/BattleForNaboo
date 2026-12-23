@@ -13,10 +13,10 @@
 
 #define g_ImageNameCount RE_GLOBAL(0x0054C550, u16)
 #define g_AppDescriptor  RE_GLOBAL(0x00521590, AppDescriptor)
-#define g_HudFont        RE_GLOBAL(0x00555FE4, Font*)  // its characters from 0x80 on are taken from g_HudFontHigh
-#define g_HudFontHigh    RE_GLOBAL(0x00555FE8, Font*)
+#define g_HudFont        RE_GLOBAL(0x00555FE4, Font* P32)  // its characters from 0x80 on are taken from g_HudFontHigh
+#define g_HudFontHigh    RE_GLOBAL(0x00555FE8, Font* P32)
 #define g_MaterialSlots  RE_ARRAY(0x00604D02, u16)     // texture slot of a material, stride 0x24 bytes
-#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8*)    // records of 0x28 bytes
+#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8* P32)    // records of 0x28 bytes
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040D850, u32, __stdcall, hal_Stub_40d850, (u32 a, u32 b, u32 c, const void* d, u32 e));
@@ -127,7 +127,7 @@ u32 __fastcall Font_UpdateTextures(Font* font, u32 previous)
         const FontGlyph* g = &table->glyphs[i];
         if ((u8)g->yOffset == 0xff)
             continue;
-        const u8* pixels = data + g->offset + sizeof(FontTable);
+        const u8* P32 pixels = data + g->offset + sizeof(FontTable);
         u16 material = (u16)(font->table->glyphs[i].material + font->firstMaterial);
         u8* rec = g_Unk_5448ec + g_MaterialSlots[material * 18] * 0x28;
         *(u32*)(rec + 8) = previous;

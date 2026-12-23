@@ -8,7 +8,7 @@
 #include "world/l3d.h"
 
 typedef struct LevelScenery {
-    LevelActor* actor;          // +00
+    LevelActor* P32 actor;          // +00
     u8 inst[0xa4];              // +04 the model instance, made in place
     f32 scale;                  // +a8
     f32 radius;                 // +ac

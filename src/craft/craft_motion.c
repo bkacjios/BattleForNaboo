@@ -181,7 +181,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
     u8* v = Players_Vars(p->craft[n]);
     u8 rgb[4];
     if (g_LevelHasRooms) {
-        RoomRecord_AddColours(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), rgb);
+        RoomRecord_AddColours(RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), rgb);
     } else {
         u8 shade = 0x40;
         if (g_HasGround)
@@ -246,13 +246,13 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
     u8* v = Players_Vars(c);
     if (c->numMounts == 1) {
         if (g_LevelHasRooms && (c->unk_120 & 8)) {
-            if (World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), VU(0x2f8), from, step,
+            if (World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), VU(0x2f8), from, step,
                                      c->mountWeight[0], hit, mask))
                 return 1;
-            return World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), VU(0x2f8), from, step, 0.2f, hit,
+            return World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), VU(0x2f8), from, step, 0.2f, hit,
                                         0x23f);
         }
-        return World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), VU(0x2f8), from, step,
+        return World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), VU(0x2f8), from, step,
                                     c->mountWeight[0], hit, mask);
     }
 
@@ -263,7 +263,7 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
     for (u32 i = 0; i < (u32)c->numMounts; i++) {
         HalVec3 at;
         hal_MtxTransformPoint(&m, &c->mount[i], &at);
-        if (!World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), VU(0x2f8), &at, step, c->mountWeight[i],
+        if (!World_SweepRoomsSkip(RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), VU(0x2f8), &at, step, c->mountWeight[i],
                                   &one, mask))
             continue;
         if (!(one.t < 0.0f || one.t > 0.0f)) {

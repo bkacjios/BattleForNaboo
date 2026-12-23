@@ -5,7 +5,7 @@
 #include "main/random.h"
 
 #define g_Unk_543100        RE_GLOBAL(0x00543100, u32)
-#define g_StaticActorTable  RE_GLOBAL(0x005499AC, const u8*)       // 0x1c per entry, u16 room at +14
+#define g_StaticActorTable  RE_GLOBAL(0x005499AC, const u8* P32)       // 0x1c per entry, u16 room at +14
 
 // Sweeps a sphere through the rooms, but not against the object skipId.
 RE_FUNC(0x004A94F0, u8, __fastcall, World_SweepRoomsSkip,
@@ -118,7 +118,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
 // The first frame outdoors: at the offset from the object.
 static void Orbit_StartOutdoors(Camera* cam, const ObjFrame* target)
 {
-    f32* offset[3] = { &cam->unk_dc.y, &cam->unk_dc.x, &cam->unk_dc.z };
+    f32* P32 offset[3] = { &cam->unk_dc.y, &cam->unk_dc.x, &cam->unk_dc.z };
     for (int i = 0; i < 3; i++) {
         if (!__builtin_isgreaterequal(__builtin_fabsl((long double)*offset[i]), (long double)0.001f))
             *offset[i] = *offset[i] > 0.0f ? 1.0f : -1.0f;

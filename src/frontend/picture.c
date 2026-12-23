@@ -11,10 +11,10 @@
 #define g_PictureNextId     RE_GLOBAL(0x0052BE18, u32)
 #define g_PictureKind       RE_GLOBAL(0x00555BBC, u32)              // of the job; nothing reads these three
 #define g_PictureId         RE_GLOBAL(0x00555BC0, u32)
-#define g_PictureWanted     RE_GLOBAL(0x00555BC4, const Picture*)
+#define g_PictureWanted     RE_GLOBAL(0x00555BC4, const Picture* P32)
 #define g_PictureLoadedId   RE_GLOBAL(0x00555C08, u32)
-#define g_PictureBuffer     RE_GLOBAL(0x00555F3C, u8*)              // colours of a tile, at 0x800 its alpha
-#define g_PictureTiles      RE_GLOBAL(0x00556044, u16*)             // materials
+#define g_PictureBuffer     RE_GLOBAL(0x00555F3C, u8* P32)              // colours of a tile, at 0x800 its alpha
+#define g_PictureTiles      RE_GLOBAL(0x00556044, u16* P32)             // materials
 
 void __cdecl Picture_NopInit(void)
 {

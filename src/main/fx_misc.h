@@ -12,7 +12,7 @@ void __cdecl Unk_4E6340_ClearSet(void);
 void __fastcall Unk_4E6370_AddToSet(u32 value);
 u8 __fastcall Unk_4E63A0_InSet(u32 value);
 void __cdecl Unk_4E6600_Reset(void);
-void __stdcall Unk_4E6630_Set(u32 value);
+void __stdcall Unk_4E6630_Set(f32 value);
 void __cdecl Unk_4E8E30_SaveSettings(void);
 void __cdecl Unk_4E8EA0_RestoreSettings(void);
 void __cdecl Unk_4EF480_SetFlag(void);

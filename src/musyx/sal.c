@@ -14,14 +14,14 @@
 #define g_salRate           RE_GLOBAL(0x0061EE20, u32)
 #define g_salNumVoices      RE_GLOBAL(0x0061EE24, u32)
 #define g_salChunk          RE_GLOBAL(0x0061EE28, u32)
-#define g_salBusLeft        RE_GLOBAL(0x0061EE2C, u8*)
-#define g_salBusRight       RE_GLOBAL(0x0061EE30, u8*)
-#define g_salBusSurround    RE_ARRAY(0x0061EE34, u8*)     // [2], double buffered
-#define g_salBusAux         RE_ARRAY(0x0061EE3C, u8*)     // [512] ring
-#define g_salBusMem         RE_GLOBAL(0x0061F63C, u8*)
-#define g_salReverbMem      RE_GLOBAL(0x0061F640, u8*)
+#define g_salBusLeft        RE_GLOBAL(0x0061EE2C, u8* P32)
+#define g_salBusRight       RE_GLOBAL(0x0061EE30, u8* P32)
+#define g_salBusSurround    RE_ARRAY(0x0061EE34, u8* P32)     // [2], double buffered
+#define g_salBusAux         RE_ARRAY(0x0061EE3C, u8* P32)     // [512] ring
+#define g_salBusMem         RE_GLOBAL(0x0061F63C, u8* P32)
+#define g_salReverbMem      RE_GLOBAL(0x0061F640, u8* P32)
 #define g_salReverbHistory  RE_GLOBAL(0x0061F644, u64)
-#define g_salReverb         RE_GLOBAL(0x0061F64C, const SAL_REVERB*)
+#define g_salReverb         RE_GLOBAL(0x0061F64C, const SAL_REVERB* P32)
 #define g_salSurroundToggle RE_GLOBAL(0x0061F650, u8)
 #define g_salAuxIdx         RE_GLOBAL(0x0061F652, u16)
 #define g_salAuxCount       RE_GLOBAL(0x0061F654, u16)
@@ -45,6 +45,9 @@ typedef s32 __attribute__((may_alias)) AliasS32;
 // Toggles EFLAGS.ID. A CPU without cpuid has no MMX either.
 u8 __cdecl salCpuHasCpuid(void)
 {
+#ifndef __i386__
+    return 1;
+#else
     u32 a, b;
     __asm__ volatile("pushfl\n\t"
                      "pushfl\n\t"
@@ -58,6 +61,7 @@ u8 __cdecl salCpuHasCpuid(void)
                      "popfl"
                      : "=&r"(a), "=&r"(b) : : "cc");
     return a != b;
+#endif
 }
 RE_HOOK(0x005017A0, salCpuHasCpuid);
 

@@ -72,7 +72,7 @@ void* __fastcall hal_BlitI4AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u
                 a += 2;
             }
         }
-        dst += (dstW - pw) * 2;
+        dst += (s32)((dstW - pw) * 2);
     }
     gsys_free(plane);
     return dst;
@@ -197,9 +197,9 @@ static void* blit_rows(u8* dst, u16 dstW, u16 dstH, u16 srcH, u16 count, int bpp
 // Grey source (I4 or I8): the intensity feeds r, g and b; alpha is the intensity (inverted when g_halBlitInvertAlpha)
 // or, with a key colour, 0 where the pixel equals the key in all three channels and 255 elsewhere.
 typedef struct GreySt {
-    const u8* src;
+    const u8* P32 src;
     u32 idx;          // pixel index within a row (I4 only)
-    const u8* key;
+    const u8* P32 key;
     bool nibbles;
 } GreySt;
 
@@ -287,7 +287,7 @@ void* __fastcall hal_BlitI4AlphaPlaneTo16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 p
                 a += 2;
             }
         }
-        dst += (dstW - pw) * 2;
+        dst += (s32)((dstW - pw) * 2);
     }
     gsys_free(plane);
     return dst;
@@ -311,7 +311,7 @@ void* __fastcall hal_BlitI4AlphaPlaneTo32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 p
                 a += 2;
             }
         }
-        dst += (dstW - pw) * 4;
+        dst += (s32)((dstW - pw) * 4);
     }
     gsys_free(plane);
     return dst;
@@ -332,7 +332,7 @@ void* __fastcall hal_BlitI8AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u
             dst[1] = *a++;
             dst += 2;
         }
-        dst += ((u32)dstW - srcW) * 2;
+        dst += (s32)(((u32)dstW - srcW) * 2);
     }
     gsys_free(plane);
     return dst;
@@ -349,7 +349,7 @@ void* __fastcall hal_BlitI8AlphaPlaneToAI44(u8* dst, u16 dstW, u16 dstH, const u
         for (u32 x = 0; x < srcW; x++) {
             *dst++ = (u8)((*src++ >> 4) | (*a++ & 0xf0));
         }
-        dst += (u32)dstW - srcW;
+        dst += (s32)((u32)dstW - srcW);
     }
     gsys_free(plane);
     return dst;
@@ -367,7 +367,7 @@ void* __fastcall hal_BlitIA88ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, 
             *(u16*)dst = g_halBlitInvertAlpha ? (u16)(v ^ 0xff) : v;
             dst += 2;
         }
-        dst += ((u32)dstW - srcW) * 2;
+        dst += (s32)(((u32)dstW - srcW) * 2);
     }
     return dst;
 }
@@ -384,7 +384,7 @@ void* __fastcall hal_BlitIA44ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, 
             dst[1] = g_halBlitInvertAlpha ? (u8)~a : a;
             dst += 2;
         }
-        dst += ((u32)dstW - srcW) * 2;
+        dst += (s32)(((u32)dstW - srcW) * 2);
     }
     return dst;
 }
@@ -400,7 +400,7 @@ void* __fastcall hal_BlitIA88ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, 
             src += 2;
             *dst++ = (u8)((a & 0xf0) | (i >> 4));
         }
-        dst += (u32)dstW - srcW;
+        dst += (s32)((u32)dstW - srcW);
     }
     return dst;
 }
@@ -409,7 +409,7 @@ RE_HOOK(0x004146B0, hal_BlitIA88ToAI44);
 // ---- padded byte / AI88 targets -------------------------------------------------------------------------------------
 
 typedef struct NibSt {
-    const u8* src;
+    const u8* P32 src;
     u32 idx;
     bool invOdd;
 } NibSt;
@@ -459,7 +459,7 @@ void* __fastcall hal_BlitI4ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
                 dst += 2;
             }
         }
-        dst += dstW - pw;
+        dst += (s32)(dstW - pw);
     }
     return dst;
 }
@@ -469,11 +469,11 @@ RE_HOOK(0x004132A0, hal_BlitI4ToAI44);
 // (alpha inverted when g_halBlitInvertAlpha), padded to dstW x dstH with the last byte.
 static u32 ia44_swap_pixel(void* p, const ChFmt* f)
 {
-    const u8** s = p;
+    const u8* P32* s = p;
     u8 b = *(*s)++;
     return g_halBlitInvertAlpha ? (u8)((b >> 4) | ((b ^ 0xf) << 4)) : (u8)((b >> 4) | (b << 4));
 }
-void* __fastcall hal_BlitIA44ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 unused)
+void* __fastcall hal_BlitIA44ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* P32 src, u16 srcW, u16 srcH, u32 unused)
 {
     return blit_rows(dst, dstW, dstH, srcH, srcW, 1, ia44_swap_pixel, &src, NULL);
 }
@@ -484,11 +484,11 @@ RE_HOOK(0x00414410, hal_BlitIA44ToAI44);
 // *keyIndex (key).
 static u32 i8_ai88_pixel(void* p, const ChFmt* f)
 {
-    const u8** s = p;
+    const u8* P32* s = p;
     u8 v = *(*s)++;
     return (u32)v | ((u32)v << 8);
 }
-void* __fastcall hal_BlitI8ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags)
+void* __fastcall hal_BlitI8ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* P32 src, u16 srcW, u16 srcH, const u8* keyIndex, u32 flags)
 {
     if (!keyIndex) {
         if (flags & 4)
@@ -496,7 +496,7 @@ void* __fastcall hal_BlitI8ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
         for (u32 y = 0; y < srcH; y++) {
             for (u32 x = 0; x < srcW; x++)
                 *dst++ = *src++;
-            dst += (u32)dstW - srcW;
+            dst += (s32)((u32)dstW - srcW);
         }
         return dst;
     }
@@ -507,7 +507,7 @@ void* __fastcall hal_BlitI8ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
             dst[1] = v != *keyIndex ? 0xff : 0;
             dst += 2;
         }
-        dst += ((u32)dstW - srcW) * 2;
+        dst += (s32)(((u32)dstW - srcW) * 2);
     }
     return dst;
 }
@@ -536,7 +536,7 @@ void* __fastcall hal_BlitI8ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
                 src += 2;
                 dst += 2;
             }
-            dst += (u32)dstW - srcW;
+            dst += (s32)((u32)dstW - srcW);
         } else {
             u8 k = *keyIndex >> 4;
             for (u32 n = srcW ? steps : 0; n; n--) {
@@ -546,7 +546,7 @@ void* __fastcall hal_BlitI8ToAI44(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
                 src += 2;
                 dst += 2;
             }
-            dst += (u32)dstW - srcW;
+            dst += (s32)((u32)dstW - srcW);
         }
     }
     return dst;
@@ -556,8 +556,8 @@ RE_HOOK(0x00413560, hal_BlitI8ToAI44);
 // ---- padded generic targets from I8 + alpha plane and IA sources --------------------------------------------------------
 
 typedef struct PlaneSt {
-    const u8* src;
-    const u8* plane;
+    const u8* P32 src;
+    const u8* P32 plane;
 } PlaneSt;
 
 static u32 i8plane_pixel(void* p, const ChFmt* f)
@@ -593,8 +593,8 @@ void* __fastcall hal_BlitI8AlphaPlaneTo32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 p
 RE_HOOK(0x00414EB0, hal_BlitI8AlphaPlaneTo32);
 
 typedef struct IaSt {
-    const u8* src;
-    const u8* key;
+    const u8* P32 src;
+    const u8* P32 key;
 } IaSt;
 
 // IA44: intensity in the high nibble, alpha in the low one.
@@ -659,10 +659,10 @@ RE_HOOK(0x00417850, hal_BlitIA88To32);
 // ---- RGB source formats ---------------------------------------------------------------------------------------------
 
 typedef struct RgbSt {
-    const u8* src;      // RGB24 / RGBA32 bytes
-    const u16* src16;   // ARGB1555
-    const u8* key;
-    const u8* plane;    // expanded alpha plane for 1555, or NULL
+    const u8* P32 src;      // RGB24 / RGBA32 bytes
+    const u16* P32 src16;   // ARGB1555
+    const u8* P32 key;
+    const u8* P32 plane;    // expanded alpha plane for 1555, or NULL
     u32 stride;
 } RgbSt;
 
@@ -779,7 +779,7 @@ void* __fastcall hal_BlitRGB24ToARGB8332(u8* dst, u16 dstW, u16 dstH, const u8* 
             dst[1] = 0x80;
             dst += 2;
         }
-        dst += ((u32)dstW - srcW) * 2;
+        dst += (s32)(((u32)dstW - srcW) * 2);
     }
     return dst;
 }
@@ -787,7 +787,7 @@ RE_HOOK(0x00415C30, hal_BlitRGB24ToARGB8332);
 
 static u32 rgba32_pixel(void* p, const ChFmt* f)
 {
-    const u8** src = p;
+    const u8* P32* src = p;
     const u8* e = *src;
     *src += 4;
     u8 a = g_halBlitInvertAlpha ? (u8)~e[3] : e[3];
@@ -800,7 +800,7 @@ static u32 rgba32_pixel(void* p, const ChFmt* f)
 void* __fastcall hal_BlitRGBA32To16(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 unused)
 {
     ChFmt f = BLIT_FMT;
-    const u8* st = src;
+    const u8* P32 st = src;
     return blit_rows(dst, dstW, dstH, srcH, srcW, 2, rgba32_pixel, &st, &f);
 }
 RE_HOOK(0x00415FE0, hal_BlitRGBA32To16);
@@ -808,7 +808,7 @@ RE_HOOK(0x00415FE0, hal_BlitRGBA32To16);
 void* __fastcall hal_BlitRGBA32To32(BLIT_ARGS_COMMON, BLIT_FMT_ARGS, u32 unused)
 {
     ChFmt f = BLIT_FMT;
-    const u8* st = src;
+    const u8* P32 st = src;
     return blit_rows(dst, dstW, dstH, srcH, srcW, 4, rgba32_pixel, &st, &f);
 }
 RE_HOOK(0x00416260, hal_BlitRGBA32To32);
@@ -816,10 +816,10 @@ RE_HOOK(0x00416260, hal_BlitRGBA32To32);
 // ---- paletted sources ------------------------------------------------------------------------------------------------
 
 typedef struct PalSt {
-    const u8* src;
+    const u8* P32 src;
     u32 idx;            // pixel index within the row (P4)
-    const u8* palette;
-    const u8* key;
+    const u8* P32 palette;
+    const u8* P32 key;
     bool nibbles;
     bool hasAlpha;      // 4 byte RGBA entries instead of 3 byte RGB
     u32 rowLen;   // pixels per source row (4 bpp only)

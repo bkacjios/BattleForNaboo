@@ -6,37 +6,37 @@
 #include "frontend/fonts.h"
 
 typedef struct BitmapEntry {
-    HalBitmap* bm;
+    HalBitmap* P32 bm;
     u8   priority;              /* +0x04 ascending in the list */
     u8   visible;               /* +0x05 */
     u16  unk_06;
 } BitmapEntry;
 
 typedef struct BitmapList {
-    BitmapEntry* entries;
+    BitmapEntry* P32 entries;
     u16  count;                 /* +0x04 */
     u16  max;                   /* +0x06 never checked */
 } BitmapList;
 
 typedef struct TextSet {
-    const char* fontName;
+    const char* P32 fontName;
     u8   size;                  /* +0x04 also the line height */
     s8   spacing;               /* +0x05 */
     s8   lineSpacing;           /* +0x06 */
     u8   unk_07;
     u32  used;                  /* +0x08 bit per text */
-    s16* positions;             /* +0x0c maxChars (x, y) per text */
-    s16* origins;               /* +0x10 (x, y) per text */
-    HalBitmap* texts;           /* +0x14 */
-    BitmapList* list;           /* +0x18 NULL = none */
-    u16* tiles;                 /* +0x1c maxChars per text */
+    s16* P32 positions;             /* +0x0c maxChars (x, y) per text */
+    s16* P32 origins;               /* +0x10 (x, y) per text */
+    HalBitmap* P32 texts;           /* +0x14 */
+    BitmapList* P32 list;           /* +0x18 NULL = none */
+    u16* P32 tiles;                 /* +0x1c maxChars per text */
     u16  maxChars;              /* +0x20 */
     u8   count;                 /* +0x22 texts */
     u8   unk_23;
-    s16* tabs;                  /* +0x24 x of the tab stops */
+    s16* P32 tabs;                  /* +0x24 x of the tab stops */
     s16  numTabs;               /* +0x28 */
     u16  unk_2a;
-    Font* font;                 /* +0x2c */
+    Font* P32 font;                 /* +0x2c */
 } TextSet;                      /* 0x30 */
 
 /* Two texts at one place, one fading into the other. */
@@ -51,8 +51,8 @@ typedef struct TextFade {
     s16  y;                     /* +0x0c */
     u8   speed;                 /* +0x0e alpha steps per 1/30 s */
     u8   unk_0f;
-    char* text;                 /* +0x10 the current one */
-    BitmapList* list;           /* +0x14 */
+    char* P32 text;                 /* +0x10 the current one */
+    BitmapList* P32 list;           /* +0x14 */
 } TextFade;
 
 enum {

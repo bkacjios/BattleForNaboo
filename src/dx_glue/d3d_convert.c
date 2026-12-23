@@ -24,7 +24,7 @@ static inline const D3DTexFormat* Format(u32 use)
 // Returns 0 when a 4 or 8 bit paletted source was converted to another format.
 // Quirk: the sizes are halved at each level without a lower bound.
 // Quirk: a pixel buffer passed as `levels` (hal_TexAnimConvertFrame) is read as surface descriptions.
-u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8** mip, const u8* palette, u32 alphaShift,
+u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip, const u8* palette, u32 alphaShift,
                                   const u8* colourKey)
 {
     D3DTexRecord* t = g_d3dTextures[texture];
@@ -33,7 +33,7 @@ u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8** mip, con
     u16 w = t->width, h = t->height;
     u8 ok = 1;
     for (s32 i = 0; i < t->mipCount; i++) {
-        u8* dst = *(u8* const*)((const u8*)levels + i * DESC_SIZE + DESC_SURFACE);
+        u8* dst = *(u8* P32 const*)((const u8*)levels + i * DESC_SIZE + DESC_SURFACE);
         u32 flags = t->flags;
         const D3DTexFormat* e;
         switch (flags & 7) {

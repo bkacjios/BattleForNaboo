@@ -14,9 +14,9 @@ typedef struct BackdropFile {
 
 /* Two strips with a gradient, at the lower and at the right edge of a bitmap. */
 typedef struct DropShadow {
-    HalBitmap* bottom;              /* +0x00 */
-    HalBitmap* right;               /* +0x04 */
-    HalBitmap* owner;               /* +0x08 */
+    HalBitmap* P32 bottom;              /* +0x00 */
+    HalBitmap* P32 right;               /* +0x04 */
+    HalBitmap* P32 owner;               /* +0x08 */
     f32 size;                       /* +0x0c */
     u16 width, height;              /* +0x10 of the owner, pixels */
 } DropShadow;                       /* 0x14 */
@@ -26,9 +26,9 @@ typedef struct Backdrop {
     u16 nibbles;                    /* +0x04 per pixel */
     u16 unk_06;
     u32 numTiles;                   /* +0x08 */
-    HalBitmap* bitmap;              /* +0x0c */
-    BackdropFile* file;             /* +0x10 */
-    u16* tiles;                     /* +0x14 */
+    HalBitmap* P32 bitmap;              /* +0x0c */
+    BackdropFile* P32 file;             /* +0x10 */
+    u16* P32 tiles;                     /* +0x14 */
     u8  letter;                     /* +0x18 in the names of the materials */
     u8  unk_19[3];
     DropShadow shadow;              /* +0x1c */
@@ -40,7 +40,7 @@ typedef struct BackdropLoader {
     u32 next;                       /* +0x00 tile */
     HalMaterial material;           /* +0x04 */
     HalTexInfo texture;             /* +0x28 */
-    JpegDec* jpeg;                  /* +0x60 */
+    JpegDec* P32 jpeg;                  /* +0x60 */
     u32 unk_64;
 } BackdropLoader;                   /* 0x68 */
 

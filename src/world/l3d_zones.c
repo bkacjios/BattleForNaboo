@@ -11,7 +11,7 @@ void* __thiscall Players_Get(void* self, u32 index)
 {
     if (index >= 2)
         return NULL;
-    return *(void**)((u8*)self + 0x1a8 + index * 4);
+    return *(void* P32*)((u8*)self + 0x1a8 + index * 4);
 }
 RE_HOOK(0x00484A50, Players_Get);
 
@@ -81,7 +81,7 @@ static u8 Zone_Contains(const u8* zone, u32 anyHeight, const HalVec3* pos, u8 sh
         long double dy = (long double)pos->y - center[1];
         return dy >= 0.0f && !(dy > size[1]);
     }
-    return Zone_InVolume(*(const u16**)(zone + 0x24), *(const f32**)(zone + 0x1c), pos);
+    return Zone_InVolume(*(const u16* P32*)(zone + 0x24), *(const f32* P32*)(zone + 0x1c), pos);
 }
 
 static void Zone_DoAction(const ZoneAction* a, u8* zone, void* obj)
@@ -111,7 +111,7 @@ static void Zone_DoAction(const ZoneAction* a, u8* zone, void* obj)
 // the zone says, hands the point and the direction away from the edge to the player's craft.
 static void Zone_ApplyBoundary(const u8* zone, u8 inside)
 {
-    const HalVec3* cam = *(const HalVec3**)(g_GameConfig + 0x6c);
+    const HalVec3* cam = *(const HalVec3* P32*)(g_GameConfig + 0x6c);
     HalVec3 p = {cam->x, 0.0f, cam->z};
     f32 best = 999999.0f;
     const u32* data = (const u32*)*(const u32*)(zone + 0x24) + *(const u32*)(zone + 0x28);
@@ -149,7 +149,7 @@ static void Zone_ApplyBoundary(const u8* zone, u8 inside)
         if (d < best) {
             best = F32(d);
             closest.x = p.x + v.x;
-            cam = *(const HalVec3**)(g_GameConfig + 0x6c);
+            cam = *(const HalVec3* P32*)(g_GameConfig + 0x6c);
             closest.y = cam->y;
             closest.z = p.z + v.z;
             normal.x = -dz;
@@ -163,12 +163,12 @@ static void Zone_ApplyBoundary(const u8* zone, u8 inside)
     u8 release = outside == 0 ? inside : !inside;
     if (release) {
         f32 limit = g_Unk_543040;
-        u8* craft = *(u8**)((u8*)Players_Get((void*)g_Players_54C558, 0) + 0x6c);
+        u8* craft = *(u8* P32*)((u8*)Players_Get((void*)g_Players_54C558, 0) + 0x6c);
         *(HalVec3*)(craft + 0x314) = (HalVec3){0.0f, 0.0f, 0.0f};
         *(u32*)(g_GameConfig + 0x120) &= 0xffbfffff;
         *(u32*)(g_GameConfig + 0x120) &= 0xefffffff;
-        *(f32*)(*(u8**)(g_GameConfig + 0x6c) + 0x32c) = limit;
-        *(void**)(*(u8**)(g_GameConfig + 0x6c) + 0x330) = NULL;
+        *(f32*)(*(u8* P32*)(g_GameConfig + 0x6c) + 0x32c) = limit;
+        *(void* P32*)(*(u8* P32*)(g_GameConfig + 0x6c) + 0x330) = NULL;
         return;
     }
     if (outside != 0) {
@@ -182,12 +182,12 @@ static void Zone_ApplyBoundary(const u8* zone, u8 inside)
         target = L3d_GetById((u16)id);
     u32 flag = *(const u32*)(zone + 0x70);
     f32 limit = g_Unk_543040;
-#define CRAFT (*(u8**)((u8*)Players_Get((void*)g_Players_54C558, 0) + 0x6c))
+#define CRAFT (*(u8* P32*)((u8*)Players_Get((void*)g_Players_54C558, 0) + 0x6c))
     if (!(limit > *(f32*)(CRAFT + 0x32c)))
         return;
     *(HalVec3*)(CRAFT + 0x314) = normal;
     *(HalVec3*)(CRAFT + 0x320) = closest;
-    *(LevelActor**)(CRAFT + 0x330) = target;
+    *(LevelActor* P32*)(CRAFT + 0x330) = target;
 #undef CRAFT
     *(u32*)(g_GameConfig + 0x120) |= 0x400000;
     if (flag != 0)
@@ -200,7 +200,7 @@ static void Zone_ApplyBoundary(const u8* zone, u8 inside)
 // pos against each and acts on the ones it has entered or left.
 void __fastcall Zone_UpdateList(void* obj, const HalVec3* pos)
 {
-    u32* list = *(u32**)((u8*)obj + 0x34);
+    u32* list = *(u32* P32*)((u8*)obj + 0x34);
     if (list == NULL)
         return;
     for (; *list != 0xffffffff; list++) {

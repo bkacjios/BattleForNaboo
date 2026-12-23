@@ -20,13 +20,13 @@ typedef struct ModernTex {
     u8  levels;                   // sizes the game gave, each half the one before
     u16 srcW, srcH, w, h;
     u32 size0;                    // bytes of the first level
-    u8* texels;                   // all levels, indices or RGBA8 pixels
+    u8* P32 texels;                   // all levels, indices or RGBA8 pixels
     u8  palette[0x300];           // as it was uploaded
     u16 handle;
     u8  mips;                     // the bgfx texture has all smaller levels
 } ModernTex;
 
-static ModernTex* s_tex[MAX_TEXTURES];
+static ModernTex* P32 s_tex[MAX_TEXTURES];
 static u16 s_pending[MAX_TEXTURES * 2];   // handles of freed textures, for the render thread
 static u32 s_pendingCount;
 
@@ -39,7 +39,7 @@ static u32 LevelBytes(const ModernTex* t, u32 level)
 }
 
 // d3dtex_ConvertImage for one level: indices for a paletted texture, else RGBA8.
-static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8** mip, const u8* palette, u8 alphaShift, const u8* key)
+static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8* P32* mip, const u8* palette, u8 alphaShift, const u8* key)
 {
     const u8* src = mip[level];
     const u16 w = t->w >> level, h = t->h >> level, sw = t->srcW >> level, sh = t->srcH >> level;
@@ -142,7 +142,7 @@ static u16 Pow2(u16 v)   // at least 16, as d3dtex_ChooseFormat
     return p;
 }
 
-u16 modern_TexCreate(u16 oldTex, u8** mip, const u8* palette, u16 w, u16 h, u32 flags, u8 mipCount, u8 alphaShift,
+u16 modern_TexCreate(u16 oldTex, u8* P32* mip, const u8* palette, u16 w, u16 h, u32 flags, u8 mipCount, u8 alphaShift,
                      const u32* key, const char* name)
 {
     const u32 kind = flags & 7;
@@ -242,7 +242,7 @@ void modern_TexUnlock(const HalTexLock* lock, const u8* src)
     t->dirty = 1;
 }
 
-void modern_TexConvertFrame(u16 tex, u8* dst, u8** mip, const u8* palette)
+void modern_TexConvertFrame(u16 tex, u8* dst, u8* P32* mip, const u8* palette)
 {
     const ModernTex* t = s_tex[tex];
     const D3DTexRecord* rec = g_d3dTextures[tex];
@@ -303,7 +303,7 @@ static void Halve(u8* out, const u8* in, u32 w, u32 h, int keyed)
     for (u32 y = 0; y < nh; y++)
         for (u32 x = 0; x < nw; x++, out += 4) {
             const u32 x1 = w > 1 ? 1 : 0, y1 = h > 1 ? w : 0, at = (h > 1 ? y * 2 : 0) * w + (w > 1 ? x * 2 : 0);
-            const u8* p[4] = {in + at * 4, in + (at + x1) * 4, in + (at + y1) * 4, in + (at + x1 + y1) * 4};
+            const u8* P32 p[4] = {in + at * 4, in + (at + x1) * 4, in + (at + y1) * 4, in + (at + x1 + y1) * 4};
             const u32 a = (u32)p[0][3] + p[1][3] + p[2][3] + p[3][3];
             for (int c = 0; c < 3; c++)
                 out[c] = a ? (u8)((p[0][c] * p[0][3] + p[1][c] * p[1][3] + p[2][c] * p[2][3] + p[3][c] * p[3][3] + a / 2) / a)

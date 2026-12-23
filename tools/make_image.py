@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Make the standalone build's data object from an original BFN.EXE.
 
-    tools/make_image.py ORIGINAL.exe SRC_DIR OUT.S [elf]
+    tools/make_image.py ORIGINAL.exe SRC_DIR OUT.S [elf|elf64]
 
 OUT.S defines `re_image` (src/re/hook.h): the original .rdata, .data, the zeroed variables behind it and the import
-slots, in one piece. Every pointer in it (found through the original's relocation table) is written as a symbol, so the
+slots, in one piece, as long as they are not C variables yet (RE_VAR_DEF, RE_VAR_DATA: nothing may use those here).
+Every pointer in it (found through the original's relocation table) is written as a symbol, so the
 linker can put it anywhere:
 
     to data        re_image + offset
@@ -12,7 +13,8 @@ linker can put it anywhere:
     to the original C library's internals  0xC0000000 + address: nothing uses them; following one is an access violation
 
 It also defines re_fn_0xADDR for each used entry of the EXE's jump table (0x401005 and up) as a jump to our function.
-With "elf" the object is for the native Linux build: plain symbol names. The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
+With "elf" the object is for the native Linux build: plain symbol names. "elf64" is the same for RE_64: each
+pointer is the low half of the address. The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
 Requires: python3 -m pip install pefile.
 """
 import glob
@@ -33,7 +35,8 @@ IMPORTS = {
 
 
 def main():
-    elf = sys.argv[4:] == ["elf"]
+    elf = sys.argv[4:] in (["elf"], ["elf64"])
+    half = "-0x100000000" if sys.argv[4:] == ["elf64"] else ""   # fits 32 bits then: all addresses are in that window
     if len(sys.argv) != (5 if elf else 4):
         sys.exit(__doc__)
     original, src, out = sys.argv[1:4]
@@ -43,6 +46,7 @@ def main():
     if pe.FILE_HEADER.TimeDateStamp != TIMESTAMP or pe.OPTIONAL_HEADER.ImageBase != BASE:
         sys.exit("%s is not the supported BFN.EXE (1.0, timestamp %#x)" % (original, TIMESTAMP))
     functions, used = set(), set()
+    moved, uses = [], []                        # C variables of their own (RE_VAR_DEF); addresses the source reads here
     for f in glob.glob(os.path.join(src, "**", "*.[ch]"), recursive=True):
         with open(f, encoding="utf-8", errors="replace") as h:
             text = re.sub(r"//.*", "", h.read())
@@ -51,6 +55,15 @@ def main():
         wrong = re.search(r"\bRE_(?:ADDR|GLOBAL|ARRAY)\(0x0*4[0-9A-F]{5}\b", text) if not f.endswith("hook.h") else None
         if wrong:
             sys.exit("%s: %s...) is a function: use RE_CODE" % (f, wrong[0]))
+        moved += [(int(a, 16), int(a, 16) + int(n, 0), v) for a, n, v in
+                  re.findall(r"^RE_VAR_(?:DEF|DATA)\(0x([0-9A-F]{8}), (\w+), .*, (\w+)(?:\);|,$)", text, re.M)]
+        # any number that is such an address, however it is written, but for RE_VAR's own lines and RE_IMAGE
+        rest = re.sub(r"^RE_VAR(?:_DEF|_DATA)?\([^\n]*|\bRE_IMAGE\(0x\w+|/\*.*?\*/", "", text, flags=re.M | re.S)
+        uses += [(int(a, 16), f) for a in re.findall(r"\b0x0*(5[1-9A-Fa-f][0-9A-Fa-f]{4}|6[0-2][0-9A-Fa-f]{4})\b", rest)]
+    for start, end, name in moved:
+        for a, f in uses:
+            if start <= a < end:
+                sys.exit("%s uses %#x, which is part of the variable %s (RE_VAR_DEF)" % (f, a, name))
 
     image = bytearray(pe.get_memory_mapped_image())
     word = lambda at: struct.unpack_from("<I", image, at - BASE)[0]
@@ -70,10 +83,15 @@ def main():
                 sys.exit("relocation at %#x outside the data" % at)
             to = word(at)
             if START <= to <= END:
-                words[at] = "re_image+%#x" % (to - START)
+                words[at] = "re_image+%#x%s" % (to - START, half)
+                for start, end, name in moved:
+                    if start <= to < end:       # a table of the original's leads to a C variable
+                        if to != start:
+                            sys.exit("pointer at %#x to %#x, inside the variable %s (RE_VAR_DEF)" % (at, to, name))
+                        words[at] = ("" if elf else "_") + name + half
                 count["data"] += 1
             elif to in functions or target(to) in functions:
-                words[at] = "re_fn_0x%08X" % to
+                words[at] = "re_fn_0x%08X%s" % (to, half)
                 used.add(to)
                 count["function"] += 1
             elif BASE + 0x1000 <= to < START:
@@ -107,7 +125,7 @@ def main():
     lines.append('.incbin "%s", %d, %d' % (binary, pos - START, raw_end - pos))
     pos = raw_end
     for at in sorted(slots):
-        lines += [".skip %d" % (at - pos), ".long " + slots[at]]
+        lines += [".skip %d" % (at - pos), ".long " + slots[at] + half]
         pos = at + 4
     lines += [".skip %d" % (END - pos), ".text"]
     jumps = 0

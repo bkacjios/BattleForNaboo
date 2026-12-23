@@ -416,9 +416,9 @@ void __fastcall StaticActors_Sort(u32 which, const HalVec3* eye)
     b->slot[which] = spare;
     b->slot[3] = from;
     b->list[from][0] = 0;
-    u16* head[3];
+    u16* P32 head[3];
     u16 n[3];
-    u16* out[3];
+    u16* P32 out[3];
     for (s32 i = 0; i < 3; i++) {
         head[i] = b->list[b->slot[i]];
         n[i] = head[i][0];
@@ -443,7 +443,7 @@ RE_HOOK(0x0045A060, StaticActors_Sort);
 // Damage to the static actor that a damage message's hit names.
 void __fastcall StaticActor_DamageFromHit(u8* msg)
 {
-    const u16* hit = *(const u16**)(msg + 0x18);
+    const u16* hit = *(const u16* P32*)(msg + 0x18);
     StaticActor_Damage(hit[1] | 0x80000000, msg);
 }
 RE_HOOK(0x0045A240, StaticActor_DamageFromHit);
@@ -533,7 +533,7 @@ u32 __fastcall StaticActor_Next(u32* next)
 RE_HOOK(0x0045A4F0, StaticActor_Next);
 
 // The boxes of the actor's model in the world, from the cache.
-u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox** out)
+u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox* P32* out)
 {
     StaticActor* s = &g_StaticTable[index];
     StaticShapeCache* cache = g_StaticShapes;
@@ -596,12 +596,12 @@ void __fastcall StaticActor_Shade(u8* actor, const HalVec3* pos, u16 room)
 {
     u8* colour = actor + 0x44;
     if (g_LevelHasRooms) {
-        if (room >= *(u16*)(*(u8**)g_LevelData + 0x14)) {
+        if (room >= *(u16*)(*(u8* P32*)g_LevelData + 0x14)) {
             colour[0] = g_ShadeBase[0];
             colour[1] = g_ShadeBase[1];
             colour[2] = g_ShadeBase[2];
         } else {
-            const u8* r = *(u8**)((u8*)g_LevelData + 0x10) + room * 0x40;
+            const u8* r = *(u8* P32*)((u8*)g_LevelData + 0x10) + room * 0x40;
             for (s32 c = 0; c < 3; c++) {
                 s32 v = (r[8 + c] + r[5 + c] + 0x20) * g_ShadeBase[c] / 255;
                 colour[c] = (u8)(v > 0xff ? 0xff : v);

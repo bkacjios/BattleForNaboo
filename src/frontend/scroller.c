@@ -35,9 +35,9 @@ enum {
 
 // One of the two things of the start: the words "Star Wars" and the logo.
 typedef struct CrawlShip {
-    const char* name;               // +0x00 a label: see Hangar_ParseLabel
-    ModelInst*  inst;
-    LevelActor* actor;              // where the level puts it
+    const char* P32 name;               // +0x00 a label: see Hangar_ParseLabel
+    ModelInst* P32  inst;
+    LevelActor* P32 actor;              // where the level puts it
     HalVec3     pos, rot, scale;    // +0x0c
 } CrawlShip;
 _Static_assert(sizeof(CrawlShip) == 0x30, "CrawlShip");
@@ -48,12 +48,12 @@ typedef struct CrawlPath {
     HalVec3 origin;                 // +0x10
     s32     numPoints;              // +0x1c
     u32     unk_20;
-    const u32* knots;               // +0x24
+    const u32* P32 knots;               // +0x24
 } CrawlPath;
 
 // A ship of the fly-by at the end.
 typedef struct CrawlCraft {
-    ModelInst*  inst;               // +0x00
+    ModelInst* P32  inst;               // +0x00
     f32         t;                  // +0x04 along its path, 0-1
     f32         volume;             // +0x08 0-1
     SND_EMITTER emitter;            // +0x0c
@@ -70,14 +70,14 @@ _Static_assert(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 #define g_Craft             RE_ARRAY(0x00556160, CrawlCraft)
 #define g_EngineLoops       RE_ARRAY(0x00556978, AiLoopSlots)
 #define g_Listener          RE_GLOBAL(0x00556BF0, SND_LISTENER)
-#define g_GlyphMaterials    RE_GLOBAL(0x00556C78, u16*)
+#define g_GlyphMaterials    RE_GLOBAL(0x00556C78, u16* P32)
 #define g_SoundRamp         RE_GLOBAL(0x00556C7C, f32)
-#define g_Rows              RE_GLOBAL(0x00556BE8, u8*)
+#define g_Rows              RE_GLOBAL(0x00556BE8, u8* P32)
 #define g_LastListenerPos   RE_GLOBAL(0x005560C0, HalVec3)
 #define g_CrawlMatrix       RE_GLOBAL(0x005560D0, HalMatrix)
 #define g_LabelName             RE_ARRAY(0x005560A0, char)
-#define g_CraftNames        RE_ARRAY(0x005310F8, const char*)
-#define g_PackageNames      RE_ARRAY(0x00531124, const char*)
+#define g_CraftNames        RE_ARRAY(0x005310F8, const char* P32)
+#define g_PackageNames      RE_ARRAY(0x00531124, const char* P32)
 #define g_CraftLodDist      RE_ARRAY(0x00531130, f32)
 #define g_CraftOffset       RE_GLOBAL(0x00531148, HalVec3)
 #define g_GlyphWidths       RE_ARRAY(0x00531154, u8)
@@ -90,7 +90,7 @@ _Static_assert(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 #define g_TextTableLoaded   RE_GLOBAL(0x0054303C, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-#define g_Level             RE_GLOBAL(0x0054C4B8, u8*)
+#define g_Level             RE_GLOBAL(0x0054C4B8, u8* P32)
 
 // The object of a craft or ship model: they have one node.
 static HalObject* ModelObject(ModelInst* inst)
@@ -168,7 +168,7 @@ RE_HOOK(0x004C2960, Scroller_AddRow);
 
 void __fastcall Scroller_AddObject(HalNodeData* data, HalObject* object)
 {
-    HalObject** at = &data->objects;
+    HalObject* P32* at = &data->objects;
     while (*at != NULL)
         at = &(*at)->next;
     *at = object;
@@ -220,7 +220,7 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
             u32 n = 0;              // vertices of the line
             f32 x = 0.0f, scaleX = 1.0f, scaleY = 1.0f;
             u8 numSpaces = 0, centre = 0;
-            f32** kept = (f32**)((u8*)obj + 0x50);
+            f32* P32* kept = (f32* P32*)((u8*)obj + 0x50);
             memset(obj, 0, OBJECT_SIZE);
             obj->flags = 0x160009;
             obj->renderFlags = 1;
@@ -470,7 +470,7 @@ void __cdecl Scroller_StartFlyBy(void)
         HalObject* obj = ModelObject(craft->inst);
         obj->renderFlags |= 1;
         memset(&obj->unk_14, 0xFF, 4);
-        const CrawlPath* path = ((const CrawlPath* const*)*(u8**)(g_Level + 0x1C))[i];
+        const CrawlPath* path = ((const CrawlPath* P32 const*)*(u8* P32*)(g_Level + 0x1C))[i];
         craft->path.numPoints = path->numPoints;
         craft->path.knots = (const f32*)path->knots;
         craft->path.offset = path->knots[path->numPoints - 2];

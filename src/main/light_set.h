@@ -30,7 +30,7 @@ typedef struct LightState {
 
 // A light added for this frame.
 typedef struct LightRecord {
-    LightState* state;      // +00
+    LightState* P32 state;      // +00
     f32 range;              // +04
     HalVec3 pos;            // +08
     u8 rgb[3];              // +14
@@ -46,7 +46,7 @@ typedef struct LightEntry {
     LightState state;       // +18
     union {
         u8 rgb[4];
-        const u8* palette;  // LIGHTE_ANIM: RGBA per frame
+        const u8* P32 palette;  // LIGHTE_ANIM: RGBA per frame
     } colour;               // +1c
     u8 first;               // +20 frame the loop starts at
     u8 end;                 // +21
@@ -55,8 +55,8 @@ typedef struct LightEntry {
     f32 frame;              // +28
     f32 ground;             // +2c
     f32 bright;             // +30
-    struct LightEntry* next; // +34
-    struct LightEntry* prev; // +38
+    struct LightEntry* P32 next; // +34
+    struct LightEntry* P32 prev; // +38
 } LightEntry;               // 0x3c
 _Static_assert(sizeof(LightEntry) == 0x3c, "LightEntry");
 
@@ -83,9 +83,9 @@ typedef struct LightSet {
     u8 unk_fb8[0x10];
     LightEntry entries[LIGHTSET_ENTRIES];  // +fc8
     u32 numEntries;         // +1748
-    LightEntry* used;       // +174c
-    LightEntry* freeList;   // +1750
-    HalLight* more;         // +1754 the fifth light in view
+    LightEntry* P32 used;       // +174c
+    LightEntry* P32 freeList;   // +1750
+    HalLight* P32 more;         // +1754 the fifth light in view
 } LightSet;                 // 0x1758
 _Static_assert(sizeof(LightSet) == 0x1758, "LightSet");
 _Static_assert(__builtin_offsetof(LightSet, near) == 0x450, "LightSet");

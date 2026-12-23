@@ -9,12 +9,12 @@
 #define g_Unk_5599ac     RE_GLOBAL(0x005599AC, u32)
 #define g_Unk_5599b0     RE_GLOBAL(0x005599B0, u32)
 #define g_MaterialSlots  RE_ARRAY(0x00604D02, u16)       // texture slot of a material, stride 0x24 bytes
-#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8*)      // records of 0x28 bytes
+#define g_Unk_5448ec     RE_GLOBAL(0x005448EC, u8* P32)      // records of 0x28 bytes
 
 // The meshes: nodes are chained by their first word; a tree node has its next sibling at +8 and at +c the list head.
 static void SetItemByte17(u8* item, u8 value)
 {
-    for (u8* p = *(u8**)(**(u8***)(item + 0x1C) + 4); p != NULL; p = *(u8**)p)
+    for (u8* p = *(u8* P32*)(**(u8* P32* P32*)(item + 0x1C) + 4); p != NULL; p = *(u8* P32*)p)
         p[0x17] = value;
     FxScroll_SetNodesByte17(item + 0x10, value, 1);
 }
@@ -40,9 +40,9 @@ RE_HOOK(0x004DEDF0, FxScroll_SetAlpha);
 void __fastcall FxScroll_SetNodesByte17(u8* node, u8 value, u8 all)
 {
     while (node != NULL) {
-        for (u8* p = **(u8***)(node + 0xC); p != NULL; p = *(u8**)p)
+        for (u8* p = **(u8* P32* P32*)(node + 0xC); p != NULL; p = *(u8* P32*)p)
             p[0x17] = value;
-        node = *(u8**)(node + 8);
+        node = *(u8* P32*)(node + 8);
         if (all == 0)
             break;
     }
@@ -64,7 +64,7 @@ RE_HOOK(0x004DEEB0, FxScroll_Shutdown);
 // Creates the material of set 1-4 and resets the set's animation. 0xffff for another number.
 u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, u32* tex, u16 set)
 {
-    static void(__fastcall* const init[4])(FxScrollSet*) = {
+    static void(__fastcall* P32 const init[4])(FxScrollSet*) = {
         FxScroll_InitSet1, FxScroll_InitSet2, FxScroll_InitSet3, FxScroll_InitSet4,
     };
     u32 i = set - 1u;
@@ -144,7 +144,7 @@ void __fastcall FxScroll_AddInst(void* def, u8* inst, u16 set)
     if (i > 3)
         return;
     FxScroll_AddItem(&g_ScrollSets[i], inst);
-    u32* list = *(u32**)(**(u8***)(inst + 0x1C) + 4);
+    u32* list = *(u32* P32*)(**(u8* P32* P32*)(inst + 0x1C) + 4);
     if (list != NULL)
         FxScroll_SetListFlags(list, 0x9000000, 0xFC00000, 0x400, 0);
     FxScroll_SetNodesFlags(inst + 0x10, 0, 0, 0x400, 0);
@@ -157,9 +157,9 @@ RE_HOOK(0x004DF140, FxScroll_AddInst);
 void __fastcall FxScroll_SetNodesByte1C(u8* node, u8 value, u8 all)
 {
     while (node != NULL) {
-        for (u8* p = **(u8***)(node + 0xC); p != NULL; p = *(u8**)p)
+        for (u8* p = **(u8* P32* P32*)(node + 0xC); p != NULL; p = *(u8* P32*)p)
             p[0x1C] = value;
-        node = *(u8**)(node + 8);
+        node = *(u8* P32*)(node + 8);
         if (all == 0)
             break;
     }
@@ -178,8 +178,8 @@ RE_HOOK(0x004DF330, FxScroll_SetListFlags);
 
 void __fastcall FxScroll_SetNodesFlags(u8* node, u32 set1, u32 clear1, u32 set2, u32 clear2)
 {
-    for (; node != NULL; node = *(u8**)(node + 8)) {
-        u32* list = **(u32***)(node + 0xC);
+    for (; node != NULL; node = *(u8* P32*)(node + 8)) {
+        u32* list = **(u32* P32* P32*)(node + 0xC);
         if (list != NULL)
             FxScroll_SetListFlags(list, set1, clear1, set2, clear2);
     }

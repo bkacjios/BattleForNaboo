@@ -21,8 +21,8 @@ RE_FUNC(0x004CDFB0, void, __fastcall, Radar_AddToList, (LevelActor* zone));
 RE_FUNC(0x004E70B0, u32, __cdecl, World_Unk_4E70B0, (void));
 
 #define g_Unk_54310C     RE_GLOBAL(0x0054310C, u8)     // the light direction comes from g_Unk_543120
-#define g_Unk_543120     RE_GLOBAL(0x00543120, u8*)
-#define g_Unk_55B618     RE_GLOBAL(0x0055B618, u8*)    // light direction at +0x424, light colour at +0x430
+#define g_Unk_543120     RE_GLOBAL(0x00543120, u8* P32)
+#define g_Unk_55B618     RE_GLOBAL(0x0055B618, u8* P32)    // light direction at +0x424, light colour at +0x430
 
 typedef struct LevelBounds {
     f32 min[3], max[3];
@@ -103,9 +103,9 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->numActors > 0) {
-        LevelActor** fixed = gsys_malloc(f->numActors * 4, 0);
-        f->actors = (LevelActor**)((u8*)f + (u32)f->actors);
-        LevelActor** table = f->actors;
+        LevelActor* P32* fixed = gsys_malloc(f->numActors * 4, 0);
+        f->actors = (LevelActor* P32*)((u8*)f + (u32)f->actors);
+        LevelActor* P32* table = f->actors;
         u32 numMoving = 0, numFixed = 0;
         for (u32 i = 0; i < f->numActors; i++) {
             LevelActor* a = (LevelActor*)((u8*)table + ((u32*)table)[i]);
@@ -135,7 +135,7 @@ u32 __fastcall L3d_Load(const char* level)
         }
         // The static actors go behind the others.
         for (u32 i = numMoving; i < f->numActors; i++)
-            table[i] = fixed[i - numMoving];
+            table[i] = fixed[(s32)(i - numMoving)];
         g_NumStaticActors = numFixed;
         g_StaticActors = &table[numMoving];
         f->numActors = numMoving;
@@ -147,7 +147,7 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->numPoints > 0) {
-        f->points = (LevelActor**)((u8*)f + (u32)f->points);
+        f->points = (LevelActor* P32*)((u8*)f + (u32)f->points);
         for (u32 i = 0; i < f->numPoints; i++) {
             RelocateEntry(f->points, i);
             LevelActor* a = f->points[i];
@@ -159,7 +159,7 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->numPaths > 0) {
-        f->paths = (u8**)((u8*)f + (u32)f->paths);
+        f->paths = (u8* P32*)((u8*)f + (u32)f->paths);
         for (u32 i = 0; i < f->numPaths; i++) {
             RelocateEntry(f->paths, i);
             u8* p = f->paths[i];
@@ -174,7 +174,7 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->numAreas > 0) {
-        f->areas = (LevelActor**)((u8*)f + (u32)f->areas);
+        f->areas = (LevelActor* P32*)((u8*)f + (u32)f->areas);
         for (u32 i = 0; i < f->numAreas; i++) {
             RelocateEntry(f->areas, i);
             LevelActor* a = f->areas[i];
@@ -188,7 +188,7 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->numZones > 0) {
-        f->zones = (LevelActor**)((u8*)f + (u32)f->zones);
+        f->zones = (LevelActor* P32*)((u8*)f + (u32)f->zones);
         for (u32 i = 0; i < f->numZones; i++) {
             RelocateEntry(f->zones, i);
             LevelActor* a = f->zones[i];
@@ -206,7 +206,7 @@ u32 __fastcall L3d_Load(const char* level)
     }
 
     if (f->num_40 > 0) {
-        f->table_44 = (u8**)((u8*)f + (u32)f->table_44);
+        f->table_44 = (u8* P32*)((u8*)f + (u32)f->table_44);
         for (u32 i = 0; i < f->num_40; i++) {
             RelocateEntry(f->table_44, i);
             u8* p = f->table_44[i];
@@ -453,7 +453,7 @@ void __fastcall L3d_GetList(const LevelFile* file, u32* out, const char* name)
     if (a != NULL && out != NULL) {
         out[0] = *(u32*)(a + 0x1c);
         out[1] = *(u32*)(a + 0x24);
-        out[2] = (*(u32**)(a + 0x24))[*(u32*)(a + 0x1c) - 2];
+        out[2] = (*(u32* P32*)(a + 0x24))[(s32)(*(u32*)(a + 0x1c) - 2)];
     }
 }
 RE_HOOK(0x00482A60, L3d_GetList);
@@ -477,8 +477,8 @@ RE_HOOK(0x00482AA0, Actor_Spawn);
 
 // Variants of the craft models, by name.
 typedef struct CraftModel {
-    const char* name;           // +0x00 NULL ends the table
-    const char* file;
+    const char* P32 name;           // +0x00 NULL ends the table
+    const char* P32 file;
     u32 objFlags;
     u32 texFlags;
     u32 unk_10, unk_14, unk_18;

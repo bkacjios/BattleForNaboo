@@ -47,7 +47,7 @@ RE_FUNC(0x00494AF0, void, __thiscall, Players_Unk494AF0, (Players* p, u32 n, f32
 RE_FUNC(0x004954E0, void, __thiscall, Players_Unk4954E0, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00497B10, u8, __thiscall, Players_Collide, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
-        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 
 void __fastcall Vec_Add(HalVec3* v, const HalVec3* add);
 void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
@@ -57,7 +57,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 #define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
 #define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
-#define g_Map            RE_GLOBAL(0x00543120, u8*)           // GroundMap: width and depth first
+#define g_Map            RE_GLOBAL(0x00543120, u8* P32)           // GroundMap: width and depth first
 #define g_MapScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX     RE_GLOBAL(0x00543134, f32)
@@ -83,7 +83,7 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt);
 
 static inline u8* Players_Vars(const CraftVars* c)
 {
-    return *(u8* const*)((const u8*)c + 0x6c);
+    return *(u8* P32 const*)((const u8*)c + 0x6c);
 }
 
 static inline CraftVars* Players_Craft(const Players* p, u32 n)
@@ -136,9 +136,9 @@ static void Craft_SetAttitude(u8* v, const HalQuat* turned)
     hal_VecCross(right, up, fwd);
     hal_VecNormalize(right);
     Mtx_GetAngles(&m, (HalVec3*)(v + 0x50));
-    u8* inst = RE_AT(v + 0x30, u8*);
+    u8* inst = RE_AT(v + 0x30, u8* P32);
     if (inst)
-        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
+        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8* P32) + 4), (const ObjFrame*)v, VF(0x30c));
 }
 
 // The angle between the craft's attitude and `goal`, as the dot of the quaternions.
@@ -181,7 +181,7 @@ void __thiscall Players_TurnBack(Players* p, u32 n, f32 dt)
     for (s32 i = 0; i < 5; i++)
         __builtin_memset(v + 0x3b4 + i * 0x14, 0, 0x10);
 
-    u8* point = RE_AT(v + 0x330, u8*);
+    u8* point = RE_AT(v + 0x330, u8* P32);
     HalVec3 d = point ? RE_AT(point + 0x10, HalVec3) : V3(0x388);
     d.x = (f32)((long double)d.x - VF(0));
     d.y = 0.0f;
@@ -379,7 +379,7 @@ static void Players_HoldAboveGround(Players* p, CraftVars* c, u8* v)
         } else {
             HalVec3 to = V3(0);
             Vec_Add(&to, &lift);
-            u16* room = (u16*)(RE_AT(v + 0x30, u8*) + 0xe);
+            u16* room = (u16*)(RE_AT(v + 0x30, u8* P32) + 0xe);
             World_TrackRoom(*room, (const HalVec3*)v, &to, room, 0, 0, 1);
             V3(0) = to;
         }
@@ -519,8 +519,8 @@ RE_HOOK(0x0048E960, Players_Steer);
 // Turns the banking parts (the wings) of a craft to `angle`.
 static void Craft_BankParts(u8* v, u32 type, f32 angle)
 {
-    const CraftPart** part = (const CraftPart**)(v + 0x2d8);
-    CraftNodeRef** node = (CraftNodeRef**)(v + 0x2e8);
+    const CraftPart* P32* part = (const CraftPart* P32*)(v + 0x2d8);
+    CraftNodeRef* P32* node = (CraftNodeRef* P32*)(v + 0x2e8);
     CraftPart_Rotate(part[0], node[0], angle, 0);
     if (type == 2) {
         CraftPart_Rotate(part[1], node[1], angle, 0);
@@ -642,7 +642,7 @@ static void Players_Turret(u8* v, CraftVars* c, u32 n, f32 dt)
     else
         turn -= 180.0f;
     SET(VF(0x2d0), turn);
-    CraftPart_Rotate(*(const CraftPart**)(v + 0x2e4), *(CraftNodeRef**)(v + 0x2f4), VF(0x2d0), 1);
+    CraftPart_Rotate(*(const CraftPart* P32*)(v + 0x2e4), *(CraftNodeRef* P32*)(v + 0x2f4), VF(0x2d0), 1);
 }
 
 // The parts of the model, the guns and the view keys of one frame.
@@ -652,23 +652,23 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
     if ((CU(0x120) & 0x100000) || (CU(0x120) & 0x80000))
         return;
     u8* v = Players_Vars(c);
-    Frame_ToMatrix((HalMatrix*)(RE_AT(RE_AT(v + 0x30, u8*) + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
+    Frame_ToMatrix((HalMatrix*)(RE_AT(RE_AT(v + 0x30, u8* P32) + 0x1c, u8* P32) + 4), (const ObjFrame*)v, VF(0x30c));
 
     u32 type = c->type;
     if (type == 2 || type == 8 || type == 5 || type == 3 || type == 9) {
-        CraftNodeRef** node = (CraftNodeRef**)(v + 0x2e8);
+        CraftNodeRef* P32* node = (CraftNodeRef* P32*)(v + 0x2e8);
         for (s32 i = 0; i < 4; i++) {
             if (node[i])
-                CraftPart_Reset(node[i], RE_AT(v + 0x2d8 + i * 4, const CraftNodeRef*));
+                CraftPart_Reset(node[i], RE_AT(v + 0x2d8 + i * 4, const CraftNodeRef* P32));
         }
         Players_Bank(v, c, n, dt);
         if (VF(0x398) > 0.0f) {
             long double k = (long double)VF(0x398) * 3.3333333f;
             f32 q = hal_Rounded(k * k * VF(0x39c));
             if (c->type == 3)
-                CraftPart_Slide(RE_AT(v + 0x2d8, u32), *(CraftNodeRef**)(v + 0x2e8), -q, 2, 1);
+                CraftPart_Slide(RE_AT(v + 0x2d8, u32), *(CraftNodeRef* P32*)(v + 0x2e8), -q, 2, 1);
             else if (c->type == 8)
-                CraftPart_Slide(RE_AT(v + 0x2d8, u32), *(CraftNodeRef**)(v + 0x2e8), q, 1, 1);
+                CraftPart_Slide(RE_AT(v + 0x2d8, u32), *(CraftNodeRef* P32*)(v + 0x2e8), q, 1, 1);
         }
     }
     if (c->type == 8 || c->type == 5)

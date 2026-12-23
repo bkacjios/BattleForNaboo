@@ -12,7 +12,7 @@
 
 // The object's variables (obj->mem).
 typedef struct AiVehicle {
-    AiRec* ai;                  // +00
+    AiRec* P32 ai;                  // +00
     SND_EMITTER em;             // +04 engine
     u8 emitterOn;               // +4c
     u8 unk_4d;
@@ -21,9 +21,9 @@ typedef struct AiVehicle {
     u8 unk_50[4];
     f32 radius;                 // +54
     f32 scale;                  // +58
-    LevelActor* actor;          // +5c
+    LevelActor* P32 actor;          // +5c
     f32 dying;                  // +60 seconds, at most 1
-    struct GroundShadow* shadow; // +64
+    struct GroundShadow* P32 shadow; // +64
     u8 colour[4];               // +68
     u8 unk_6c[4];
     HalVec3 spinAxis;           // +70

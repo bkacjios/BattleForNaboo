@@ -10,7 +10,7 @@
 #include "dx_glue/d3d.h"
 #include "gsys/gsys.h"
 
-typedef uint64_t u64;
+typedef unsigned long long u64;
 
 enum { HAL_DRIVER_MODERN = 2 };       // g_halDriverType
 enum { VIDEO_DRIVER_MODERN = 3 };     // VideoDeviceList.driverType (2 Direct3D 7)
@@ -41,11 +41,11 @@ void modern_FreeVerts(void);
 void modern_TexInit(void);
 void modern_TexFreeAll(void);
 void modern_TexFree(u16 tex);
-u16  modern_TexCreate(u16 oldTex, u8** mip, const u8* palette, u16 w, u16 h, u32 flags, u8 mipCount, u8 alphaShift,
+u16  modern_TexCreate(u16 oldTex, u8* P32* mip, const u8* palette, u16 w, u16 h, u32 flags, u8 mipCount, u8 alphaShift,
                       const u32* key, const char* name);
 void modern_TexReadBack(u16 tex, u8* dst);
 void modern_TexUnlock(const HalTexLock* lock, const u8* src);
-void modern_TexConvertFrame(u16 tex, u8* dst, u8** mip, const u8* palette);
+void modern_TexConvertFrame(u16 tex, u8* dst, u8* P32* mip, const u8* palette);
 void* modern_TexLockSurface(u16 tex);
 void modern_TexUnlockSurface(u16 tex);
 void modern_TexGetPixelFormat(u16 tex, HalPixelFormatDesc* out);
@@ -118,7 +118,7 @@ typedef struct ModernVert {
 // range), position or direction in the object's space, -, colour.
 enum { LIGHT_GPU_MAX = 32, LIGHT_GPU_TEXELS = 2 + 4 * LIGHT_GPU_MAX };
 int  light_PackForGpu(f32* out);
-void light_GpuArrays(const void** verts, u8* vertsFloat, const void** normals, u8* normalsFloat);
+void light_GpuArrays(const void* P32* verts, u8* vertsFloat, const void* P32* normals, u8* normalsFloat);
 enum { MODERN_LIGHT_ROWS = 1024 };        // sets of lights in a frame; beyond them the CPU lights
 
 // Ray-traced sun shadows (modern_rt.c). The solid triangles of views seen through one camera make a group, with a
@@ -128,7 +128,7 @@ enum { MODERN_RT_MAX_TRIS = 0x20000, MODERN_RT_WIDTH = 2048, MODERN_RT_TEXELS = 
 // the one before, 2 x 2 in one picture.
 enum { MODERN_SUN_TILES = 4, MODERN_SUN_TILE = 1536 };
 typedef struct ModernRt {
-    const f32* texels;        // NULL: no shadows this frame
+    const f32* P32 texels;        // NULL: no shadows this frame
     u32 texelCount, triBase;  // triBase: texel of the first triangle
     s32 root[MODERN_RT_GROUPS];        // node of each group's hierarchy; -1: none (no triangles or no sun)
     u8  lit[MODERN_RT_GROUPS];         // the group has a sun: its shadows are drawn
@@ -138,19 +138,19 @@ typedef struct ModernRt {
     f32 terrainLum;                    // the terrain's mean brightness, 0..1: what its colours are brought to (game_fs.sh)
     // The level's heights (World_GetHeight at every sample, 0.5 apart from the level box's corner): terrain shadows from
     // them (raytrace.sh), not from its triangles, which only come where the view looks, coarse.
-    const f32* heights;                // NULL: none
+    const f32* P32 heights;                // NULL: none
     u32 heightW, heightH, heightVersion;   // heightVersion changes with the level
     f32 heightMinX, heightMinZ;
     u8  heightfield[MODERN_RT_GROUPS]; // the group's views are of the level
     f32 toWorld[MODERN_RT_GROUPS][12]; // view -> world, rows of rotation and translation
     f32 up[MODERN_RT_GROUPS];          // 1: higher ground has a greater y, -1 a smaller one
     // How high the ground's shadows reach at each of the heights (modern_shade.c), for the groups whose sun they are of.
-    const f32* shade;                  // two per height; NULL: not worked out (yet), the pixels walk over the heights
+    const f32* P32 shade;                  // two per height; NULL: not worked out (yet), the pixels walk over the heights
     u32 shadeVersion;                  // changes with them
     u8  shaded[MODERN_RT_GROUPS];
     // Lighting "dynamic" (modern_RtSunMap): the triangles for the shadow map and where they go in it.
     s32 sunGroup;                      // -1: no shadow map
-    const f32* sunVerts;               // three per triangle: view space, object + 1
+    const f32* P32 sunVerts;               // three per triangle: view space, object + 1
     u32 sunVertCount;
     f32 sunAxes[12];                   // view space -> x, y across the map, z toward the sun
     f32 sunTiles[MODERN_SUN_TILES][4]; // middle x, y, half the side, the side of a texel

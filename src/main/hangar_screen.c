@@ -30,11 +30,11 @@
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
 #define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            RE_GLOBAL(0x00548928, ObjFrame)      // player 0, slot 0
-#define g_Texts             RE_GLOBAL(0x00555F4C, HudSprite**)
+#define g_Texts             RE_GLOBAL(0x00555F4C, HudSprite* P32* P32)
 #define g_CraftClass        RE_ARRAY(0x0052B76C, u8)             // [craft]
 
 #define h_Hangars           ((Hangar*)RE_ADDR(0x0055B9A8))
@@ -68,12 +68,12 @@
 #define h_ArrowRightX       RE_GLOBAL(0x0055CD74, f32)
 
 // The flight out.
-#define h_Craft             RE_GLOBAL(0x0055CDEC, ModelInst*)
+#define h_Craft             RE_GLOBAL(0x0055CDEC, ModelInst* P32)
 #define h_CraftPos          RE_GLOBAL(0x0055B990, HalVec3)
 #define h_CraftScale        RE_GLOBAL(0x0055B9A0, f32)
 #define h_ForwardSpeed      RE_GLOBAL(0x0055B99C, f32)
 #define h_DropSpeed         RE_GLOBAL(0x0055B9A4, f32)
-#define h_Trail             RE_GLOBAL(0x0055CDF4, struct EngineGlow*)
+#define h_Trail             RE_GLOBAL(0x0055CDF4, struct EngineGlow* P32)
 #define h_Time              RE_GLOBAL(0x0055CDF0, f32)
 #define h_EndZ              RE_GLOBAL(0x00532F54, f32)          // of the flight, from the hangar
 #define h_ScaleLimit        RE_GLOBAL(0x00532F58, f32)
@@ -84,7 +84,7 @@
 #define h_EyeOffset         RE_GLOBAL(0x0055CD08, HalVec3)
 
 // The models of the other craft standing in the hangar (26 with little memory, else 39) and their shared part settings.
-#define h_Models            ((ModelInst**)RE_ADDR(0x0055B7BC))
+#define h_Models            ((ModelInst* P32*)RE_ADDR(0x0055B7BC))
 #define h_PartSettings      ((u8*)RE_ADDR(0x0055CD18))
 
 #define k_InitialForward    RE_GLOBAL(0x0051C340, f32)
@@ -117,7 +117,7 @@ RE_FUNC(0x004E8EA0, void, __cdecl, Unk_4E8EA0_RestoreSettings, (void));
 RE_FUNC(0x004E6630, void, __stdcall, Unk_4E6630_Set, (f32 value));
 RE_FUNC(0x004E9920, void, __stdcall, Unk_4E9920_Announce, (f32 seconds));
 RE_FUNC(0x004EF480, void, __cdecl, Unk_4EF480_SetFlag, (void));
-RE_FUNC(0x0048CCF0, void, __thiscall, Players_Unk_48CCF0, (void* players, u32 n, u32 craft));
+RE_FUNC(0x0048CCF0, void, __stdcall, Players_ChangeCraft, (u32 n, u32 type));
 RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (void* node, void* value));
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 
@@ -174,9 +174,9 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     flags |= 0x1001;
     if (inFlight) {
         g_LoopFlags = flags | 0x2000;
-        h_ViewFrame.pos = *(const HalVec3*)*(u8**)(g_GameConfig + 0x6C);
+        h_ViewFrame.pos = *(const HalVec3*)*(u8* P32*)(g_GameConfig + 0x6C);
         Hangar_Add(NULL);
-        u8* craft = *(u8**)(g_GameConfig + 0x6C);
+        u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
         hangar = h_Count - 1;
         Camera_StartFlyby(0, *(ObjId*)(craft + 0x2F8), (const ObjBody*)&h_ViewFrame);
         Sound_LoadSongGroup(0x31);
@@ -245,7 +245,7 @@ void __cdecl Hangar_Close(void)
         }
     }
     if (!(g_LoopFlags & 0x2000) || !(u8)GameLoop_IsEnding())
-        Players_Unk_48CCF0(g_Players, 0, h->crafts[h->next].craft);
+        Players_ChangeCraft(0, h->crafts[h->next].craft);
     if (g_LoopFlags & 0x2000) {
         if (h->inst != NULL)
             Model_FreeInst(h->inst);
@@ -279,21 +279,21 @@ RE_HOOK(0x004EA800, Hangar_Close);
 // The first frame with the craft models loaded: removes the player's craft and sets up the carousel.
 static void Enter(Hangar* h)
 {
-    u8* craft = *(u8**)(g_GameConfig + 0x6C);
-    if (*(void**)(craft + 0x84) != NULL) {
-        EngineGlow_Free(*(struct EngineGlow**)(craft + 0x84));
-        *(void**)(*(u8**)(g_GameConfig + 0x6C) + 0x84) = NULL;
+    u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
+    if (*(void* P32*)(craft + 0x84) != NULL) {
+        EngineGlow_Free(*(struct EngineGlow* P32*)(craft + 0x84));
+        *(void* P32*)(*(u8* P32*)(g_GameConfig + 0x6C) + 0x84) = NULL;
     }
-    ModelInst* model = *(ModelInst**)(*(u8**)(g_GameConfig + 0x6C) + 0x30);
+    ModelInst* model = *(ModelInst* P32*)(*(u8* P32*)(g_GameConfig + 0x6C) + 0x30);
     if (model != NULL) {
         Model_FreeInst(model);
-        *(ModelInst**)(*(u8**)(g_GameConfig + 0x6C) + 0x30) = NULL;
+        *(ModelInst* P32*)(*(u8* P32*)(g_GameConfig + 0x6C) + 0x30) = NULL;
         *(u32*)((u8*)Obj_Get(g_PlayerObjIds[0]) + 0xC) = 0;
     }
-    craft = *(u8**)(g_GameConfig + 0x6C);
+    craft = *(u8* P32*)(g_GameConfig + 0x6C);
     if (craft[0x118]) {
         sndRemoveEmitter((SND_EMITTER*)(craft + 0x88));
-        *(*(u8**)(g_GameConfig + 0x6C) + 0x118) = 0;
+        *(*(u8* P32*)(g_GameConfig + 0x6C) + 0x118) = 0;
     }
     Hangar_SetUpCarousel(h);
     h_SpeechDelay = 1.0f;
@@ -499,10 +499,10 @@ static void DrawCarousel(ModelView* views, Hangar* h)
         hal_MtxMulQuat(&own, &q);
         hal_QuatFromAxisAngle(&q, &camera->up, h->turn);
         hal_MtxMulQuat(&own, &q);
-        HalMatrix* m = (HalMatrix*)(*(u8**)((u8*)c->inst + 0x1C) + 4);
+        HalMatrix* m = (HalMatrix*)(*(u8* P32*)((u8*)c->inst + 0x1C) + 4);
         *m = own;
         hal_MtxTransformPoint(&view, &c->pos, &pos);
-        m = (HalMatrix*)(*(u8**)((u8*)c->inst + 0x1C) + 4);
+        m = (HalMatrix*)(*(u8* P32*)((u8*)c->inst + 0x1C) + 4);
         m->t = pos;
         Model_Link(views, c->inst, 1, 3);
     }
@@ -583,7 +583,7 @@ void __fastcall Hangar_Draw(ModelView* views)
         else
             s->alpha = (u8)(s32)(alpha * 255.0f);
     }
-    HudSprite** list = *(HudSprite***)&views[0].unk_00;
+    HudSprite* P32* list = *(HudSprite* P32* P32*)&views[0].unk_00;
     if (h->numCrafts > 1) {
         u8 a = (u8)(s32)(alpha * 255.0f);
         RE_GLOBAL(0x0055B883, u8) = a;
@@ -612,7 +612,7 @@ void __fastcall Hangar_Draw(ModelView* views)
             RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055CCF8);
             RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B762);
         }
-        RE_GLOBAL(0x0055CD60, HudSprite*) = list[2];
+        RE_GLOBAL(0x0055CD60, HudSprite* P32) = list[2];
         list[2] = (HudSprite*)RE_ADDR(0x0055B858);
     }
     HudSprite* head = Text_LinkLines();
@@ -650,12 +650,12 @@ static ModelInst* LoadModel(const char* name)
 {
     Actor_LoadCraftModel(name);
     ModelInst* inst = Model_CreateInst(name, NULL);
-    Frame_ToMatrix((HalMatrix*)(*(u8**)((u8*)inst + 0x1C) + 4), &h_ViewFrame,
+    Frame_ToMatrix((HalMatrix*)(*(u8* P32*)((u8*)inst + 0x1C) + 4), &h_ViewFrame,
                    (f32)((long double)*(const f32*)&inst->def->unk_3c * 0.01));
     return inst;
 }
 
-static void Place(ModelInst** slot, const char* name)
+static void Place(ModelInst* P32* slot, const char* name)
 {
     *slot = LoadModel(name);
     Parts_SetShared((u8*)*slot + 0x10, h_PartSettings);
@@ -702,7 +702,7 @@ RE_HOOK(0x004EC3D0, Hangar_LoadPreviewFull);
 // Loads the hangar's inside, for leaving it from a level with rooms or ground.
 void __cdecl Hangar_LoadPreview(void)
 {
-    memset(h_Models, 0, 39 * sizeof(ModelInst*));
+    memset(h_Models, 0, 39 * sizeof(ModelInst* P32));
     h_PartSettings[8] = 0;
     h_Shrink[0] = 1.0f;
     h_Shrink[1] = 1.0f;
@@ -854,7 +854,7 @@ void __stdcall Hangar_UpdateDeparture(f32 dt)
     ObjFrame frame;
     memcpy(&frame, &h->frame, sizeof frame);
     frame.pos = h_CraftPos;
-    Frame_ToMatrix((HalMatrix*)(*(u8**)((u8*)h_Craft + 0x1C) + 4), &frame, h_CraftScale);
+    Frame_ToMatrix((HalMatrix*)(*(u8* P32*)((u8*)h_Craft + 0x1C) + 4), &frame, h_CraftScale);
 }
 RE_HOOK(0x004ECE80, Hangar_UpdateDeparture);
 
@@ -881,7 +881,7 @@ RE_HOOK(0x004ED190, Hangar_ShrinkPreview);
 
 static void DrawPreviewModel(ModelView* views, const ObjFrame* frame, ModelInst* inst)
 {
-    Frame_ToMatrix((HalMatrix*)(*(u8**)((u8*)inst + 0x1C) + 4), frame,
+    Frame_ToMatrix((HalMatrix*)(*(u8* P32*)((u8*)inst + 0x1C) + 4), frame,
                    (f32)((long double)*(const f32*)&inst->def->unk_3c * 0.01));
     Model_Link(views, inst, 1, 3);
 }
@@ -894,7 +894,7 @@ void __fastcall Hangar_DrawScene(ModelView* views)
         ObjFrame frame;
         memcpy(&frame, &h->frame, sizeof frame);
         frame.pos = h_CraftPos;
-        Frame_ToMatrix((HalMatrix*)(*(u8**)((u8*)h_Craft + 0x1C) + 4), &frame, h_CraftScale);
+        Frame_ToMatrix((HalMatrix*)(*(u8* P32*)((u8*)h_Craft + 0x1C) + 4), &frame, h_CraftScale);
         Model_Link(views, h_Craft, 1, 3);
         HalVec3 velocity = { 0.0f, 0.0f, (f32)((long double)h_ForwardSpeed * 10.0f) };
         if (h_Trail != NULL)

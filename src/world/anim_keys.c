@@ -14,12 +14,12 @@ typedef struct KeyList {
     f32 unk_20, unk_24;
     u8 unk_28[8];
     u32 count;                  /* +0x30 */
-    KeyEntry* entries;          /* +0x34 */
+    KeyEntry* P32 entries;          /* +0x34 */
 } KeyList;
 
 static inline const KeyList* KeyList_Of(const void* obj)
 {
-    return RE_AT(RE_AT(obj, const u8*) + 0x40, const KeyList*);
+    return RE_AT(RE_AT(obj, const u8* P32) + 0x40, const KeyList* P32);
 }
 
 u32 __cdecl Anim_Zero_4A33D0(void)
@@ -44,7 +44,7 @@ void __fastcall Anim_Relocate(u8* block)
     RE_AT(block + 0x2c, u32) += (u32)block;
     RE_AT(block, u32) = 0;
     for (u32 i = 0; i < RE_AT(block + 0x28, u32); i++) {
-        u8* e = RE_AT(block + 0x2c, u8*) + i * 0x20;
+        u8* e = RE_AT(block + 0x2c, u8* P32) + i * 0x20;
         if (RE_AT(e + 0x10, u32) > 0)
             RE_AT(e + 0x14, u32) += (u32)block;
         else

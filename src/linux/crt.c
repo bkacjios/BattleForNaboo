@@ -58,7 +58,7 @@ int WINAPI StringFromGUID2(const void* guid, uint16_t* out, int size)
 
 // The import stubs of DirectDraw and DirectSound: there is no DirectDraw, the sound is SDL's (sdl/sound.c).
 s32 WINAPI DirectDrawEnumerateExA(void* callback, void* context, u32 flags) { (void)callback, (void)context, (void)flags; return 0; }
-s32 WINAPI DirectDrawCreate(void* guid, void** out, void* outer) { (void)guid, (void)out, (void)outer; return (s32)0x80004005; }
-s32 WINAPI DirectDrawCreateEx(void* guid, void** out, void* iid, void* outer) { (void)guid, (void)out, (void)iid, (void)outer; return (s32)0x80004005; }
-s32 WINAPI DirectSoundCreate(void* guid, void** out, void* outer) { (void)guid, (void)out, (void)outer; return (s32)0x80004005; }
+s32 WINAPI DirectDrawCreate(void* guid, void* P32* out, void* outer) { (void)guid, (void)out, (void)outer; return (s32)0x80004005; }
+s32 WINAPI DirectDrawCreateEx(void* guid, void* P32* out, void* iid, void* outer) { (void)guid, (void)out, (void)iid, (void)outer; return (s32)0x80004005; }
+s32 WINAPI DirectSoundCreate(void* guid, void* P32* out, void* outer) { (void)guid, (void)out, (void)outer; return (s32)0x80004005; }
 s32 WINAPI DirectSoundEnumerateA(void* callback, void* context) { (void)callback, (void)context; return 0; }

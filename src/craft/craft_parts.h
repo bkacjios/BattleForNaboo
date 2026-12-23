@@ -14,7 +14,7 @@ typedef struct CraftPart {
 // The handle of a model node: its transform is at node + 4.
 typedef struct CraftNodeRef {
     u8 unk_00[0xc];
-    u8* node;                   /* +0x0c */
+    u8* P32 node;                   /* +0x0c */
     u8 unk_10[4];
     HalMatrix rest;             /* +0x14 */
 } CraftNodeRef;

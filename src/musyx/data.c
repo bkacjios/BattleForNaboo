@@ -28,12 +28,12 @@ enum { MAX_REFS = 0x800, MAX_LAYERS = 0x100, MAX_SDIRS = 8, MAX_FX_GROUPS = 0x80
 #define g_dataFxKey       RE_GLOBAL(0x005733B8, FX_TAB)
 #define g_dataMacroBucket RE_GLOBAL(0x005733B0, u32)
 #define g_dataMacroStart  RE_GLOBAL(0x0056E760, u32)
-#define g_dataMacroFound  RE_GLOBAL(0x0056A750, DATA_REF*)
-#define g_dataKeymapFound RE_GLOBAL(0x005733C4, DATA_REF*)
-#define g_dataCurveFound  RE_GLOBAL(0x005733B4, DATA_REF*)
-#define g_dataLayerFound  RE_GLOBAL(0x0056EF70, DATA_LAYER_REF*)
-#define g_dataSampleFound RE_GLOBAL(0x005733D4, SDIR_ENTRY*)
-#define g_dataSampleData  RE_GLOBAL(0x005733D0, u32*)
+#define g_dataMacroFound  RE_GLOBAL(0x0056A750, DATA_REF* P32)
+#define g_dataKeymapFound RE_GLOBAL(0x005733C4, DATA_REF* P32)
+#define g_dataCurveFound  RE_GLOBAL(0x005733B4, DATA_REF* P32)
+#define g_dataLayerFound  RE_GLOBAL(0x0056EF70, DATA_LAYER_REF* P32)
+#define g_dataSampleFound RE_GLOBAL(0x005733D4, SDIR_ENTRY* P32)
+#define g_dataSampleData  RE_GLOBAL(0x005733D0, u32* P32)
 
 // ---------------------------------------------------------------- reference tables
 
@@ -196,7 +196,7 @@ u8 __fastcall dataAddSampleReference(u16 id, SDIR_ENTRY* sdir)
     for (SDIR_ENTRY* e = sdir; e->id != 0xffff; e++) {
         if (e->id != id) continue;
         if (e->refCount == 0) {
-            void* header = &e->info;
+            void* P32 header = &e->info;
             e->addr = g_dataSDirs[i].samples + e->offset;
             hwSaveSample(&header, &e->addr);
         }

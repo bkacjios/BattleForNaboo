@@ -117,7 +117,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         }
         if (m->animated) {
             const u8* def = (const u8*)m->actor;
-            Anim_LoadTable_4A44F0(RE_AT(def + 0x4c, const char*), m->animTable, 4);
+            Anim_LoadTable_4A44F0(RE_AT(def + 0x4c, const char* P32), m->animTable, 4);
             m->unk_e0 = RE_AT(def + 0x88, u16);
             m->unk_e2 = RE_AT(def + 0x8c, u16);
             m->unk_e4 = 0;
@@ -290,8 +290,8 @@ void __fastcall AiMachine_StartSpecial(GameObj* obj, AiMachine* m)
         }
         break;
     case AIMACHINE_CONVOY:
-        RE_AT(m->u.bytes + 4, void*) =
-            Model_GetNode(obj->inst, "Wheel", (ModelNode**)(void*)(m->u.bytes + 8));
+        RE_AT(m->u.bytes + 4, void* P32) =
+            Model_GetNode(obj->inst, "Wheel", (ModelNode* P32*)(void*)(m->u.bytes + 8));
         RE_AT(m->u.bytes + 0xc, u32) = 0;
         m->u.word = 0;
         break;

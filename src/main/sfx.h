@@ -44,7 +44,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data);
 ObjId __fastcall Sfx_SpawnObjectSpray(ObjId owner, const HalVec3* scale);
 HalVec3* __fastcall Sfx_RandomUnitVector(HalVec3* out);
 void __fastcall Sfx_PerpendicularVector(HalVec3* out, const HalVec3* in);
-void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count);
+void __fastcall Sfx_CreateColorCopies(HalObject* P32* out, const char* name, const u16* colors, s32 count);
 s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data);
 void __fastcall Sfx_SpawnRing(const ObjBody* body, const HalVec3* scale, f32 seconds, const HalVec3* accel,
                               f32 unk_18, const u8* color, u16 room);

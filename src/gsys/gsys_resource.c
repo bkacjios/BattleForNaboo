@@ -11,16 +11,16 @@
 #define g_ResCacheSize   RE_GLOBAL(0x0053D040, u32)
 #define g_ResSlots       RE_ARRAY(0x0053CCD8, GsysResSlot)   // 16 (index 16 is read by a quirk, see DoLoad)
 #define g_ResJobs        RE_ARRAY(0x0053CE58, GsysResJob)    // 8
-#define g_ResRootDir     RE_GLOBAL(0x0053D018, GsysResEntry*)
-#define g_ResCache       RE_GLOBAL(0x0053D01C, void*)
+#define g_ResRootDir     RE_GLOBAL(0x0053D018, GsysResEntry* P32)
+#define g_ResCache       RE_GLOBAL(0x0053D01C, void* P32)
 #define g_ResCS          RE_GLOBAL(0x0053D020, CRITICAL_SECTION)
 #define g_ResFreeJobs    RE_GLOBAL(0x0053D038, u32)
-#define g_ResDataFile    RE_GLOBAL(0x0053D03C, GsysFile*)
+#define g_ResDataFile    RE_GLOBAL(0x0053D03C, GsysFile* P32)
 #define g_ResCacheSize2  RE_GLOBAL(0x0053CCD0, u32)
 #define g_ResCurJob      RE_GLOBAL(0x0053D044, u32)
 #define g_ResFreeRequests RE_GLOBAL(0x0053D048, u32)
 #define g_ResRootCount   RE_GLOBAL(0x0053D190, u32)
-#define g_ResHeader      RE_GLOBAL(0x0053D194, GsysResEntry*)
+#define g_ResHeader      RE_GLOBAL(0x0053D194, GsysResEntry* P32)
 #define g_ResGroups      RE_ARRAY(0x0053D198, GsysResGroup)  // 4
 #define g_ResThreadId    RE_GLOBAL(0x0053D2CC, u32)
 #define g_ResJobRing     RE_GLOBAL(0x0053D2D0, u32)
@@ -107,7 +107,7 @@ u8 __fastcall resthread_DoLoad(s32* outSlot)
     slot->group = req->arg1;
     slot->data = NULL;
     *outSlot = i;
-    void** owner = &slot->data;
+    void* P32* owner = &slot->data;
 
     if ((slot->flags & 1) == 0 && (slot->entry->flags & GSYS_RES_PRELOAD) == 0)
         return 1;                                   // nothing to cache now

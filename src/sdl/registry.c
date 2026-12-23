@@ -19,13 +19,13 @@
 
 #define INI "bfn_re.ini"
 
-typedef struct Value { struct Value* next; char * key, * name; DWORD type, size; BYTE* data; } Value;
-static Value* s_values;
+typedef struct Value { struct Value* P32 next; char * P32 key, * P32 name; DWORD type, size; BYTE* P32 data; } Value;
+static Value* P32 s_values;
 static SRWLOCK s_lock = SRWLOCK_INIT;
 
-static Value** Find(const char* key, const char* name)
+static Value* P32* Find(const char* key, const char* name)
 {
-    Value** v = &s_values;
+    Value* P32* v = &s_values;
     while (*v && (strcasecmp((*v)->key, key) != 0 || strcasecmp((*v)->name, name) != 0))
         v = &(*v)->next;
     return v;
@@ -33,7 +33,7 @@ static Value** Find(const char* key, const char* name)
 
 static void Put(const char* key, const char* name, DWORD type, const void* data, DWORD size)
 {
-    Value** at = Find(key, name);
+    Value* P32* at = Find(key, name);
     if (!*at) {
         *at = calloc(1, sizeof **at);
         (*at)->key = strdup(key);
@@ -162,7 +162,7 @@ static const char* PathOf(HKEY key)
     return key == HKEY_LOCAL_MACHINE ? "HKEY_LOCAL_MACHINE" : key == HKEY_CURRENT_USER ? "HKEY_CURRENT_USER" : (const char*)key;
 }
 
-LSTATUS WINAPI plat_RegOpenKeyExA(HKEY parent, const char* name, DWORD options, DWORD access, HKEY* out)
+LSTATUS WINAPI plat_RegOpenKeyExA(HKEY parent, const char* name, DWORD options, DWORD access, HKEY P32* out)
 {
     (void)options, (void)access;
     const char* p = PathOf(parent);
@@ -199,7 +199,7 @@ LSTATUS WINAPI plat_RegQueryValueExA(HKEY key, const char* name, DWORD* reserved
 }
 
 LSTATUS WINAPI plat_RegCreateKeyExA(HKEY parent, const char* name, DWORD reserved, char* cls, DWORD options, DWORD access,
-                                    const SECURITY_ATTRIBUTES* security, HKEY* out, DWORD* disposition)
+                                    const SECURITY_ATTRIBUTES* security, HKEY P32* out, DWORD* disposition)
 {
     (void)reserved, (void)cls, (void)security, (void)disposition;
     return plat_RegOpenKeyExA(parent, name, options, access, out);

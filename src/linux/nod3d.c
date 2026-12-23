@@ -53,7 +53,7 @@ u16 __fastcall d3dtex_CreatePalette(u16 palette, const u8* rgb, u16 count)
     Missing(__func__);
     return 0xffff;
 }
-u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
+u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8* P32* mip, const u8* palette, u16 width, u16 height, u32 flags,
                                     u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name)
 {
     (void)oldTexture, (void)mip, (void)palette, (void)width, (void)height, (void)flags, (void)mipCount;

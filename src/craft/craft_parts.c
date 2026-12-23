@@ -129,17 +129,17 @@ void __fastcall Craft_FreeVars(u32 unused, u32 unused2, u8* vars)
         sndRemoveEmitter((SND_EMITTER*)(vars + 0xd0));
         vars[0x119] = 0;
     }
-    if (*(void**)(vars + 0x80)) {
-        gsys_free(*(void**)(vars + 0x80));
-        *(void**)(vars + 0x80) = NULL;
+    if (*(void* P32*)(vars + 0x80)) {
+        gsys_free(*(void* P32*)(vars + 0x80));
+        *(void* P32*)(vars + 0x80) = NULL;
     }
-    if (*(void**)(vars + 0x84)) {
-        Fx_Free4d1430(*(void**)(vars + 0x84));
-        *(void**)(vars + 0x84) = NULL;
+    if (*(void* P32*)(vars + 0x84)) {
+        Fx_Free4d1430(*(void* P32*)(vars + 0x84));
+        *(void* P32*)(vars + 0x84) = NULL;
     }
-    if (*(void**)(vars + 0x30)) {
-        Model_FreeInst(*(void**)(vars + 0x30));
-        *(void**)(vars + 0x30) = NULL;
+    if (*(void* P32*)(vars + 0x30)) {
+        Model_FreeInst(*(void* P32*)(vars + 0x30));
+        *(void* P32*)(vars + 0x30) = NULL;
     }
     Fx_Stop4e1700();
     GameObj* obj = Obj_Get(*(ObjId*)(vars + 0x2f8));

@@ -10,15 +10,15 @@
 #include "dx_glue/d3d.h"
 
 RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
-#define g_d3dRespawnBox  RE_GLOBAL(0x0059E840, const s16*)           // DL opcode 0x63: x, y, z masks, then offsets
-#define g_d3dWrapBox     RE_GLOBAL(0x0059E844, const s16*)           // DL opcode 0x69: x, y, z minima, then sizes
-#define g_d3dVelocityA   RE_GLOBAL(0x0059E84C, const s16*)           // DL opcode 0x64: 4 s16 per entry
-#define g_d3dVelocityB   RE_GLOBAL(0x0059E850, const s16*)           // DL opcode 0x65
+#define g_d3dRespawnBox  RE_GLOBAL(0x0059E840, const s16* P32)           // DL opcode 0x63: x, y, z masks, then offsets
+#define g_d3dWrapBox     RE_GLOBAL(0x0059E844, const s16* P32)           // DL opcode 0x69: x, y, z minima, then sizes
+#define g_d3dVelocityA   RE_GLOBAL(0x0059E84C, const s16* P32)           // DL opcode 0x64: 4 s16 per entry
+#define g_d3dVelocityB   RE_GLOBAL(0x0059E850, const s16* P32)           // DL opcode 0x65
 #define U8(o)  (*(const u8*)(p + (o)))
 #define S16(o) (*(const s16*)(p + (o)))
 #define U32(o) (*(const u32*)(p + (o)))
 #define S32(o) (*(const s32*)(p + (o)))
-#define PTR(o) (*(u8* const*)(p + (o)))
+#define PTR(o) (*(u8* P32 const*)(p + (o)))
 
 u8* __fastcall d3dtex_GetPaletteData(u16 palette)
 {
@@ -205,9 +205,9 @@ u8 __fastcall d3dtex_RotatePalette(u16 palette, u8 first, u16 count, s8 dir)
         s32 endOff = end * 3;
         for (s32 off = (first + 1) * 3; (s32)(off & 0xffff) < endOff; off += 3) {
             u32 o = off & 0xffff;
-            rgb[o - 3] = rgb[o];
-            rgb[o - 2] = rgb[o + 1];
-            rgb[o - 1] = rgb[o + 2];
+            rgb[(s32)(o - 3)] = rgb[o];
+            rgb[(s32)(o - 2)] = rgb[o + 1];
+            rgb[(s32)(o - 1)] = rgb[o + 2];
         }
         rgb[endOff - 3] = c0;
         rgb[endOff - 2] = c1;
@@ -219,9 +219,9 @@ u8 __fastcall d3dtex_RotatePalette(u16 palette, u8 first, u16 count, s8 dir)
         c2 = s[-1];
         for (s32 off = end * 3 - 3; (s32)(off & 0xffff) > first * 3; off -= 3) {
             u32 o = off & 0xffff;
-            rgb[o] = rgb[o - 3];
-            rgb[o + 1] = rgb[o - 2];
-            rgb[o + 2] = rgb[o - 1];
+            rgb[o] = rgb[(s32)(o - 3)];
+            rgb[o + 1] = rgb[(s32)(o - 2)];
+            rgb[o + 2] = rgb[(s32)(o - 1)];
         }
         rgb[0] = c0;
         rgb[2] = c2;
@@ -296,7 +296,7 @@ void d3d_UpdateParticles(const u8* p, u32* age)
     u8* pos = PTR(4);
     u8* state = PTR(8);
     s32 dt = S32(0x14);
-    u32 mask = **(u32* const*)(p + 0x1c);
+    u32 mask = **(u32* P32 const*)(p + 0x1c);
     s32 min[3], max[3], size[3];
     if (U8(0x18) & 8) {
         for (int k = 0; k < 3; k++) {
@@ -362,5 +362,5 @@ void d3d_UpdateParticles(const u8* p, u32* age)
             v[k] = (s16)at[k];
     next:;
     }
-    **(u32* const*)(p + 0x1c) = mask;
+    **(u32* P32 const*)(p + 0x1c) = mask;
 }

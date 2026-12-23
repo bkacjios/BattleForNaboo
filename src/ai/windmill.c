@@ -105,7 +105,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         break;
     case 5: {
         const u8* damage = data;
-        LevelWindmill_HitBurst(obj, RE_AT(damage + 0x18, const u8*));
+        LevelWindmill_HitBurst(obj, RE_AT(damage + 0x18, const u8* P32));
         m->actor->value -= RE_AT(damage + 0xa, u16);
         if (m->actor->value > 0)
             break;

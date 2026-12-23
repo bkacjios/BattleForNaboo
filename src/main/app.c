@@ -16,7 +16,7 @@
 #define g_AppDescCopy     RE_GLOBAL(0x00542F68, AppDescriptor)     // for the options screens
 #define g_AppFirstPreInit RE_GLOBAL(0x005215E0, u8)
 #define g_RegDetailLevel  RE_GLOBAL(0x005215DC, u32)               // 0-2
-#define g_AppVideoDevices RE_GLOBAL(0x0054341C, VideoDeviceList*)
+#define g_AppVideoDevices RE_GLOBAL(0x0054341C, VideoDeviceList* P32)
 #define g_RegDisplay      RE_ARRAY(0x00543420, char)               // [0x40]
 #define g_RegScreen       RE_ARRAY(0x00543460, char)               // [0x40] "640x480 (16 ..."
 #define g_RegTexBppHi     RE_GLOBAL(0x005434A0, u32)

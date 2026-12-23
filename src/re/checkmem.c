@@ -13,7 +13,7 @@
 
 enum { GUARD = 0xCD, MAX_SEEN = 64 };
 
-static struct { void* block; void* caller; u32 size; } s_seen[MAX_SEEN];
+static struct { void* P32 block; void* P32 caller; u32 size; } s_seen[MAX_SEEN];
 static int s_numSeen;
 
 static void CheckBlock(const GsysMemRecord* rec)

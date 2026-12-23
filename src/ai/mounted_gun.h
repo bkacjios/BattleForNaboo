@@ -9,8 +9,8 @@
 
 // The object's variables (obj->mem).
 typedef struct AiMountedGun {
-    const LevelActor* actor;    // +00
-    AiRec* ai;                  // +04
+    const LevelActor* P32 actor;    // +00
+    AiRec* P32 ai;                  // +04
     u8 state;                   // +08 1 looking, 2 alive, 3 dying, 4 wreck
     u8 kind;                    // +09 AIGUN_
     u8 blasts;                  // +0a explosions left while dying
@@ -29,8 +29,8 @@ typedef struct AiMountedGun {
     f32 pitch;                  // +80
     f32 step;                   // +84 most degrees turned in a frame; while dying the time to the next explosion
     f32 recoil;                 // +88
-    ModelInstNode* node[3];     // +8c "Turret2" or "Turret", "Turret1", "Barrel"
-    ModelNode* def[3];          // +98
+    ModelInstNode* P32 node[3];     // +8c "Turret2" or "Turret", "Turret1", "Barrel"
+    ModelNode* P32 def[3];          // +98
 } AiMountedGun;                 // 0xa4
 _Static_assert(__builtin_offsetof(AiMountedGun, em) == 0x10, "AiMountedGun");
 _Static_assert(__builtin_offsetof(AiMountedGun, group) == 0x6c, "AiMountedGun");

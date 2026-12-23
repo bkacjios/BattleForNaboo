@@ -9,14 +9,14 @@
 #include "ai/ai.h"
 
 typedef struct AiDrone {
-    const LevelActor* actor;    // +00
-    AiRec* ai;                  // +04
+    const LevelActor* P32 actor;    // +00
+    AiRec* P32 ai;                  // +04
     u8 state;                   // +08 1 looking, 2 alive, 3 falling, 4 blown up
     u8 kind;                    // +09
     u8 unk_0a[2];
     f32 radius;                 // +0c
     f32 scale;                  // +10
-    Shadow* shadow;             // +14
+    Shadow* P32 shadow;             // +14
     s32 group;                  // +18 the locator group "gn1", below 0 none
     f32 yaw;                    // +1c
     f32 pitch;                  // +20

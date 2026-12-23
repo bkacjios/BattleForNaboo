@@ -9,7 +9,7 @@
 #define g_PuffFrame         RE_GLOBAL(0x0054CE14, u16)
 
 typedef struct VapourMem {
-    struct VapourMem* next;           // +00 in ModelView.puffs
+    struct VapourMem* P32 next;           // +00 in ModelView.puffs
     s16 x, y, z;                    // +04 from the camera, sixteenths
     u16 unk_0a;
     u16 flags;                      // +0c
@@ -104,11 +104,11 @@ s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
     } else if ((u16)msg == 4) {
         ModelView* views = data;
         if (Model_SphereVisibleViews(views, &m->pos, 1.0f)) {
-            const f32* camera = *(const f32* const*)((const u8*)views + 4);
+            const f32* camera = *(const f32* P32 const*)((const u8*)views + 4);
             m->x = (s16)(s32)(((long double)m->pos.x - camera[0]) * 16.0f);
             m->y = (s16)(s32)(((long double)m->pos.y - camera[1]) * 16.0f);
             m->z = (s16)(s32)(((long double)m->pos.z - camera[2]) * 16.0f);
-            VapourMem** head = (VapourMem**)((u8*)views + 0xC8);
+            VapourMem* P32* head = (VapourMem* P32*)((u8*)views + 0xC8);
             m->next = *head;
             *head = m;
         }

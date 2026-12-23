@@ -20,7 +20,7 @@ u8 __fastcall hal_SetUnk5394F8(u32 value);
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b);
 u8 __cdecl hal_ClearViewRect(void);
 
-#define g_AppDesc          RE_GLOBAL(0x005F52A4, AppDescriptor*)
+#define g_AppDesc          RE_GLOBAL(0x005F52A4, AppDescriptor* P32)
 #define g_VideoDevices     RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
@@ -56,18 +56,18 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halViewRectOn    RE_GLOBAL(0x005F550E, u8)
 
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)        // [0x800]
-#define g_halTexRecords    RE_ARRAY(0x00594920, u32*)               // by texture handle; word 0 = flags
-#define g_halFrameChain    RE_ARRAY(0x006024D8, HalDLBlock*)        // [2], by frame parity
-#define g_halFrameTail     RE_GLOBAL(0x005FB2E0, HalDLBlock*)
-#define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock**)      // of the chain being built
-#define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock**)
+#define g_halTexRecords    RE_ARRAY(0x00594920, u32* P32)               // by texture handle; word 0 = flags
+#define g_halFrameChain    RE_ARRAY(0x006024D8, HalDLBlock* P32)        // [2], by frame parity
+#define g_halFrameTail     RE_GLOBAL(0x005FB2E0, HalDLBlock* P32)
+#define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock* P32* P32)      // of the chain being built
+#define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock* P32* P32)
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)               // fog start in DLOP_RENDER_MODE
 #define g_halRenderModeNear RE_GLOBAL(0x0061BE80, f32)
 #define g_halUncacheCount  RE_GLOBAL(0x005F52A8, u32)
-#define g_halUncacheList   RE_ARRAY(0x005FB300, HalDLBlock*)
-#define g_halMatrixPool    RE_ARRAY(0x005F5518, u8*)                // [2], 0xc000 bytes
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8*)
-#define g_halBigPool       RE_ARRAY(0x005F52B0, u8*)                // [2], 0xc0000 bytes
+#define g_halUncacheList   RE_ARRAY(0x005FB300, HalDLBlock* P32)
+#define g_halMatrixPool    RE_ARRAY(0x005F5518, u8* P32)                // [2], 0xc000 bytes
+#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, u8* P32)
+#define g_halBigPool       RE_ARRAY(0x005F52B0, u8* P32)                // [2], 0xc0000 bytes
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halBitmapNodeCount     RE_GLOBAL(0x005F52BC, u32)
 #define g_halFrameDLTail   RE_GLOBAL(0x005FB700, u32)
@@ -83,8 +83,8 @@ u8 __cdecl hal_ClearViewRect(void);
 #define g_halSortCount     RE_GLOBAL(0x006024C4, u32)
 #define g_halSortNext      RE_GLOBAL(0x005FB820, u32)
 
-#define g_halRenderSemaphore RE_GLOBAL(0x00539540, HANDLE)
-#define g_halFBSemaphore     RE_GLOBAL(0x00539544, HANDLE)
+#define g_halRenderSemaphore RE_GLOBAL(0x00539540, HANDLE P32)
+#define g_halFBSemaphore     RE_GLOBAL(0x00539544, HANDLE P32)
 
 #define g_CpuMHz           RE_GLOBAL(0x005FB86E, u16)
 #define g_gsysUnk53CCC0    RE_GLOBAL(0x0053CCC0, u32)
@@ -460,7 +460,7 @@ RE_HOOK(0x0040CEE0, hal_ClearObjectViewFlags);
 // Queues the object's block chain for freeing and drops its cache flags. No limit check.
 void __fastcall hal_UncacheObject(u8* object)
 {
-    g_halUncacheList[g_halUncacheCount] = *(HalDLBlock**)(object + 0x3C);
+    g_halUncacheList[g_halUncacheCount] = *(HalDLBlock* P32*)(object + 0x3C);
     g_halUncacheCount++;
     *(u32*)(object + 8) &= ~0x18u;
 }
@@ -836,10 +836,10 @@ u32 __stdcall hal_Stub_40d890(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g)
 }
 RE_HOOK(0x0040D890, hal_Stub_40d890);
 
-void __thiscall hal_SetUnk59E858(u32 a, u32 b)
+void __thiscall hal_SetUnk59E858(u32 a, f32 b)
 {
     RE_GLOBAL(0x0059E858, u32) = a;
-    RE_GLOBAL(0x0059E85C, u32) = b;
+    RE_GLOBAL(0x0059E85C, f32) = b;
 }
 RE_HOOK(0x0040D8B0, hal_SetUnk59E858);
 

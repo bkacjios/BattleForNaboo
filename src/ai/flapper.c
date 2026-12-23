@@ -3,10 +3,10 @@
 #include "ai/handler_local.h"
 #include "main/model.h"
 
-#define g_FlapperNames      RE_ARRAY(0x00527C2C, const char*)  // by kind
+#define g_FlapperNames      RE_ARRAY(0x00527C2C, const char* P32)  // by kind
 #define g_FlapperSize       RE_GLOBAL(0x00527C20, HalVec3)     // of the shots
 #define g_FlapperFormat     ((const char*)RE_ADDR(0x00527C54))          // "%s_%d"
-#define g_FlapperObjects    RE_ARRAY(0x00549DB4, HalObject*)   // two per kind
+#define g_FlapperObjects    RE_ARRAY(0x00549DB4, HalObject* P32)   // two per kind
 
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
 
@@ -87,7 +87,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
 #endif
         ModelInst* inst = obj->inst;
         HalObject* shown = g_FlapperObjects[(s32)f->phase + f->kind * 2];
-        RE_AT((u8*)inst->nodes[0].draw.objects + 4, HalObject*) = shown;
+        RE_AT((u8*)inst->nodes[0].draw.objects + 4, HalObject* P32) = shown;
         break;
     }
     case 5: {

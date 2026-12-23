@@ -44,11 +44,11 @@ typedef struct Wheel {
 } Wheel;
 _Static_assert(sizeof(Wheel) == 0x1314, "Wheel");
 
-#define g_Wheel             RE_GLOBAL(0x00556EE0, Wheel*)
+#define g_Wheel             RE_GLOBAL(0x00556EE0, Wheel* P32)
 #define g_WheelLightDir     RE_GLOBAL(0x00531300, HalVec3)
 #define g_WheelLight        RE_GLOBAL(0x00531330, HalLight)
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
-#define g_Fonts             RE_ARRAY(0x00555FE0, Font*)
+#define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
+#define g_Fonts             RE_ARRAY(0x00555FE0, Font* P32)
 #define g_BackColour        RE_GLOBAL(0x0052BD5C, u32)
 #define g_CreditsColour       RE_GLOBAL(0x0052BD7C, u32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)

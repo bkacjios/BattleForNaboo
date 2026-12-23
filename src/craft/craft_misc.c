@@ -8,7 +8,7 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
-#define g_LevelData       RE_GLOBAL(0x00544914, u8**)
+#define g_LevelData       RE_GLOBAL(0x00544914, u8* P32* P32)
 #define g_SkyColour       RE_ARRAY(0x00521BC0, u8)              // [4]
 
 RE_FUNC(0x004A9AD0, void, __fastcall, Speech_Play, (u32 id, u32 priority, f32 delay, u32 arg));
@@ -41,7 +41,7 @@ RE_HOOK(0x0048DE90, Craft_Nothing_48DE90);
 // Is player n within 20 of pos?
 u8 __thiscall Players_IsNear(Players* p, u32 n, const HalVec3* pos)
 {
-    const HalVec3* at = *(const HalVec3* const*)(Players_Record(p, n) + 0x6c);
+    const HalVec3* at = *(const HalVec3* P32 const*)(Players_Record(p, n) + 0x6c);
     long double z = (long double)at->z - pos->z, y = (long double)at->y - pos->y, x = (long double)at->x - pos->x;
     return (x * x + y * y) + z * z <= (long double)20.0f * 20.0f;
 }
@@ -80,7 +80,7 @@ RE_HOOK(0x0048C1E0, Players_SayRandom_48C1E0);
 void __fastcall Craft_Explode(u8* craft)
 {
     Fx_Unk4D1680(0);
-    const f32* sphere = Model_GetBoundingSphere(RE_AT(craft + 0x30, ModelInst*));
+    const f32* sphere = Model_GetBoundingSphere(RE_AT(craft + 0x30, ModelInst* P32));
     HalVec3 pos = { sphere[0], sphere[1], sphere[2] };
     long double k = g_LevelHasRooms ? 0.7f : 0.9f;
     f32 r = hal_Rounded(__builtin_sqrtl((long double)sphere[3]));
@@ -93,22 +93,22 @@ RE_HOOK(0x0048C3E0, Craft_Explode);
 // Gives every object of the node tree the same value through its link field and sets it up to be drawn with it.
 void __fastcall Parts_SetShared(u8* node, u32 value)
 {
-    for (; node; node = RE_AT(node, u8*)) {
-        for (u8* obj = *RE_AT(node + 0xc, u8**); obj; obj = RE_AT(obj, u8*)) {
+    for (; node; node = RE_AT(node, u8* P32)) {
+        for (u8* obj = *RE_AT(node + 0xc, u8* P32* P32); obj; obj = RE_AT(obj, u8* P32)) {
             u32 flags2 = RE_AT(obj + 0xc, u32) | 0x800;
             RE_AT(obj + 8, u32) &= 0xffefffff;
             RE_AT(obj + 0xc, u32) = flags2;
             if (g_LoopFlags & 0x2000)
                 RE_AT(obj + 0xc, u32) = flags2 | 4;
             RE_AT(obj + 0xc, u32) &= ~1u;
-            u32* link = RE_AT(obj + 0x10, u32*);
+            u32* link = RE_AT(obj + 0x10, u32* P32);
             if (link)
                 *link = value;
             else
                 RE_AT(obj + 0x10, u32) = value;
         }
-        if (RE_AT(node + 8, u8*))
-            Parts_SetShared(RE_AT(node + 8, u8*), value);
+        if (RE_AT(node + 8, u8* P32))
+            Parts_SetShared(RE_AT(node + 8, u8* P32), value);
     }
 }
 RE_HOOK(0x00496BD0, Parts_SetShared);

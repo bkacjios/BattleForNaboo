@@ -30,7 +30,7 @@ RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
 
 // What the glowing streaks of a convoy wheel are made from (0x4DA3A0).
 typedef struct MachineSparks {
-    const HalVec3* pos;         // +00
+    const HalVec3* P32 pos;         // +00
     u32 owner;                  // +04
     u32 color;                  // +08
     f32 unk_0c, unk_10, unk_14, unk_18, unk_1c;
@@ -378,8 +378,8 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         f32* turned = (f32*)(void*)(m->u.bytes + 0xc);
         long double angle = Ai_Fmod((long double)speed * 20.0f * seconds + *turned, 360.0);
         *turned = (f32)angle;
-        u8* wheel = RE_AT(m->u.bytes + 4, u8*);
-        void* node = RE_AT(m->u.bytes + 8, void*);
+        u8* wheel = RE_AT(m->u.bytes + 4, u8* P32);
+        void* node = RE_AT(m->u.bytes + 8, void* P32);
         ModelNode_Matrix((HalMatrix*)(void*)(wheel + 0x14), node, NULL, (f32)-angle, 0.0f, 0.0f);
         long double left = (long double)m->u.seconds - seconds;
         m->u.seconds = (f32)left;
@@ -391,7 +391,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         if (part > 1.0f)
             s = 1.0f;
         HalVec3 at;
-        ModelNode_Point(&at, RE_AT(m->u.bytes + 4, void*), RE_AT(m->u.bytes + 8, void*));
+        ModelNode_Point(&at, RE_AT(m->u.bytes + 4, void* P32), RE_AT(m->u.bytes + 8, void* P32));
         ObjBody body;
         hal_MemCopy(&body, obj->frame, sizeof body);
         HalVec3 side;

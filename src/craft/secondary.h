@@ -9,7 +9,7 @@ typedef struct HudElement {
     u16 unk_02;
     u16 unk_04;             // 1
     u16 unk_06;             // 1
-    u16* texture;           // +08
+    u16* P32 texture;           // +08
     u32 unk_0c;
     u32 unk_10;             // 3
     u8 unk_14[8];

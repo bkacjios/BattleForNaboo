@@ -26,7 +26,7 @@ typedef struct Subtitles {
     s16 right;              // +022
     s16 numPages;           // +024
     s16 page;               // +026 -1: the speech has not started
-    TextBitmap* pages[SUB_PAGES]; // +028
+    TextBitmap* P32 pages[SUB_PAGES]; // +028
     f32 ends[SUB_PAGES];    // +128 part of the text up to the end of the page
     f32 time;               // +228
     f32 duration;           // +22c
@@ -41,10 +41,10 @@ _Static_assert(sizeof(Subtitles) == 0x230, "Subtitles");
 #define g_GameThreadId    RE_GLOBAL(0x00543298, u32)
 #define g_NumTexts        RE_ARRAY(0x005556A8, u16)                 // [2]
 #define g_TextFileHeader  RE_GLOBAL(0x005556B0, TextFileHeader)
-#define g_TextFiles       RE_ARRAY(0x005556D4, u8*)                 // [2]
-#define g_Subtitles       RE_GLOBAL(0x005556E8, Subtitles*)
+#define g_TextFiles       RE_ARRAY(0x005556D4, u8* P32)                 // [2]
+#define g_Subtitles       RE_GLOBAL(0x005556E8, Subtitles* P32)
 #define g_BorderHeight    RE_GLOBAL(0x0055B704, f32)                // of the black bars in cutscenes
-#define g_SmallFont       RE_GLOBAL(0x00555FE0, Font*)
+#define g_SmallFont       RE_GLOBAL(0x00555FE0, Font* P32)
 
 #define g_TextTableLoaded RE_GLOBAL(0x0054303C, u8)
 char* __fastcall TextTable_Find(const char* key);

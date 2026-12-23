@@ -28,16 +28,16 @@ typedef struct HalMatrix44 {
 /* Keyed spline: positions and ascending key times (hal_SplineEval). */
 typedef struct HalSpline {
     u32            unk_00;
-    const HalVec3 *keys;        /* +0x04 */
-    const f32     *times;       /* +0x08 */
+    const HalVec3 * P32 keys;        /* +0x04 */
+    const f32     * P32 times;       /* +0x08 */
 } HalSpline;
 
 /* Camera view passed to hal_RenderView and hal_SphereInView. Partial. */
 typedef struct HalView {
-    struct HalNode *root;       /* +0x00 scene drawn in this view */
-    struct HalLight *lights;    /* +0x04 */
-    struct HalBitmap *overlays; /* +0x08 2D bitmaps over the scene */
-    struct HalBitmap *bitmaps;  /* +0x0c 2D bitmaps behind the scene */
+    struct HalNode * P32 root;       /* +0x00 scene drawn in this view */
+    struct HalLight * P32 lights;    /* +0x04 */
+    struct HalBitmap * P32 overlays; /* +0x08 2D bitmaps over the scene */
+    struct HalBitmap * P32 bitmaps;  /* +0x0c 2D bitmaps behind the scene */
     s16 width;                  /* +0x10 */
     s16 height;                 /* +0x12 */
     s16 centerX;                /* +0x14 */
@@ -51,21 +51,21 @@ typedef struct HalView {
 // ---------------------------------------------------------------- display list (hal.c)
 
 typedef struct HalDLBlock {
-    struct HalDLBlock *next;    /* +0x00 */
-    struct HalDLBlock *prev;    /* +0x04 */
+    struct HalDLBlock * P32 next;    /* +0x00 */
+    struct HalDLBlock * P32 prev;    /* +0x04 */
     u8 data[0x1000];            /* +0x08 commands; the last usable byte is data + 0xfff */
 } HalDLBlock;
 
 /* A block chain that is being built on its own (hal_DLChainAlloc). */
 typedef struct HalDLChain {
-    HalDLBlock *head;           /* +0x00 */
-    HalDLBlock *tail;           /* +0x04 */
-    u8 *data;                   /* +0x08 data of the tail block */
+    HalDLBlock * P32 head;           /* +0x00 */
+    HalDLBlock * P32 tail;           /* +0x04 */
+    u8 * P32 data;                   /* +0x08 data of the tail block */
 } HalDLChain;
 
 /* Frame-buffer description filled by hal_LockFrameBuffer. */
 typedef struct HalFrameBufferInfo {
-    void *pixels;               /* +0x00 */
+    void * P32 pixels;               /* +0x00 */
     u16  width;                 /* +0x04 */
     u16  height;                /* +0x06 */
     s32  pitch;                 /* +0x08 bytes */
@@ -114,9 +114,9 @@ enum {
  * coordinates (s16 pairs, 1/4096), normal indices (u16), colours (u32) and vertex indices (u16), then the record's
  * length in words; word 2 >> 16 the material, byte 1 the extra vertex count of a strip. */
 typedef struct HalMesh {
-    struct HalMesh *next;       /* +0x00 */
+    struct HalMesh * P32 next;       /* +0x00 */
     u32  unk_04;
-    u32 *polys;                 /* +0x08 */
+    u32 * P32 polys;                 /* +0x08 */
     u32  numPolys;              /* +0x0c */
 } HalMesh;
 
@@ -145,7 +145,7 @@ enum {
 
 /* A camera-facing sprite of a HALOBJ_SPRITES object. */
 typedef struct HalSprite {
-    struct HalSprite *next;     /* +0x00 */
+    struct HalSprite * P32 next;     /* +0x00 */
     s16  pos[3];                /* +0x04 in 1/256 */
     u16  unk_0a;
     u16  flags;                 /* +0x0c */
@@ -164,7 +164,7 @@ typedef struct HalSprite {
 typedef struct HalHeightCell {
     u32  enabled;               /* +0x00 */
     u32  unk_04;
-    struct HalHeightCell *next; /* +0x08 */
+    struct HalHeightCell * P32 next; /* +0x08 */
     u32  unk_0c;                /* +0x0c  DL opcode 0x66 */
     u32  unk_10;                /* +0x10  DL opcode 0x64 */
     u32  unk_14;                /* +0x14  DL opcode 0x65 */
@@ -189,7 +189,7 @@ typedef struct HalHeightmap {
     u32  unk_14[3];
     f32  unk_20;
     f32  unk_24;
-    HalHeightCell *cells;       /* +0x28 */
+    HalHeightCell * P32 cells;       /* +0x28 */
     f32  unk_2c;
     u32  unk_30;
     u32  unk_34;
@@ -199,8 +199,8 @@ typedef struct HalHeightmap {
 
 /* Node of a sort bucket while a mesh is compiled. */
 typedef struct HalSortNode {
-    struct HalSortNode *next;
-    const u32 *poly;
+    struct HalSortNode * P32 next;
+    const u32 * P32 poly;
 } HalSortNode;
 
 /* HalObject.renderFlags */
@@ -212,24 +212,24 @@ enum {
 };
 
 typedef struct HalObject {
-    struct HalObject *next;     /* +0x00 */
-    struct HalObject *source;   /* +0x04 for instances */
+    struct HalObject * P32 next;     /* +0x00 */
+    struct HalObject * P32 source;   /* +0x04 for instances */
     u32  flags;                 /* +0x08 */
     u32  renderFlags;           /* +0x0c HALOBJR_* */
-    struct HalLight *lights;    /* +0x10 */
+    struct HalLight * P32 lights;    /* +0x10 */
     u32  unk_14;                /* +0x14 colour of HALOBJR_COLOUR */
     u32  unk_18;
     u32  unk_1c;
-    void *prims;                /* +0x20 HalMesh, HalSprite or terrain data, by flags */
-    void *verts;                /* +0x24 f32[3] with HALOBJ_FLOATVERTS, else s16[4] in 1/256 */
-    void *normals;              /* +0x28 */
+    void * P32 prims;                /* +0x20 HalMesh, HalSprite or terrain data, by flags */
+    void * P32 verts;                /* +0x24 f32[3] with HALOBJ_FLOATVERTS, else s16[4] in 1/256 */
+    void * P32 normals;              /* +0x28 */
     u32  flags2;                /* +0x2c */
     u32  frameStamp;            /* +0x30 */
-    u8  *solidDL;               /* +0x34 */
-    u8  *transDL;               /* +0x38 */
-    HalDLBlock *dlBlocks;       /* +0x3c */
+    u8  * P32 solidDL;               /* +0x34 */
+    u8  * P32 transDL;               /* +0x38 */
+    HalDLBlock * P32 dlBlocks;       /* +0x3c */
     u32  unk_40;
-    HalDLBlock *dlTail;         /* +0x44 */
+    HalDLBlock * P32 dlTail;         /* +0x44 */
     u16  numVerts;              /* +0x48 */
     u16  numNormals;            /* +0x4a */
     f32  fogDist;               /* +0x4c */
@@ -237,15 +237,15 @@ typedef struct HalObject {
 
 /* The part of a scene node that is drawn. */
 typedef struct HalNodeData {
-    HalObject *objects;         /* +0x00 */
+    HalObject * P32 objects;         /* +0x00 */
     HalMatrix local;            /* +0x04 node to parent */
 } HalNodeData;
 
 typedef struct HalNode {
-    struct HalNode *next;       /* +0x00 */
-    struct HalNode *prev;       /* +0x04 */
-    struct HalNode *children;   /* +0x08 */
-    HalNodeData *data;          /* +0x0c */
+    struct HalNode * P32 next;       /* +0x00 */
+    struct HalNode * P32 prev;       /* +0x04 */
+    struct HalNode * P32 children;   /* +0x08 */
+    HalNodeData * P32 data;          /* +0x0c */
 } HalNode;
 
 /* Per view and frame: its ranges in the solid list and in the bitmap list. */
@@ -261,7 +261,7 @@ typedef struct HalViewRecord {
 /* A list of screen rectangles cleared with the border colour (hal_SetUnk5394F8); only the count is used. */
 typedef struct HalRectList {
     u32 count;
-    s16 *rects;                 /* x0, y0, x1, y1 */
+    s16 * P32 rects;                 /* x0, y0, x1, y1 */
 } HalRectList;
 
 /* HalBitmap.flags; bits 22-27 as in HalObject.flags. */
@@ -283,11 +283,11 @@ enum {
 };
 
 typedef struct HalBitmap {
-    struct HalBitmap *next;     /* +0x00 */
+    struct HalBitmap * P32 next;     /* +0x00 */
     u16  cols;                  /* +0x04 */
     u16  rows;                  /* +0x06 */
-    u16 *tiles;                 /* +0x08 material per tile, top 2 bits: colour */
-    s16 *positions;             /* +0x0c (x, y) per tile with HALBM_FREEPOS */
+    u16 * P32 tiles;                 /* +0x08 material per tile, top 2 bits: colour */
+    s16 * P32 positions;             /* +0x0c (x, y) per tile with HALBM_FREEPOS */
     u32  flags;                 /* +0x10 */
     f32  x;                     /* +0x14 from the view centre */
     f32  y;                     /* +0x18 */
@@ -302,25 +302,25 @@ typedef struct HalBitmap {
 
 /* A translucent bitmap's list in a depth bucket. */
 typedef struct HalBitmapNode {
-    struct HalBitmapNode *next;
-    u8 *dl;
+    struct HalBitmapNode * P32 next;
+    u8 * P32 dl;
 } HalBitmapNode;
 
 /* Opaque list entry. */
 typedef struct HalSolidEntry {
-    u8 *dl;                     /* +0x00 */
-    HalMatrix *modelView;       /* +0x04 matrix pair in the frame's matrix pool */
-    HalMatrix *viewToModel;     /* +0x08 */
-    HalObject *object;          /* +0x0c */
+    u8 * P32 dl;                     /* +0x00 */
+    HalMatrix * P32 modelView;       /* +0x04 matrix pair in the frame's matrix pool */
+    HalMatrix * P32 viewToModel;     /* +0x08 */
+    HalObject * P32 object;          /* +0x0c */
 } HalSolidEntry;
 
 /* Translucent list entry, linked into one of 64 depth buckets of its view. */
 typedef struct HalTransEntry {
-    struct HalTransEntry *next; /* +0x00 */
-    u8 *dl;                     /* +0x04 */
-    HalMatrix *modelView;       /* +0x08 */
-    HalMatrix *viewToModel;     /* +0x0c */
-    HalObject *object;          /* +0x10 */
+    struct HalTransEntry * P32 next; /* +0x00 */
+    u8 * P32 dl;                     /* +0x04 */
+    HalMatrix * P32 modelView;       /* +0x08 */
+    HalMatrix * P32 viewToModel;     /* +0x0c */
+    HalObject * P32 object;          /* +0x10 */
 } HalTransEntry;
 
 // ---------------------------------------------------------------- materials
@@ -334,9 +334,9 @@ typedef struct HalMaterial {
 
 /* Texture description given to hal_MaterialCreate. */
 typedef struct HalTexInfo {
-    u8  *mip[8];                /* +0x00 pixel data per level */
-    u8  *palette;               /* +0x20 RGB triplets for the paletted kinds */
-    char *name;                 /* +0x24 */
+    u8  * P32 mip[8];                /* +0x00 pixel data per level */
+    u8  * P32 palette;               /* +0x20 RGB triplets for the paletted kinds */
+    char * P32 name;                 /* +0x24 */
     u16  width;                 /* +0x28 */
     u16  height;                /* +0x2a */
     u8   mipCount;              /* +0x2c */
@@ -370,8 +370,8 @@ typedef struct HalDebugChar {
 
 /* A light: 0 ambient, 1 directional, 2 point, 3 and 4 radial (inverse square falloff to a radius). */
 typedef struct HalLight {
-    struct HalLight *next;      /* +0x00 */
-    struct HalLight *prev;      /* +0x04 */
+    struct HalLight * P32 next;      /* +0x00 */
+    struct HalLight * P32 prev;      /* +0x04 */
     u8   type;                  /* +0x08 */
     u8   unk_09[3];
     HalVec3 pos;                /* +0x0c */
@@ -384,7 +384,7 @@ typedef struct HalLight {
 
 // ghidra: off
 /* Angle and length functions return in st0 with the precision the FPU has; keep it in C. */
-#ifdef __i386__
+#if defined(__i386__) || defined(RE_64)      // RE_64: a double
 typedef long double x87;
 typedef x87 x87_ret;
 #else
@@ -507,7 +507,7 @@ void __cdecl hal_HookShutdown(void);
 void __cdecl hal_TexInit(void);
 void __cdecl hal_TexFreeAll(void);
 void __fastcall hal_TexFree(u16 texture);
-u16 __fastcall hal_TexCreate(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
+u16 __fastcall hal_TexCreate(u16 oldTexture, u8* P32* mip, const u8* palette, u16 width, u16 height, u32 flags,
                              u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name);
 u16 __fastcall hal_PaletteCreate(u16 oldPalette, const u8* rgb, u32 kind, u32 unused);
 u16 __fastcall hal_PaletteCreateNew(const u8* rgb, u8 entries, u32 unused, u32 unused2);
@@ -525,8 +525,8 @@ u16 __fastcall hal_MaterialCreate(u32 index, HalMaterial* desc, const HalTexInfo
 u16 __fastcall hal_MaterialReload(u32 index, HalMaterial* desc, const HalTexInfo* tex, u32 unused);
 u16 __fastcall hal_MaterialFind(const char* name);
 u8 __fastcall hal_TexAnimBegin(u16 material, HalTexLock* lock);
-u8 __fastcall hal_TexAnimLockBuffer(u16 material, HalTexLock* lock, u8** buffer);
-u8 __fastcall hal_TexAnimConvertFrame(HalTexLock* lock, u8** buffer, u8** mip, const u8* palette);
+u8 __fastcall hal_TexAnimLockBuffer(u16 material, HalTexLock* lock, u8* P32* buffer);
+u8 __fastcall hal_TexAnimConvertFrame(HalTexLock* lock, u8* P32* buffer, u8* P32* mip, const u8* palette);
 u8 __fastcall hal_TexAnimUpload(HalTexLock* lock, u8* frame);
 u16 __fastcall hal_TexGetPalette(u16 material);
 void* __fastcall hal_TexLockSurface(u16 material);
@@ -598,9 +598,9 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view);
 
 // ---------------------------------------------------------------- mesh (hal_mesh.c)
 
-void __fastcall hal_EmitPolygon(u8** dlp, const u32* poly, const u16* verts, const u16* normals, const u32* colours,
+void __fastcall hal_EmitPolygon(u8* P32* dlp, const u32* poly, const u16* verts, const u16* normals, const u32* colours,
                                 const s16* uvs, const HalObject* geometry, const HalView* view);
-u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject* geometry, u32 prevFlags,
+u32 __fastcall hal_EmitPolygonRecord(u8* P32* dlp, const u32* poly, const HalObject* geometry, u32 prevFlags,
                                      const HalView* view);
 void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, HalObject* geometry, HalObject* obj,
                                 const HalView* view, u8 queue);
@@ -611,4 +611,4 @@ void __fastcall hal_DebugPutChar(s16 x, s16 y, char c);
 void __fastcall hal_DebugSetCursor(s32 column, s32 row);
 void __fastcall hal_DebugPrint(const char* s);
 u8* __fastcall hal_EmitDebugText(u8* dl);
-u8 __fastcall hal_CaptureScreen(u8** outPixels, u16* outW, u16* outH, u8* outBpp);
+u8 __fastcall hal_CaptureScreen(u8* P32* outPixels, u16* outW, u16* outH, u8* outBpp);

@@ -11,7 +11,7 @@
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_LoopSounds       RE_ARRAY(0x005220B4, LoopSound)
-#define g_Debris           RE_GLOBAL(0x0054CCB8, DebrisState*)
+#define g_Debris           RE_GLOBAL(0x0054CCB8, DebrisState* P32)
 #define g_LoopSoundBits    RE_GLOBAL(0x0054CCC0, u8)        // which of the two emitters play
 #define g_ExplosionCount   RE_GLOBAL(0x0054CE00, u32)
 #define g_LoopEmitters     ((SND_EMITTER*)RE_ADDR(0x0054CC18))  // two of 0x4c bytes, the volume at +0x48
@@ -66,7 +66,7 @@ RE_HOOK(0x004A0DA0, Debris_TakeSlot);
 void __cdecl Debris_DrawPending(void)
 {
     u8 context[0x294];
-    *(void**)(context + 4) = View_Get(0);
+    *(void* P32*)(context + 4) = View_Get(0);
     DebrisState* d = g_Debris;
     for (s32 i = 0; i < d->numPending; i++) {
         Debris_Draw((ModelView*)context, d->pending[i], 0);
@@ -206,7 +206,7 @@ RE_HOOK(0x004A2250, Explosion_SpawnPair);
 
 void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c)
 {
-    struct { const HalVec3* pos; u32 a, b, c; } p = { pos, a, b, c };
+    struct { const HalVec3* P32 pos; u32 a, b, c; } p = { pos, a, b, c };
     Obj_Create((void*)RE_CODE(0x004A22F0), &p, 1, 0xa);
 }
 RE_HOOK(0x004A22A0, Explosion_SpawnOther);
@@ -229,9 +229,9 @@ typedef struct ExplosionVars {
 
 // Creation record of a puff of smoke.
 typedef struct PuffParams {
-    const HalVec3* pos;
+    const HalVec3* P32 pos;
     f32 size;                   /* +0x04 */
-    const u8* color;            /* +0x08 four bytes */
+    const u8* P32 color;            /* +0x08 four bytes */
     f32 wait;                   /* +0x0c */
 } PuffParams;
 
@@ -461,7 +461,7 @@ typedef struct BoltRecord {
     HalNode node;
     HalNodeData data;           /* +0x10 */
     HalObject object;           /* +0x44 */
-    struct { u8 unk_00[8]; BoltQuad* quads; u32 count; } mesh;  /* +0x94 */
+    struct { u8 unk_00[8]; BoltQuad* P32 quads; u32 count; } mesh;  /* +0x94 */
     BoltQuad quad[2];           /* +0xa4 */
     s16 vertex[6][4];           /* +0xf4 */
 } BoltRecord;                   /* 0x124 */

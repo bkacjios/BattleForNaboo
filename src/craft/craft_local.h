@@ -16,7 +16,7 @@
 
 static inline u8* Players_Vars(const CraftVars* c)
 {
-    return *(u8* const*)((const u8*)c + 0x6c);
+    return *(u8* P32 const*)((const u8*)c + 0x6c);
 }
 
 static inline long double Craft_QuatLengthSq(const u8* v)
@@ -51,7 +51,7 @@ static inline void Craft_ApplyQuat(u8* v, HalMatrix* m, long double lengthSq)
     hal_VecCross(right, up, fwd);
     hal_VecNormalize(right);
     Mtx_GetAngles(m, (HalVec3*)(v + 0x50));
-    u8* inst = RE_AT(v + 0x30, u8*);
+    u8* inst = RE_AT(v + 0x30, u8* P32);
     if (inst)
-        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
+        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8* P32) + 4), (const ObjFrame*)v, VF(0x30c));
 }

@@ -8,7 +8,7 @@
 
 // The object's variables (obj->mem).
 typedef struct AiStap {
-    AiRec* ai;                  // +00
+    AiRec* P32 ai;                  // +00
     SND_EMITTER em;             // +04 engine
     u8 emitterOn;               // +4c
     u8 unk_4d[3];
@@ -20,7 +20,7 @@ typedef struct AiStap {
     f32 scale;                  // +60
     f32 unk_64;                 // +64 1.0
     u8 unk_68[0xc];
-    struct GroundShadow* shadow; // +74
+    struct GroundShadow* P32 shadow; // +74
     u8 colour[3];               // +78
     u8 unk_7b;
 } AiStap;

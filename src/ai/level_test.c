@@ -10,20 +10,20 @@
 
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8*)     // +0x6c the variables of the craft object
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)     // +0x6c the variables of the craft object
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-#define g_LevelData         RE_GLOBAL(0x00544914, u8**)   // +0 header: +0x40 the origin
+#define g_LevelData         RE_GLOBAL(0x00544914, u8* P32* P32)   // +0 header: +0x40 the origin
 #define g_TestAnimFrame     RE_GLOBAL(0x00549390, f32)
 #define g_TestAnimStarted   RE_GLOBAL(0x00549394, u8)
 #define g_TestAnimTimer     RE_GLOBAL(0x00549398, f32)
 
 RE_FUNC(0x004A4220, x87_ret, __fastcall, Anim_Get20, (const void* inst));
 RE_FUNC(0x004A4250, x87_ret, __fastcall, Anim_Get24, (const void* inst));
-RE_FUNC(0x004A3D70, void, __fastcall, Anim_Unk_4A3D70, (void* inst, u8 flag, f32 time, u32 a, u32 b));
+RE_FUNC(0x004A3D70, void, __thiscall, Anim_Pose, (void* inst, f32 time, f32 next, f32 blend));
 
 typedef struct TestCube {
     ObjBody body;               // +00
-    ModelInst* inst;            // +30
+    ModelInst* P32 inst;            // +30
     u8  unk_34;
     u32 unk_38;                 // +38
     f32 unk_3c;                 // +3c
@@ -44,7 +44,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
         obj->mem = cube;
         cube->body.frame.fwd = (HalVec3){ 0.0f, 0.0f, 1.0f };
         cube->body.frame.up = (HalVec3){ 0.0f, 1.0f, 0.0f };
-        cube->body.frame.pos = **(const HalVec3**)(g_PlayerCraft[0] + 0x6c);
+        cube->body.frame.pos = **(const HalVec3* P32*)(g_PlayerCraft[0] + 0x6c);
         cube->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
         cube->unk_34 = 0;
         cube->unk_38 = 0;
@@ -79,7 +79,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
             g_TestAnimStarted |= 1;
             g_TestAnimFrame = hal_Rounded(Anim_Get20(cube->inst));
         }
-        Anim_Unk_4A3D70(cube->inst, 1, g_TestAnimFrame, 0, 0);
+        Anim_Pose(cube->inst, g_TestAnimFrame, 0.0f, 0.0f);
         long double t = (long double)g_TestAnimTimer + 0.02f;
         g_TestAnimTimer = hal_Rounded(t);
         if (t > 1.0f)

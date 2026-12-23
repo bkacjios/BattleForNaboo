@@ -353,7 +353,7 @@ static inline u8 SphereInRoom(const RoomSphere* c, const u8* room)
 // Levels with rooms: the list of static actors of every room, and the light of each actor from its first room.
 void __cdecl StaticRooms_Build(void)
 {
-    const f32* origin = (const f32*)(*(u8**)g_LevelData + 0x40);
+    const f32* origin = (const f32*)(*(u8* P32*)g_LevelData + 0x40);
     f32 ox = origin[0], oz = origin[1], oy = origin[2];
     RoomSphere* temp = gsys_malloc(g_NumStaticActors * 12, 8);
     for (u32 i = 0; i < g_NumStaticActors; i++) {
@@ -365,10 +365,10 @@ void __cdecl StaticRooms_Build(void)
         temp[i].radius2 = r * r;
     }
 
-    u32 numRooms = *(u16*)(*(u8**)g_LevelData + 0x14);
-    const u8* rooms = *(u8**)((u8*)g_LevelData + 0x10);
+    u32 numRooms = *(u16*)(*(u8* P32*)g_LevelData + 0x14);
+    const u8* rooms = *(u8* P32*)((u8*)g_LevelData + 0x10);
     u32 words = numRooms;
-    for (u32 room = 0; room < *(u16*)(*(u8**)g_LevelData + 0x14); room++) {
+    for (u32 room = 0; room < *(u16*)(*(u8* P32*)g_LevelData + 0x14); room++) {
         u32 found = 0;
         for (u32 i = 0; i < g_NumStaticActors; i++) {
             if (SphereInRoom(&temp[i], rooms + room * 0x40)) {
@@ -382,9 +382,9 @@ void __cdecl StaticRooms_Build(void)
     }
 
     g_RoomLists = gsys_malloc(words * 2, 0);
-    rooms = *(u8**)((u8*)g_LevelData + 0x10);
-    u32 offset = *(u16*)(*(u8**)g_LevelData + 0x14);
-    for (u32 room = 0; room < *(u16*)(*(u8**)g_LevelData + 0x14); room++) {
+    rooms = *(u8* P32*)((u8*)g_LevelData + 0x10);
+    u32 offset = *(u16*)(*(u8* P32*)g_LevelData + 0x14);
+    for (u32 room = 0; room < *(u16*)(*(u8* P32*)g_LevelData + 0x14); room++) {
         u32 found = 0;
         for (u32 i = 0; i < g_NumStaticActors; i++) {
             if (SphereInRoom(&temp[i], rooms + room * 0x40)) {
@@ -559,7 +559,7 @@ u8 __fastcall StaticActor_HitSegment(u32 index, const HalVec3* from, const HalVe
         return 0;
     if (!Ray_HitsSphere(&s->pos.x, from, step))
         return 0;
-    const ObstacleBox* boxes;
+    const ObstacleBox* P32 boxes;
     s32 n = StaticActor_GetBoxes(index, &boxes);
     u8 found = 0;
     f32 best = maxT;

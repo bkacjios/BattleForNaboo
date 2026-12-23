@@ -8,22 +8,22 @@
 #include "gsys/gsys.h"
 #include "main/object.h"
 
-#define g_NewObjs          RE_GLOBAL(0x00543C5C, u16*)        // nodes of the objects created in this frame
-#define g_ObjFreeStack     RE_GLOBAL(0x00543C60, GameObj**)
-#define g_ObjPagesLarge    RE_GLOBAL(0x00543C64, ObjMemPage*)
+#define g_NewObjs          RE_GLOBAL(0x00543C5C, u16* P32)        // nodes of the objects created in this frame
+#define g_ObjFreeStack     RE_GLOBAL(0x00543C60, GameObj* P32* P32)
+#define g_ObjPagesLarge    RE_GLOBAL(0x00543C64, ObjMemPage* P32)
 #define g_ObjFreeTop       RE_GLOBAL(0x00543C68, s32)
 #define g_NodeFreeHead     RE_GLOBAL(0x00543C6C, u16)
 #define g_NewObjCount      RE_GLOBAL(0x00543C6E, u16)
-#define g_ObjPool          RE_GLOBAL(0x00543C70, GameObj*)
+#define g_ObjPool          RE_GLOBAL(0x00543C70, GameObj* P32)
 #define g_NodeFreeTail     RE_GLOBAL(0x00543C74, u16)
-#define g_NodesPending     RE_GLOBAL(0x00543C78, u16*)        // freed, not yet back in the free list
+#define g_NodesPending     RE_GLOBAL(0x00543C78, u16* P32)        // freed, not yet back in the free list
 #define g_NodesPendingCount RE_GLOBAL(0x00543C7C, u16)
-#define g_NodesPool        RE_GLOBAL(0x00543C80, ObjNode*)
-#define g_ObjPagesSmall    RE_GLOBAL(0x00543C84, ObjMemPage*)
+#define g_NodesPool        RE_GLOBAL(0x00543C80, ObjNode* P32)
+#define g_ObjPagesSmall    RE_GLOBAL(0x00543C84, ObjMemPage* P32)
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)          // levels 1, 15, 18 and 21
 
 // Moves *room along the way between two points.
-RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom, (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom, (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 
 enum { NODE_INDEX = 0x7ff };
 
@@ -243,7 +243,7 @@ RE_HOOK(0x0042FB70, msg_SendToList);
 void __cdecl Obj_InitPool(void)
 {
     g_ObjPool = (GameObj*)gsys_malloc(NUM_OBJS * sizeof(GameObj), 0);
-    g_ObjFreeStack = (GameObj**)gsys_malloc(NUM_OBJS * sizeof(GameObj*), 0);
+    g_ObjFreeStack = (GameObj* P32*)gsys_malloc(NUM_OBJS * sizeof(GameObj* P32), 0);
     for (int i = 0; i < NUM_OBJS; i++)
         g_ObjFreeStack[i] = &g_ObjPool[i];
     g_ObjFreeTop = NUM_OBJS - 1;
@@ -252,7 +252,7 @@ void __cdecl Obj_InitPool(void)
 }
 RE_HOOK(0x0042FCA0, Obj_InitPool);
 
-static void FreePages(ObjMemPage** head)
+static void FreePages(ObjMemPage* P32* head)
 {
     while (*head != NULL) {
         ObjMemPage* page = *head;
@@ -317,7 +317,7 @@ ObjId __fastcall Obj_Create(void* handler, void* params, u16 flags, u8 priority)
 }
 RE_HOOK(0x0042FE60, Obj_Create);
 
-static inline ObjMemPage** PageList(const GameObj* obj)
+static inline ObjMemPage* P32* PageList(const GameObj* obj)
 {
     return obj->flags & OBJF_SMALL_MEM ? &g_ObjPagesSmall : &g_ObjPagesLarge;
 }
@@ -332,7 +332,7 @@ void __fastcall Obj_AllocMem(GameObj* obj)
 {
     if (obj->flags & OBJF_NO_MEM)
         return;
-    ObjMemPage** head = PageList(obj);
+    ObjMemPage* P32* head = PageList(obj);
     ObjMemPage* page = *head;
     if (page == NULL) {
         page = (ObjMemPage*)gsys_malloc(sizeof(ObjMemPage), 0);
@@ -431,7 +431,7 @@ void __fastcall Obj_FreeMem(GameObj* obj)
             gsys_free(obj->mem);
         return;
     }
-    ObjMemPage** head = PageList(obj);
+    ObjMemPage* P32* head = PageList(obj);
     ObjMemPage* page = (ObjMemPage*)((u8*)obj->mem - obj->memSlot * BlockSize(obj) - offsetof(ObjMemPage, data));
     page->freeCount++;
     page->freeSlots[page->freeCount] = (s8)obj->memSlot;

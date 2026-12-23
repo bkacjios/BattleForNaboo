@@ -7,27 +7,27 @@
 // What the draw message of the effect objects gets. The visible effects link themselves into its lists.
 typedef struct FxView {
     u32 unk_00;
-    const HalVec3* eye;     // +04
+    const HalVec3* P32 eye;     // +04
     u8 unk_08[0xc];
-    void* instances;        // +14 links through FxInst.next
+    void* P32 instances;        // +14 links through FxInst.next
     u8 unk_18[0xb0];
-    HalSprite* sprites;     // +c8
+    HalSprite* P32 sprites;     // +c8
 } FxView;
 
 // The update message of the effect objects: the time step, and for some of them the eye position after it.
 typedef struct FxUpdate {
     f32 seconds;
-    const HalVec3* eye;
+    const HalVec3* P32 eye;
 } FxUpdate;
 
 // The drawable part of an effect: a scene object with its matrix.
 typedef struct FxInst {
     u8 unk_00[0x10];
-    void* next;             // +10 link in FxView.instances
+    void* P32 next;             // +10 link in FxView.instances
     u32 unk_14;
     u32 unk_18;
-    HalObject** unk_1c;     // +1c &object
-    HalObject* object;      // +20
+    HalObject* P32* P32 unk_1c;     // +1c &object
+    HalObject* P32 object;      // +20
     HalMatrix matrix;       // +24
     HalObject obj;          // +54
 } FxInst;                   // 0xa4
@@ -60,9 +60,9 @@ typedef struct ParticleParams {
     f32 drag;               // +54
     f32 unk_58;
     f32 unk_5c;
-    void* childHandler;     // +60
-    u16* frames;            // +64 materials
-    u32* colors;            // +68
+    void* P32 childHandler;     // +60
+    u16* P32 frames;            // +64 materials
+    u32* P32 colors;            // +68
     u8 numFrames;           // +6c
     u8 numColors;
     u16 frameRate;          // +6e
@@ -97,24 +97,24 @@ typedef struct Particle {
     u16 colorSpeed;
     f32 sizeSpeed;          // +30 in 1/256 per second
     HalSprite sprite;       // +34
-    u16* frames;            // +60
-    u32* colors;            // +64
+    u16* P32 frames;            // +60
+    u32* P32 colors;            // +64
 } Particle;                 // 0x68
 
 typedef struct ParticleEmitter {
     ParticleParams p;
-    void* next;             // +84 the last 0x10 bytes of p and these are the head of an FxInst
+    void* P32 next;             // +84 the last 0x10 bytes of p and these are the head of an FxInst
     u32 unk_88;
     u32 unk_8c;
-    HalObject** unk_90;
-    HalObject* object;      // +94
+    HalObject* P32* P32 unk_90;
+    HalObject* P32 object;      // +94
     HalMatrix matrix;       // +98
     HalObject obj;          // +c8
     f32 spawnAccum;         // +118 particles due
     f32 time;               // +11c since the last draw
     u16 particles;          // +120 first of the list, 0xffff: none
     u16 unk_122;
-    const ParticleForce* forces[3]; // +124 two used; adding one clears the next word
+    const ParticleForce* P32 forces[3]; // +124 two used; adding one clears the next word
     ObjId parent;           // +130 object the emitter follows
     HalVec3 offset;         // +134
     HalVec3 parentVel;      // +140 given to new particles
@@ -133,7 +133,7 @@ void __cdecl Particle_InitPool(void);
 void __cdecl Particle_FreePool(void);
 s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data);
 u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list, const HalVec3* offset);
-void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32 seconds, HalSprite** sprites,
+void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32 seconds, HalSprite* P32* sprites,
                                     FxView* view);
 void __fastcall Particle_InitParams(ParticleParams* p, const ObjFrame* frame, u32 unused);
 void __fastcall Particle_CreateTestEmitter(ObjId obj);

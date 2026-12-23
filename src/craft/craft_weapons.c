@@ -43,7 +43,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt);
 
 static inline u8* Players_Vars(const CraftVars* c)
 {
-    return *(u8* const*)((const u8*)c + 0x6c);
+    return *(u8* P32 const*)((const u8*)c + 0x6c);
 }
 
 static inline const f32* Craft_ShotTable(u32 type)
@@ -70,7 +70,7 @@ void __fastcall Players_FindAim(CraftVars* c, u8* v)
         speed = 300.0f;
     u32 lists[4] = { 1, 2, 3, 0xffff };
     u8 mode = (CU(0x120) & 8) ? 3 : 0;
-    u32 room = RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16);
+    u32 room = RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16);
     VU(0x2fc) = Craft_FindAimTarget(room, &frame, (HalVec3*)(v + 0x300), VU(0x2fc), range, minCos, speed, lists,
                                     mode);
 }
@@ -275,7 +275,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
                 // Nothing locked: aim the way the primary gun points.
                 s32 locator = RE_AT(v + 0x2d4 + g_AimGun[c->type], u8);
                 ObjBody gun;
-                Model_GetLocatorFrameEx(RE_AT(v + 0x30, ModelInst*), NULL, 0, &locator, (ObjFrame*)&gun, NULL, 0);
+                Model_GetLocatorFrameEx(RE_AT(v + 0x30, ModelInst* P32), NULL, 0, &locator, (ObjFrame*)&gun, NULL, 0);
                 HalVec3 at = VEC(&gun, 0);
                 HalVec3 far = VEC(&gun, 0xc);
                 far.x = hal_Rounded((long double)far.x * 200.0f);

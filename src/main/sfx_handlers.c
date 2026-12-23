@@ -12,22 +12,22 @@
 #include "hal/hal.h"
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
-#define g_ShockModels      RE_ARRAY(0x005587AC, void*)       // [4]
-#define g_ShockFrames      RE_ARRAY(0x005587BC, void*)       // [20] materials of model 2
+#define g_ShockModels      RE_ARRAY(0x005587AC, void* P32)       // [4]
+#define g_ShockFrames      RE_ARRAY(0x005587BC, void* P32)       // [20] materials of model 2
 #define g_ShockSizes       RE_ARRAY(0x00532560, f32)         // by type
 #define g_SmokeFrames      RE_ARRAY(0x0054CE04, u16)         // [8] materials
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
 #define g_DustForce        RE_GLOBAL(0x00559870, ParticleForce)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
-#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16*)
-#define g_ParticlePal      RE_GLOBAL(0x00559B88, u32*)
+#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
+#define g_ParticlePal      RE_GLOBAL(0x00559B88, u32* P32)
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain       RE_GLOBAL(0x0054310C, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
-#define g_LevelData        RE_GLOBAL(0x00544914, u8*)
-#define g_GlowData         RE_GLOBAL(0x00558590, const u8*)
+#define g_LevelData        RE_GLOBAL(0x00544914, u8* P32)
+#define g_GlowData         RE_GLOBAL(0x00558590, const u8* P32)
 #define g_GlowColor        RE_ARRAY(0x0054CD30, u8)
 #define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
 
@@ -37,13 +37,13 @@ RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
 RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
-RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, f32 a, u32 b));
+RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, u32 a, u32 b));
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
-        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (FxInst* inst, const u8* color));
@@ -104,7 +104,7 @@ s32 __fastcall Sfx_ShockwaveHandler(GameObj* obj, s32 msg, void* data)
             s32 i = (s32)((1.0 - fx->life) * 20.0f);
             if (i >= 20)
                 i = 19;
-            *(void**)&fx->inst.obj.renderFlags = g_ShockFrames[i];
+            *(void* P32*)&fx->inst.obj.renderFlags = g_ShockFrames[i];
         }
         double size;
         if (!(fx->type & 0x8000)) {
@@ -608,7 +608,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         if (size >= 0.0 && (Random_Next() & 3) != 0) {
             d->inst = (u8*)Model_CreateInst("debris1", NULL);
             *(u16*)(d->inst + 0xE) = p->room;
-            d->size = (f32)((double)*(const f32*)(*(u8**)d->inst + 0x3C) * d->size);
+            d->size = (f32)((double)*(const f32*)(*(u8* P32*)d->inst + 0x3C) * d->size);
         } else {
             // Quirk: the parameters are changed.
             if (!(d->size >= 0.0f))
@@ -834,7 +834,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
             else
                 *(u32*)d->color = 0xFFFFFFFF;
             Model_SetCloneColour((ModelInst*)d->inst, d->color);
-            d->radius = (f32)((double)largest * *(const f32*)(*(u8**)d->inst + 0x50));
+            d->radius = (f32)((double)largest * *(const f32*)(*(u8* P32*)d->inst + 0x50));
             if (d->type == 2 || d->type == 3) {
                 d->spin = p->spin;
                 double angle = Math_Asin((f32)((double)d->scale.y / p->spin));
@@ -849,7 +849,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
             d->body = *(const ObjBody*)Obj_GetFrame(d->owner);
             d->body.frame.pos.y = Terrain_Height(NULL, d->body.frame.pos.x, d->body.frame.pos.z);
             d->body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
-            d->radius = (f32)((double)largest * *(const f32*)(*(u8**)d->inst + 0x50));
+            d->radius = (f32)((double)largest * *(const f32*)(*(u8* P32*)d->inst + 0x50));
             double r = ((double)Random_Float() - 0.5f) * 2.0;
             d->endAngle = d->scale.y;
             d->angle = (f32)__builtin_fabs(r);
@@ -996,10 +996,10 @@ RE_HOOK(0x004D6010, Sfx_PerpendicularVector);
 // ---- recoloured copies of a model ----
 
 // count copies of the model's object, each with its polygons in one of the colours (16 bit).
-void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)
+void __fastcall Sfx_CreateColorCopies(HalObject* P32* out, const char* name, const u16* colors, s32 count)
 {
     u8* model = (u8*)Model_FindSimple(name);
-    u8* obj = (u8*)*(void**)(*(u8**)(model + 0x18) + 4);
+    u8* obj = (u8*)*(void* P32*)(*(u8* P32*)(model + 0x18) + 4);
     u32 size = *(u32*)(obj - 4);
     out[0] = gsys_malloc(count * 0x50, 0);
     u8* tmp = gsys_malloc(size, 0);
@@ -1009,11 +1009,11 @@ void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u
         *(u32*)(tmp + 8) |= 8;
         *(u32*)tmp = 0;
         *(u32*)(tmp + 0x20) += (u32)(tmp - obj);
-        *(u32*)(*(u8**)(tmp + 0x20) + 8) += (u32)(tmp - obj);
+        *(u32*)(*(u8* P32*)(tmp + 0x20) + 8) += (u32)(tmp - obj);
         *(u32*)(tmp + 0x18) = 0;
         *(u32*)(tmp + 0x10) = 0;
-        u8* mesh = *(u8**)(tmp + 0x20);
-        u8* poly = *(u8**)(mesh + 8);
+        u8* mesh = *(u8* P32*)(tmp + 0x20);
+        u8* poly = *(u8* P32*)(mesh + 8);
         for (s32 n = *(s32*)(mesh + 0xC); n > 0; n--) {
             *(u32*)(poly + 8) = (u32)colors[i] << 16;
             poly += (*(u32*)(poly + 4) >> 22) & 0xFC;
@@ -1075,7 +1075,7 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         if (p->color != NULL) {
             *(u32*)g->color = *(const u32*)p->color;
         } else if (p->room != 0xFFFF) {
-            const u8* room = *(u8**)(g_LevelData + 0x10) + p->room * 0x40;
+            const u8* room = *(u8* P32*)(g_LevelData + 0x10) + p->room * 0x40;
             s32 sum = room[0xA] + room[9] + room[8] + room[7] + room[6] + room[5] + 0x60;
             s32 light = 0x100 - sum / 3;
             if (light > 0x80 && kind != 2) {
@@ -1274,7 +1274,7 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
     f32 height = Terrain_Probe(&hit, pos->x, pos->z);
     if (hit.unk_00 != 3) {
         World_Unk_4A1C40(pos, 0, 0.02f, 0, -1);
-        World_Unk_4A22A0(pos, g_GlowColor, 0.01f, 0);
+        World_Unk_4A22A0(pos, g_GlowColor, 0x3C23D70A /* 0.01f */, 0);
         if (id == g_PlayerObjIds[0]) {
             if (!((double)g_WakeShadowTime + 0.1f >= g_Time)) {
                 g_WakeShadowTime = g_Time;
@@ -1336,7 +1336,7 @@ RE_HOOK(0x004D8750, Sfx_GetTopFace);
 // Glow and marks where something hits a surface. hit +18 points to the record: position +04, direction +10.
 void __fastcall Sfx_SurfaceBurst(const u8* hit)
 {
-    const u8* rec = *(const u8* const*)(hit + 0x18);
+    const u8* rec = *(const u8* P32 const*)(hit + 0x18);
     if (rec == NULL)
         return;
     ObjBody body;

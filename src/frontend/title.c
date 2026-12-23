@@ -56,8 +56,8 @@ enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_SelectedLevel     RE_GLOBAL(0x005430A5, u8)
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
-#define g_SmallFont         RE_GLOBAL(0x00555FE0, Font*)
-#define g_HudFont           RE_GLOBAL(0x00555FE4, Font*)
+#define g_SmallFont         RE_GLOBAL(0x00555FE0, Font* P32)
+#define g_HudFont           RE_GLOBAL(0x00555FE4, Font* P32)
 #define g_TitlePictures     RE_ARRAY(0x0052D8D8, Picture)       // [10]
 #define g_TitleRects        RE_ARRAY(0x0052D9E0, MenuRect)      // [9]
 #define g_TitleAnims        RE_ARRAY(0x0052DA70, MenuAnim)      // [13]
@@ -66,7 +66,7 @@ enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
 #define g_TitlePos7         RE_ARRAY(0x0052DCF8, s16)           // [6][2]
 #define g_TitlePos8         RE_ARRAY(0x0052DD10, s16)           // [14][2]
 #define g_DemoLevels        RE_ARRAY(0x0052DD48, u8)            // [NUM_DEMOS]
-#define g_TitleLogo         RE_GLOBAL(0x00555C3C, TitleLogo*)
+#define g_TitleLogo         RE_GLOBAL(0x00555C3C, TitleLogo* P32)
 #define g_TitleAnswer       RE_GLOBAL(0x00555C40, u32)          // 0 yes, 1 no
 #define g_TitleIdle         RE_GLOBAL(0x00555C44, f32)          // only cleared
 #define g_TitleDemo         RE_GLOBAL(0x00555C48, u8)           // Quirk: never set, so no demo ever starts

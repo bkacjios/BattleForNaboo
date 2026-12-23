@@ -56,7 +56,7 @@ enum {
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Keys              RE_ARRAY(0x00543049, u8)            // [NUM_ITEMS]
 #define g_JoystickEnabled   RE_GLOBAL(0x00533260, u8)
-#define g_HudFont           RE_GLOBAL(0x00555FE4, Font*)
+#define g_HudFont           RE_GLOBAL(0x00555FE4, Font* P32)
 #define g_DefaultKeys       RE_ARRAY(0x0052FC70, u8)            // [NUM_ITEMS]
 #define g_ControlItems      RE_ARRAY(0x0052FCA0, ControlItem)   // [NUM_ITEMS], then [3][BOTTOM_ITEMS] of the bottom
 #define g_ControlPictures   RE_ARRAY(0x0052F888, Picture)       // [6]
@@ -66,7 +66,7 @@ enum {
 #define g_BlankLine         RE_ARRAY(0x0052F214, char)          // one space
 #define g_Device            RE_GLOBAL(0x00555D60, u32)          // DEVICE_
 #define g_ControlsResult    RE_GLOBAL(0x00555D64, u8)
-#define g_ValueSlider       RE_GLOBAL(0x00555D68, Slider*)
+#define g_ValueSlider       RE_GLOBAL(0x00555D68, Slider* P32)
 #define g_ValueText         RE_ARRAY(0x00555D6C, char)
 #define g_Column            RE_GLOBAL(0x00555D8C, u32)
 #define g_Answer            RE_GLOBAL(0x00555D90, u32)          // 0 yes

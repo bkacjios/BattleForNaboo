@@ -7,13 +7,13 @@
 #include "world/l3d.h"
 
 typedef struct LevelBanner {
-    ModelInst* inst;            // +00
-    LevelActor* actor;          // +04
+    ModelInst* P32 inst;            // +00
+    LevelActor* P32 actor;          // +04
     f32 radius;                 // +08
     f32 scale;                  // +0c
     ObjBody body;               // +10
-    HalObject* cloth;           // +40 the own copy that is drawn
-    HalObject* source;          // +44 the model's
+    HalObject* P32 cloth;           // +40 the own copy that is drawn
+    HalObject* P32 source;          // +44 the model's
     f32 wave;                   // +48 radians
     f32 unk_4c;                 // +4c radians, advanced and not read
     f32 sway;                   // +50 radians, of the first kind: how fast unk_4c advances

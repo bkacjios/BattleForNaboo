@@ -9,8 +9,8 @@ enum { SPRAYS = 32, SPRAY_POINTS = 32 };
 
 typedef struct SprayObj {
     u8 unk_00[0x14];
-    u8* objectPtr;                  // +14
-    u8* object;                     // +18
+    u8* P32 objectPtr;                  // +14
+    u8* P32 object;                     // +18
     u8 unk_1c[0x30];
     u8 obj[0x50];                   // +4c HalObject
     u8 prim[0x80];                  // +9c
@@ -18,7 +18,7 @@ typedef struct SprayObj {
 _Static_assert(sizeof(SprayObj) == 0x11c, "SprayObj");
 
 typedef s16 SprayPoint[4];
-#define g_SprayPoints       RE_GLOBAL(0x0055D280, SprayPoint*)
+#define g_SprayPoints       RE_GLOBAL(0x0055D280, SprayPoint* P32)
 
 void __fastcall Spray_RandomPoints(s16 (*points)[4], s32 count, f32 low, f32 high)
 {
@@ -48,7 +48,7 @@ void* __cdecl Spray_Alloc(void)
         SprayObj* s = &pool[i];
         s->objectPtr = (u8*)&s->object;
         s->object = s->obj;
-        *(void**)(s->obj + 0x20) = s->prim;
+        *(void* P32*)(s->obj + 0x20) = s->prim;
         *(u32*)(s->obj + 8) = 0x320200;
     }
     g_SprayPoints = gsys_malloc(SPRAY_POINTS * sizeof(SprayPoint), 0);

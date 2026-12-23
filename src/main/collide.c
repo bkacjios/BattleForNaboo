@@ -8,8 +8,8 @@
 #define g_CollideMeshCount  RE_GLOBAL(0x00544660, u32)
 #define g_PolyBehind        RE_GLOBAL(0x00544664, u8)               // set when the sphere is behind the polygon
 #define g_PolyNumVerts      RE_GLOBAL(0x00544668, s32)              // the polygon that is tested
-#define g_CollideMeshes     RE_GLOBAL(0x0054466C, CollideMesh*)
-#define g_PolyVerts         RE_ARRAY(0x00544670, const HalVec3*)    // [4]
+#define g_CollideMeshes     RE_GLOBAL(0x0054466C, CollideMesh* P32)
+#define g_PolyVerts         RE_ARRAY(0x00544670, const HalVec3* P32)    // [4]
 #define g_PolyNormal        RE_GLOBAL(0x00544680, HalVec3)
 #define g_PolyHitPos        RE_GLOBAL(0x00544710, HalVec3)
 #define g_ProjectionAxes    RE_ARRAY(0x005234B8, s32)               // [3][2] by the largest axis of the normal
@@ -515,7 +515,7 @@ void __fastcall CollideMesh_Add(ObjId object, const ModelInst* inst)
     u32 numPolys = 0, numVerts = 0;
     mesh->object = object;
     if (lod != NULL) {
-        HalObject* const* list = lod->objects;          // a list ending at NULL for each node
+        HalObject* P32 const* list = lod->objects;          // a list ending at NULL for each node
         for (u32 left = lod->numNodes; left > 0; left--, list++) {
             for (; *list != NULL; list++) {
                 if (!HasName(def, *list)) {
@@ -544,7 +544,7 @@ void __fastcall CollideMesh_Add(ObjId object, const ModelInst* inst)
     HalVec3* verts = mesh->verts;       // of the object
 #endif
     if (lod != NULL) {
-        HalObject* const* list = lod->objects;
+        HalObject* P32 const* list = lod->objects;
         for (u32 node = 0; node < lod->numNodes; node++, list++) {
             for (; *list != NULL; list++) {
                 const HalObject* obj = *list;

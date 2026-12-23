@@ -7,8 +7,8 @@
 #define g_allocDisabled    RE_GLOBAL(0x00628B08, u8)
 
 #define g_vidNodes         RE_ARRAY(0x00573C48, VID_LIST)         // [64]
-#define g_vidRoot          RE_GLOBAL(0x00573C38, VID_LIST*)       // sorted by vid
-#define g_vidFree          RE_GLOBAL(0x00573C3C, VID_LIST*)
+#define g_vidRoot          RE_GLOBAL(0x00573C38, VID_LIST* P32)       // sorted by vid
+#define g_vidFree          RE_GLOBAL(0x00573C3C, VID_LIST* P32)
 #define g_vidNextId        RE_GLOBAL(0x00573C40, u32)
 
 #define g_lastStarted      ((u8(*)[16])RE_ADDR(0x0061F6C0))       // [8][16] voice index

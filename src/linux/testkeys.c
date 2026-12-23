@@ -36,7 +36,11 @@ static void OnCrash(int sig, siginfo_t* info, void* context)
 {
     const ucontext_t* c = context;
     signal(sig, SIG_DFL);                   // happens again on return, for good
+    #ifdef RE_64
+    re_Log("crash: signal %d at %p, rip %llx", sig, info->si_addr, c->uc_mcontext.gregs[REG_RIP]);
+#else
     re_Log("crash: signal %d at %p, eip %08x", sig, info->si_addr, (unsigned)c->uc_mcontext.gregs[REG_EIP]);
+#endif
     linux_ExplainAddress(info->si_addr);
     void* stack[40];
     const int n = backtrace(stack, 40);

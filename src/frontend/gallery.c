@@ -33,14 +33,14 @@ enum {
 };
 
 #define g_GalleryMenu              RE_GLOBAL(0x00556EE8, GalleryMenu)
-#define g_GalleryBackdrop          RE_GLOBAL(0x00557000, Backdrop*)
+#define g_GalleryBackdrop          RE_GLOBAL(0x00557000, Backdrop* P32)
 #define g_SongName          RE_ARRAY(0x00557004, char)
-#define g_SongNames         RE_ARRAY(0x005313B8, const char*)
+#define g_SongNames         RE_ARRAY(0x005313B8, const char* P32)
 #define g_GalleryReverb     RE_GLOBAL(0x005314D0, SAL_REVERB)
 #define g_GalleryTitle      RE_ARRAY(0x00555ED4, char)
 #define g_TextColour        RE_ARRAY(0x0052BD74, u8)
 #define g_BackColour    RE_GLOBAL(0x0052BD5C, u32)
-#define g_TextSets          RE_ARRAY(0x005233D8, TextSet*)
+#define g_TextSets          RE_ARRAY(0x005233D8, TextSet* P32)
 #define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
 #define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
 

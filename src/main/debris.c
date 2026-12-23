@@ -10,20 +10,20 @@
 
 enum { BITS = 50, EMITTERS = 4, NONE = 0xFF };
 
-#define g_Debris            RE_GLOBAL(0x005580EC, struct Debris*)
+#define g_Debris            RE_GLOBAL(0x005580EC, struct Debris* P32)
 #define g_BitTexture        RE_GLOBAL(0x005580F0, u16)
 #define g_BitsFreed         RE_GLOBAL(0x005580F4, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)          // the player's craft variables
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)          // the player's craft variables
 #define g_TileKinds         RE_ARRAY(0x00532258, u8)            // [64] 0: no texture, 1: flag 2
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 
 typedef struct DebrisBit {
-    struct DebrisBit* next;         // of the draw chain
+    struct DebrisBit* P32 next;         // of the draw chain
     s16 pos[3];                     // +04 from its puff, in sixteenths
     u8 unk_0a[2];
     u16 size;                       // +0c
@@ -40,7 +40,7 @@ _Static_assert(sizeof(DebrisBit) == 0x2c, "DebrisBit");
 
 typedef struct DebrisPuff {
     u32 node[4];                    // the draw list entry: next, prev, children, data
-    void* object;                   // +10
+    void* P32 object;                   // +10
     HalMatrix matrix;               // +14
     u8 obj[0x50];                   // +44
     HalVec3 pos;                    // +94
@@ -60,7 +60,7 @@ typedef struct Debris {
     u8 delay;                       // +b92 bits left before another puff may start
     u8 current;                     // +b93
     u32 sheetNode[4];               // +b94
-    void* sheetObject;              // +ba4
+    void* P32 sheetObject;              // +ba4
     HalMatrix sheetMatrix;          // +ba8
     u8 sheetObj[0x50];              // +bd8
     u32 sheetList[4];               // +c28
@@ -93,7 +93,7 @@ void __cdecl Debris_LoadSheet(void)
             *(u32*)(entry + 0x34) |= 0x80000000;
             HalMaterial material;
             crt_sprintf(material.name, (const char*)RE_ADDR(0x005322AC), i);     // "npl%d"
-            *(char**)(entry + 0x28) = material.name;
+            *(char* P32*)(entry + 0x28) = material.name;
             material.flags = 1;
             materials[i] = hal_MaterialCreateAuto(&material, tex, 0);
         }
@@ -140,9 +140,9 @@ void __cdecl Debris_LoadSheet(void)
     d->sheetNode[3] = (u32)(uintptr_t)&d->sheetObject;
     d->sheetObject = d->sheetObj;
     *(u32*)(d->sheetObj + 8) = 0x170008;
-    *(void**)(d->sheetObj + 0x24) = d->verts;
+    *(void* P32*)(d->sheetObj + 0x24) = d->verts;
     *(u16*)(d->sheetObj + 0x48) = 81;
-    *(void**)(d->sheetObj + 0x20) = d->sheetList;
+    *(void* P32*)(d->sheetObj + 0x20) = d->sheetList;
     d->sheetList[2] = (u32)(uintptr_t)d->quads;
     d->sheetList[3] = 64;
     d->sheetScale = 50.0f;
@@ -225,7 +225,7 @@ static void NewBit(Debris* d, DebrisPuff* puff, const ObjFrame* frame)
 
 void __fastcall Debris_Update(ModelView* views)
 {
-    const ObjFrame* frame = *(const ObjFrame**)(g_GameConfig + 0x6C);
+    const ObjFrame* frame = *(const ObjFrame* P32*)(g_GameConfig + 0x6C);
     Debris* d = g_Debris;
     if (d == NULL)
         return;
@@ -260,7 +260,7 @@ void __fastcall Debris_Update(ModelView* views)
 #endif
     for (int i = 0; i < EMITTERS; i++) {
         puff = &d->puffs[i];
-        DebrisBit** chain = (DebrisBit**)(puff->obj + 0x20);
+        DebrisBit* P32* chain = (DebrisBit* P32*)(puff->obj + 0x20);
         *chain = NULL;
         u32 previous = NONE;
         for (u32 index = puff->head; index != NONE; index = d->nextOf[index]) {

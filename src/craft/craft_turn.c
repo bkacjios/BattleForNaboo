@@ -17,7 +17,7 @@
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, s32 sound));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
-        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
 
 typedef struct ImpactHit {
@@ -25,7 +25,7 @@ typedef struct ImpactHit {
     u16 kind;
     u16 damage;
     HalVec3 push;
-    const WorldHit* hit;
+    const WorldHit* P32 hit;
     s32 sound;                  // set by the receiver, below 0 for none
 } ImpactHit;
 
@@ -89,9 +89,9 @@ static void Craft_RenormQuat(u8* v)
     hal_VecCross(right, up, fwd);
     hal_VecNormalize(right);
     Mtx_GetAngles(&m, (HalVec3*)(v + 0x50));
-    u8* inst = RE_AT(v + 0x30, u8*);
+    u8* inst = RE_AT(v + 0x30, u8* P32);
     if (inst)
-        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8*) + 4), (const ObjFrame*)v, VF(0x30c));
+        Frame_ToMatrix((HalMatrix*)(RE_AT(inst + 0x1c, u8* P32) + 4), (const ObjFrame*)v, VF(0x30c));
 }
 
 static inline u8 Near_Zero(long double x)
@@ -111,7 +111,7 @@ static void Craft_ToFloor(u8* v, f32 floor)
     }
     HalVec3 to = V3(0);
     to.y = hal_Rounded(lift + to.y);
-    u16* room = (u16*)(RE_AT(v + 0x30, u8*) + 0xe);
+    u16* room = (u16*)(RE_AT(v + 0x30, u8* P32) + 0xe);
     World_TrackRoom(*room, (const HalVec3*)v, &to, room, 0, 0, 1);
     V3(0) = to;
 }

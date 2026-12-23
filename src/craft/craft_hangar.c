@@ -61,7 +61,7 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
             other = choice;
         v[0x37e] = choice;
         v[0x37d] = other;
-        void* door[2];
+        void* P32 door[2];
         Hangar_GetLocators(VU(0x378), c->type, &door[0], &door[1]);
         const void* from = door[other];
         if (!from)
@@ -95,8 +95,8 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         for (; i < Hangar_Count(); i++) {
             if (!Hangar_IsOpen(i))
                 continue;
-            void* door0;
-            void* door1;
+            void* P32 door0;
+            void* P32 door1;
             Hangar_GetLocators(i, c->type, &door0, &door1);
             if (!door0 && !door1)
                 return 0;

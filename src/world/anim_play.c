@@ -34,22 +34,22 @@ typedef struct AnimTrack {
     char     name[8];           // +04 of the node
     u32      unk_0c;
     u32      numPos;            // +10
-    AnimKey* pos;               // +14
+    AnimKey* P32 pos;               // +14
     u32      numRot;            // +18
-    AnimKey* rot;               // +1c radians
+    AnimKey* P32 rot;               // +1c radians
 } AnimTrack;                    // 0x20
 
 // What ModelDef.unk_40 points at.
 typedef struct AnimData {
-    ModelDef*  def;             // +00
+    ModelDef* P32  def;             // +00
     char       name[0x10];      // +04
     f32        scale[3];        // +14 of the positions
     f32        start;           // +20
     f32        end;             // +24
     u32        numTracks;       // +28
-    AnimTrack* tracks;          // +2c
+    AnimTrack* P32 tracks;          // +2c
     u32        numKeys;         // +30
-    u16      (*keys)[4];        // +34 frame, then 1 or 0xffff at the ends of a span, unk, whether it is a mark
+    u16      (* P32 keys)[4];        // +34 frame, then 1 or 0xffff at the ends of a span, unk, whether it is a mark
 } AnimData;
 
 // A stretch of the animation that is played as one, with the frames in it that are told of.
@@ -72,7 +72,7 @@ enum {
 
 typedef struct AnimState {
     u32       flags;            // +00
-    AnimSpan* spans;            // +04
+    AnimSpan* P32 spans;            // +04
     u16       span, nextSpan;   // +08
     u16       mark, nextMark;   // +0c
     f32       time, nextTime;   // +10 frames
@@ -149,8 +149,8 @@ u32 __fastcall Anim_Sample(const AnimTrack* track, HalVec3* pos, f32 time, HalVe
         const AnimKey* keys = track->pos;
         if (!(time >= keys[0].t))
             time = keys[0].t;
-        else if (time > keys[track->numPos - 1].t)
-            time = keys[track->numPos - 1].t;
+        else if (time > keys[(s32)(track->numPos - 1)].t)
+            time = keys[(s32)(track->numPos - 1)].t;
         const AnimKey* key = Anim_KeyAt(track->pos, track->numPos, time);
         if (__builtin_fabsl((long double)time - key->t) > 0.0f ||
             __builtin_isnan((long double)time - key->t))
@@ -163,8 +163,8 @@ u32 __fastcall Anim_Sample(const AnimTrack* track, HalVec3* pos, f32 time, HalVe
         const AnimKey* keys = track->rot;
         if (!(time >= keys[0].t))
             time = keys[0].t;
-        else if (time > keys[track->numRot - 1].t)
-            time = keys[track->numRot - 1].t;
+        else if (time > keys[(s32)(track->numRot - 1)].t)
+            time = keys[(s32)(track->numRot - 1)].t;
         const AnimKey* key = Anim_KeyAt(track->rot, track->numRot, time);
         if (__builtin_fabsl((long double)time - key->t) > 0.0f ||
             __builtin_isnan((long double)time - key->t))

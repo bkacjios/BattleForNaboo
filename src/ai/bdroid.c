@@ -31,7 +31,7 @@
 #define g_BdroidSpan10End       RE_GLOBAL(0x00549C6A, u16)
 #define g_BdroidCache           RE_ADDR(0x00549CE8)               // BdroidPose[8]
 #define g_BdroidFrame           RE_GLOBAL(0x00549D28, u32)
-#define g_PlayerCraft           RE_ARRAY(0x0054C700, u8*)         // +0x6c the variables of the craft object
+#define g_PlayerCraft           RE_ARRAY(0x0054C700, u8* P32)         // +0x6c the variables of the craft object
 
 u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags);
 
@@ -54,7 +54,7 @@ enum {
 // A pose of the walk another droid was given this frame.
 typedef struct BdroidPose {
     f32 rate;
-    ModelInst* inst;
+    ModelInst* P32 inst;
 } BdroidPose;
 
 static inline long double Bdroid_Sqrt(long double a)
@@ -94,10 +94,10 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
                                              0x3f7b06b3, 0x3ead3544, 0x3f6f4278, 0xbde0f12c };
             u8* def = (u8*)Model_Find("bdroid_st");
             for (s32 i = 0; i < 9; i++)
-                RE_AT(RE_AT(def + 0x34, u8*) + 8 + i * 4, u32) = standing[i];
+                RE_AT(RE_AT(def + 0x34, u8* P32) + 8 + i * 4, u32) = standing[i];
             def = (u8*)Model_Find("bdroid_kn");
             for (s32 i = 0; i < 9; i++)
-                RE_AT(RE_AT(def + 0x34, u8*) + 8 + i * 4, u32) = kneeling[i];
+                RE_AT(RE_AT(def + 0x34, u8* P32) + 8 + i * 4, u32) = kneeling[i];
         }
         return 0;
     }
@@ -222,7 +222,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
                         // Another droid was posed like this: take its matrices.
                         u8* from = (u8*)cache[i].inst + 0x68;
                         u8* to = (u8*)b->inst + 0x68;
-                        s32 nodes = RE_AT(RE_AT((u8*)b->inst->def + 0x14, const u8*), u16) - 1;
+                        s32 nodes = RE_AT(RE_AT((u8*)b->inst->def + 0x14, const u8* P32), u16) - 1;
                         for (; nodes > 0; nodes--, from += sizeof(ModelInstNode), to += sizeof(ModelInstNode))
                             hal_MemCopy(to, from, sizeof(HalMatrix));
                     } else {
@@ -627,7 +627,7 @@ u8 __fastcall AiBdroid_Update(AiBdroid* b, const FxUpdate* u)
     if (b->state == BDROID_IDLE || b->state == BDROID_WALK) {
         const f32 alertRange = RE_AT((const u8*)b->actor + 0xac, f32);
         if (alertRange > 0.0f) {
-            const HalVec3* craft = RE_AT(g_PlayerCraft[0] + 0x6c, const HalVec3*);
+            const HalVec3* craft = RE_AT(g_PlayerCraft[0] + 0x6c, const HalVec3* P32);
             long double x = (long double)craft->x - pos->x;
             long double y = (long double)craft->y - pos->y;
             long double z = (long double)craft->z - pos->z;
@@ -844,7 +844,7 @@ u8 __thiscall AiBdroid_Slide(AiBdroid* b, f32 dt)
         if (World_HitRoom(((const ModelInst*)obj->inst)->unk_0e, &from, &step, &hit, 0xff))
             return 1;
         ModelInst* placed = obj->inst;
-        World_TrackRoom(placed->unk_0e, &from, &to, &placed->unk_0e, 0, (u32)(uintptr_t)&centre, 1);
+        World_TrackRoom(placed->unk_0e, &from, &to, &placed->unk_0e, 0.0f, &centre, 1);
     }
     if (StaticActors_HitSegment(&from, &step, &hit, 1.0f))
         return 1;

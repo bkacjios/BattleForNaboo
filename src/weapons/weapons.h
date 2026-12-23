@@ -7,7 +7,7 @@
 // Creation record of a projectile object (MSG_CREATE data).
 typedef struct ProjectileParams {
     HalVec3 size;               /* +0x00 */
-    const ObjFrame* frame;      /* +0x0c launch frame */
+    const ObjFrame* P32 frame;      /* +0x0c launch frame */
     f32 speed;                  /* +0x10 */
     s32 type;                   /* +0x14 0 to 13 */
     s32 ownerId;                /* +0x18 object id, 0xffff = none */

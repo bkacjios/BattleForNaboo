@@ -53,7 +53,7 @@ typedef struct CraftVars {
     s32 unk_110;
     s32 unk_114;
     s32 type;                   /* +0x118 */
-    void* tune;                 /* +0x11c the CraftTuning_ function */
+    void* P32 tune;                 /* +0x11c the CraftTuning_ function */
     u32 unk_120;                /* +0x120 */
 } CraftVars;                    /* 0x124 */
 

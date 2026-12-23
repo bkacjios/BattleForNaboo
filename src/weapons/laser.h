@@ -42,7 +42,7 @@ typedef struct LaserVars {
 // Data of MSG_UPDATE as a laser reads it.
 typedef struct LaserUpdate {
     f32 seconds;
-    const HalVec3* listener;    /* +0x04 */
+    const HalVec3* P32 listener;    /* +0x04 */
 } LaserUpdate;
 
 // Data of the message 8, as far as a laser reads it.
@@ -57,7 +57,7 @@ typedef struct LaserModifyMsg {
 
 // The drawing data of one bolt, one of 32 records at the start of DebrisState.
 typedef struct LaserMesh {
-    void* next;                 /* +0x00 in the view's list */
+    void* P32 next;                 /* +0x00 in the view's list */
     u8 unk_04[0x10];
     HalMatrix matrix;           /* +0x14 */
     u8 unk_44[0xc];

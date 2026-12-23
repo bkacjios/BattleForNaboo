@@ -9,10 +9,10 @@
 
 #define g_MsgSerial          RE_GLOBAL(0x0053D458, u16)
 #define g_LastThreadId       RE_GLOBAL(0x0053D45C, u32)
-#define g_ThreadList         RE_GLOBAL(0x0053D460, GsysThread*)
+#define g_ThreadList         RE_GLOBAL(0x0053D460, GsysThread* P32)
 #define g_ThreadCS           ((CRITICAL_SECTION*)RE_ADDR(0x0053D468))
 #define g_ThreadsInitialized RE_GLOBAL(0x0053D480, u8)
-#define g_hAdoptedThread     RE_GLOBAL(0x0057A8F4, HANDLE)
+#define g_hAdoptedThread     RE_GLOBAL(0x0057A8F4, HANDLE P32)
 
 static GsysThread* FindThread(u32 id)
 {
@@ -123,7 +123,7 @@ u32 __stdcall gsys_CreateThread(u16 msgSlots, u32 stackSize, u8 priority, void* 
         gsys_ErrorPrintf("gsys_CreateThread(): Failed to set thread priority!\n");
         TerminateThread(t->hThread, 0);
 #ifdef RE_FIXES
-        GsysThread** link = &g_ThreadList;
+        GsysThread* P32* link = &g_ThreadList;
         while (*link != t)
             link = &(*link)->next;
         *link = t->next;

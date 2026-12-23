@@ -8,8 +8,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define g_TextLines     RE_GLOBAL(0x005423D8, char**)   // sorted by key; the text follows the key's NUL
-#define g_TextBuffer    RE_GLOBAL(0x005423DC, char*)
+#define g_TextLines     RE_GLOBAL(0x005423D8, char* P32* P32)   // sorted by key; the text follows the key's NUL
+#define g_TextBuffer    RE_GLOBAL(0x005423DC, char* P32)
 #define g_TextLineCount RE_GLOBAL(0x005423E0, s32)
 
 // The game's own runtime: the buffers are allocated and freed in different functions, and equal keys end up in the
@@ -25,13 +25,13 @@ enum { TEXT_MAGIC = 0x454E4352 /* "RCNE" */, TEXT_KEY = 0xDD };
 
 static int __cdecl CompareKeys(const void* a, const void* b)
 {
-    return strcmp(*(const char* const*)a, *(const char* const*)b);
+    return strcmp(*(const char* P32 const*)a, *(const char* P32 const*)b);
 }
 RE_HOOK(0x0042B650, CompareKeys);
 
 // The runtime's character classes. Quirk: indexed with a signed char, so characters from 0x80 up read the data in front
 // of the table, and some of them count as digits.
-#define g_CtypeTable RE_GLOBAL(0x00534AB0, const u16*)
+#define g_CtypeTable RE_GLOBAL(0x00534AB0, const u16* P32)
 #ifdef RE_FIXES
 static bool IsDigit(char c) { return (g_CtypeTable[(u8)c] & 4) != 0; }
 static bool IsHexDigit(char c) { return (g_CtypeTable[(u8)c] & 0x80) != 0; }
@@ -138,7 +138,7 @@ u32 __fastcall TextTable_Load(const char* fileName)
         g_TextLineCount++;
     } while (p < end - 1);
 
-    g_TextLines = (char**)crt_malloc(g_TextLineCount * sizeof(char*));
+    g_TextLines = (char* P32*)crt_malloc(g_TextLineCount * sizeof(char* P32));
     char* line = g_TextBuffer;
     s32 n = 0;
     do {
@@ -155,7 +155,7 @@ u32 __fastcall TextTable_Load(const char* fileName)
         g_TextLines[n++] = line;
         line = p;
     } while (line < end - 1);
-    crt_qsort(g_TextLines, g_TextLineCount, sizeof(char*), (CompareFn)RE_CODE(0x0042B650));
+    crt_qsort(g_TextLines, g_TextLineCount, sizeof(char* P32), (CompareFn)RE_CODE(0x0042B650));
     return 1;
 }
 RE_HOOK(0x0042B440, TextTable_Load);
@@ -175,11 +175,11 @@ void __cdecl TextTable_Free(void)
 RE_HOOK(0x0042B6A0, TextTable_Free);
 
 // The text for a key (upper case), NULL if there is none or it is empty.
-char* __fastcall TextTable_Find(const char* key)
+char* __fastcall TextTable_Find(const char* P32 key)
 {
     if (key == NULL || key[0] == 0)
         return NULL;
-    char** line = (char**)crt_bsearch(&key, g_TextLines, g_TextLineCount, sizeof(char*), (CompareFn)RE_CODE(0x0042B650));
+    char* P32* line = (char* P32*)crt_bsearch(&key, g_TextLines, g_TextLineCount, sizeof(char* P32), (CompareFn)RE_CODE(0x0042B650));
     if (line == NULL)
         return NULL;
     char* text = *line + strlen(*line) + 1;

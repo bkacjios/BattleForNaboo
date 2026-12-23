@@ -21,9 +21,9 @@ _Static_assert(sizeof(LevelStats) == 24, "LevelStats");
 
 // What is drawn in one view. The start is what the handlers see as ModelView.
 typedef struct DrawView {
-    HalView* view;              // +0x00
-    ModelCamera* camera;        // +0x04 NULL = not used
-    HalNode* lists[6];          // +0x08
+    HalView* P32 view;              // +0x00
+    ModelCamera* P32 camera;        // +0x04 NULL = not used
+    HalNode* P32 lists[6];          // +0x08
     HalNode  farNode;           // +0x20
     HalNode  nearNode;          // +0x30
     HalNodeData farData;        // +0x40
@@ -36,7 +36,7 @@ _Static_assert(sizeof(DrawView) == 0x148, "DrawView");
 // Argument of the update message.
 typedef struct UpdateMsg {
     f32 dt;
-    ModelCamera* cameras[2];
+    ModelCamera* P32 cameras[2];
 } UpdateMsg;
 
 void __cdecl GameLoop_BeforeFlip(void);

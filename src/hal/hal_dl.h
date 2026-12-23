@@ -5,7 +5,7 @@
 #include "hal/hal.h"
 
 // Last usable byte of the block being written.
-#define g_halDLEnd RE_GLOBAL(0x00616D04, u8*)
+#define g_halDLEnd RE_GLOBAL(0x00616D04, u8* P32)
 
 // Room for a command of `size` bytes at p: p, or the start of a new block after a "next block" command (0xff).
 // Quirk: a failed allocation is not noticed.

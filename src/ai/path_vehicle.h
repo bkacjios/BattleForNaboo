@@ -16,8 +16,8 @@ enum {
 
 // The object's variables (obj->mem).
 typedef struct AiPathVehicle {
-    const LevelActor* actor;    // +00
-    AiRec* ai;                  // +04
+    const LevelActor* P32 actor;    // +00
+    AiRec* P32 ai;                  // +04
     SND_EMITTER em;             // +08 engine
     u8 emitterOn;               // +50
     u8 unk_51;
@@ -33,7 +33,7 @@ typedef struct AiPathVehicle {
     f32 frameDist;              // +64 above 0: drawn by its frame, with this added to the distance scale
     f32 wreckTime;              // +68
     s32 group[2];               // +6c the locator groups "gn1", "gn2"
-    struct GroundShadow* shadow; // +74
+    struct GroundShadow* P32 shadow; // +74
     u8 colour[3];               // +78
     u8 loopSlot;                // +7b in AiLoopSlots, 0xff none
     f32 nearDist2;              // +7c within it the pass-by sound can play

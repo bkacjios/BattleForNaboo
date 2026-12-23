@@ -9,7 +9,7 @@
 
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_ParticleTex       RE_GLOBAL(0x00559B84, u16*)
+#define g_ParticleTex       RE_GLOBAL(0x00559B84, u16* P32)
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -30,9 +30,9 @@ typedef struct ParticleLife {
 typedef struct Emitter {
     u32 unk_00;                     // 0xffffffff
     u8 unk_04[4];
-    struct Emitter* next;           // +08
-    ParticleLife* lives;            // +0c
-    s16 (*velocities)[4];           // +10
+    struct Emitter* P32 next;           // +08
+    ParticleLife* P32 lives;            // +0c
+    s16 (* P32 velocities)[4];           // +10
     u32 unk_14;
     EngineParticle particles[PARTICLES];   // +18
 } Emitter;                          // 0x118
@@ -45,10 +45,10 @@ typedef struct EnginePrim {
     f32 width, height;              // +08
     u8 color[4];                    // +10
     u32 uv;                         // +14
-    u16 (*indices)[2];              // +18
+    u16 (* P32 indices)[2];              // +18
     u16 unk_1c, unk_1e;             // +1c
     f32 size, sizeY;                // +20
-    Emitter* emitters;              // +28
+    Emitter* P32 emitters;              // +28
     f32 frameTime;                  // +2c
     u16 unk_30, unk_32, unk_34;
     u8 unk_36[0x12];
@@ -57,10 +57,10 @@ typedef struct EnginePrim {
 } EnginePrim;                       // 0x58
 
 typedef struct Engine {
-    struct Engine* next;            // +00 in ModelView
+    struct Engine* P32 next;            // +00 in ModelView
     u8 unk_04[8];
-    HalObject** objectPtr;          // +0c
-    HalObject* object;              // +10
+    HalObject* P32* P32 objectPtr;          // +0c
+    HalObject* P32 object;              // +10
     HalMatrix matrix;               // +14
     u8 obj[0x50];                   // +44 HalObject
     EnginePrim prim;                // +94
@@ -78,12 +78,12 @@ _Static_assert(__builtin_offsetof(Engine, lives) == 0x554, "Engine");
 _Static_assert(__builtin_offsetof(Engine, velocities) == 0x964, "Engine");
 
 typedef struct HangarEngines {
-    ModelInst* inst;
+    ModelInst* P32 inst;
     ObjFrame frame;                 // +04 scratch: where an engine is
     u8 unk_28[0xc];                 // the frame is copied as a body, 0x30 bytes
     u32 craft;                      // +34
     Engine engines[ENGINES];        // +38
-    ModelInstNode* nodes[ENGINES];  // +29c8
+    ModelInstNode* P32 nodes[ENGINES];  // +29c8
     s16 centres[ENGINES][4];        // +29d8
     u8 count;                       // +29f8
     u8 closing;                     // +29f9 frames until freed
@@ -91,7 +91,7 @@ typedef struct HangarEngines {
 } HangarEngines;
 _Static_assert(sizeof(HangarEngines) == 0x29fc, "HangarEngines");
 
-#define g_Engines           RE_GLOBAL(0x0055D27C, HangarEngines*)
+#define g_Engines           RE_GLOBAL(0x0055D27C, HangarEngines* P32)
 
 static void InitEmitters(Engine* e)
 {
@@ -165,7 +165,7 @@ void __cdecl HangarEngines_InitParticles(void)
         e->objectPtr = &e->object;
         e->object = object;
         *(u32*)(e->obj + 8) = 0x320200;
-        *(EnginePrim**)(e->obj + 0x20) = p;
+        *(EnginePrim* P32*)(e->obj + 0x20) = p;
     }
 }
 RE_HOOK(0x004EEF50, HangarEngines_InitParticles);
@@ -188,13 +188,13 @@ void __fastcall HangarEngines_Create(ModelInst* inst, const ObjFrame* frame, u32
     for (u8 i = 0; i < ENGINES; i++) {
         char name[16];
         crt_sprintf(name, (const char*)RE_ADDR(0x0053253C), 'a' + i);    // "eng_%c"
-        HalObject* own;
+        HalObject* P32 own;
         ModelObjectName* o = Model_GetObject(g_Engines->inst, name, &own);
         if (o == NULL)
             break;
         g_Engines->nodes[i] = &g_Engines->inst->nodes[(u8)o->name[7]];
         g_Engines->count++;
-        const s16* v = *(const s16* const*)((const u8*)o->object + 0x24);
+        const s16* v = *(const s16* P32 const*)((const u8*)o->object + 0x24);
         s32 x = 0, y = 0, z = 0;
         for (int k = 0; k < 4; k++, v += 4) {
             x += v[0];
@@ -238,7 +238,7 @@ void __fastcall HangarEngines_Draw(ModelView* views)
         Engine* e = &g_Engines->engines[i];
         e->prim.frameTime = *(const f32*)((const u8*)views + 0x290);
         Frame_ToMatrixScaled(&e->matrix, &g_Engines->frame, &scale);
-        Engine** head = (Engine**)((u8*)views + 0x14);
+        Engine* P32* head = (Engine* P32*)((u8*)views + 0x14);
         e->next = *head;
         *head = e;
     }

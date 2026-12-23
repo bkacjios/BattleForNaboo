@@ -13,7 +13,7 @@ enum {
 // A craft on the carousel.
 typedef struct HangarCraft {
     u32 craft;              // +00
-    ModelInst* inst;        // +04
+    ModelInst* P32 inst;        // +04
     HalVec3 pos;            // +08
     f32 angle;              // +14 place on the carousel, degrees
     f32 height;             // +18
@@ -25,15 +25,15 @@ _Static_assert(sizeof(HangarCraft) == 0x24, "HangarCraft");
 typedef struct Hangar {
     ObjFrame frame;                  // +000
     u8 unk_frame[0x30 - sizeof(ObjFrame)];
-    ModelInst* inst;                 // +030 while its locators are read
-    u8* actor;                       // +034 LevelActor
+    ModelInst* P32 inst;                 // +030 while its locators are read
+    u8* P32 actor;                       // +034 LevelActor
     u32 flags;                       // +038
     u32 numCrafts;                   // +03c
     HangarCraft crafts[HANGAR_CRAFTS]; // +040
     f32 spin;                        // +1f0 of the craft on show, degrees
     u32 current;                     // +1f4 the craft in front
     u32 next;                        // +1f8 and the one the carousel turns to
-    HalLight* lights;                // +1fc
+    HalLight* P32 lights;                // +1fc
     u8 unk_200[4];
     u8 unk_204;
     u8 unk_205[0x220 - 0x205];
@@ -65,7 +65,7 @@ _Static_assert(__builtin_offsetof(Hangar, ready) == 0x4cc, "Hangar");
 
 u8 __fastcall Hangar_CraftFits(const u8* obj, u32 wingman);
 u32 __cdecl Hangar_Count(void);
-void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void** first, void** second);
+void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void* P32* first, void* P32* second);
 u8 __cdecl Hangar_GetChoice(void);
 u8 __fastcall Hangar_IsOpen(u32 hangar);
 void __cdecl Hangar_AllowAll(void);

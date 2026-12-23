@@ -13,22 +13,22 @@
 
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
-#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16*)
+#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
-#define g_ShockModelNames  RE_ARRAY(0x00532550, const char*)
-#define g_ShockModels      RE_ARRAY(0x005587AC, u8*)
-#define g_ShockFrames      RE_ARRAY(0x005587BC, HalObject*)
+#define g_ShockModelNames  RE_ARRAY(0x00532550, const char* P32)
+#define g_ShockModels      RE_ARRAY(0x005587AC, u8* P32)
+#define g_ShockFrames      RE_ARRAY(0x005587BC, HalObject* P32)
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
-#define g_WaterModel       RE_GLOBAL(0x00559720, u8*)
-#define g_WakeModel        RE_GLOBAL(0x0055986C, u8*)
+#define g_WaterModel       RE_GLOBAL(0x00559720, u8* P32)
+#define g_WakeModel        RE_GLOBAL(0x0055986C, u8* P32)
 #define g_WaterFrames      RE_ARRAY(0x00559730, u16)
-#define g_WaterCopies      RE_ARRAY(0x005598BC, HalObject*)
-#define g_WakeCopies       RE_ARRAY(0x005598D4, HalObject*)
+#define g_WaterCopies      RE_ARRAY(0x005598BC, HalObject* P32)
+#define g_WakeCopies       RE_ARRAY(0x005598D4, HalObject* P32)
 #define g_SmokeForce       RE_GLOBAL(0x00559848, ParticleForce)
 #define g_DustForce        RE_GLOBAL(0x00559870, ParticleForce)
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_SplashForce      RE_GLOBAL(0x00559898, ParticleForce)
-#define g_GlowData         RE_GLOBAL(0x00558590, u8*)
+#define g_GlowData         RE_GLOBAL(0x00558590, u8* P32)
 
 // The strip of seven polygons that all effects of one kind share.
 #define g_StripLink        RE_ARRAY(0x00558598, u32)
@@ -39,12 +39,13 @@
 
 #define g_GlowStamp        RE_GLOBAL(0x00559318, u32)
 #define g_GlowFrameFreeCount   RE_GLOBAL(0x0055931C, u16)
-#define g_GlowFrameFree        RE_GLOBAL(0x00559320, u16*)
+#define g_GlowFrameFree        RE_GLOBAL(0x00559320, u16* P32)
 #define g_Unk559324        RE_GLOBAL(0x00559324, u32)
 #define g_GlowSetCount   RE_GLOBAL(0x00559328, u32)
 #define g_GlowFree         RE_ARRAY(0x0055932C, u8)
 #define g_GlowFreeCount    RE_GLOBAL(0x00558810, u8)
-#define g_GlowFrames        RE_GLOBAL(0x00558594, void*)
+RE_VAR(0x00558594, void* P32, g_GlowFrames);
+RE_VAR_DEF(0x00558594, 4, void* P32, g_GlowFrames);
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x004DDD90, void, __cdecl, Sfx_Unk_4DDD90, (void));
@@ -54,8 +55,7 @@ void __cdecl Sfx_InitPools(void)
 {
     g_GlowStamp = 0xFFFFFFFF;
     g_GlowFrameFreeCount = 0x80;
-    for (u32 addr = RE_ADDR(0x00532908); addr < RE_ADDR(0x00532998); addr += 0x18) {
-        u32* e = (u32*)(uintptr_t)addr;
+    for (u32* e = RE_ARRAY(0x00532908, u32); e < RE_ARRAY(0x00532998, u32); e += 6) {
         e[0] = e[-4];
         e[1] = 0;
     }

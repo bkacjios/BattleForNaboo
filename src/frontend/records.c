@@ -20,10 +20,10 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 
 // A player of the list, ready to print.
 typedef struct RecordRow {
-    const char* number;             /* +0x00 */
+    const char* P32 number;             /* +0x00 */
     char name[4];                   /* +0x04 */
-    const char* level;              /* +0x08 the last one played */
-    const char* rank;               /* +0x0c */
+    const char* P32 level;              /* +0x08 the last one played */
+    const char* P32 rank;               /* +0x0c */
     char medals[3][3];              /* +0x10 how many of each kind */
     char platinum[3];               /* +0x19 one space when there are none */
 } RecordRow;                        /* 0x1c */
@@ -43,21 +43,21 @@ enum { MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, 
 enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };  // of g_LoopFlags: the game is over
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-#define g_HudFont           RE_GLOBAL(0x00555FE4, Font*)
+#define g_HudFont           RE_GLOBAL(0x00555FE4, Font* P32)
 #define g_RecordPictures    RE_ARRAY(0x0052ECA8, Picture)       // [8]
 #define g_RecordRects       RE_ARRAY(0x0052ED50, MenuRect)      // [8]
 #define g_RecordAnims       RE_ARRAY(0x0052EDD0, MenuAnim)      // [8]
 #define g_RecordLines       RE_ARRAY(0x0052EEB0, MenuLine)      // [15]
 #define g_BlankLine         RE_ARRAY(0x0052F214, char)          // one space
-#define g_IconTiles         RE_GLOBAL(0x00555D10, u16*)         // [MAX_ICONS]
+#define g_IconTiles         RE_GLOBAL(0x00555D10, u16* P32)         // [MAX_ICONS]
 #define g_SheetShown        RE_GLOBAL(0x00555D14, u32)          // the first row of the sheet on screen
-#define g_RecordRows        RE_GLOBAL(0x00555D18, RecordRow*)   // one for each record
+#define g_RecordRows        RE_GLOBAL(0x00555D18, RecordRow* P32)   // one for each record
 #define g_RecordsResult     RE_GLOBAL(0x00555D1C, u8)
 #define g_SheetTime         RE_GLOBAL(0x00555D20, f32)          // until the sheet turns by itself
 #define g_Turn              RE_GLOBAL(0x00555D24, f32)          // of the sheet: fades out to 0.5, in to 1
 #define g_EraseAnswer       RE_GLOBAL(0x00555D28, u32)          // 0 yes
 #define g_Unused555D2C      RE_GLOBAL(0x00555D2C, u8)
-#define g_IconPositions     RE_GLOBAL(0x00555D30, s16*)         // x, y of each icon
+#define g_IconPositions     RE_GLOBAL(0x00555D30, s16* P32)         // x, y of each icon
 #define g_BottomItem        RE_GLOBAL(0x00555D34, u32)          // 0 erase, 1 back
 #define g_Sheet             RE_GLOBAL(0x00555D38, u32)          // its first row: 0 or 5
 
@@ -484,7 +484,7 @@ void __cdecl Records_BuildRows(void)
 RE_HOOK(0x004B75B0, Records_BuildRows);
 
 // Prints one column of five rows.
-static void PrintColumn(u32 line, const char* const column[PER_SHEET], s32 appendTo)
+static void PrintColumn(u32 line, const char* P32 const column[PER_SHEET], s32 appendTo)
 {
     char text[0x200];
     crt_sprintf(text, "%s\n%s\n%s\n%s\n%s", column[0], column[1], column[2], column[3], column[4]);
@@ -492,7 +492,7 @@ static void PrintColumn(u32 line, const char* const column[PER_SHEET], s32 appen
 }
 
 #define COLUMN(member) \
-    (const char* const[PER_SHEET]){ rows[0].member, rows[1].member, rows[2].member, rows[3].member, rows[4].member }
+    (const char* P32 const[PER_SHEET]){ rows[0].member, rows[1].member, rows[2].member, rows[3].member, rows[4].member }
 
 // Writes the five rows from `first` on, and places an icon for each kind of medal.
 void __fastcall Records_ShowSheet(u32 first)

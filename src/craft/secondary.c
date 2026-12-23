@@ -8,8 +8,8 @@
 #define g_QupaColors    RE_ARRAY(0x00559BC4, u8)            // 8 ramps of 64 RGBA colours
 #define g_QupaRampA     RE_ARRAY(0x0055A3C4, u16)           // [64][2]
 #define g_QupaRampB     RE_ARRAY(0x0055A4C4, u16)           // [64][2]
-#define g_TextureNames  RE_ARRAY(0x00532BF0, const char*)   // [10]
-#define g_GameConfig    RE_GLOBAL(0x0054C700, u8*)
+#define g_TextureNames  RE_ARRAY(0x00532BF0, const char* P32)   // [10]
+#define g_GameConfig    RE_GLOBAL(0x0054C700, u8* P32)
 #define g_ConfigFlags   RE_GLOBAL(0x0054C694, u8)
 #define g_Unk_543074    RE_GLOBAL(0x00543074, u32)
 
@@ -186,7 +186,7 @@ void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
         case 8: upgraded = (g_ConfigFlags >> 3) & 1; break;
         }
     }
-    const u8* craft = *(const u8* const*)(g_GameConfig + 0x6C);
+    const u8* craft = *(const u8* P32 const*)(g_GameConfig + 0x6C);
     Secondary_Init(unit, g_GameConfig[0x110], craft[0x150], upgraded, (u8)loadTextures);
 }
 RE_HOOK(0x004E1630, Secondary_InitFromConfig);

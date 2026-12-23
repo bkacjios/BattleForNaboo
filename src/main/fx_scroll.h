@@ -4,7 +4,7 @@
 #include "hal/hal.h"
 
 typedef struct FxScrollSet {
-    u8* items[16];          // +00
+    u8* P32 items[16];          // +00
     u16 count;              // +40
     u16 material;           // +42
     s32 u;                  // +44 scroll, 1024 = 1.0

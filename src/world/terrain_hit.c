@@ -11,16 +11,16 @@
 #define g_SecondPass    RE_GLOBAL(0x005423EC, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)           // [4]
-#define g_Map           RE_GLOBAL(0x00543120, GroundMap*)
-#define g_CellLists     RE_GLOBAL(0x00543124, const u16*)
+#define g_Map           RE_GLOBAL(0x00543120, GroundMap* P32)
+#define g_CellLists     RE_GLOBAL(0x00543124, const u16* P32)
 #define g_MapScaleX     RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleY     RE_GLOBAL(0x0054312C, f32)
 #define g_MapScaleZ     RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX    RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginY    RE_GLOBAL(0x00543138, f32)
 #define g_MapOriginZ    RE_GLOBAL(0x0054313C, f32)
-#define g_Obstacles     RE_GLOBAL(0x005499AC, const Obstacle*)
-#define g_QueryHeights  RE_GLOBAL(0x00549F30, const s8*)
+#define g_Obstacles     RE_GLOBAL(0x005499AC, const Obstacle* P32)
+#define g_QueryHeights  RE_GLOBAL(0x00549F30, const s8* P32)
 #define g_QueryStride   RE_GLOBAL(0x00549F34, s32)
 
 // Sides of a square or a cell, by the direction in which they are crossed.
@@ -160,7 +160,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
     u8 found = 0;
     s32 bestSide = 0, bestBox = 0;
     u32 bestIndex = 0;
-    const ObstacleBox* boxes;
+    const ObstacleBox* P32 boxes;
 
     for (s32 i = 0; i < count; i++) {
         const u32 list = lists[i];

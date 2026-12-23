@@ -15,13 +15,13 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 RE_FUNC(0x00484A80, u8*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
 RE_FUNC(0x00484B00, void, __fastcall, Bitmap_Relocate, (void* base, void* bitmap));
 #define g_ShadowProbes    RE_GLOBAL(0x005571B8, u16)        // looks at the camera this frame, at most 3
-#define g_ShadowTransform RE_GLOBAL(0x005571C0, const ObjFrame*)
+#define g_ShadowTransform RE_GLOBAL(0x005571C0, const ObjFrame* P32)
 #define g_ShadowMask      RE_GLOBAL(0x00557E4C, u16)
 #define g_ShadowFrame     RE_GLOBAL(0x00557E50, u32)
 #define g_ShadowQuads     RE_ARRAY(0x00532168, u8)          // [4][0x28] the template
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const u8*)
+#define g_Terrain         RE_GLOBAL(0x00543120, const u8* P32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -95,13 +95,13 @@ RE_HOOK(0x004CE160, Shadow_Create);
 
 typedef struct ShadowObj {
     HalVec3 position;
-    Shadow* shadow;
+    Shadow* P32 shadow;
     f32 alpha;
     f32 rate;               // alpha lost per unit of time
 } ShadowObj;
 
 typedef struct ShadowParams {
-    const f32* transform;
+    const f32* P32 transform;
     u32 width;
     u32 length;
     u16 kind;

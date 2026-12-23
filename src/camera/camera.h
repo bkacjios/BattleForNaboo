@@ -49,9 +49,9 @@ typedef struct Camera {
     u16 room;                   /* +0x174 */
     u16 unk_176;
     f32 unk_178;
-    void *unk_17c;              /* the first joystick's state */
-    void *update;               /* +0x180 CameraUpdateFn */
-    void *init;                 /* +0x184 CameraInitFn, one per mode */
+    void * P32 unk_17c;              /* the first joystick's state */
+    void * P32 update;               /* +0x180 CameraUpdateFn */
+    void * P32 init;                 /* +0x184 CameraInitFn, one per mode */
 } Camera;
 
 typedef void (__fastcall *CameraUpdateFn)(Camera *cam, u8 first, f32 dt);

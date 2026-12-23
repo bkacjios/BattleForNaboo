@@ -12,14 +12,14 @@
 enum { JUNK = 0xC5, BLOCKS = 8192, OWNERS = 1024, WORDS = 0x800 };
 
 typedef struct Block {
-    u32* p;
+    u32* P32 p;
     u32 size;
-    const void* who;
+    const void* P32 who;
     u32 frame;
 } Block;
 
 typedef struct Owner {
-    const void* who;
+    const void* P32 who;
     u32 size;
     u32 junk[WORDS / 32];
 } Owner;

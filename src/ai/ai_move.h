@@ -27,9 +27,9 @@ typedef struct AiPathDef {
     HalVec3 pos;                /* +0x10 origin of the spline points */
     s32 numPoints;              /* +0x1c */
     u32 unk_20;
-    f32* lengths;               /* +0x24 as many floats; [n - 2] the speed, [n - 3] the length */
+    f32* P32 lengths;               /* +0x24 as many floats; [n - 2] the speed, [n - 3] the length */
     s32 numEvents;              /* +0x28 */
-    AiPathEvent* events;        /* +0x2c */
+    AiPathEvent* P32 events;        /* +0x2c */
     u32 users;                  /* +0x30 head of the list in g_AiPathUsers, 0xffff none */
     u8  unk_34[0x10];
     u32 endCounterRef;          /* +0x44 counter added to at the end */
@@ -93,13 +93,13 @@ typedef struct AiPathState {
     f32 weaveScale;             /* +0x008 */
     HalVec3 groundUp;           /* +0x00c smoothed ground normal */
     s32 numPoints;              /* +0x018 the spline: points and lengths */
-    f32* lengths;               /* +0x01c */
+    f32* P32 lengths;               /* +0x01c */
     f32 pathSpeed;              /* +0x020 */
     AiSplinePoint point;        /* +0x024 */
     u32 unk_64;
     s32 unk_68;                 /* -1 */
-    AiPathDef* path;            /* +0x06c */
-    AiPathDef* next;            /* +0x070 */
+    AiPathDef* P32 path;            /* +0x06c */
+    AiPathDef* P32 next;            /* +0x070 */
     f32 speed;                  /* +0x074 */
     f32 dist;                   /* +0x078 along the path */
     f32 speedFrom;              /* +0x07c */
@@ -198,7 +198,7 @@ typedef struct AiRoamState {
     f32 period;                 /* +0x24 0 = no random turns */
     f32 periodVar;              /* +0x28 */
     f32 randomRate;             /* +0x2c turn rate of a random turn */
-    AiRoamArea* area;           /* +0x30 */
+    AiRoamArea* P32 area;           /* +0x30 */
     u8  turning;                /* +0x34 */
     u8  turned;                 /* +0x35 */
 } AiRoamState;
@@ -227,9 +227,9 @@ typedef struct AiPathUser {
 void __cdecl AiSys_Init(void);
 void __cdecl AiSys_Shutdown(void);
 void __cdecl Ai_UpdateThreat(void);
-u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param);
+u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param);
 AiRec* __fastcall AiSys_AllocRec(s32 size);
-u8 __fastcall AiSys_Remove(AiRec** rec);
+u8 __fastcall AiSys_Remove(AiRec* P32* rec);
 void __fastcall AiSys_FreeRec(AiRec* ai);
 void __fastcall Ai_Destroyed(AiRec* ai);
 void __fastcall Ai_UpdateRoom(AiRec* ai);

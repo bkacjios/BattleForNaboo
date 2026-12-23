@@ -22,10 +22,10 @@ enum { POOL_SIZE = 0x200, TEXF_COLOURKEY = 0x8000, TEXF_MIPS = 0x100000, TEXF_AL
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-#define g_PoolTextures      RE_GLOBAL(0x005448E4, PoolTexture*)     // [POOL_SIZE]
+#define g_PoolTextures      RE_GLOBAL(0x005448E4, PoolTexture* P32)     // [POOL_SIZE]
 #define g_PoolRes           RE_GLOBAL(0x005448E8, s32)
 #define g_PoolCount         RE_GLOBAL(0x005448F4, u32)
-#define g_CheckerMips       RE_GLOBAL(0x005448F8, u8*)
+#define g_CheckerMips       RE_GLOBAL(0x005448F8, u8* P32)
 #define g_CheckerColours    RE_ARRAY(0x005234D4, u8)                // [3][2][4]
 
 void __cdecl TexPool_Init(void)

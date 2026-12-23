@@ -26,7 +26,7 @@ RE_FUNC(0x00497840, u8, __fastcall, Craft_Sweep,
         (CraftVars* c, const HalVec3* from, const HalVec3* step, WorldHit* hit, u32 mask));
 RE_FUNC(0x004A8830, u8, __fastcall, World_CrushObjects, (u16 room, ObjId id, const HalVec3* pos, f32 radius));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
-        (u16 room, const HalVec3* from, HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+        (u16 room, const HalVec3* from, HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
 
 typedef struct CollideMsg {
@@ -34,7 +34,7 @@ typedef struct CollideMsg {
     u16 kind;
     u16 damage;
     HalVec3 push;
-    const WorldHit* hit;
+    const WorldHit* P32 hit;
     s32 sound;                  // set by the receiver, below 0 for none
 } CollideMsg;
 
@@ -63,7 +63,7 @@ static inline long double Vec_Length(const HalVec3* v)
 
 static inline u16* Craft_Room(u8* v)
 {
-    return (u16*)(RE_AT(v + 0x30, u8*) + 0xe);
+    return (u16*)(RE_AT(v + 0x30, u8* P32) + 0xe);
 }
 
 // Sends `msg` and plays the sound the receiver chose.
@@ -100,12 +100,12 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, 
     msg.hit = hit;
     msg.sound = -2;
 
-    const u8* body = RE_AT(obj + 8, const u8*);
+    const u8* body = RE_AT(obj + 8, const u8* P32);
     const f32* moving = (const f32*)(body + 0x24);
     if (!(moving[0] < 0.0f || moving[0] > 0.0f) && !(moving[1] < 0.0f || moving[1] > 0.0f) &&
         !(moving[2] < 0.0f || moving[2] > 0.0f)) {
         msg.damage = 0;
-    } else if (RE_AT(obj + 0x10, void*)) {
+    } else if (RE_AT(obj + 0x10, void* P32)) {
         const HalVec3* nrm = &hit->normal;
         long double s = (long double)nrm->z * moving[2] + (long double)nrm->y * moving[1] +
                         (long double)nrm->x * moving[0];
@@ -143,7 +143,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, 
     msg.sound = -2;
     Collide_Send(p->objId[n], &msg, &hit->pos);
 
-    void* ai = RE_AT(obj + 0x10, void*);
+    void* ai = RE_AT(obj + 0x10, void* P32);
     return !(ai && Ai_GetHealth((AiRec*)ai) <= 0);
 }
 
@@ -189,7 +189,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
     HalVec3 plane[4];
     WorldHit hit;
     __builtin_memset(&hit, 0, sizeof hit);
-    Model_GetBoundingSphere(RE_AT(v + 0x30, ModelInst*));
+    Model_GetBoundingSphere(RE_AT(v + 0x30, ModelInst* P32));
     c->unk_120 &= ~0x40000u;
 
     u32 iter = 0;
@@ -315,7 +315,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 const HalVec3* thing = (const HalVec3*)((const u8*)g_StaticTable + 0x1c * (u32)hit.object);
                 HalVec3 below = { pos.x, hal_Rounded((long double)pos.y - 0.5f), pos.z };
                 WorldHit under;
-                if (!World_QueryStep(RE_AT(v + 0x30, ModelInst*), (void*)p->objId[n], &below, &step, 2.0f, &under,
+                if (!World_QueryStep(RE_AT(v + 0x30, ModelInst* P32), (void*)p->objId[n], &below, &step, 2.0f, &under,
                                      0x1ff)) {
                     V3(0) = below;
                     Vec_AddTo((HalVec3*)v, &step);
@@ -429,9 +429,9 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                         scraped = 1;
                     } else if (g_StartLevel == 0xe && type == 4 && HIT_ID(hit) != 0xffff) {
                         u8* obj = (u8*)Obj_Get(HIT_ID(hit));
-                        if (obj && RE_AT(obj + 0x10, void*) && RE_AT(obj + 0xc, u8*) &&
-                            RE_AT(RE_AT(RE_AT(obj + 0xc, u8*), u8*) + 0x40, u32) &&
-                            Model_GetBoundingSphere(RE_AT(obj + 0xc, ModelInst*))[3] > 100.0f) {
+                        if (obj && RE_AT(obj + 0x10, void* P32) && RE_AT(obj + 0xc, u8* P32) &&
+                            RE_AT(RE_AT(RE_AT(obj + 0xc, u8* P32), u8* P32) + 0x40, u32) &&
+                            Model_GetBoundingSphere(RE_AT(obj + 0xc, ModelInst* P32))[3] > 100.0f) {
                             damage = 5;
                             scraped = 1;
                         }

@@ -230,7 +230,7 @@ RE_HOOK(0x004772A0, Terrain_ShiftWindow);
 // Follows the camera, before the ground is drawn.
 void __fastcall Terrain_MoveWindow(DrawView* views)
 {
-    const u8* camera = RE_AT((u8*)views + 4, const u8*);
+    const u8* camera = RE_AT((u8*)views + 4, const u8* P32);
     const f32 x = hal_Rounded(((long double)g_MapOriginX + RE_AT(camera + 0x80, f32)) * g_MapScaleX * 0.25f);
     const f32 z = hal_Rounded(((long double)g_MapOriginZ + RE_AT(camera + 0x88, f32)) * g_MapScaleZ * 0.25f);
     const u8 plusX = x > g_WindowX, plusZ = z > g_WindowZ;

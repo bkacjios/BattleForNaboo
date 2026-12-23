@@ -10,7 +10,7 @@
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
 #define k_HalfPi            RE_GLOBAL(0x0051B610, double)
 #define k_Pi                RE_GLOBAL(0x0051A968, double)
 #define k_TwoPi             RE_GLOBAL(0x0051A958, double)
@@ -27,12 +27,12 @@ typedef struct PowerUpDef {
 } PowerUpDef;
 
 typedef struct PowerUpMem {
-    ModelInst* inst;
-    PowerUpDef* def;                // +04
+    ModelInst* P32 inst;
+    PowerUpDef* P32 def;                // +04
     ObjFrame frame;                 // +08
     HalVec3 velocity;               // +2c
-    ModelInstNode* node;            // +38 "PwrUp", turns and pulses
-    ModelNode* nodeDef;             // +3c
+    ModelInstNode* P32 node;            // +38 "PwrUp", turns and pulses
+    ModelNode* P32 nodeDef;             // +3c
     f32 radius;                     // +40
     f32 scale;                      // +44
     f32 bobSize;                    // +48
@@ -83,7 +83,7 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         long double y = home->y - off;
         m->frame.pos.y = (f32)y;
 
-        const f32* player = *(const f32* const*)(g_GameConfig + 0x6C);
+        const f32* player = *(const f32* P32 const*)(g_GameConfig + 0x6C);
         f32 dx = hal_Rounded((f32)((long double)player[0] - m->frame.pos.x));
         long double dy = player[1] - y;
         long double dz = (long double)player[2] - m->frame.pos.z;
@@ -122,7 +122,7 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
 static void Draw(PowerUpMem* m, ModelView* views)
 {
     const ModelNode* d = m->nodeDef;
-    HalMatrix* matrix = (HalMatrix*)(*(u8**)((u8*)m->node + 0xC) + 4);
+    HalMatrix* matrix = (HalMatrix*)(*(u8* P32*)((u8*)m->node + 0xC) + 4);
     hal_MtxIdentity(matrix);
     if (d->flags & 1)
         hal_MtxAddTranslation(matrix, -d->pivot.x, -d->pivot.y, -d->pivot.z);

@@ -31,9 +31,9 @@ _Static_assert(sizeof(DroidekaAnim) == 0x30, "DroidekaAnim");
 
 // The object's variables (obj->mem).
 typedef struct AiDroideka {
-    ModelInst* inst;            // +00
-    const LevelActor* actor;    // +04
-    AiRec* ai;                  // +08
+    ModelInst* P32 inst;            // +00
+    const LevelActor* P32 actor;    // +04
+    AiRec* P32 ai;                  // +08
     DroidekaAnim anim;          // +0c
     SND_EMITTER em;             // +3c rolling
     u8 emitterOn;               // +84
@@ -69,7 +69,7 @@ typedef struct AiDroideka {
     u8 shot;                    // +cc of the burst
     u8 unfolding;               // +cd
     u8 unk_ce[2];
-    struct GroundShadow* shadow; // +d0
+    struct GroundShadow* P32 shadow; // +d0
     u16 unk_d4;
     u16 unk_d6;
 } AiDroideka;

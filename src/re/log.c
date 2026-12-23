@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 
-static FILE* g_logFile = NULL;
+static FILE* P32 g_logFile = NULL;
 
 void re_Log(const char* fmt, ...)
 {

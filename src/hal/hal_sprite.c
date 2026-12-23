@@ -7,8 +7,8 @@
 
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void*)              // [16][0x60]; 0x40.. are the bitmaps
-#define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8*)
+#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void* P32)              // [16][0x60]; 0x40.. are the bitmaps
+#define g_halBitmapDL      RE_ARRAY(0x0061BD80, u8* P32)
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
 #define g_halBitmapNodes   RE_ARRAY(0x005F52C0, HalBitmapNode)
 #define g_halBitmapNodeCount RE_GLOBAL(0x005F52BC, u32)
@@ -17,14 +17,14 @@
 #define g_halSortStampInit RE_GLOBAL(0x006024C0, u8)
 #define g_halSortKeys      RE_ARRAY(0x0061AD28, u8)
 #define g_halSortTable     RE_ARRAY(0x006020C0, u8)
-#define g_halSortKeyHeads  RE_ARRAY(0x00616D20, HalSortNode*)
-#define g_halSortTableHeads RE_ARRAY(0x006010C0, HalSortNode*)
+#define g_halSortKeyHeads  RE_ARRAY(0x00616D20, HalSortNode* P32)
+#define g_halSortTableHeads RE_ARRAY(0x006010C0, HalSortNode* P32)
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
 #define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
-#define g_halSpritePool    RE_ARRAY(0x005F52B0, f32*)               // [2] vertex pools by frame parity
+#define g_halSpritePool    RE_ARRAY(0x005F52B0, f32* P32)               // [2] vertex pools by frame parity
 #define g_halSpriteVertCount RE_GLOBAL(0x006024C8, u32)
 #define g_halDefaultSpriteColour RE_GLOBAL(0x0051DF68, u32)
 
@@ -45,7 +45,7 @@ static inline int SpriteDepth(const HalMatrix* modelView, const HalSprite* spr)
     return bucket;
 }
 
-static inline void SortInsert(u8* stamps, HalSortNode** heads, int bucket, HalSortNode* n)
+static inline void SortInsert(u8* stamps, HalSortNode* P32* heads, int bucket, HalSortNode* n)
 {
     if (stamps[bucket] == g_halSortStampInit) {
         n->next = heads[bucket];
@@ -140,7 +140,7 @@ void __fastcall hal_BuildSpriteDL(const HalMatrix* modelView, HalObject* obj, co
             depth = 0;
         else if (depth >= 0x40)
             depth = 0x3F;
-        HalTransEntry** head = (HalTransEntry**)&g_halTransBuckets[g_halViewCount * 0x60 + depth];
+        HalTransEntry* P32* head = (HalTransEntry* P32*)&g_halTransBuckets[g_halViewCount * 0x60 + depth];
         HalTransEntry* e = &g_halTransList[g_halTransCount];
         HalTransEntry* prev = *head;
         *head = e;
@@ -279,7 +279,7 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
     dl[0] = 0x0B;                               // vertices: four floats, no normals
     dl[1] = 1;
     dl[2] = 1;
-    *(f32**)(dl + 4) = v;
+    *(f32* P32*)(dl + 4) = v;
     *(u32*)(dl + 8) = 0;
     *(u32*)(dl + 0xc) = 4;
     *(u32*)(dl + 0x10) = 0;
@@ -464,7 +464,7 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
         g_halBitmapDL[g_halBitmapCount] = start;
         g_halBitmapCount++;
     } else {
-        HalBitmapNode** head = (HalBitmapNode**)&g_halTransBuckets[g_halViewCount * 0x60 + 0x40 + bucket];
+        HalBitmapNode* P32* head = (HalBitmapNode* P32*)&g_halTransBuckets[g_halViewCount * 0x60 + 0x40 + bucket];
         HalBitmapNode* node = &g_halBitmapNodes[g_halBitmapNodeCount];
         g_halBitmapNodeCount++;
         node->next = *head;

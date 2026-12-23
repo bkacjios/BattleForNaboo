@@ -27,9 +27,9 @@ enum {
 
 // The object's variables (obj->mem).
 typedef struct AiBdroid {
-    ModelInst* inst;            // +00
-    LevelActor* actor;          // +04
-    AiRec* ai;                  // +08
+    ModelInst* P32 inst;            // +00
+    LevelActor* P32 actor;          // +04
+    AiRec* P32 ai;                  // +08
     BdroidAnim anim;            // +0c
     SND_EMITTER em;             // +3c steps
     u8 emitterOn;               // +84
@@ -66,7 +66,7 @@ typedef struct AiBdroid {
     f32 spread;                 // +bc of the shots
     u8 colour[3];               // +c0
     u8 unk_c3;
-    struct GroundShadow* shadow; // +c4
+    struct GroundShadow* P32 shadow; // +c4
     u16 unk_c8;
     u16 unk_ca;
 } AiBdroid;                     // 0xcc
@@ -78,7 +78,7 @@ _Static_assert(sizeof(AiBdroid) == 0xcc, "AiBdroid");
 typedef struct BdroidAlarm {
     u32 source;                 // +00 object id of who did it
     u32 sender;                 // +04
-    const ObjBody* body;        // +08 of the sender
+    const ObjBody* P32 body;        // +08 of the sender
     s32 index;                  // +0c
     u8 struck;                  // +10 by a shot: duck when it is near and ahead
     u8 unk_11[3];

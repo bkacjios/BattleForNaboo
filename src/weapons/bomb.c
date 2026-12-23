@@ -56,7 +56,7 @@ static inline void Sprite_Place(HalSprite* s, const HalVec3* pos, const ModelVie
 
 static inline void Sprite_Link(HalSprite* s, ModelView* view)
 {
-    HalSprite** head = (HalSprite**)&view->lists[48];
+    HalSprite* P32* head = (HalSprite* P32*)&view->lists[48];
     s->next = *head;
     *head = s;
 }

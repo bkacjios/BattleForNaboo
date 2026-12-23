@@ -31,7 +31,7 @@ typedef struct LandingHit {
     u16 kind;
     u16 damage;
     HalVec3 push;
-    const WorldHit* hit;
+    const WorldHit* P32 hit;
     s32 sound;                  // set by the receiver, below 0 for none
 } LandingHit;
 
@@ -62,7 +62,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
                      hal_Rounded((long double)vel->z * dt) };
     pos.y = hal_Rounded((long double)step.y + pos.y);
     WorldHit hit;
-    if (g_LevelHasRooms && World_HitRoom(RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16), v, &step, &hit, 0xff))
+    if (g_LevelHasRooms && World_HitRoom(RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16), v, &step, &hit, 0xff))
         pos = hit.pos;
 
     f32 floor = VF(0x12c);

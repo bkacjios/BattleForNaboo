@@ -41,7 +41,7 @@ typedef struct Players {
     u16 unk_13e;
     f32 unk_140[2][12];         /* +0x140 */
     u32 unk_1a0[2];
-    CraftVars* craft[2];        /* +0x1a8 */
+    CraftVars* P32 craft[2];        /* +0x1a8 */
     u32 objId[2];               /* +0x1b0 0xffff = none */
     u32 unk_1b8[2];
 } Players;

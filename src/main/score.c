@@ -18,7 +18,7 @@
 #include <math.h>
 #include <string.h>
 
-#define g_GameConfigs    RE_ARRAY(0x0054C700, u8*)         // [2] players
+#define g_GameConfigs    RE_ARRAY(0x0054C700, u8* P32)         // [2] players
 #define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
@@ -27,7 +27,7 @@
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-#define g_GameConfig     RE_GLOBAL(0x0054C700, u8*)
+#define g_GameConfig     RE_GLOBAL(0x0054C700, u8* P32)
 #define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
 #define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)
 #define g_HealthRampLow  RE_ARRAY(0x00531B74, u8)          // two colours, 8 bytes apart
@@ -52,7 +52,7 @@
 #define g_VirtualButtons RE_ARRAY(0x0055DBB8, u16)         // [3]
 #define g_LowMemory      RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
-#define g_Texts          RE_GLOBAL(0x00555F4C, HudSprite**) // the printed lines
+#define g_Texts          RE_GLOBAL(0x00555F4C, HudSprite* P32* P32) // the printed lines
 #define g_Players        RE_ARRAY(0x0054C558, u8)
 #define g_ChromePhase    RE_GLOBAL(0x005570B8, f32)
 #define g_MenuLight      RE_ARRAY(0x00531D28, u8)
@@ -127,7 +127,7 @@ RE_HOOK(0x004CB7D0, Hud_SetValue);
 // The player's craft's health as a fraction of full health.
 x87_ret __fastcall Hud_GetHealth(u32 player)
 {
-    const u8* craft = *(u8**)((player < 2 ? g_GameConfigs[player] : NULL) + 0x6C);
+    const u8* craft = *(u8* P32*)((player < 2 ? g_GameConfigs[player] : NULL) + 0x6C);
     f32 health = *(const f32*)(craft + 0x34);
     if (!(health > 0.0f))
         return 0.0f;
@@ -929,7 +929,7 @@ static void DrawScreen(ModelView* views, Hud* hud)
     g_MenuLightDir[1] = (f32)__builtin_cosl(hud->spin);
     hal_VecNormalize((HalVec3*)g_MenuLightDir);
 
-    ModelInst* models[2] = { hud->screen, hud->overlay };
+    ModelInst* P32 models[2] = { hud->screen, hud->overlay };
     ObjFrame frame;
     HalQuat turn;
     for (s32 i = 0; i < 2; i++) {
@@ -1017,7 +1017,7 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
     }
     PrintItems(hud, &m, sy);
 
-    s32 height = *(const s16*)(*(const u8* const*)views + 0x12);
+    s32 height = *(const s16*)(*(const u8* P32 const*)views + 0x12);
     f32 margin = hal_Rounded((long double)height * 0.25641024f);
     if (hud->page == 0 && m.bottom == 0)
         m.bottom = (s32)hud->unk_478;
@@ -1036,9 +1036,9 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
         HudSprite* tail = head;
         while (tail->next != NULL)
             tail = tail->next;
-        u8* view = *(u8**)views;
-        tail->next = *(HudSprite**)(view + 8);
-        *(HudSprite**)(*(u8**)views + 8) = head;
+        u8* view = *(u8* P32*)views;
+        tail->next = *(HudSprite* P32*)(view + 8);
+        *(HudSprite* P32*)(*(u8* P32*)views + 8) = head;
     }
     DrawScreen(views, hud);
 }

@@ -11,8 +11,8 @@
 #include "sound/sound.h"
 #include "main/frame_step.h"
 
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8*)     // +0x6c the variables of the craft object
-#define g_StaticTable       RE_GLOBAL(0x005499AC, StaticActor*)
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)     // +0x6c the variables of the craft object
+#define g_StaticTable       RE_GLOBAL(0x005499AC, StaticActor* P32)
 #define g_DroneDiveSound    RE_ARRAY(0x0051AF68, u32)          // by AiDrone.kind
 #define g_DroneDeathSound   RE_ARRAY(0x0051AF74, u32)
 
@@ -170,7 +170,7 @@ void __fastcall AiDrone_Explode(AiDrone* d, GameObj* obj)
             u8* craft = (u8*)g_PlayerCraft[0];
             if ((RE_AT(craft + 0x120, u32) & 4) != 4)
                 hit.push.y = (f32)((long double)hit.push.y - 5.0f);
-            u8* vars = RE_AT(craft + 0x6c, u8*);
+            u8* vars = RE_AT(craft + 0x6c, u8* P32);
             for (s32 k = 0; k < 5; k++) {
                 u8* slot = vars + k * 0x14;
                 if (!(RE_AT(slot + 0x3c0, f32) > 0.0f) && slot[0x3c4] == 0) {
@@ -252,7 +252,7 @@ RE_HOOK(0x0046A840, AiDrone_Fire);
 // A frame of the drone. 0: it has blown up.
 u8 __fastcall AiDrone_Update(AiDrone* d, GameObj* obj, const FxUpdate* u)
 {
-    const f32* player = (const f32*)RE_AT((const u8*)g_PlayerCraft[0] + 0x6c, void*);
+    const f32* player = (const f32*)RE_AT((const u8*)g_PlayerCraft[0] + 0x6c, void* P32);
     ObjBody* body = (ObjBody*)obj->frame;
     HalVec3 to;
     to.x = hal_Rounded((long double)player[0] - body->frame.pos.x);

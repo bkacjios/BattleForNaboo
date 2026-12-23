@@ -18,8 +18,8 @@
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 #define g_InCutscene    RE_GLOBAL(0x005430FC, u8)
 #define g_CoreParts     RE_ARRAY(0x00549DD0, CorePart)          // [5]
-#define g_StaticActors  RE_GLOBAL(0x0054C52C, LevelActor**)
-#define g_StaticTable   RE_GLOBAL(0x005499AC, StaticActor*)
+#define g_StaticActors  RE_GLOBAL(0x0054C52C, LevelActor* P32* P32)
+#define g_StaticTable   RE_GLOBAL(0x005499AC, StaticActor* P32)
 #define g_CoreHits           RE_GLOBAL(0x00543818, u16)              // hits the player has finished the parts with
 
 u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)

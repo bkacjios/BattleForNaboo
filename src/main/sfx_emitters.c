@@ -13,20 +13,20 @@
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
-#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16*)
-#define g_ParticlePal      RE_GLOBAL(0x00559B88, u32*)
+#define g_ParticleTex      RE_GLOBAL(0x00559B84, u16* P32)
+#define g_ParticlePal      RE_GLOBAL(0x00559B88, u32* P32)
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
-#define g_WakeModel        RE_GLOBAL(0x0055986C, ModelDef*)
-#define g_WakeCopies       RE_ARRAY(0x005598D4, HalObject*)  // [6]
+#define g_WakeModel        RE_GLOBAL(0x0055986C, ModelDef* P32)
+#define g_WakeCopies       RE_ARRAY(0x005598D4, HalObject* P32)  // [6]
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (void* hit, f32 x, f32 z));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
-        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (FxInst* inst, const u8* color));
 
 // A stream of fire that follows its parent. Quirk: the velocity is -seconds, not scaled by the gravity.
@@ -74,7 +74,7 @@ void __fastcall Sfx_GetObjectExtents(ObjId id, HalVec3* size, HalVec3* center)
 {
     const u8* inst = (const u8*)Obj_Get(id)->inst;
     const HalMatrix* m = (const HalMatrix*)(inst + 0x24);
-    const u8* def = *(const u8* const*)inst;
+    const u8* def = *(const u8* P32 const*)inst;
     const HalVec3* low = (const HalVec3*)(def + 0x68);
     const HalVec3* high = (const HalVec3*)(def + 0x74);
     HalVec3 a, b;
@@ -160,7 +160,7 @@ RE_HOOK(0x004D83D0, Sfx_RandomSurfacePointEx);
 // sparks as well, coloured by type 2 or not.
 void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
 {
-    const u8* hit = *(const u8* const*)(damage + 0x18);
+    const u8* hit = *(const u8* P32 const*)(damage + 0x18);
     if (hit == NULL)
         return;
     HalVec3 point;
@@ -177,7 +177,7 @@ void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
         if (s > 6.0f)
             size = 6.0f;
     }
-    hit = *(const u8* const*)(damage + 0x18);
+    hit = *(const u8* P32 const*)(damage + 0x18);
     ObjBody body;
     body.frame.pos = point;
     body.frame.fwd.x = -*(const f32*)(hit + 0x10);
@@ -216,7 +216,7 @@ void __fastcall Sfx_DamageEffect(const u8* damage, u32 type)
     f32 reach = hal_Rounded(wide);
     if (wide < least)
         reach = least;
-    body.frame.pos = *(const HalVec3*)(*(const u8* const*)(damage + 0x18) + 4);
+    body.frame.pos = *(const HalVec3*)(*(const u8* P32 const*)(damage + 0x18) + 4);
     Explosion_SpawnPair(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.02f),
                         hal_Rounded((long double)reach * 0.04f));
     Explosion_SpawnDouble(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.005f));
@@ -300,7 +300,7 @@ static void JetCreate(GameObj* obj, const JetParams* p)
         fx->color[0] = 0xFF;
     }
     fx->color[3] = 0xFF;
-    const u8* def = *(const u8* const*)&fx->instA;
+    const u8* def = *(const u8* P32 const*)&fx->instA;
     fx->scale.x = 0.6f;
     fx->scale.y = 0.6f;
     fx->grow.x = 1.2f;

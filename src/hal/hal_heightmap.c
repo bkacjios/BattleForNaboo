@@ -5,20 +5,20 @@
 #include "hal/hal_dl.h"
 
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)
-#define g_halTexRecords    RE_ARRAY(0x00594920, const u16*)         // by texture handle: u32 flags, u16 ?, width, height
+#define g_halTexRecords    RE_ARRAY(0x00594920, const u16* P32)         // by texture handle: u32 flags, u16 ?, width, height
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix*)
+#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix* P32)
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry*)     // [16][0x60]
+#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry* P32)     // [16][0x60]
 
 static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
     dl = DLReserve(dl, 8);
     dl[0] = op;
-    *(const void**)(dl + 4) = p;
+    *(const void* P32*)(dl + 4) = p;
     return dl + 8;
 }
 
@@ -27,7 +27,7 @@ static inline u8* EmitMap(u8* dl, const void* data, u32 count, const HalHeightma
 {
     dl = DLReserve(dl, 0x30);
     dl[0] = 0x60;
-    *(const void**)(dl + 4) = data;
+    *(const void* P32*)(dl + 4) = data;
     *(u32*)(dl + 8) = count;
     *(u32*)(dl + 0xc) = *(const u32*)hm->rgba;
     *(f32*)(dl + 0x10) = (f32)texture[3];
@@ -37,7 +37,7 @@ static inline u8* EmitMap(u8* dl, const void* data, u32 count, const HalHeightma
     *(f32*)(dl + 0x20) = hm->unk_20;
     *(f32*)(dl + 0x24) = hm->unk_24;
     *(u32*)(dl + 0x28) = last;
-    *(const HalHeightmap**)(dl + 0x2c) = hm;
+    *(const HalHeightmap* P32*)(dl + 0x2c) = hm;
     return dl + 0x30;
 }
 
@@ -63,7 +63,7 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
             depth = 0;
         else if (depth >= 0x40)
             depth = 0x3F;
-        HalTransEntry** head = &g_halTransBuckets[g_halViewCount * 0x60 + depth];
+        HalTransEntry* P32* head = &g_halTransBuckets[g_halViewCount * 0x60 + depth];
         HalTransEntry* e = &g_halTransList[g_halTransCount];
         HalTransEntry* prev = *head;
         *head = e;
@@ -122,13 +122,13 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
                 }
                 dl = DLReserve(dl, 0x20);
                 dl[0] = 0x61;
-                *(const void**)(dl + 4) = cell->data;
+                *(const void* P32*)(dl + 4) = cell->data;
                 *(u32*)(dl + 8) = cell->unk_0c;
                 *(u32*)(dl + 0xc) = hm->unk_30;
                 *(u32*)(dl + 0x10) = hm->unk_34;
                 *(s32*)(dl + 0x14) = (s32)(hm->unk_2c * 4096.0f);
                 *(u32*)(dl + 0x18) = hm->flags;
-                *(const HalHeightCell**)(dl + 0x1c) = cell;
+                *(const HalHeightCell* P32*)(dl + 0x1c) = cell;
                 dl += 0x20;
             }
         }

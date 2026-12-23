@@ -30,14 +30,14 @@
 #define g_ScriptVecOld    RE_GLOBAL(0x00549EA0, HalVec3)
 #define g_ScriptVecTime   RE_GLOBAL(0x00549F00, f32)
 #define g_MapOriginCopy   RE_GLOBAL(0x00549EB0, HalVec3)
-#define g_SpansNear       RE_GLOBAL(0x00549E94, u8*)            // columns to draw of each row
-#define g_SpansWater      RE_GLOBAL(0x00549E64, u8*)
-#define g_SpansFar        RE_ARRAY(0x00549EBC, u8*)             // [2]
-#define g_CornerOrder     RE_GLOBAL(0x00549E98, u16*)
+#define g_SpansNear       RE_GLOBAL(0x00549E94, u8* P32)            // columns to draw of each row
+#define g_SpansWater      RE_GLOBAL(0x00549E64, u8* P32)
+#define g_SpansFar        RE_ARRAY(0x00549EBC, u8* P32)             // [2]
+#define g_CornerOrder     RE_GLOBAL(0x00549E98, u16* P32)
 #define g_NoGroundCell    RE_ARRAY(0x00549F68, u8)              // [0x50]
 #define g_NoGroundMap     RE_GLOBAL(0x00549FB8, GroundMap)
 #define g_WaterTextures   RE_ARRAY(0x0054A0FC, u16)
-#define g_WaveTable       RE_GLOBAL(0x0054A114, s8*)
+#define g_WaveTable       RE_GLOBAL(0x0054A114, s8* P32)
 #define g_WaveX           RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ           RE_GLOBAL(0x0054A11C, f32)
 

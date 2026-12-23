@@ -44,7 +44,7 @@ enum { LEGAL_WAIT, LEGAL_FADE_IN, LEGAL_SHOW, LEGAL_FADE_OUT };
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_PlayersAddress    ((void*)RE_ADDR(0x0054C558))
-#define g_TextSets          RE_ARRAY(0x005233D8, TextSet*)
+#define g_TextSets          RE_ARRAY(0x005233D8, TextSet* P32)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)     // [21]
 #define g_LevelCounters     RE_ARRAY(0x00542D54, s32)       // [0x80]
 #define g_LevelFlags        RE_ARRAY(0x00543110, u32)       // [4]
@@ -55,18 +55,18 @@ enum { LEGAL_WAIT, LEGAL_FADE_IN, LEGAL_SHOW, LEGAL_FADE_OUT };
 #define g_SliderFillColour  RE_ARRAY(0x0052BD68, u8)        // [3]
 #define g_EmptyLine         RE_ARRAY(0x00555ED4, char)
 #define g_BlankLine         RE_ARRAY(0x0052F214, char)      // one space
-#define g_LegalLines        RE_ARRAY(0x00530BF0, char*)     // [12]
-#define g_LegalLinesLoaded  RE_ARRAY(0x00530C20, char*)     // [12] used when the text table is loaded
+#define g_LegalLines        RE_ARRAY(0x00530BF0, char* P32)     // [12]
+#define g_LegalLinesLoaded  RE_ARRAY(0x00530C20, char* P32)     // [12] used when the text table is loaded
 
-#define g_LogoPicture       RE_GLOBAL(0x00555EDC, Backdrop*)    // "sw_logo"
+#define g_LogoPicture       RE_GLOBAL(0x00555EDC, Backdrop* P32)    // "sw_logo"
 #define g_BorderTime0       RE_GLOBAL(0x00555ED8, f32)          // the logo moves between these times
 #define g_BorderTime1       RE_GLOBAL(0x00555EE0, f32)
 #define g_LogoFromX         RE_GLOBAL(0x00555EE8, f32)
 #define g_LogoFromY         RE_GLOBAL(0x00555EEC, f32)
 #define g_LogoFromZ         RE_GLOBAL(0x00555EF0, f32)
 #define g_LogoFirst         RE_GLOBAL(0x00555EF4, u8)
-#define g_FactorPicture     RE_GLOBAL(0x00555EF8, Backdrop*)
-#define g_F5Picture         RE_GLOBAL(0x00555EFC, Backdrop*)
+#define g_FactorPicture     RE_GLOBAL(0x00555EF8, Backdrop* P32)
+#define g_F5Picture         RE_GLOBAL(0x00555EFC, Backdrop* P32)
 #define g_F5Green           RE_GLOBAL(0x00555F00, f32)          // how strong the pulsing still is
 #define g_F5Time            RE_GLOBAL(0x00555F04, f32)
 #define g_LogoToX           RE_GLOBAL(0x00555F08, f32)
@@ -88,8 +88,8 @@ static void SetColour(u32 set, u32 index)
 void __cdecl Title_CopyrightPage(void)
 {
     static const s32 heights[LEGAL_LINES] = { -30, -2, 35, 52, 69, 99, 116, 133, 150, 186, 203, 343 };
-    char** lines = g_TextTableLoaded ? g_LegalLinesLoaded : g_LegalLines;
-    char* ownLines[LEGAL_LINES];
+    char* P32* lines = g_TextTableLoaded ? g_LegalLinesLoaded : g_LegalLines;
+    char* P32 ownLines[LEGAL_LINES];
     char* text = NULL;
 
     Menu_Open(0, -1, 0, 0, 0, 0, NULL, NULL, NULL, NULL);
@@ -100,7 +100,7 @@ void __cdecl Title_CopyrightPage(void)
             strcpy(ownLines[0], text);
             u32 n;
             for (n = 1; n < LEGAL_LINES; n++) {
-                ownLines[n] = strchr(ownLines[n - 1], '\n');
+                ownLines[n] = strchr(ownLines[(s32)(n - 1)], '\n');
                 if (!ownLines[n])
                     break;
                 *ownLines[n]++ = 0;

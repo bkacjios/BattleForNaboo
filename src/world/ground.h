@@ -38,8 +38,8 @@ typedef struct WaterDef {
     f32 height;                 /* +0x00 in height steps */
     f32 waveX, waveZ;           /* +0x04 of the two waves */
     f32 scrollX, scrollZ;       /* +0x0c speed of the waves */
-    u16* rows;                  /* +0x14 first span of each row, and one more */
-    WaterSpan* spans;           /* +0x18 */
+    u16* P32 rows;                  /* +0x14 first span of each row, and one more */
+    WaterSpan* P32 spans;           /* +0x18 */
 } WaterDef;                     /* 0x1c */
 
 // Colours at the corners of a square.
@@ -69,15 +69,15 @@ typedef struct GroundMap {
     HalVec3 lightDir;           /* +0x34 */
     HalVec3 light;              /* +0x40 its colour */
     u8 unk_4c[4];
-    s8* heights;                /* +0x50 (cols + 1) per row */
-    MapCell* cells;             /* +0x54 */
+    s8* P32 heights;                /* +0x50 (cols + 1) per row */
+    MapCell* P32 cells;             /* +0x54 */
     u32 unk_58;
-    u16* materials;             /* +0x5c filled at run time */
-    WaterDef* water;            /* +0x60 */
-    TileColours* colours;       /* +0x64 */
-    MapLight* lights;           /* +0x68 */
-    u16* lightCells;            /* +0x6c by cell: its place in the next */
-    u16* lightLists;            /* +0x70 a count, then numbers of lights */
+    u16* P32 materials;             /* +0x5c filled at run time */
+    WaterDef* P32 water;            /* +0x60 */
+    TileColours* P32 colours;       /* +0x64 */
+    MapLight* P32 lights;           /* +0x68 */
+    u16* P32 lightCells;            /* +0x6c by cell: its place in the next */
+    u16* P32 lightLists;            /* +0x70 a count, then numbers of lights */
 } GroundMap;
 
 u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face);

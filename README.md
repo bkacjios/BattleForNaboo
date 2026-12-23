@@ -78,6 +78,8 @@ cmake --build build-linux                                        # build-linux/b
 tools/run_linux.sh                                               # the game, without Wine; a number starts with that level
 ```
 
+[The 64-bit version](docs/64bit.md) builds and runs too, and is on the way to portable C.
+
 A 32-bit program over SDL3 and bgfx (Vulkan or OpenGL). Needs GCC with 32-bit libraries (`multilib` on Arch). The same standalone
 build otherwise: never publish it either.
 

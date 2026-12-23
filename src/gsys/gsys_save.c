@@ -7,9 +7,9 @@
 
 #define g_SaveUnused   RE_GLOBAL(0x0053D418, u32)
 #define g_SaveFileSize RE_GLOBAL(0x0053D41C, u32)          // header and data
-#define g_SaveBuffer   RE_GLOBAL(0x0053D420, GsysSaveHeader*) // a whole file
+#define g_SaveBuffer   RE_GLOBAL(0x0053D420, GsysSaveHeader* P32) // a whole file
 #define g_SaveDesc     RE_GLOBAL(0x0053D428, GsysSaveDesc)
-#define g_SaveCallback RE_GLOBAL(0x0053D448, GsysSaveFn)
+#define g_SaveCallback RE_GLOBAL(0x0053D448, GsysSaveFn P32)
 
 _Static_assert(sizeof(GsysSaveDesc) == 0x20, "GsysSaveDesc");
 _Static_assert(sizeof(GsysSaveHeader) == 0x18, "GsysSaveHeader");

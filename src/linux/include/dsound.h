@@ -28,36 +28,36 @@ typedef BOOL(CALLBACK* LPDSENUMCALLBACKA)(GUID* guid, const char* description, c
 
 typedef struct DSCAPS { DWORD dwSize, dwFlags, unused[22]; } DSCAPS;
 typedef struct DSBCAPS { DWORD dwSize, dwFlags, dwBufferBytes, dwUnlockTransferRate, dwPlayCpuOverhead; } DSBCAPS;
-typedef struct DSBUFFERDESC1 { DWORD dwSize, dwFlags, dwBufferBytes, dwReserved; WAVEFORMATEX* lpwfxFormat; } DSBUFFERDESC1;
+typedef struct DSBUFFERDESC1 { DWORD dwSize, dwFlags, dwBufferBytes, dwReserved; WAVEFORMATEX* P32 lpwfxFormat; } DSBUFFERDESC1;
 typedef struct DSBUFFERDESC {
     DWORD dwSize, dwFlags, dwBufferBytes, dwReserved;
-    WAVEFORMATEX* lpwfxFormat;
+    WAVEFORMATEX* P32 lpwfxFormat;
     GUID guid3DAlgorithm;
 } DSBUFFERDESC;
 _Static_assert(sizeof(DSBCAPS) == 0x14 && sizeof(DSCAPS) == 0x60 && sizeof(WAVEFORMATEX) == 18, "as in the SDK");
 
 typedef struct IDirectSoundVtbl {
-    ULONG(WINAPI* Release)(IDirectSound*);
-    HRESULT(WINAPI* CreateSoundBuffer)(IDirectSound*, const DSBUFFERDESC*, IDirectSoundBuffer**, IUnknown*);
-    HRESULT(WINAPI* GetCaps)(IDirectSound*, DSCAPS*);
-    HRESULT(WINAPI* SetCooperativeLevel)(IDirectSound*, HWND, DWORD);
+    ULONG(WINAPI* P32 Release)(IDirectSound*);
+    HRESULT(WINAPI* P32 CreateSoundBuffer)(IDirectSound*, const DSBUFFERDESC*, IDirectSoundBuffer* P32*, IUnknown*);
+    HRESULT(WINAPI* P32 GetCaps)(IDirectSound*, DSCAPS*);
+    HRESULT(WINAPI* P32 SetCooperativeLevel)(IDirectSound*, HWND, DWORD);
 } IDirectSoundVtbl;
-struct IDirectSound { IDirectSoundVtbl* lpVtbl; };
+struct IDirectSound { IDirectSoundVtbl* P32 lpVtbl; };
 
 typedef struct IDirectSoundBufferVtbl {
-    ULONG(WINAPI* Release)(IDirectSoundBuffer*);
-    HRESULT(WINAPI* GetCaps)(IDirectSoundBuffer*, DSBCAPS*);
-    HRESULT(WINAPI* GetCurrentPosition)(IDirectSoundBuffer*, DWORD*, DWORD*);
-    HRESULT(WINAPI* GetStatus)(IDirectSoundBuffer*, DWORD*);
-    HRESULT(WINAPI* Lock)(IDirectSoundBuffer*, DWORD, DWORD, void**, DWORD*, void**, DWORD*, DWORD);
-    HRESULT(WINAPI* Play)(IDirectSoundBuffer*, DWORD, DWORD, DWORD);
-    HRESULT(WINAPI* SetFormat)(IDirectSoundBuffer*, const WAVEFORMATEX*);
-    HRESULT(WINAPI* SetVolume)(IDirectSoundBuffer*, LONG);
-    HRESULT(WINAPI* Stop)(IDirectSoundBuffer*);
-    HRESULT(WINAPI* Unlock)(IDirectSoundBuffer*, void*, DWORD, void*, DWORD);
-    HRESULT(WINAPI* Restore)(IDirectSoundBuffer*);
+    ULONG(WINAPI* P32 Release)(IDirectSoundBuffer*);
+    HRESULT(WINAPI* P32 GetCaps)(IDirectSoundBuffer*, DSBCAPS*);
+    HRESULT(WINAPI* P32 GetCurrentPosition)(IDirectSoundBuffer*, DWORD*, DWORD*);
+    HRESULT(WINAPI* P32 GetStatus)(IDirectSoundBuffer*, DWORD*);
+    HRESULT(WINAPI* P32 Lock)(IDirectSoundBuffer*, DWORD, DWORD, void* P32*, DWORD*, void* P32*, DWORD*, DWORD);
+    HRESULT(WINAPI* P32 Play)(IDirectSoundBuffer*, DWORD, DWORD, DWORD);
+    HRESULT(WINAPI* P32 SetFormat)(IDirectSoundBuffer*, const WAVEFORMATEX*);
+    HRESULT(WINAPI* P32 SetVolume)(IDirectSoundBuffer*, LONG);
+    HRESULT(WINAPI* P32 Stop)(IDirectSoundBuffer*);
+    HRESULT(WINAPI* P32 Unlock)(IDirectSoundBuffer*, void*, DWORD, void*, DWORD);
+    HRESULT(WINAPI* P32 Restore)(IDirectSoundBuffer*);
 } IDirectSoundBufferVtbl;
-struct IDirectSoundBuffer { IDirectSoundBufferVtbl* lpVtbl; };
+struct IDirectSoundBuffer { IDirectSoundBufferVtbl* P32 lpVtbl; };
 
 #define IDirectSound_Release(p) (p)->lpVtbl->Release(p)
 #define IDirectSound_CreateSoundBuffer(p, a, b, c) (p)->lpVtbl->CreateSoundBuffer(p, a, b, c)

@@ -20,7 +20,7 @@ RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 RE_FUNC(0x00427440, u8, __cdecl, gsys_GetMemoryModel, (void));
 RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
 
-#define g_Save              RE_GLOBAL(0x00557090, SaveData*)
+#define g_Save              RE_GLOBAL(0x00557090, SaveData* P32)
 #define g_SaveThread        RE_GLOBAL(0x00557094, u32)          // 0: saves are written right away
 #define g_SaveReset         RE_GLOBAL(0x0055708C, u8)           // the callback asks for an empty saved game
 #define g_SaveFailed        RE_GLOBAL(0x00543081, u8)           // a write failed, or there is no save
@@ -41,7 +41,7 @@ RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
 #define g_SaveSlot          RE_GLOBAL(0x005430A6, u8)
 #define g_PlayerNumber      RE_GLOBAL(0x005430A7, u8)
-#define g_RankingNames      RE_ARRAY(0x005319D8, const char*)   // [10] of the ranking before anyone has played
+#define g_RankingNames      RE_ARRAY(0x005319D8, const char* P32)   // [10] of the ranking before anyone has played
 #define g_CheatCrcs         RE_ARRAY(0x00531A3C, u32)           // [27]
 
 enum { LEVELS = 20, CHEATS = 27, CHEAT_RESERVED = 10, ITEM_GLOBAL = 0x42 };
@@ -212,7 +212,7 @@ void __fastcall Medals_Unpack(const u32* bits, u8* medals, u8* counts)
             medal |= (bits[word + 1] << (32 - shift)) & 7;
         medals[i] = (u8)medal;
         if (counts != NULL && medal != 0)
-            counts[medal - 1]++;            // Quirk: kinds 5 to 7 count past the four
+            counts[(s32)(medal - 1)]++;            // Quirk: kinds 5 to 7 count past the four
     }
 }
 RE_HOOK(0x004C60D0, Medals_Unpack);
@@ -395,7 +395,7 @@ void __fastcall Ranking_Enter(u8 level)
                 break;
         if (at < SAVE_RANKINGS) {
             for (u32 i = SAVE_RANKINGS - 1; i > at; i--)
-                g_Save->ranking[i] = g_Save->ranking[i - 1];
+                g_Save->ranking[i] = g_Save->ranking[(s32)(i - 1)];
             Ranking_Set((u8)at, score, level);
         }
     }

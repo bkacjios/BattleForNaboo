@@ -19,17 +19,17 @@ enum {
 #define g_Textures          RE_ARRAY(0x00557E28, u16)       // [18] g_ShadowTextures of main/shadows.c
 #define g_Probes            RE_GLOBAL(0x005571B8, u16)      // shared with main/shadows.c: at most 3 looks a frame
 #define g_Unk_5571bc        RE_GLOBAL(0x005571BC, u32)
-#define g_ShadowTransform   RE_GLOBAL(0x005571C0, const ObjFrame*)
+#define g_ShadowTransform   RE_GLOBAL(0x005571C0, const ObjFrame* P32)
 #define g_ShadowMask        RE_GLOBAL(0x00557E4C, u16)
 #define g_ProbeFrame        RE_GLOBAL(0x00557E50, u32)
-#define g_Pool              RE_GLOBAL(0x00557E54, struct GroundShadow*)
+#define g_Pool              RE_GLOBAL(0x00557E54, struct GroundShadow* P32)
 #define g_SmallCount        RE_GLOBAL(0x00557E58, u32)
 #define g_LargeCount        RE_GLOBAL(0x00557E5C, u32)
 #define g_FrameCount        RE_GLOBAL(0x00542D28, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const u8*)
+#define g_Terrain           RE_GLOBAL(0x00543120, const u8* P32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -67,7 +67,7 @@ typedef struct GroundShadow {
     f32 height;                     // +24
     HalVec3 lastPos;                // +28 of the transform
     HalVec3 lastFwd;                // +34
-    u8* object;                     // +40
+    u8* P32 object;                     // +40
     HalMatrix matrix;               // +44
     u32 node[4];                    // +74 the draw list entry: next, unk, 0, the object and matrix above
     u8 obj[0x50];                   // +84
@@ -102,7 +102,7 @@ void __cdecl GroundShadows_Init(void)
         t->list[3] = 2;
         *(u32*)(t->object + 8) = 0x2960008;
         *(u32*)(t->object + 0xC) = 1;
-        *(void**)(t->object + 0x20) = t->list;
+        *(void* P32*)(t->object + 0x20) = t->list;
         *(u32*)(t->object + 0x24) = RE_ADDR(0x00532138);     // the vertices
         *(u16*)(t->object + 0x48) = 6;
         hal_ClearObjectViewFlags((HalObject*)t->object);
@@ -157,7 +157,7 @@ GroundShadow* __fastcall GroundShadow_Create(u32 kind, u8 keepHeight, u32 width,
     shadow->node[0] = 0;
     shadow->object = shadow->obj;
     *(u32*)shadow->obj = 0;
-    *(void**)(shadow->obj + 4) = t->object;
+    *(void* P32*)(shadow->obj + 4) = t->object;
     *(u32*)(shadow->obj + 8) = 0x2960005;
     *(u32*)(shadow->obj + 0xC) = 1;
     hal_ClearObjectViewFlags((HalObject*)shadow->obj);

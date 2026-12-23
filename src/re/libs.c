@@ -50,7 +50,7 @@ static void re_ShortSort(char* lo, char* hi, u32 width, re_CompareFn comp)
 
 KEEP void __cdecl re_qsort(void* base, u32 num, u32 width, re_CompareFn comp)
 {
-    char *loStack[30], *hiStack[30];
+    char * P32 loStack[30], * P32 hiStack[30];
     int sp = 0;
     if (num < 2 || width == 0)
         return;

@@ -14,19 +14,19 @@ typedef struct AiPage {
     u8 freeCount;               /* +0x00 */
     u8 slotFree[AI_PAGE_SLOTS]; /* +0x01 */
     u8 unk_05[3];
-    struct AiPage* prev;        /* +0x08 */
-    struct AiPage* next;        /* +0x0c */
+    struct AiPage* P32 prev;        /* +0x08 */
+    struct AiPage* P32 next;        /* +0x0c */
     u8 slots[AI_PAGE_SLOTS][sizeof(AiRec)];
 } AiPage;
 _Static_assert(sizeof(AiPage) == AI_PAGE_SIZE, "AiPage");
 
-#define g_AiFreePages       RE_GLOBAL(0x005485FC, AiPage*)      // pages with a free slot
-#define g_AiFullPages       RE_GLOBAL(0x00548600, AiPage*)
-#define g_AiPathUsers       RE_GLOBAL(0x005485F4, AiPathUser*)
+#define g_AiFreePages       RE_GLOBAL(0x005485FC, AiPage* P32)      // pages with a free slot
+#define g_AiFullPages       RE_GLOBAL(0x00548600, AiPage* P32)
+#define g_AiPathUsers       RE_GLOBAL(0x005485F4, AiPathUser* P32)
 #define g_AiPathFreeUser    RE_GLOBAL(0x005485F8, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_AiSidePairs       RE_ARRAY(0x00523638, u8)            // pairs of g_ObjLists indices, ended by 0xff
-#define g_LevelData         RE_GLOBAL(0x00544914, u8**)
+#define g_LevelData         RE_GLOBAL(0x00544914, u8* P32* P32)
 
 RE_FUNC(0x004E63E0, void, __fastcall, Unk_4E63E0, (const void* actor));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
@@ -59,7 +59,7 @@ RE_HOOK(0x00448E80, AiSys_Shutdown);
 // The threat of the player list: how directly and how close (30) an object lies ahead of the camera.
 void __cdecl Ai_UpdateThreat(void)
 {
-    const ObjFrame* cam = *(const ObjFrame**)(g_GameConfig + 0x6c);
+    const ObjFrame* cam = *(const ObjFrame* P32*)(g_GameConfig + 0x6c);
     u32 it;
     for (ObjId id = List_First(g_ObjLists[1], &it); id != NODE_NIL; id = List_Next(&it)) {
         GameObj* obj = Obj_Get(id);
@@ -86,7 +86,7 @@ void __cdecl Ai_UpdateThreat(void)
 RE_HOOK(0x00448EF0, Ai_UpdateThreat);
 
 // The AI record of a new object, with varsSize bytes after it for the object's own variables, which init fills.
-u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param)
+u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param)
 {
     AiRec* ai = AiSys_AllocRec(varsSize + (s32)sizeof(AiRec));
     if (ai == NULL)
@@ -237,12 +237,12 @@ RE_HOOK(0x004492A0, AiSys_AllocRec);
 
 // Removes the object's record: its path entry, the spawner's counter. A record to requeue leaves its actor where the
 // object was, with the path progress. Returns 1.
-u8 __fastcall AiSys_Remove(AiRec** rec)
+u8 __fastcall AiSys_Remove(AiRec* P32* rec)
 {
     AiRec* ai = *rec;
     Ai_ClearTarget(ai);
     if (ai->moveMode == 1 || ai->moveMode2 == 1)
-        AiPath_RemoveUser(*(AiPathDef**)((u8*)ai + 0x78), ai);
+        AiPath_RemoveUser(*(AiPathDef* P32*)((u8*)ai + 0x78), ai);
     if (!(ai->flags & AIF_OWN_HEALTH) && ai->actor != NULL)
         ai->actor->objId = 0xffff;
     if ((ai->flags & AIF_OWN_HEALTH) && ai->spawner != NULL) {
@@ -258,10 +258,10 @@ u8 __fastcall AiSys_Remove(AiRec** rec)
             AiPathBlock* block = (AiPathBlock*)Actor_GetBlock4822E0(actor);
             if (block != NULL) {
                 u8* m = (u8*)ai;
-                const AiPathDef* path = *(const AiPathDef**)(m + 0x78);
+                const AiPathDef* path = *(const AiPathDef* P32*)(m + 0x78);
                 block->pathId = path->id;
                 block->start = hal_Rounded((long double)*(const f32*)(m + 0x84) /
-                                           (*(const f32**)(m + 0x28))[*(const s32*)(m + 0x24) - 3]);
+                                           (*(const f32* P32*)(m + 0x28))[*(const s32*)(m + 0x24) - 3]);
                 if (m[0xd8] == 0) {
                     if (m[0x98] != 0)
                         *(f32*)(m + 0x80) = *(const f32*)(m + 0x8c);
@@ -286,7 +286,7 @@ void __fastcall AiSys_FreeRec(AiRec* ai)
     AiPage* p = (AiPage*)ai->page;
     u32 n = ai->slotCount;
     if (p->freeCount + n == AI_PAGE_SLOTS) {
-        AiPage** head = p->freeCount != 0 ? &g_AiFreePages : &g_AiFullPages;
+        AiPage* P32* head = p->freeCount != 0 ? &g_AiFreePages : &g_AiFullPages;
         if (p->prev != NULL)
             p->prev->next = p->next;
         if (p->next != NULL)
@@ -346,7 +346,7 @@ void __fastcall Ai_UpdateRoom(AiRec* ai)
         return;
     u8* inst = (u8*)obj->inst;
     HalVec3 v;
-    hal_MtxRotateVector((const HalMatrix*)(inst + 0x24), (const HalVec3*)(*(const u8**)inst + 0x58), &v);
+    hal_MtxRotateVector((const HalMatrix*)(inst + 0x24), (const HalVec3*)(*(const u8* P32*)inst + 0x58), &v);
     const u8* level = *g_LevelData;
     HalVec3 p;
     p.x = hal_Rounded(((long double)v.x + ai->body.frame.pos.x) * 0.1f + *(const f32*)(level + 0x40));
@@ -406,7 +406,7 @@ RE_HOOK(0x00449970, AiSpawner_Destroy);
 u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)
 {
     u8* s = (u8*)spawner;
-    LevelActor* actors[5];
+    LevelActor* P32 actors[5];
     s32 n = 0;
     s32 i;
     bool found = false;
@@ -465,7 +465,7 @@ static void Ai_SendCommand(ObjId id, u8 cmd, u8 arg, const u8* script)
 {
     struct {
         u8 cmd, arg, unk_02[2];
-        const u8* script;           // +04
+        const u8* P32 script;           // +04
     } data = {cmd, arg, {0, 0}, script};
     msg_SendToList(id, 7, &data);
 }
@@ -567,7 +567,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         if (ai != NULL && ai->moveMode == 1) {
             LevelActor* a = L3d_GetById(*(const u16*)(msg + 4));
             if (a != NULL)
-                *(LevelActor**)((u8*)ai + 0x7c) = a;
+                *(LevelActor* P32*)((u8*)ai + 0x7c) = a;
         }
         return;
     default:
@@ -589,7 +589,7 @@ void __cdecl AiPath_InitUsers(void)
         g_AiPathUsers[i].objId = 0xffff;
     }
     g_AiPathUsers[0].prev = 0xffff;
-    g_AiPathUsers[i - 1].next = 0xffff;
+    g_AiPathUsers[(s32)(i - 1)].next = 0xffff;
     g_AiPathFreeUser = 0;
     for (i = 0; i < g_Level->numPaths; i++)
         ((AiPathDef*)g_Level->paths[i])->users = 0xffff;

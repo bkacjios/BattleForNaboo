@@ -5,7 +5,7 @@
 
 typedef struct CutsceneEvent {
     f32 time;               // +00 -1 = at the end
-    u8* script;             // +04
+    u8* P32 script;             // +04
     f32 speed;              // +08 along the camera's path, 1 = its length
     u16 target;             // +0c actor the camera looks at
     u16 path;               // +0e actor the camera moves along
@@ -38,18 +38,18 @@ typedef struct Cutscene {
     u16 path;               // +28
     u16 target;             // +2a
     f32 length;             // +2c seconds
-    u16* shownA;            // +30 actors shown, removed afterwards
-    u16* shownB;            // +34
+    u16* P32 shownA;            // +30 actors shown, removed afterwards
+    u16* P32 shownB;            // +34
     u16 numA;               // +38
     u16 numB;               // +3a
-    CutsceneEvent* events;  // +3c
+    CutsceneEvent* P32 events;  // +3c
     u16 numEvents;          // +40
     u8 unk_42[2];
     u16 playerActor;        // +44
     u16 numC;               // +46
-    u16* wingmen;           // +48
+    u16* P32 wingmen;           // +48
     u8 unk_4c[4];
-    CutsceneKey* keys;      // +50
+    CutsceneKey* P32 keys;      // +50
     u16 numKeys;            // +54
     u8 unk_56[2];
 } Cutscene;                 // 0x58

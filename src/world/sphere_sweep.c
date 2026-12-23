@@ -9,7 +9,7 @@
 
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
-#define g_PlayerCraft       RE_GLOBAL(0x0054C700, CraftVars*)
+#define g_PlayerCraft       RE_GLOBAL(0x0054C700, CraftVars* P32)
 
 enum { NO_OBJECT = 0xffff, SPHERE_QUERY_BEHIND = 0x400 };
 
@@ -197,7 +197,7 @@ typedef struct RamSlot {
 
 typedef struct RamBody {
     ObjBody body;               // +000
-    ModelInst* inst;            // +030
+    ModelInst* P32 inst;            // +030
     u8 unk_34[0x2f8 - 0x34];
     u32 id;                     // +2f8 0xffff = none
     u8 unk_2fc[0x3b4 - 0x2fc];

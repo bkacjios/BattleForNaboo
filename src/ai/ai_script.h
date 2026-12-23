@@ -13,7 +13,7 @@ u8 __fastcall Script_If_Random(const u8* cmd);
 u8 __fastcall Script_If_Lives(const u8* cmd);
 
 // The actors a command names.
-s32 __fastcall Script_CollectActors(LevelActor** out, s32 max, u32 id, LevelActor* actor);
+s32 __fastcall Script_CollectActors(LevelActor* P32* out, s32 max, u32 id, LevelActor* actor);
 s32 __fastcall Script_CollectObjects(ObjId* out, s32 max, u32 id, LevelActor* actor);
 
 // Actions.

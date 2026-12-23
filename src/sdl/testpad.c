@@ -23,7 +23,7 @@ static const struct { char name[8]; int button, axis, value; } s_controls[] = {
 };
 static struct { u64 from, to; int control; } s_events[MAX_EVENTS];
 static int s_count;
-static SDL_Joystick* s_pad;
+static SDL_Joystick* P32 s_pad;
 
 static bool SDLCALL Rumble(void* user, Uint16 low, Uint16 high)
 {

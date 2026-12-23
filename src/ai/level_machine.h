@@ -11,8 +11,8 @@
 
 // The object's variables (obj->mem), from gsys_malloc.
 typedef struct AiMachine {
-    LevelActor* actor;          // +00
-    AiRec* ai;                  // +04
+    LevelActor* P32 actor;          // +00
+    AiRec* P32 ai;                  // +04
     SND_EMITTER em;             // +08
     u8 emitterOn;               // +50
     u8 unk_51;
@@ -33,7 +33,7 @@ typedef struct AiMachine {
     u16 unk_e0, unk_e2, unk_e4;
     u8 unk_e6[0xa];
     u8 colour[4];               // +f0
-    struct GroundShadow* shadow; // +f4
+    struct GroundShadow* P32 shadow; // +f4
     AiCallout callout;          // +f8
     union {                     // +104 by the way it goes
         u8 bytes[0x24];

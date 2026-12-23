@@ -14,23 +14,23 @@
 #include <dsound.h>
 #include <string.h>
 
-#define g_dsLockPtr1         RE_GLOBAL(0x0055E400, void*)
-#define g_dsLockPtr2         RE_GLOBAL(0x0055E404, void*)
+#define g_dsLockPtr1         RE_GLOBAL(0x0055E400, void* P32)
+#define g_dsLockPtr2         RE_GLOBAL(0x0055E404, void* P32)
 #define g_dsDevices          RE_ARRAY(0x0055E408, DS_DEVICE_ENTRY)    // [8]
 #define g_dsTimerHookMs      RE_GLOBAL(0x0055ECA8, u32)               // towards the next call of g_halTimerHook
 #define g_dsWaveFormat       RE_GLOBAL(0x0055ECAC, WAVEFORMATEX)
 #define g_dsLockBytes1       RE_GLOBAL(0x0055ECC0, u32)
 #define g_dsLockBytes2       RE_GLOBAL(0x0055ECC4, u32)
 #define g_dsIsNT4            RE_GLOBAL(0x0055ECC8, u8)
-#define g_dsMixSemaphore     RE_GLOBAL(0x0055F000, HANDLE)
-#define g_dsPrimary          RE_GLOBAL(0x0055F400, IDirectSoundBuffer*)
+#define g_dsMixSemaphore     RE_GLOBAL(0x0055F000, HANDLE P32)
+#define g_dsPrimary          RE_GLOBAL(0x0055F400, IDirectSoundBuffer* P32)
 #define g_dsFpuControlWord   RE_GLOBAL(0x0055F404, u32)
-#define g_dsDevice           RE_GLOBAL(0x0055F408, IDirectSound*)
+#define g_dsDevice           RE_GLOBAL(0x0055F408, IDirectSound* P32)
 #define g_dsDeviceCount      RE_GLOBAL(0x0055F40C, u16)
 #define g_dsFrameBytes       RE_GLOBAL(0x0055F410, u32)
 #define g_dsWriteCursor      RE_GLOBAL(0x0055F414, u32)
-#define g_dsSecondary        RE_GLOBAL(0x0055F800, IDirectSoundBuffer*)
-#define g_dsMixBuffer        RE_GLOBAL(0x0055F804, u8*)
+#define g_dsSecondary        RE_GLOBAL(0x0055F800, IDirectSoundBuffer* P32)
+#define g_dsMixBuffer        RE_GLOBAL(0x0055F804, u8* P32)
 #define g_dsSecondaryCaps    RE_GLOBAL(0x0055F808, DSBCAPS)
 #define g_dsUsePrimary       RE_GLOBAL(0x0055F834, u8)
 #define g_dsSelectedDevice   RE_GLOBAL(0x0055F836, u16)
@@ -38,17 +38,17 @@
 #define g_dsPeriodMs         RE_GLOBAL(0x0055F83C, u32)
 #define g_dsUseThread        RE_GLOBAL(0x0055F840, u8)
 #define g_dsTimerNeedsFpu    RE_GLOBAL(0x0055F841, u8)
-#define g_dsReentryGuard     RE_GLOBAL(0x0055F844, HANDLE)
-#define g_dsThread           RE_GLOBAL(0x0055F848, HANDLE)
+#define g_dsReentryGuard     RE_GLOBAL(0x0055F844, HANDLE P32)
+#define g_dsThread           RE_GLOBAL(0x0055F848, HANDLE P32)
 #define g_dsThreadId         RE_GLOBAL(0x0055F84C, DWORD)
 #define g_dsWriteAheadBytes  RE_GLOBAL(0x0055F854, u32)
 #define g_salChunkInit       RE_GLOBAL(0x00621744, u32)
 #define g_dsSuspended        RE_GLOBAL(0x00628B3C, u8)
-#define g_halTimerHook       RE_GLOBAL(0x00628B38, void*)
+#define g_halTimerHook       RE_GLOBAL(0x00628B38, void* P32)
 #define g_dsLatencyTable     RE_ARRAY(0x00533588, u8)        // ms, indexed by flags >> 28
 
 // The exe's import thunks of DSOUND and import slots of WINMM.
-RE_FUNC(0x005111FA, HRESULT, __stdcall, game_DirectSoundCreate, (GUID* guid, IDirectSound** ds, void* outer));
+RE_FUNC(0x005111FA, HRESULT, __stdcall, game_DirectSoundCreate, (GUID* guid, IDirectSound* P32* ds, void* outer));
 RE_FUNC(0x00511200, HRESULT, __stdcall, game_DirectSoundEnumerateA, (LPDSENUMCALLBACKA cb, void* ctx));
 #ifdef RE_SDL
 #include "sdl/sound.h"
@@ -59,14 +59,14 @@ RE_FUNC(0x00511200, HRESULT, __stdcall, game_DirectSoundEnumerateA, (LPDSENUMCAL
 #endif
 typedef u32(__stdcall* TimeFn1)(u32);
 typedef u32(__stdcall* TimeSetEventFn)(u32 delay, u32 resolution, void* proc, u32 user, u32 event);
-#define game_timeKillEvent   RE_GLOBAL(0x0062B834, TimeFn1)
-#define game_timeBeginPeriod RE_GLOBAL(0x0062B83C, TimeFn1)
-#define game_timeSetEvent    RE_GLOBAL(0x0062B840, TimeSetEventFn)
-#define game_timeEndPeriod   RE_GLOBAL(0x0062B844, TimeFn1)
+#define game_timeKillEvent   RE_GLOBAL(0x0062B834, TimeFn1 P32)
+#define game_timeBeginPeriod RE_GLOBAL(0x0062B83C, TimeFn1 P32)
+#define game_timeSetEvent    RE_GLOBAL(0x0062B840, TimeSetEventFn P32)
+#define game_timeEndPeriod   RE_GLOBAL(0x0062B844, TimeFn1 P32)
 
 // Restores a lost buffer, starts or stops it for the suspend flag, and works out how many bytes the mixer must
 // produce to stay the write-ahead in front of the device's write cursor. Returns 1 when there is something to mix.
-u8 __fastcall ds_GetWritableBytes(void** outMixBuffer, u32* outBytes)
+u8 __fastcall ds_GetWritableBytes(void* P32* outMixBuffer, u32* outBytes)
 {
     DWORD status;
     IDirectSoundBuffer_GetStatus(g_dsSecondary, &status);
@@ -145,7 +145,7 @@ void __cdecl ds_MixTick(void)
 {
     if (!g_hwActive || !g_sndActive)
         return;
-    void* mixBuffer;
+    void* P32 mixBuffer;
     u32 bytes;
     if (!ds_GetWritableBytes(&mixBuffer, &bytes))
         return;
@@ -345,8 +345,8 @@ u8 __fastcall ds_CreateBuffers(u32* rate, u8* stereo, u8* bits, u32* outBufferFr
         return result;
     }
 
-    void* p1;
-    void* p2;
+    void* P32 p1;
+    void* P32 p2;
     DWORD n1, n2;
     if (IDirectSoundBuffer_Lock(g_dsSecondary, 0, g_dsSecondaryCaps.dwBufferBytes, &p1, &n1, &p2, &n2, 0) == 0) {
         if (p1 != NULL)

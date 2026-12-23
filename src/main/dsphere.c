@@ -15,8 +15,8 @@
 #include "weapons/explosions.h"
 #include "world/l3d.h"
 
-#define g_DsphereModel     RE_GLOBAL(0x00559958, u8*)
-#define g_DspherePool      RE_GLOBAL(0x00559954, u8*)
+#define g_DsphereModel     RE_GLOBAL(0x00559958, u8* P32)
+#define g_DspherePool      RE_GLOBAL(0x00559954, u8* P32)
 #define g_SlotTimes        RE_ARRAY(0x005597D0, DsphereHit)
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
@@ -58,9 +58,9 @@ void __cdecl Dsphere_Init(void)
     u8* e = g_DspherePool;
     for (s32 i = 0; i < 4; i++, e += 0xA8) {
         __builtin_memset(e, 0, 0xA8);
-        *(u8**)(e + 0xC) = e + 0x10;
-        *(u8**)(e + 0x10) = e + 0x44;
-        *(u32*)(e + 0x48) = *(u32*)(*(u8**)(hit + 0x18) + 4);
+        *(u8* P32*)(e + 0xC) = e + 0x10;
+        *(u8* P32*)(e + 0x10) = e + 0x44;
+        *(u32*)(e + 0x48) = *(u32*)(*(u8* P32*)(hit + 0x18) + 4);
         *(u32*)(e + 0x4C) = 4;
         *(u32*)(e + 0x50) = 1;
         hal_ClearObjectViewFlags((HalObject*)(e + 0x44));
@@ -201,7 +201,7 @@ typedef struct DsphereFx {
     u32 target;             // ObjId it surrounds, 0xffff for an actor's
     FxInst inst;            // +04
     ObjBody body;           // +a8
-    LevelActor* actor;      // +d8
+    LevelActor* P32 actor;      // +d8
     HalVec3 offset;         // +dc from the linked object
     u8 state;               // +e8 DS_
     u8 flags;               // +e9 DSF_
@@ -489,7 +489,7 @@ RE_HOOK(0x004DE060, Dsphere_Handler);
 // A ripple on the sphere towards the hit of a damage message. 0 without a hit or a free slot.
 u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const u8* damage)
 {
-    const u8* hit = *(const u8* const*)(damage + 0x18);
+    const u8* hit = *(const u8* P32 const*)(damage + 0x18);
     if (hit == NULL)
         return 0;
     int left = 4;
@@ -508,7 +508,7 @@ u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, co
     if (left <= 0)
         return 0;
     *slots = (u8)(5 - left);
-    hit = *(const u8* const*)(damage + 0x18);
+    hit = *(const u8* P32 const*)(damage + 0x18);
     ObjFrame frame;
     frame.fwd.x = hal_Rounded((long double)*(const f32*)(hit + 4) - center->x);
     frame.fwd.y = hal_Rounded((long double)*(const f32*)(hit + 8) - center->y);

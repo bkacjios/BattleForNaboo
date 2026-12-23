@@ -13,11 +13,11 @@
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)    // [0x800]
-#define g_halHooks         RE_ARRAY(0x005F54D4, HalHookFn)      // [8]
-#define g_halHookSemaphore RE_GLOBAL(0x00539558, HANDLE)
-#define g_halHookQuitEvent RE_GLOBAL(0x0053955C, HANDLE)
+#define g_halHooks         RE_ARRAY(0x005F54D4, HalHookFn P32)      // [8]
+#define g_halHookSemaphore RE_GLOBAL(0x00539558, HANDLE P32)
+#define g_halHookQuitEvent RE_GLOBAL(0x0053955C, HANDLE P32)
 #define g_halHookTimerId   RE_GLOBAL(0x00539560, u32)
-#define g_halHookDoneEvent RE_GLOBAL(0x00539564, HANDLE)
+#define g_halHookDoneEvent RE_GLOBAL(0x00539564, HANDLE P32)
 
 enum { HAL_MAX_HOOKS = 8, HAL_MAX_MATERIALS = 0x800, HAL_NO_HANDLE = 0xFFFF };
 
@@ -48,7 +48,7 @@ RE_HOOK(0x0040DC70, hal_RemoveHook);
 
 void __cdecl hal_ClearHooks(void)
 {
-    memset(g_halHooks, 0, HAL_MAX_HOOKS * sizeof(HalHookFn));
+    memset(g_halHooks, 0, HAL_MAX_HOOKS * sizeof(HalHookFn P32));
 }
 RE_HOOK(0x0040DCB0, hal_ClearHooks);
 
@@ -115,7 +115,7 @@ void __fastcall hal_TexFree(u16 texture)
 RE_HOOK(0x0040DE90, hal_TexFree);
 
 // A new texture, or oldTexture rewritten when it is not 0xffff. 0xffff on failure.
-u16 __fastcall hal_TexCreate(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
+u16 __fastcall hal_TexCreate(u16 oldTexture, u8* P32* mip, const u8* palette, u16 width, u16 height, u32 flags,
                              u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name)
 {
     MODERN(return modern_TexCreate(oldTexture, mip, palette, width, height, flags, mipCount, alphaPlaneShift, colourKey,
@@ -215,7 +215,7 @@ u16 __fastcall hal_MaterialCreate(u32 index, HalMaterial* desc, const HalTexInfo
         return HAL_NO_HANDLE;
     if (tex != NULL) {
         u16 oldTexture = reuseTexture ? g_halMaterials[index].texture : HAL_NO_HANDLE;
-        u16 texture = hal_TexCreate(oldTexture, (u8**)tex->mip, tex->palette, tex->width, tex->height, tex->flags,
+        u16 texture = hal_TexCreate(oldTexture, (u8* P32*)tex->mip, tex->palette, tex->width, tex->height, tex->flags,
                                     tex->mipCount, tex->alphaPlaneShift, (u32*)&tex->colourKey, tex->name);
         if (texture == HAL_NO_HANDLE)
             return HAL_NO_HANDLE;
@@ -316,7 +316,7 @@ RE_HOOK(0x0040E4E0, hal_TexAnimBegin);
 
 // Begins a lock and reads the texture back into a buffer, allocating one if *buffer is NULL.
 // Quirk: the read-back destination passed on is the pointer variable itself, not *buffer.
-u8 __fastcall hal_TexAnimLockBuffer(u16 material, HalTexLock* lock, u8** buffer)
+u8 __fastcall hal_TexAnimLockBuffer(u16 material, HalTexLock* lock, u8* P32* buffer)
 {
     if (!hal_TexAnimBegin(material, lock))
         return 0;
@@ -339,7 +339,7 @@ RE_HOOK(0x0040E530, hal_TexAnimLockBuffer);
 // kinds into the end of the buffer. A failed conversion is not reported.
 // Quirk: the lock holds only 16 bits of the texture flags, so the colour key and alpha bits (30, 31) are always seen
 // as clear here.
-u8 __fastcall hal_TexAnimConvertFrame(HalTexLock* lock, u8** buffer, u8** mip, const u8* palette)
+u8 __fastcall hal_TexAnimConvertFrame(HalTexLock* lock, u8* P32* buffer, u8* P32* mip, const u8* palette)
 {
     if (*buffer == NULL) {
         *buffer = gsys_malloc(lock->bufferSize, 0);

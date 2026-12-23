@@ -23,18 +23,18 @@ typedef struct LevelActor {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char *name;                 /* +0x0c */
+    char * P32 name;                 /* +0x0c */
     HalVec3 pos;                /* +0x10 */
     HalVec3 euler;              /* +0x1c degrees */
     HalVec3 scale;              /* +0x28 */
-    char *data_34;              /* +0x34 */
+    char * P32 data_34;              /* +0x34 */
     u32 objId;                  /* +0x38 0xffff: none */
     u32 flags;                  /* +0x3c ACTOR_ */
     s32 value;                  /* +0x40 */
     u32 unk_44;
     u8 unk_48;                  /* +0x48 */
     u8 unk_49[3];
-    char *model;                /* +0x4c */
+    char * P32 model;                /* +0x4c */
     f32 range[5];               /* +0x50 distances, squared when loaded */
     ActorCondition condition;   /* +0x64 for the types Actor_GetCondition lists */
 } LevelActor;
@@ -52,29 +52,29 @@ enum {
 // The head of the file. Tables are arrays of offsets (from the table) until L3d_Load makes them pointers.
 typedef struct LevelFile {
     u32 numActors;              /* +0x00 without the static ones once loaded */
-    LevelActor **actors;        /* +0x04 */
+    LevelActor * P32* P32 actors;        /* +0x04 */
     u32 unk_08[2];
     u32 numPoints;              /* +0x10 */
-    LevelActor **points;        /* +0x14 */
+    LevelActor * P32* P32 points;        /* +0x14 */
     u32 numPaths;               /* +0x18 */
-    u8 **paths;                 /* +0x1c */
+    u8 * P32* P32 paths;                 /* +0x1c */
     u32 unk_20[4];
     u32 numAreas;               /* +0x30 */
-    LevelActor **areas;         /* +0x34 */
+    LevelActor * P32* P32 areas;         /* +0x34 */
     u32 numZones;               /* +0x38 */
-    LevelActor **zones;         /* +0x3c */
+    LevelActor * P32* P32 zones;         /* +0x3c */
     u32 num_40;                 /* +0x40 */
-    u8 **table_44;              /* +0x44 */
+    u8 * P32* P32 table_44;              /* +0x44 */
     u32 unk_48[2];
     u32 numById;                /* +0x50 */
-    LevelActor **byId;          /* +0x54 every record by id - 1; offsets from the file */
+    LevelActor * P32* P32 byId;          /* +0x54 every record by id - 1; offsets from the file */
     u32 unk_58;
 } LevelFile;
 
 // Lists of the records waiting to be spawned.
 typedef struct SpawnNode {
     u16 prev, next;             /* 0xffff: none */
-    LevelActor *actor;
+    LevelActor * P32 actor;
 } SpawnNode;
 
 typedef struct SpawnGrid {

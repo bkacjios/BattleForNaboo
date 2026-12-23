@@ -5,12 +5,12 @@
 
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix*)
+#define g_halMatrixPoolCur RE_GLOBAL(0x005F52B8, HalMatrix* P32)
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)      // [0x200]
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry*)     // [16][0x60]; 64 depth buckets used
+#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry* P32)     // [16][0x60]; 64 depth buckets used
 #define g_halRenderModeFog  RE_GLOBAL(0x006024D0, f32)
 #define g_halRenderModeNear RE_GLOBAL(0x0061BE80, f32)
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)        // [0x800]
@@ -85,8 +85,8 @@ void __fastcall hal_ObjectBeginDL(HalObject* obj)
 {
     hal_ObjectStamp(obj);
     if (obj->flags & HALOBJ_CACHE) {
-        RE_GLOBAL(0x006010A0, HalDLBlock**) = &obj->dlBlocks;
-        RE_GLOBAL(0x006024CC, HalDLBlock**) = &obj->dlTail;
+        RE_GLOBAL(0x006010A0, HalDLBlock* P32* P32) = &obj->dlBlocks;
+        RE_GLOBAL(0x006024CC, HalDLBlock* P32* P32) = &obj->dlTail;
         obj->dlBlocks = NULL;
         obj->dlTail = NULL;
         obj->flags |= HALOBJ_CACHED;
@@ -151,7 +151,7 @@ void __fastcall hal_DrawObject(HalMatrix* modelView, HalMatrix* viewToModel, Hal
             bucket = 0;
         else if (bucket >= 0x40)
             bucket = 0x3F;
-        HalTransEntry** head = &g_halTransBuckets[g_halViewCount * 0x60 + bucket];
+        HalTransEntry* P32* head = &g_halTransBuckets[g_halViewCount * 0x60 + bucket];
         HalTransEntry* e = &g_halTransList[g_halTransCount];
         HalTransEntry* prev = *head;
         *head = e;

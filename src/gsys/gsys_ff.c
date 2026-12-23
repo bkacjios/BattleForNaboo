@@ -22,20 +22,20 @@ typedef struct FFDiEffect FFDiEffect;
 struct FFDiEffect {
     u32 size, flags, duration, samplePeriod, gain, triggerButton, triggerRepeat;
     u32 axisCount;
-    const void* axes;
-    const void* direction;
-    const void* envelope;
+    const void* P32 axes;
+    const void* P32 direction;
+    const void* P32 envelope;
     u32 typeParamsSize;
-    void* typeParams;
+    void* P32 typeParams;
 };
 typedef struct FFDiPeriodic { u32 magnitude; s32 offset; u32 phase; u32 period; } FFDiPeriodic;
 
 // IDirectInputDevice2 / IDirectInputEffect vtable slots.
-typedef int (__stdcall *CreateEffectFn)(void* self, const void* guid, const FFDiEffect* eff, void** out, void* outer);
+typedef int (__stdcall *CreateEffectFn)(void* self, const void* guid, const FFDiEffect* eff, void* P32* out, void* outer);
 typedef int (__stdcall *SetParametersFn)(void* self, const FFDiEffect* eff, u32 flags);
 typedef int (__stdcall *StatusFn)(void* self, u32* status);
 typedef int (__stdcall *VoidFn)(void* self);
-#define VT(obj, off) (*(void***)obj)[(off) / 4]
+#define VT(obj, off) (*(void* P32* P32*)obj)[(off) / 4]
 
 // First free slot (assigns a new serial id), -1 if full.
 int __cdecl gsys_FFAllocEffectSlot(void)
@@ -67,7 +67,7 @@ void __fastcall gsys_FFFreeEffectSlot(int id)
 RE_HOOK(0x00424990, gsys_FFFreeEffectSlot);
 
 // Create the default periodic effect on a device (ecx = IDirectInputDevice2*).
-u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect)
+u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void* P32* outEffect)
 {
     if (device2 == NULL)
         return 0;
@@ -198,7 +198,7 @@ void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, u8* p)
 {
     (void)unused;
     if (p[0x4504] != 0) {
-        void* fx = *((void**)(p + 0x4508));
+        void* fx = *((void* P32*)(p + 0x4508));
         ((VoidFn)(VT(fx, 0x8)))(fx);
     }
 }

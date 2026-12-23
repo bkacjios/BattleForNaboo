@@ -7,8 +7,8 @@
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
-#define g_LevelData      RE_GLOBAL(0x00544914, RoomLevel*)
-#define g_PlayerCraft    RE_ARRAY(0x0054C700, CraftVars*)
+#define g_LevelData      RE_GLOBAL(0x00544914, RoomLevel* P32)
+#define g_PlayerCraft    RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_DefaultHeight  RE_GLOBAL(0x0054C690, f32)    // the height where there is no ground at all
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (WorldHit* out, f32 x, f32 z));
@@ -18,7 +18,7 @@ RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, cons
 #define VF(off)  RE_AT(v + (off), f32)
 #define VU(off)  RE_AT(v + (off), u32)
 #define V3(off)  RE_AT(v + (off), HalVec3)
-#define ROOM     RE_AT(RE_AT(v + 0x30, u8*) + 0xe, u16)
+#define ROOM     RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16)
 
 static inline CraftVars* Craft_OfPlayer(u32 n)
 {

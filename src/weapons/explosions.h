@@ -20,13 +20,13 @@ typedef struct DebrisState {
     u8 aRead, aWrite;           /* +0x2490 */
     u8 ringB[16];               /* +0x2492 free slots 16 and up */
     u8 bRead, bWrite;           /* +0x24a2 */
-    void* pending[32];          /* +0x24a4 to draw at the end of the frame */
+    void* P32 pending[32];          /* +0x24a4 to draw at the end of the frame */
     u8 numPending;              /* +0x2524 */
 } DebrisState;
 
 // Creation record of an explosion object.
 typedef struct ExplosionParams {
-    const HalVec3* pos;         /* +0x00 */
+    const HalVec3* P32 pos;         /* +0x00 */
     u32 unk_04;
     f32 size;                   /* +0x08 */
     f32 size2;                  /* +0x0c */

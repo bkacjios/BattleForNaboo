@@ -22,7 +22,7 @@ typedef struct CollideHit {
 _Static_assert(__builtin_offsetof(CollideHit, object) == 0x30, "CollideHit");
 
 typedef struct CollidePoly {
-    const HalVec3* verts[4];    // +00 the last is NULL for a triangle
+    const HalVec3* P32 verts[4];    // +00 the last is NULL for a triangle
     HalVec3 normal;             // +10
 } CollidePoly;                  // 0x1c
 
@@ -32,10 +32,10 @@ typedef struct CollideMesh {
     HalVec3      max;           // +10
     u32          unk_1c;
     u32          numPolys;      // +20
-    CollidePoly* polys;         // +24
+    CollidePoly* P32 polys;         // +24
     u32          numVerts;      // +28
-    HalVec3*     verts;         // +2c in world space
-    struct CollideMesh* next;   // +30
+    HalVec3* P32     verts;         // +2c in world space
+    struct CollideMesh* P32 next;   // +30
 } CollideMesh;                  // 0x34
 _Static_assert(sizeof(CollideMesh) == 0x34, "CollideMesh");
 

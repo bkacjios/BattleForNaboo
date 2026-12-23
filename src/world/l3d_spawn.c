@@ -154,7 +154,7 @@ void __cdecl Spawn_Init(void)
         g_SpawnNodes[i].actor = NULL;
     }
     if (g_Level->numActors > 0)
-        g_SpawnNodes[g_Level->numActors - 1].next = 0xffff;
+        g_SpawnNodes[(s32)(g_Level->numActors - 1)].next = 0xffff;
     g_SpawnNodes[0].prev = 0xffff;     // the original writes this even with no actors
     g_SpawnFreeHead = 0;
     g_SpawnWatchHead = 0xffff;
@@ -229,7 +229,7 @@ static bool Spawn_Allowed(const LevelActor* actor)
 void __cdecl Spawn_Update(void)
 {
     SpawnGrid* g = g_SpawnGrid;
-    g_SpawnCenter = *(g_Unk_5430FC ? World_Unk_44C840(0) : *(const HalVec3**)(g_GameConfig + 0x6c));
+    g_SpawnCenter = *(g_Unk_5430FC ? World_Unk_44C840(0) : *(const HalVec3* P32*)(g_GameConfig + 0x6c));
 
     s32 x0 = Cell((long double)g_SpawnCenter.x - g_SpawnRange - g->minX, g->cellsPerUnit, g->width);
     s32 x1 = Cell((long double)g_SpawnRange + g_SpawnCenter.x - g->minX, g->cellsPerUnit, g->width);
@@ -353,15 +353,15 @@ RE_HOOK(0x00483B80, Actor_Requeue);
 
 // The memory of a scenery object: a model standing still.
 typedef struct SceneryVars {
-    u8* inst;                   // +0x00
-    LevelActor* actor;          // +0x04
+    u8* P32 inst;                   // +0x00
+    LevelActor* P32 actor;          // +0x04
     HalVec3 pos;                // +0x08
 } SceneryVars;
 
 // Handler of the actors that are only a model.
 u32 __fastcall Actor_SceneryHandler(void* obj, u32 msg, LevelActor* actor)
 {
-    SceneryVars* v = *(SceneryVars**)((u8*)obj + 4);
+    SceneryVars* v = *(SceneryVars* P32*)((u8*)obj + 4);
     switch ((u16)msg) {
     case 1: {                   // create
         u8* inst = Model_CreateInst(actor->model, 0);
@@ -372,13 +372,13 @@ u32 __fastcall Actor_SceneryHandler(void* obj, u32 msg, LevelActor* actor)
         }
         inst[8] |= 0x20;
         v->pos = actor->pos;
-        hal_MtxSetScale((HalMatrix*)(*(u8**)(v->inst + 0x1c) + 4), actor->scale.x, actor->scale.y, actor->scale.z);
-        hal_MtxRotateX((HalMatrix*)(*(u8**)(v->inst + 0x1c) + 4), actor->euler.x);
-        hal_MtxRotateY((HalMatrix*)(*(u8**)(v->inst + 0x1c) + 4), actor->euler.y);
-        hal_MtxRotateZ((HalMatrix*)(*(u8**)(v->inst + 0x1c) + 4), actor->euler.z);
-        hal_MtxAddTranslation((HalMatrix*)(*(u8**)(v->inst + 0x1c) + 4), v->pos.x, v->pos.y, v->pos.z);
-        *(HalVec3**)((u8*)obj + 8) = &v->pos;
-        *(u8**)((u8*)obj + 0xc) = v->inst;
+        hal_MtxSetScale((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->scale.x, actor->scale.y, actor->scale.z);
+        hal_MtxRotateX((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->euler.x);
+        hal_MtxRotateY((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->euler.y);
+        hal_MtxRotateZ((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), actor->euler.z);
+        hal_MtxAddTranslation((HalMatrix*)(*(u8* P32*)(v->inst + 0x1c) + 4), v->pos.x, v->pos.y, v->pos.z);
+        *(HalVec3* P32*)((u8*)obj + 8) = &v->pos;
+        *(u8* P32*)((u8*)obj + 0xc) = v->inst;
         List_Insert(g_SceneryList_5430D0, obj);
         v->actor = actor;
         break;

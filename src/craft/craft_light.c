@@ -7,7 +7,7 @@
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_Cheats         RE_GLOBAL(0x00543074, u32)
-#define g_Map            RE_GLOBAL(0x00543120, u8*)           // GroundMap, the light direction at +0x34
+#define g_Map            RE_GLOBAL(0x00543120, u8* P32)           // GroundMap, the light direction at +0x34
 #define g_LevelShade     RE_ARRAY(0x0052BB00, f32)            // ambient brightness by level
 
 RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (u8* node, u32 value));
@@ -25,8 +25,8 @@ static u8 Light_Clamp(long double v)
 // Builds the ambient and the directional light of player n's craft and hands them to its model.
 void __thiscall Players_SetUpLights(Players* p, u32 n)
 {
-    u8* v = *(u8**)((u8*)p->craft[n] + 0x6c);
-    u8* inst = RE_AT(v + 0x30, u8*);
+    u8* v = *(u8* P32*)((u8*)p->craft[n] + 0x6c);
+    u8* inst = RE_AT(v + 0x30, u8* P32);
     u8 rgb[4];
     if (g_LevelHasRooms) {
         RoomRecord_AddColours(RE_AT(inst + 0xe, u16), rgb);
@@ -73,7 +73,7 @@ void __thiscall Players_SetUpLights(Players* p, u32 n)
     RE_AT(sun + 0xc, HalVec3) = (HalVec3){ -1000.0f, -1000.0f, 0.0f };
     RE_AT(sun + 0x24, HalVec3) = (HalVec3){ 1.0f, 1.0f, 1.0f };
 
-    RE_AT(ambient, u8*) = sun;
+    RE_AT(ambient, u8* P32) = sun;
     Parts_SetShared(inst + 0x10, (u32)ambient);
     for (s32 i = 0; i < 3; i++)
         v[0x208 + i * 0x44] = 1;

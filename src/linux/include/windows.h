@@ -14,8 +14,13 @@
 typedef int BOOL;
 typedef unsigned char BYTE;
 typedef uint16_t WORD, USHORT;
+#ifdef RE_64
+typedef unsigned int DWORD, ULONG;
+typedef int LONG, LSTATUS;
+#else
 typedef unsigned long DWORD, ULONG;   // 32 bits: this is a 32-bit build
 typedef long LONG, LSTATUS;
+#endif
 typedef unsigned int UINT;
 typedef long long LONGLONG;
 typedef unsigned long long ULONGLONG;
@@ -51,18 +56,18 @@ typedef struct CRITICAL_SECTION { uint32_t mutex[6]; } CRITICAL_SECTION;   // th
 typedef struct SYSTEMTIME {
     WORD wYear, wMonth, wDayOfWeek, wDay, wHour, wMinute, wSecond, wMilliseconds;
 } SYSTEMTIME;
-typedef struct MSG { HWND hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; POINT pt; } MSG;
+typedef struct MSG { HWND P32 hwnd; UINT message; WPARAM wParam; LPARAM lParam; DWORD time; POINT pt; } MSG;
 typedef struct WNDCLASSA {
     UINT style;
-    WNDPROC lpfnWndProc;
+    WNDPROC P32 lpfnWndProc;
     int cbClsExtra, cbWndExtra;
-    HINSTANCE hInstance;
-    HICON hIcon;
-    HCURSOR hCursor;
-    HBRUSH hbrBackground;
-    const char *lpszMenuName, *lpszClassName;
+    HINSTANCE P32 hInstance;
+    HICON P32 hIcon;
+    HCURSOR P32 hCursor;
+    HBRUSH P32 hbrBackground;
+    const char * P32 lpszMenuName, * P32 lpszClassName;
 } WNDCLASSA;
-typedef struct PAINTSTRUCT { HDC hdc; BOOL fErase; RECT rcPaint; BOOL fRestore, fIncUpdate; BYTE rgbReserved[32]; } PAINTSTRUCT;
+typedef struct PAINTSTRUCT { HDC P32 hdc; BOOL fErase; RECT rcPaint; BOOL fRestore, fIncUpdate; BYTE rgbReserved[32]; } PAINTSTRUCT;
 typedef struct TEXTMETRICA {
     LONG tmHeight, tmAscent, tmDescent, tmInternalLeading, tmExternalLeading, tmAveCharWidth, tmMaxCharWidth, tmWeight,
         tmOverhang, tmDigitizedAspectX, tmDigitizedAspectY;
@@ -84,7 +89,7 @@ typedef struct OSVERSIONINFOA {
 } OSVERSIONINFOA;
 typedef struct SYSTEM_INFO {
     DWORD dwOemId, dwPageSize;
-    void *lpMinimumApplicationAddress, *lpMaximumApplicationAddress;
+    void * P32 lpMinimumApplicationAddress, * P32 lpMaximumApplicationAddress;
     DWORD_PTR dwActiveProcessorMask;
     DWORD dwNumberOfProcessors, dwProcessorType, dwAllocationGranularity;
     WORD wProcessorLevel, wProcessorRevision;
@@ -133,7 +138,7 @@ BOOL WINAPI ResetEvent(HANDLE h);
 BOOL WINAPI ReleaseSemaphore(HANDLE h, LONG count, LONG* previous);
 BOOL WINAPI ReleaseMutex(HANDLE h);
 DWORD WINAPI WaitForSingleObject(HANDLE h, DWORD ms);
-DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD ms);
+DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE P32* handles, BOOL all, DWORD ms);
 BOOL WINAPI CloseHandle(HANDLE h);
 HANDLE WINAPI CreateThread(void* security, size_t stack, LPTHREAD_START_ROUTINE fn, void* param, DWORD flags, DWORD* id);
 DWORD WINAPI ResumeThread(HANDLE h);
@@ -179,7 +184,7 @@ DWORD WINAPI GetEnvironmentVariableA(const char* name, char* buf, DWORD size);
 BOOL WINAPI IsBadReadPtr(const void* p, uintptr_t size);
 void WINAPI OutputDebugStringA(const char* text);
 void WINAPI ExitProcess(UINT code) __attribute__((noreturn));
-USHORT WINAPI RtlCaptureStackBackTrace(ULONG skip, ULONG count, void** frames, ULONG* hash);
+USHORT WINAPI RtlCaptureStackBackTrace(ULONG skip, ULONG count, void* P32* frames, ULONG* hash);
 HMODULE WINAPI LoadLibraryA(const char* name);
 HMODULE WINAPI GetModuleHandleA(const char* name);
 FARPROC WINAPI GetProcAddress(HMODULE module, const char* name);
@@ -228,8 +233,8 @@ BOOL WINAPI GetVolumeInformationA(const char* root, char* label, DWORD labelSize
                                   char* fs, DWORD fsSize);
 DWORD WINAPI GetFileAttributesA(const char* path);
 BOOL WINAPI CreateDirectoryA(const char* path, void* security);
-DWORD WINAPI GetFullPathNameA(const char* path, DWORD size, char* buf, char** part);
-DWORD WINAPI SearchPathA(const char* path, const char* file, const char* ext, DWORD size, char* buf, char** part);
+DWORD WINAPI GetFullPathNameA(const char* path, DWORD size, char* buf, char* P32* part);
+DWORD WINAPI SearchPathA(const char* path, const char* file, const char* ext, DWORD size, char* buf, char* P32* part);
 
 // ---- registry (the functions: sdl/registry.h) ----
 #define HKEY_CURRENT_USER ((HKEY)0x80000001u)
@@ -296,7 +301,7 @@ BOOL WINAPI PostMessageA(HWND w, UINT msg, WPARAM wParam, LPARAM lParam);
 LRESULT WINAPI SendMessageA(HWND w, UINT msg, WPARAM wParam, LPARAM lParam);
 LRESULT WINAPI DefWindowProcA(HWND w, UINT msg, WPARAM wParam, LPARAM lParam);
 void WINAPI PostQuitMessage(int code);
-DWORD WINAPI MsgWaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD ms, DWORD mask);
+DWORD WINAPI MsgWaitForMultipleObjects(DWORD count, const HANDLE P32* handles, BOOL all, DWORD ms, DWORD mask);
 int WINAPI GetSystemMetrics(int index);
 BOOL WINAPI EnumDisplaySettingsA(const char* device, DWORD index, DEVMODEA* dm);
 int WINAPI MessageBoxA(HWND owner, const char* text, const char* title, UINT type);
@@ -356,7 +361,7 @@ BOOL WINAPI VirtualFree(void* p, size_t size, DWORD type);
 
 // ---- more of the above ----
 #define DUPLICATE_SAME_ACCESS 2
-BOOL WINAPI DuplicateHandle(HANDLE fromProcess, HANDLE h, HANDLE toProcess, HANDLE* out, DWORD access, BOOL inherit, DWORD options);
+BOOL WINAPI DuplicateHandle(HANDLE fromProcess, HANDLE h, HANDLE toProcess, HANDLE P32* out, DWORD access, BOOL inherit, DWORD options);
 enum { PROCESSOR_INTEL_386 = 386, PROCESSOR_INTEL_486 = 486, PROCESSOR_INTEL_PENTIUM = 586 };
 #define FILE_ATTRIBUTE_ARCHIVE 0x20
 #define MOVEFILE_REPLACE_EXISTING 1

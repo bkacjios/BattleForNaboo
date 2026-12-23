@@ -32,7 +32,7 @@ typedef struct FireworkBurstParams {
 } FireworkBurstParams;      // 0x28
 
 typedef struct FireworkState {
-    u8* ramps;              // 16 ramps of 64 RGBA colours
+    u8* P32 ramps;              // 16 ramps of 64 RGBA colours
     f32 timer;              // +04 until the next random burst
     f32 period;             // +08 between them, 5 falling to 1
     u8 loaded;              // +0c

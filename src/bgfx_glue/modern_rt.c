@@ -26,17 +26,17 @@ typedef struct Box { f32 lo[3], hi[3]; } Box;
 typedef struct Node { Box box; u32 first, count; s32 object; } Node;   // count 0: children first, first + 1
 typedef struct Run { u32 start, count, object; f32 center[3]; } Run;    // a run of triangles of one object
 
-static Tri* s_tris;
+static Tri* P32 s_tris;
 static u32 s_triCount;
-static f32 (* s_center)[3];
-static u32* s_index;
-static Node* s_nodes;
+static f32 (* P32 s_center)[3];
+static u32* P32 s_index;
+static Node* P32 s_nodes;
 static u32 s_nodeCount;
-static Run* s_runs;
-static u32* s_runNode;     // the nodes made of runs: their first run and runs (s_runFirst, s_runCount), in order made
-static u32 * s_runFirst, * s_runCount;
+static Run* P32 s_runs;
+static u32* P32 s_runNode;     // the nodes made of runs: their first run and runs (s_runFirst, s_runCount), in order made
+static u32 * P32 s_runFirst, * P32 s_runCount;
 static u32 s_runNodeCount;
-static f32* s_texels;
+static f32* P32 s_texels;
 static u32 s_groupCount, s_groupFirst[MODERN_RT_GROUPS];
 static u8  s_groupSun[MODERN_RT_GROUPS];
 static f32 s_sun[MODERN_RT_GROUPS][3];

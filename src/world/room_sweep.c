@@ -4,14 +4,14 @@
 #include "main/collide.h"
 #include "world/room_sweep.h"
 
-#define g_LevelData         RE_GLOBAL(0x00544914, RoomLevel*)
+#define g_LevelData         RE_GLOBAL(0x00544914, RoomLevel* P32)
 
 typedef s16 RoomVert[4];
 
 // The polygon that is being tested.
 #define g_PolyFirstPoint        RE_GLOBAL(0x0054CE68, u32)          // the low half is its first vertex
-#define g_PolyVerts             RE_GLOBAL(0x0054CE74, RoomVert*)
-#define g_PolyPoints            RE_GLOBAL(0x0054CE80, const u16*)   // the last one has 0x8000
+#define g_PolyVerts             RE_GLOBAL(0x0054CE74, RoomVert* P32)
+#define g_PolyPoints            RE_GLOBAL(0x0054CE80, const u16* P32)   // the last one has 0x8000
 #define g_PolyNormal            RE_GLOBAL(0x0054CE84, HalVec3)
 #define g_PolyFlip              RE_GLOBAL(0x0054CE90, u8)           // a portal seen from its other side
 #define g_PolyScale         RE_GLOBAL(0x0054CE94, f32)
@@ -22,7 +22,7 @@ typedef struct RoomHitList {
     RoomHit hit[MAX_HITS];
 } RoomHitList;
 typedef struct VisitedList {
-    const RoomDef* room[MAX_VISITED];
+    const RoomDef* P32 room[MAX_VISITED];
 } VisitedList;
 
 // Queries may be nested: each depth has its own lists. Depth 0 is not used.
@@ -462,8 +462,8 @@ void __fastcall RoomHits_AddSurface(const RoomSurface* surface, u32 flags, f32 d
         return;
     g_NumRoomHits[depth] = n + 1;
     RoomHit* h = &g_RoomHits[depth].hit[n];
-    RE_AT((u8*)h + 8, const RoomSurface*) = surface;
-    RE_AT((u8*)h + 0x30, const RoomDef*) = room;
+    RE_AT((u8*)h + 8, const RoomSurface* P32) = surface;
+    RE_AT((u8*)h + 0x30, const RoomDef* P32) = room;
     h->flags = flags;
     RE_AT((u8*)h + 4, u32) = 0;
     h->used = 0;

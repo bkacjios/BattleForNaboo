@@ -15,11 +15,11 @@
 #define g_MessageLoopRunning RE_GLOBAL(0x00538CF4, u8)
 #define g_VideoDevices       RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_AppQuitting        RE_GLOBAL(0x00539370, u8)
-#define g_AppDesc            RE_GLOBAL(0x005F52A4, AppDescriptor*)
+#define g_AppDesc            RE_GLOBAL(0x005F52A4, AppDescriptor* P32)
 #define g_halDriverType      RE_GLOBAL(0x005F5510, u8)
-#define g_hInstance          RE_GLOBAL(0x005FB840, HINSTANCE)
-#define g_CmdLine            RE_GLOBAL(0x005FB844, char*)
-#define g_hMainWnd           RE_GLOBAL(0x005FB848, HWND)
+#define g_hInstance          RE_GLOBAL(0x005FB840, HINSTANCE P32)
+#define g_CmdLine            RE_GLOBAL(0x005FB844, char* P32)
+#define g_hMainWnd           RE_GLOBAL(0x005FB848, HWND P32)
 #define g_LogWindowId        RE_GLOBAL(0x005FB84C, u16)
 #define g_OsMinorVersion     RE_GLOBAL(0x005FB850, u32)
 #define g_OsMajorVersion     RE_GLOBAL(0x005FB854, u32)
@@ -38,7 +38,7 @@ RE_FUNC(0x004063D0, u8, __cdecl, hal_SelectDriverType, (void));
 RE_FUNC(0x00422CA0, u8, __fastcall, ddraw_Init, (u8 driver, u8 fullscreen, u32 device));
 RE_FUNC(0x00422F10, void, __cdecl, ddraw_Shutdown, (void));
 RE_FUNC(0x0040D140, u8, __fastcall, hal_Init, (u16 width, u16 height, u16 bpp, u16 p4, u16 p5, u32 zero, u8 p7, u8 driver, u32 p9, u32 device));
-RE_FUNC(0x0040D500, void, __cdecl, hal_Shutdown, (void));
+RE_FUNC(0x0040D500, u8, __cdecl, hal_Shutdown, (void));
 RE_FUNC(0x0040CE90, void, __cdecl, hal_RenderLock, (void));
 RE_FUNC(0x0040CEB0, void, __cdecl, hal_RenderUnlock, (void));
 RE_FUNC(0x0040D5F0, void, __cdecl, hal_Suspend, (void));

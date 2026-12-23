@@ -9,7 +9,7 @@
 #define g_PassTextures    RE_ARRAY(0x0054A0FC, u16)
 #define g_GroundUnk_54a180 RE_GLOBAL(0x0054A180, u16)
 #define g_GroundUnk_54a184 RE_GLOBAL(0x0054A184, u32)
-#define g_Map             RE_GLOBAL(0x00543120, const u8*)
+#define g_Map             RE_GLOBAL(0x00543120, const u8* P32)
 
 
 static inline void Ground_ClearCommand(u8* p)
@@ -23,7 +23,7 @@ static inline void Ground_ClearCommand(u8* p)
     RE_AT(p + 0x10, u32) = 0;
 }
 
-void __fastcall Ground_BeginDraw(u8* draw, u8** dl, HalDLChain* chain, u32 pass)
+void __fastcall Ground_BeginDraw(u8* draw, u8* P32* dl, HalDLChain* chain, u32 pass)
 {
     u8* p = (u8*)hal_DLAllocBlock() + 8;
     *dl = p;
@@ -32,8 +32,8 @@ void __fastcall Ground_BeginDraw(u8* draw, u8** dl, HalDLChain* chain, u32 pass)
         chain->head = NULL;
         hal_DLChainAlloc(chain);
     }
-    RE_AT(draw + 0x78, u8*) = *dl;
-    RE_AT(draw + 0x7c, u8*) = chain->data;
+    RE_AT(draw + 0x78, u8* P32) = *dl;
+    RE_AT(draw + 0x7c, u8* P32) = chain->data;
     if (g_SecondPass) {
         u8* c = chain->data;
         Ground_ClearCommand(c);
@@ -60,12 +60,12 @@ void __fastcall Ground_BeginDraw(u8* draw, u8** dl, HalDLChain* chain, u32 pass)
         chain->data = c + 4;
     }
 
-    const u8* cell = *(const u8**)((const u8*)g_Map + 0x54);
+    const u8* cell = *(const u8* P32*)((const u8*)g_Map + 0x54);
     p = DLReserve(*dl, 0x14);
     Ground_ClearCommand(p);
     p = DLReserve(p + 0x14, 4);
     p[0] = 0xf;
-    RE_AT(p + 2, u16) = (*(const u16**)((const u8*)g_Map + 0x5c))[cell[4] - 1];
+    RE_AT(p + 2, u16) = (*(const u16* P32*)((const u8*)g_Map + 0x5c))[cell[4] - 1];
     p = DLReserve(p + 4, 4);
     p[0] = 0xe;
     p[1] = 0;
@@ -90,15 +90,15 @@ void __fastcall Ground_BeginDraw(u8* draw, u8** dl, HalDLChain* chain, u32 pass)
 RE_HOOK(0x0047C7D0, Ground_BeginDraw);
 
 // Ends the lists and puts the node at the front of the view's list at +0xc.
-void __fastcall Ground_EndDraw(u8* view, u8** node, u8** dl, HalDLChain* chain)
+void __fastcall Ground_EndDraw(u8* view, u8* P32* node, u8* P32* dl, HalDLChain* chain)
 {
     **dl = 0;
     if (g_SecondPass) {
         *chain->data = 0;
         hal_DLAppendChain(chain);
     }
-    *node = RE_AT(view + 0xc, u8*);
-    RE_AT(view + 0xc, u8**) = node;
-    RE_AT(view + 0x10, u8**) = node;
+    *node = RE_AT(view + 0xc, u8* P32);
+    RE_AT(view + 0xc, u8* P32* P32) = node;
+    RE_AT(view + 0x10, u8* P32* P32) = node;
 }
 RE_HOOK(0x0047CB80, Ground_EndDraw);

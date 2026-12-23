@@ -33,18 +33,18 @@ typedef struct SearchlightDef {
 _Static_assert(__builtin_offsetof(SearchlightDef, low1) == 0x68, "SearchlightDef");
 
 typedef struct SearchlightMem {
-    ModelInst* inst;
-    SearchlightDef* def;            // +04
+    ModelInst* P32 inst;
+    SearchlightDef* P32 def;            // +04
     f32 radius;                     // +08
     f32 scale;                      // +0c
     ObjFrame frame;                 // +10
     HalVec3 velocity;               // +34
-    const ModelNode* nodeDef1;      // +40 "rot0"
-    ModelInstNode* node1;           // +44
+    const ModelNode* P32 nodeDef1;      // +40 "rot0"
+    ModelInstNode* P32 node1;           // +44
     u8 up1;                         // +48
     u8 unk_49[3];
-    const ModelNode* nodeDef2;      // +4c "rot1"
-    ModelInstNode* node2;           // +50
+    const ModelNode* P32 nodeDef2;      // +4c "rot1"
+    ModelInstNode* P32 node2;           // +50
     u8 up2;                         // +54
     u8 unk_55[3];
     f32 time1, time2;               // +58
@@ -64,7 +64,7 @@ static LevelActor* ActorOf(SearchlightDef* def)
 
 static HalMatrix* NodeMatrix(ModelInstNode* node)
 {
-    return (HalMatrix*)(*(u8**)((u8*)node + 0xC) + 4);
+    return (HalMatrix*)(*(u8* P32*)((u8*)node + 0xC) + 4);
 }
 
 // The matrix a node has in the model.
@@ -192,7 +192,7 @@ static void Update(GameObj* obj, SearchlightMem* m, const f32* dt)
 
 static void Damage(GameObj* obj, SearchlightMem* m, const u8* hit)
 {
-    Searchlight_Sparks(obj, *(const u8* const*)(hit + 0x18));
+    Searchlight_Sparks(obj, *(const u8* P32 const*)(hit + 0x18));
     ActorOf(m->def)->value -= *(const u16*)(hit + 0xA);
     if (ActorOf(m->def)->value > 0)
         return;
@@ -253,7 +253,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         if (def->random2)
             m->time1 = (f32)((long double)Random_Float() * m->def->period2);
         m->up2 = 1;
-        ModelNode* nodeDef;
+        ModelNode* P32 nodeDef;
         m->node1 = Model_GetNode(obj->inst, (const char*)RE_ADDR(0x00533258), &nodeDef);    // "rot0"
         m->nodeDef1 = nodeDef;
         ResetNode(m->node1, nodeDef);

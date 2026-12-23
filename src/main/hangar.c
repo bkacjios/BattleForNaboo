@@ -17,17 +17,17 @@
 #define g_Unk543074         RE_GLOBAL(0x00543074, u32)
 #define g_Unk54309C         RE_GLOBAL(0x0054309C, u8)
 #define g_Medals            ((const u8*)RE_ADDR(0x00543088))
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8*)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
-#define g_StaticActors      RE_GLOBAL(0x0054C52C, u8**)
+#define g_StaticActors      RE_GLOBAL(0x0054C52C, u8* P32* P32)
 #define g_StartCraft        RE_ARRAY(0x005216BC, u8)          // [level]
 #define g_HangarCraftsA     RE_ARRAY(0x00532D9A, u16)         // [level], a bit per craft
 #define g_HangarCraftsB     RE_ARRAY(0x00532D72, u16)
 #define g_HangarCraftsC     RE_ARRAY(0x00532DC2, u16)
 #define g_HangarStartCraft  RE_ARRAY(0x00532DEC, u8)          // [level]
-#define g_CraftModel        RE_ARRAY(0x0052B7C0, const char*) // [craft]
-#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, const char*)
-#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, const char*)
+#define g_CraftModel        RE_ARRAY(0x0052B7C0, const char* P32) // [craft]
+#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, const char* P32)
+#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, const char* P32)
 #define g_CarouselAxis      ((const HalVec3*)RE_ADDR(0x00532E18))
 #define g_DefaultFrame      RE_ARRAY(0x00532E40, u32)         // [12]
 #define g_Const51C334       RE_GLOBAL(0x0051C334, u32)
@@ -69,7 +69,7 @@ u32 __cdecl Hangar_Count(void)
 }
 RE_HOOK(0x004E8FB0, Hangar_Count);
 
-void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void** first, void** second)
+void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void* P32* first, void* P32* second)
 {
     Hangar* h = &h_Hangars[hangar];
     switch (kind) {
@@ -459,7 +459,7 @@ void __cdecl Hangar_InitAll(void)
     for (u32 i = 0; i < h_Count; i++) {
         Hangar* h = &h_Hangars[i];
         if (h->inst == NULL) {
-            made = Model_CreateInst(*(const char* const*)(h->actor + 0x4C), NULL);
+            made = Model_CreateInst(*(const char* P32 const*)(h->actor + 0x4C), NULL);
             const u8* actor = h->actor;
             h->inst = made;
             Frame_ToMatrix((HalMatrix*)((u8*)made + 0x24), &h->frame,

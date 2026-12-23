@@ -21,10 +21,10 @@
 
 #define g_ModelBuckets       RE_ARRAY(0x00543C90, u16)              // [25]
 #define g_ModelCountA        RE_GLOBAL(0x00543CC2, u16)             // instances with INSTF_COUNT_A
-#define g_ModelSimplePool    RE_GLOBAL(0x00543CC4, u8*)
+#define g_ModelSimplePool    RE_GLOBAL(0x00543CC4, u8* P32)
 #define g_ModelDirFree       RE_GLOBAL(0x00543CC8, u16)
 #define g_ModelCountB        RE_GLOBAL(0x00543CCA, u16)
-#define g_ModelDir           RE_GLOBAL(0x00543CCC, ModelDirEntry*)
+#define g_ModelDir           RE_GLOBAL(0x00543CCC, ModelDirEntry* P32)
 #define g_ModelSimpleNumFree RE_GLOBAL(0x00543CD0, u8)
 #define g_ModelSimpleFree    RE_ARRAY(0x00543CD4, u8)               // [96]
 #define g_ModelChromeMaterial RE_GLOBAL(0x00543D34, u16)            // 0xffff = none
@@ -137,7 +137,7 @@ typedef struct ModelMaterials {
     u16 unk_02;
     u16 numTextures;
     u16 unk_06;
-    HalTexInfo** textures;
+    HalTexInfo* P32* P32 textures;
     HalMaterial materials[1];
 } ModelMaterials;
 
@@ -150,8 +150,8 @@ typedef struct ModelPackage {
 
 static void RelocTextures(ModelMaterials* mt, u32 flags)
 {
-    mt->textures = (HalTexInfo**)((u8*)mt->textures + (u32)mt);
-    for (HalTexInfo** p = mt->textures; *p != NULL; p++) {
+    mt->textures = (HalTexInfo* P32*)((u8*)mt->textures + (u32)mt);
+    for (HalTexInfo* P32* p = mt->textures; *p != NULL; p++) {
         HalTexInfo* tex = (HalTexInfo*)((u8*)*p + (u32)mt);
         *p = tex;
         if (tex->palette != NULL)
@@ -205,7 +205,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
     u16* ids = gsys_malloc(idBytes, 4);
     if (ids == NULL)
         ids = gsys_malloc(mt->numMaterials * 2 + 2, 0);
-    HalTexInfo** textures = mt->textures;
+    HalTexInfo* P32* textures = mt->textures;
     if (textures != NULL) {
         s32 i;
         for (i = 0; i < mt->numMaterials; i++) {
@@ -268,7 +268,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
                 continue;
             RELOC(def->lods[l], pkg);
             ModelLod* lod = def->lods[l];
-            HalObject** p = lod->objects;
+            HalObject* P32* p = lod->objects;
             for (s32 group = 0; group < lod->numNodes; group++, p++) {
                 for (; *p != NULL; p++) {
                     RELOC(*p, pkg);
@@ -308,7 +308,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
                 ModelLod* lod = def->lods[l];
                 if (lod == NULL)
                     continue;
-                HalObject** p = lod->objects;
+                HalObject* P32* p = lod->objects;
                 for (s32 group = 0; group < lod->numNodes; group++, p++) {
                     for (; *p != NULL; p++) {
                         Nop_439BA0();
@@ -369,7 +369,7 @@ RE_HOOK(0x00431A90, Model_Find);
 
 static ModelInstNode* InstNode(ModelInst* inst, u32 oneBased)
 {
-    return oneBased != 0 ? &inst->nodes[oneBased - 1] : NULL;
+    return oneBased != 0 ? &inst->nodes[(s32)(oneBased - 1)] : NULL;
 }
 
 // An instance of def, or of the model `name` if def is NULL. Returns NULL if there is no such model.
@@ -381,7 +381,7 @@ ModelInst* __fastcall Model_CreateInst(const char* name, ModelDef* def)
             return NULL;
     }
     ModelSkeleton* sk = def->skeleton;
-    HalObject** src = def->lods[0]->objects;
+    HalObject* P32* src = def->lods[0]->objects;
     ModelInst* inst;
     if ((def->flags & MODELF_SIMPLE) && g_ModelSimpleNumFree > 0) {
         g_ModelSimpleNumFree--;
@@ -607,7 +607,7 @@ void __fastcall Model_UncacheDef(ModelDef* def)
         ModelLod* lod = def->lods[l];
         if (lod == NULL)
             return;
-        HalObject** p = lod->objects;
+        HalObject* P32* p = lod->objects;
         for (s32 i = lod->numNodes; i > 0; i--, p++) {
             for (; *p != NULL; p++) {
                 if ((*p)->flags & HALOBJ_CACHED) {
@@ -651,7 +651,7 @@ void __fastcall Model_SetLod(ModelInst* inst, s32 lod)
     ModelSkeleton* sk = inst->def->skeleton;
     if (list == NULL || list->numObjects > sk->numObjects || (inst->flags & INSTF_SHADOW))
         return;
-    HalObject** src = list->objects;
+    HalObject* P32* src = list->objects;
     HalObject* obj = (HalObject*)&inst->nodes[sk->numNodes];
     s32 numNodes = sk->numNodes;
     for (s32 i = 0; i < numNodes; i++) {
@@ -868,7 +868,7 @@ RE_HOOK(0x00433100, Model_FreeSphere);
 // ---------------------------------------------------------------- named parts
 
 // Up to 8 characters.
-ModelInstNode* __fastcall Model_GetNode(ModelInst* inst, const char* name, ModelNode** defNode)
+ModelInstNode* __fastcall Model_GetNode(ModelInst* inst, const char* name, ModelNode* P32* defNode)
 {
     const ModelNodeName* n = inst->def->nodeNames;
     if (n == NULL)
@@ -887,7 +887,7 @@ ModelInstNode* __fastcall Model_GetNode(ModelInst* inst, const char* name, Model
 RE_HOOK(0x00433140, Model_GetNode);
 
 // Up to 6 characters. object gets the instance's object, NULL if the current level of detail does not have it.
-ModelObjectName* __fastcall Model_GetObject(ModelInst* inst, const char* name, HalObject** object)
+ModelObjectName* __fastcall Model_GetObject(ModelInst* inst, const char* name, HalObject* P32* object)
 {
     ModelObjectName* n = inst->def->objectNames;
     if (n == NULL)

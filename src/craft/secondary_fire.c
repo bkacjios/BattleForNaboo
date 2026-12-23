@@ -8,13 +8,13 @@
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
 #define g_TargetLists     RE_ARRAY(0x00532C88, u16)           // object lists that can be locked, ended by 0xffff
-#define g_GameConfig      RE_GLOBAL(0x0054C700, u8*)
+#define g_GameConfig      RE_GLOBAL(0x0054C700, u8* P32)
 #define g_Options         RE_GLOBAL(0x00543074, u32)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)           // [2]
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const u8*)
+#define g_Terrain         RE_GLOBAL(0x00543120, const u8* P32)
 #define g_GridScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_GridScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_GridOriginX     RE_GLOBAL(0x00543134, f32)
@@ -50,7 +50,7 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
 {
     const u8* visible = NULL;
     if (g_LevelHasRooms) {
-        u16 room = *(const u16*)(*(const u8* const*)(*(const u8* const*)(g_GameConfig + 0x6C) + 0x30) + 0xE);
+        u16 room = *(const u16*)(*(const u8* P32 const*)(*(const u8* P32 const*)(g_GameConfig + 0x6C) + 0x30) + 0xE);
         if (room == 0xFFFF)
             return 0xFFFF;
         visible = Room_GetVisible(room);
@@ -216,7 +216,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
     s->unk_005 = (g_Options >> 4) & 1;
     if ((*(const u32*)(g_GameConfig + 0x120) & 0x800000) == 0x800000)
         s->unk_005 = 0;
-    s->ammoShown = (*(const u8* const*)(g_GameConfig + 0x6C))[0x150];
+    s->ammoShown = (*(const u8* P32 const*)(g_GameConfig + 0x6C))[0x150];
     u8 blocked = Ctrl_IsActionPressed(0, 0xD) != 0 || s->ammoShown == 0;
     if (s->type == 4) {
         if (Secondary_IsBusy(0))
@@ -514,7 +514,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                 break;
             // The weapon of level 8 stays up while its craft is barely moving.
             if (*(const s32*)(g_GameConfig + 0x118) == 8 &&
-                *(const f32*)(*(const u8* const*)(g_GameConfig + 0x6C) + 0x7C) < 0.1f && s->ammoShown > 1 && !blocked)
+                *(const f32*)(*(const u8* P32 const*)(g_GameConfig + 0x6C) + 0x7C) < 0.1f && s->ammoShown > 1 && !blocked)
                 s->armed = 0;
             else
                 Wait(s);

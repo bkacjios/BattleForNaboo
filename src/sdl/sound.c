@@ -13,14 +13,14 @@
 #include "sdl/sound.h"
 
 typedef struct Buffer {
-    const IDirectSoundBufferVtbl* vtbl;
+    const IDirectSoundBufferVtbl* P32 vtbl;
     WAVEFORMATEX format;
-    u8* data;                       // NULL: the primary buffer, which only has a format
+    u8* P32 data;                       // NULL: the primary buffer, which only has a format
     u32 size, play;
     int playing;
     u64 started;                    // ms
-    SDL_AudioStream* stream;
-    SDL_Mutex* lock;
+    SDL_AudioStream* P32 stream;
+    SDL_Mutex* P32 lock;
 } Buffer;
 #define SELF Buffer* b = (Buffer*)self
 
@@ -77,7 +77,7 @@ static HRESULT WINAPI GetStatus(IDirectSoundBuffer* self, DWORD* status)
     return DS_OK;
 }
 
-static HRESULT WINAPI Lock(IDirectSoundBuffer* self, DWORD at, DWORD bytes, void** p1, DWORD* n1, void** p2, DWORD* n2,
+static HRESULT WINAPI Lock(IDirectSoundBuffer* self, DWORD at, DWORD bytes, void* P32* p1, DWORD* n1, void* P32* p2, DWORD* n2,
                            DWORD flags)
 {
     SELF;
@@ -148,7 +148,7 @@ static HRESULT WINAPI Restore(IDirectSoundBuffer* self)
 
 static SDL_AudioDeviceID s_device = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;      // DirectSoundCreate's
 
-static HRESULT WINAPI CreateSoundBuffer(IDirectSound* ds, const DSBUFFERDESC* desc, IDirectSoundBuffer** out, IUnknown* outer)
+static HRESULT WINAPI CreateSoundBuffer(IDirectSound* ds, const DSBUFFERDESC* desc, IDirectSoundBuffer* P32* out, IUnknown* outer)
 {
     (void)ds, (void)outer;
     static const IDirectSoundBufferVtbl vtbl = {
@@ -197,7 +197,7 @@ static ULONG WINAPI ReleaseDevice(IDirectSound* ds)      // ds_Shutdown takes 0 
     return 1;
 }
 
-HRESULT WINAPI sdl_DirectSoundCreate(GUID* guid, IDirectSound** out, void* outer)
+HRESULT WINAPI sdl_DirectSoundCreate(GUID* guid, IDirectSound* P32* out, void* outer)
 {
     (void)outer;
     static const IDirectSoundVtbl vtbl = {.Release = ReleaseDevice, .CreateSoundBuffer = CreateSoundBuffer,

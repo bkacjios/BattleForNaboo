@@ -8,8 +8,8 @@
 #include "world/l3d.h"
 
 typedef struct LevelWindmill {
-    ModelInst* inst;            // +00
-    LevelActor* actor;          // +04
+    ModelInst* P32 inst;            // +00
+    LevelActor* P32 actor;          // +04
     f32 radius;                 // +08
     f32 scale;                  // +0c
     s32 wheel;                  // +10 in the shared angles, 4: none

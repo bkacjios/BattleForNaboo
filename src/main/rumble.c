@@ -18,8 +18,8 @@ enum { RUMBLES = 13, RUMBLE_STEPS = 20 };
 typedef struct Rumble {
     u16 type;
     u16 count;                      // steps of the envelope
-    u16* length;                    // grows from step to step
-    u16* strength;                  // and this one falls
+    u16* P32 length;                    // grows from step to step
+    u16* P32 strength;                  // and this one falls
 } Rumble;                           // 0x0c
 
 #define g_Rumbles           ((Rumble*)RE_ADDR(0x0055D6A0))
@@ -35,7 +35,7 @@ typedef struct Rumble {
 static u8* CraftOf(Players* players, u32 n)
 {
     CraftVars* craft = n < 2 ? players->craft[n] : NULL;
-    return *(u8**)((u8*)craft + 0x6C);
+    return *(u8* P32*)((u8*)craft + 0x6C);
 }
 
 void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)

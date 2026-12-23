@@ -14,9 +14,9 @@
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c     RE_GLOBAL(0x0054310C, u8)
-#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)    // 14
+#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char* P32)    // 14
 #define g_ModelLodDist   RE_ADDR(0x0052BC40)
-#define g_ParticlePal    RE_GLOBAL(0x00559B88, u32*)
+#define g_ParticlePal    RE_GLOBAL(0x00559B88, u32* P32)
 #define g_LaserList      RE_GLOBAL(0x005430D4, ObjId)
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
@@ -29,7 +29,7 @@
 
 // The variables of a missile object.
 typedef struct MissileVars {
-    ModelInst* inst;
+    ModelInst* P32 inst;
     ObjBody body;               /* +0x04 pos, fwd, up, vel */
     HalVec3 size;               /* +0x34 */
     f32 age;                    /* +0x40 seconds; 10000 is added while it waits to be launched */
@@ -81,7 +81,7 @@ typedef struct WeaponModifyMsg {
     u8 pad_19[3];
 } WeaponModifyMsg;
 
-static const HalVec3* const kSplitSize = (const HalVec3*)RE_ADDR(0x0052BC58);
+static const HalVec3* P32 const kSplitSize = (const HalVec3*)RE_ADDR(0x0052BC58);
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
 RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
@@ -120,7 +120,7 @@ typedef struct TargetQuery {
     f32 coneDeg;
     f32 range;
     u32 unk_20;                 /* 0 */
-    const u8* lists;
+    const u8* P32 lists;
     u32 unk_28;                 /* 0xffff */
     u8 unk_2c;                  /* 1 */
     u8 unk_2d[3];

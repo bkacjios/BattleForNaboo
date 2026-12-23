@@ -15,7 +15,7 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 x87_ret __stdcall Math_EaseInOut(f32 t);
 
 #define g_ShadowRight       RE_ARRAY(0x005556EC, u16)               // [1] tiles of the strips
-#define g_BackdropHeights   RE_GLOBAL(0x005556F0, const u16*)       // of the next raw picture's tiles, NULL = all the same
+#define g_BackdropHeights   RE_GLOBAL(0x005556F0, const u16* P32)       // of the next raw picture's tiles, NULL = all the same
 #define g_ShadowBottom      RE_ARRAY(0x005556F4, u16)               // [1]
 #define g_BackdropLetter    RE_GLOBAL(0x005556F6, u8)
 

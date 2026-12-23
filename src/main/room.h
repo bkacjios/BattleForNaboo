@@ -69,8 +69,8 @@ typedef struct PvsCache {
     u16  rowSize;               // +082
     s32  res;                   // +084 "pvsd"
     u16  clock;                 // +088
-    u16* offsets;               // +08c "pvsl"
-    u8*  rows;                  // +090
+    u16* P32 offsets;               // +08c "pvsl"
+    u8* P32  rows;                  // +090
     u32  used;                  // +094
     u16  stamps[20];            // +098
     u16  slotRoom[20];          // +0c0
@@ -93,26 +93,26 @@ typedef struct RoomCache {
 _Static_assert(sizeof(RoomCache) == 0x1458, "RoomCache");
 
 typedef struct RoomLevel {
-    RoomHeader*  header;        // +0000
-    s16        (*verts)[4];     // +0004 "vert" in 1/256
-    s16        (*normals)[3];   // +0008 "norm"
-    RoomSurface* surfaces;      // +000c
-    RoomDef*     rooms;         // +0010
-    u16*         portals;       // +0014
-    u32*         portalList;    // +0018
-    s16*         normalDist;    // +001c where the camera is along each normal, 0 = not known
-    void*        unk_20;
+    RoomHeader* P32  header;        // +0000
+    s16        (* P32 verts)[4];     // +0004 "vert" in 1/256
+    s16        (* P32 normals)[3];   // +0008 "norm"
+    RoomSurface* P32 surfaces;      // +000c
+    RoomDef* P32     rooms;         // +0010
+    u16* P32         portals;       // +0014
+    u32* P32         portalList;    // +0018
+    s16* P32         normalDist;    // +001c where the camera is along each normal, 0 = not known
+    void* P32        unk_20;
     u32          unk_24;
     HalNode      node;          // +0028
     HalNodeData  data;          // +0038 the objects of the visible rooms
-    HalObject*   objects;       // +006c [ROOM_OBJECTS]
+    HalObject* P32   objects;       // +006c [ROOM_OBJECTS]
     u32          unk_70;
-    void*        unk_74;
+    void* P32        unk_74;
     u32          unk_78;
     u16          roomObject[MAX_ROOMS]; // +007c 0xffff = none
     u32          usedObjects[ROOM_OBJECTS / 32]; // +127c
-    PvsCache*    pvs;           // +12fc
-    RoomCache*   cache;         // +1300
+    PvsCache* P32    pvs;           // +12fc
+    RoomCache* P32   cache;         // +1300
     u8           light[3];      // +1304
     u8           unk_1307;
     u8           brightness;    // +1308
@@ -120,8 +120,8 @@ typedef struct RoomLevel {
     u16          currentRoom;   // +130c
     u16          freeObjects;   // +130e
     f32          unk_1310;
-    s16        (*roomVerts[MAX_ROOMS])[4]; // +1314 the different ones
-    u16*         roomRemap[MAX_ROOMS]; // +3714 from the point of a room to these
+    s16        (* P32 roomVerts[MAX_ROOMS])[4]; // +1314 the different ones
+    u16* P32         roomRemap[MAX_ROOMS]; // +3714 from the point of a room to these
     u16          roomNumVerts[MAX_ROOMS]; // +5b14
 } RoomLevel;
 _Static_assert(sizeof(RoomLevel) == 0x6d14, "RoomLevel");

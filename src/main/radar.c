@@ -10,8 +10,8 @@
 #include <math.h>
 #include <string.h>
 
-#define g_Radar         RE_GLOBAL(0x00557110, Radar*)
-#define g_GameConfig    RE_GLOBAL(0x0054C700, u8*)
+#define g_Radar         RE_GLOBAL(0x00557110, Radar* P32)
+#define g_GameConfig    RE_GLOBAL(0x0054C700, u8* P32)
 #define g_AlertTime     RE_GLOBAL(0x005570E0, f32)
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)
 #define g_AlertBlink    RE_GLOBAL(0x005570EC, u32)
@@ -19,9 +19,9 @@
 #define g_List          RE_ARRAY(0x00557114, u32)       // [32]
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain    RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain       RE_GLOBAL(0x00543120, const u8*)
-#define g_LevelData     RE_GLOBAL(0x00544914, u8**)
-#define g_LevelFile     RE_GLOBAL(0x0054C4B8, u8*)
+#define g_Terrain       RE_GLOBAL(0x00543120, const u8* P32)
+#define g_LevelData     RE_GLOBAL(0x00544914, u8* P32* P32)
+#define g_LevelFile     RE_GLOBAL(0x0054C4B8, u8* P32)
 #define g_StartLevel    RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)       // [4]
 #define g_LevelCounters RE_ARRAY(0x00542D54, s32)       // [0x80]
@@ -48,7 +48,7 @@ RE_HOOK(0x004CC0E0, Radar_GetFlag);
 // How well the radar's heading matches the craft's: 1 within 10 degrees, fading out to 0 at 30.
 x87_ret __fastcall Radar_GetAlignment(const Radar* radar)
 {
-    const u8* craft = *(u8**)(g_GameConfig + 0x6C);
+    const u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
     f32 yaw_y = *(const f32*)(craft + 0xC);
     f32 yaw_x = *(const f32*)(craft + 0x14);
     x87_ret angle = Math_Atan2(yaw_y, yaw_x) * (x87_ret)57.29578f;
@@ -83,7 +83,7 @@ RE_HOOK(0x004CDDF0, Radar_UpdateTimers);
 // Draws the whole map anew at the craft's position.
 void __cdecl Radar_Reset(void)
 {
-    const f32* craft = *(f32**)(g_GameConfig + 0x6C);
+    const f32* craft = *(f32* P32*)(g_GameConfig + 0x6C);
     Radar* radar = g_Radar;
     radar->row = (s32)((double)radar->scaleX * craft[0]) & ~1;
     radar->column = (s32)((double)radar->scaleZ * craft[2]) & ~1;
@@ -150,7 +150,7 @@ RE_HOOK(0x004CE030, Radar_SwizzleTexture);
 // ---- loading and the frame ----
 
 // Creates the radar. node and mtx get its scene node and the matrix that places it on the screen.
-Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx)
+Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx)
 {
     Radar* radar = gsys_malloc(sizeof(Radar), 0);
     memset(radar, 0, sizeof(Radar));
@@ -298,7 +298,7 @@ RE_HOOK(0x004CB8E0, Radar_Load);
 // Scrolls the map toward the player, then draws the map, the pointer and the blips.
 void __fastcall Radar_Update(Radar* radar)
 {
-    const ObjFrame* frame = *(const ObjFrame**)(g_GameConfig + 0x6C);
+    const ObjFrame* frame = *(const ObjFrame* P32*)(g_GameConfig + 0x6C);
     Radar_ClearBlips(radar);
     s32 x = (s32)((double)radar->scaleX * frame->pos.x) & ~1;
     s32 z = (s32)((double)radar->scaleZ * frame->pos.z) & ~1;
@@ -384,7 +384,7 @@ void __fastcall Radar_TerrainRow(Radar* radar, s32 row)
     s32 i = radar->column - 32;
     s32 z = (s32)(((double)i * radar->stepZ + radar->originZ) * 256.0f);
     s32 zStep = (s32)((double)radar->stepZ * 256.0f);
-    const s8* heights = *(const s8* const*)(g_Terrain + 0x50);
+    const s8* heights = *(const s8* P32 const*)(g_Terrain + 0x50);
     u8* out = radar->pixels + ((row >> 1) & 0x1F);
     for (s32 end = i + 64; i < end; i++) {
         u32 sample = Radar_SampleTerrain(heights, x0, x1, z);
@@ -403,7 +403,7 @@ void __fastcall Radar_TerrainColumn(Radar* radar, s32 column)
     s32 z = (s32)(((double)column * radar->stepZ + radar->originZ) * 256.0f);
     s32 z1 = z - (s32)((double)radar->stepZ * -256.0f);
     s32 xStep = (s32)((double)radar->stepX * 256.0f);
-    const s8* heights = *(const s8* const*)(g_Terrain + 0x50);
+    const s8* heights = *(const s8* P32 const*)(g_Terrain + 0x50);
     u8* out = radar->pixels + ((column & 0x3F) << 6) / 2;
     s32 i = first / 2;
     for (s32 end = i + 32; i < end; i++) {
@@ -668,7 +668,7 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
             goto hidden;
         u32 link = *(u32*)(m + 0x2C);
         if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
-            const u8* target = ((u8**)*(u8**)(g_LevelFile + 0x54))[link - 1];
+            const u8* target = ((u8* P32*)*(u8* P32*)(g_LevelFile + 0x54))[(s32)(link - 1)];
             u32 id = *(const u32*)(target + 0x38);
             const ObjFrame* f = id != 0xFFFF ? Obj_GetFrame(id) : NULL;
             *(HalVec3*)(m + 0x10) = f != NULL ? f->pos : *(const HalVec3*)(target + 0x10);

@@ -9,7 +9,7 @@
 set -e
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 GAME=$ROOT/work/game/data_pc
-EXE=${RE_EXE:-$ROOT/decomp/build-linux/battle_for_naboo_re}
+EXE=${RE_EXE:-$(cd "$(dirname "$0")/.." && pwd)/${RE_BUILD:-build-linux}/battle_for_naboo_re}
 SECONDS_MAX=
 while [ $# -gt 0 ]; do
     case $1 in

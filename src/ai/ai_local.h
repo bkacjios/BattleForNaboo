@@ -11,9 +11,9 @@
 #include "ai/static_actor.h"
 #include "world/l3d.h"
 
-#define g_Level                 RE_GLOBAL(0x0054C4B8, LevelFile*)
+#define g_Level                 RE_GLOBAL(0x0054C4B8, LevelFile* P32)
 #define g_LevelHasRooms         RE_GLOBAL(0x00542D35, u8)
-#define g_GameConfig            RE_GLOBAL(0x0054C700, u8*)
+#define g_GameConfig            RE_GLOBAL(0x0054C700, u8* P32)
 #define g_ObjLists              RE_ARRAY(0x005430A8, ObjId)
 #define g_PlayerObjIds          RE_ARRAY(0x0054C708, u32)          // 2
 #define g_PlayerShots           RE_ARRAY(0x00543810, u32)
@@ -47,7 +47,7 @@ RE_FUNC(0x004A2B40, void, __fastcall, Fx_Explosion_4A2B40,
         (const HalVec3* pos, u32 type, f32 size, f32 a, f32 b, f32 c, s32 d));
 RE_FUNC(0x004D6E30, u32, __fastcall, Fx_Emitter_4D6E30, (const HalVec3* pos, ObjId obj, f32 a, f32 b, f32 c, f32 d));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
-        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, u32 p5, u32 p6, u32 p7));
+        (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x00469CD0, x87_ret, __fastcall, Frame_Angle_469CD0, (const ObjBody* from, const ObjFrame* to));
 
 #define g_LevelFlags            RE_ARRAY(0x00543110, u32)          // [4]

@@ -6,7 +6,7 @@
 
 // One engine nozzle of a craft type.
 typedef struct EngineNozzle {
-    const char* locator;            // of the model
+    const char* P32 locator;            // of the model
     u8 flags;                       // 1 always, 2 boosting, 4 on level 3; high nibble: colour
     u8 unk_05[3];
     f32 width;                      // +08
@@ -19,7 +19,7 @@ typedef struct EngineNozzle {
 typedef struct EngineSet {
     u8 count;
     u8 unk_01[3];
-    const EngineNozzle* nozzles;
+    const EngineNozzle* P32 nozzles;
 } EngineSet;
 
 struct EngineGlow;
