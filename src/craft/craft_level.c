@@ -23,14 +23,14 @@ static inline u8 Is_Zero(f32 x)
 
 // For the craft of type 1 while it is rolled: the normal, leaned towards the vertical by how far the craft is rolled
 // from it across the surface.
-static HalVec3 Level_Leaned(const u8* v, const HalVec3 up)
+static HalVec3 Level_Leaned(const CraftObj* v, const HalVec3 up)
 {
-    HalVec3 side = V3(0x44);
+    HalVec3 side = v->right;
     side.y = 0.0f;
     long double inv = 1.0f / __builtin_sqrtl((long double)side.z * side.z + (long double)side.x * side.x);
     side.x = hal_Rounded((long double)side.x * inv);
     long double z = inv * side.z;
-    const HalVec3* ground = (const HalVec3*)(v + 0x120);
+    const HalVec3* ground = &v->floorNormal;
     long double d = z * ground->z + (long double)side.y * ground->y + (long double)side.x * ground->x;
     if (!(__builtin_fabsl(d) > 0.009999999776482582))
         return up;
@@ -66,16 +66,16 @@ static HalVec3 Level_Leaned(const u8* v, const HalVec3 up)
 void __thiscall Players_Level(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = p->craft[n];
-    u8* v = Players_Vars(c);
-    if ((c->unk_120 & 0x10000) || VF(0x158) > 0.0f)
+    CraftObj* v = c->obj;
+    if ((c->unk_120 & 0x10000) || v->levelTime > 0.0f)
         return;
 
     u8 level = 0;
-    HalVec3 up = V3(0x120);             // the normal of the ground
-    f32 height = hal_Rounded((long double)VF(0x12c) - VF(4));
+    HalVec3 up = v->floorNormal;             // the normal of the ground
+    f32 height = hal_Rounded((long double)v->floor - v->body.frame.pos.y);
     if (!(c->unk_120 & 8) && height > c->unk_FC)
         up = (HalVec3){ 0.0f, 1.0f, 0.0f };
-    V3(0x120) = up;
+    v->floorNormal = up;
 
     u32 flags = c->unk_120;
     u8 upright = (flags & 0x8000000) != 0;
@@ -85,9 +85,9 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
             if (Is_Zero(g_Analog[0]))
                 upright = 1, keep = 1;
         } else if (Is_Zero(g_Analog[0]) && Is_Zero(g_Analog[1])) {
-            if (!(VF(0x10) >= 0.0f) && !(c->unk_A8 > __builtin_fabsl((long double)VF(0x50))))
+            if (!(v->body.frame.fwd.y >= 0.0f) && !(c->unk_A8 > __builtin_fabsl((long double)v->angles.x)))
                 upright = 1, keep = 1;
-            else if (!(__builtin_fabsl((long double)VF(0x50)) < 0.5))
+            else if (!(__builtin_fabsl((long double)v->angles.x) < 0.5))
                 keep = upright;
         }
     }
@@ -104,10 +104,11 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
         if (((c->unk_120 & 8) && !(c->unk_120 & 0x8000)) || !(height > c->unk_FC)) {
             f32 limit = g_LevelAngle;
             long double angle =
-                __builtin_fabsl((long double)Math_Acos((f32)hal_VecDot((const HalVec3*)(v + 0x18), &up)));
+                __builtin_fabsl((long double)Math_Acos((f32)hal_VecDot(&v->body.frame.up, &up)));
             lean = !(limit >= angle);
         } else {
-            lean = (Is_Zero(g_Analog[0]) || VF(0x1c) > 0.5f) && !(c->unk_C0 > __builtin_fabsl((long double)VF(0x58)));
+            lean = (Is_Zero(g_Analog[0]) || v->body.frame.up.y > 0.5f) &&
+                   !(c->unk_C0 > __builtin_fabsl((long double)v->angles.z));
         }
     }
     if (lean)
@@ -120,28 +121,28 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
         // Keeps the nose and takes the part of the normal that is at right angles to it.
         target = overGround ? (HalVec3){ 0.0f, 1.0f, 0.0f } : up;
         HalVec3 side;
-        hal_VecCross(&side, &target, (const HalVec3*)(v + 0xc));
-        hal_VecCross(&target, (const HalVec3*)(v + 0xc), &side);
-        dir = V3(0xc);
+        hal_VecCross(&side, &target, &v->body.frame.fwd);
+        hal_VecCross(&target, &v->body.frame.fwd, &side);
+        dir = v->body.frame.fwd;
     } else {
         if (!overGround) {
             target = up;
-            if (c->type == 1 && !(__builtin_fabsl((long double)VF(0x48)) >= 0.949999988079071))
+            if (c->type == 1 && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071))
                 target = Level_Leaned(v, up);
             HalVec3 side;
-            hal_VecCross(&side, &target, (const HalVec3*)(v + 0xc));
+            hal_VecCross(&side, &target, &v->body.frame.fwd);
             hal_VecCross(&dir, &side, &target);
         } else {
             target = (HalVec3){ 0.0f, 1.0f, 0.0f };
-            if (!(__builtin_fabsl((long double)VF(0x10)) >= 0.9))
-                dir = (HalVec3){ VF(0xc), 0.0f, VF(0x14) };
+            if (!(__builtin_fabsl((long double)v->body.frame.fwd.y) >= 0.9))
+                dir = (HalVec3){ v->body.frame.fwd.x, 0.0f, v->body.frame.fwd.z };
             else
-                dir = (HalVec3){ VF(0x18), 0.0f, VF(0x20) };
+                dir = (HalVec3){ v->body.frame.up.x, 0.0f, v->body.frame.up.z };
         }
         if (!level) {
             // Keeps the wing level and takes the normal from that.
             hal_VecNormalize(&dir);
-            const HalVec3* right = (const HalVec3*)(v + 0x44);
+            const HalVec3* right = &v->right;
             target.x = hal_Rounded((long double)dir.y * right->z - (long double)dir.z * right->y);
             target.y = hal_Rounded((long double)dir.z * right->x - (long double)dir.x * right->z);
             target.z = hal_Rounded((long double)dir.x * right->y - (long double)dir.y * right->x);
@@ -152,14 +153,14 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
 
     ObjFrame frame;
     __builtin_memset(&frame, 0, sizeof frame);     // Quirk: the position is left uninitialised
-    *(HalVec3*)((u8*)&frame + 0xc) = dir;
-    *(HalVec3*)((u8*)&frame + 0x18) = target;
+    frame.fwd = dir;
+    frame.up = target;
     HalMatrix m;
     HalQuat goal, turned;
     Frame_ToMatrix(&m, &frame, 1.0f);
     hal_QuatFromMtx(&m, &goal);
     const f32* g = (const f32*)&goal;
-    f32* q = (f32*)(v + 0x68);
+    f32* q = &v->quat.w;
     f32 dot = hal_Rounded((long double)g[1] * q[1] + (long double)g[0] * q[0] + (long double)g[3] * q[3] +
                     (long double)g[2] * q[2]);
     long double between = (long double)Math_Acos(dot) * 57.29578f;

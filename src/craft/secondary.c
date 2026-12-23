@@ -2,6 +2,7 @@
 // secondary_fire.c and secondary_draw.c.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "craft/craft_vars.h"
 #include "craft/secondary.h"
 
 #define g_Secondaries   RE_ARRAY(0x0055AEF8, Secondary)     // [2]
@@ -9,7 +10,7 @@
 #define g_QupaRampA     RE_ARRAY(0x0055A3C4, u16)           // [64][2]
 #define g_QupaRampB     RE_ARRAY(0x0055A4C4, u16)           // [64][2]
 #define g_TextureNames  RE_ARRAY(0x00532BF0, const char* P32)   // [10]
-#define g_GameConfig    RE_GLOBAL(0x0054C700, u8* P32)
+#define g_GameConfig    RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_ConfigFlags   RE_GLOBAL(0x0054C694, u8)
 #define g_Unk_543074    RE_GLOBAL(0x00543074, u32)
 
@@ -83,12 +84,12 @@ x87_ret __fastcall Secondary_GetCharge(u32 unit)
 }
 RE_HOOK(0x004E1300, Secondary_GetCharge);
 
-static void SetElement(HudElement* e, u16* texture)
+static void SetElement(HalBitmap* e, u16* texture)
 {
-    e->texture = texture;
-    e->color[0] = 0xFF;
-    e->color[1] = 0xD2;
-    e->color[2] = 0;
+    e->tiles = texture;
+    e->rgba[0][0] = 0xFF;
+    e->rgba[0][1] = 0xD2;
+    e->rgba[0][2] = 0;
 }
 
 // Returns the type.
@@ -107,37 +108,37 @@ u8 __fastcall Secondary_Init(u8 unit, u8 type, u8 ammo, u8 upgraded, u8 loadText
             s->textures[i] = Texture_LoadResource(g_TextureNames[i], 0, 0x20000000);
     }
 
-    HudElement* e = s->hud;
-    e[0].unk_04 = 1;
-    e[0].unk_06 = 1;
-    e[0].texture = &s->textures[0];
-    e[0].unk_1c = 0;
-    e[0].unk_10 = 3;
+    HalBitmap* e = s->hud;
+    e[0].cols = 1;
+    e[0].rows = 1;
+    e[0].tiles = &s->textures[0];
+    e[0].depth = 0.0f;
+    e[0].flags = 3;
     e[1] = e[0];
-    e[1].texture = &s->textures[1];
+    e[1].tiles = &s->textures[1];
     e[8] = e[0];
     SetElement(&e[8], &s->textures[8]);
     e[9] = e[8];
-    e[2].color[1] = 0xD2;
-    e[9].texture = &s->textures[9];
-    e[2].texture = &s->textures[2];
-    e[2].unk_04 = 1;
-    e[2].unk_06 = 1;
-    e[2].unk_1c = 0;
-    e[2].unk_10 = 3;
-    e[2].color[0] = 0xFF;
-    e[2].color[2] = 0;
+    e[2].rgba[0][1] = 0xD2;
+    e[9].tiles = &s->textures[9];
+    e[2].tiles = &s->textures[2];
+    e[2].cols = 1;
+    e[2].rows = 1;
+    e[2].depth = 0.0f;
+    e[2].flags = 3;
+    e[2].rgba[0][0] = 0xFF;
+    e[2].rgba[0][2] = 0;
     for (int i = 0; i < 5; i++) {
-        HudElement* f = &e[3 + i];
-        f->unk_04 = 1;
-        f->unk_06 = 1;
-        f->unk_1c = 0;
-        f->unk_10 = 3;
-        f->color[0] = 0xFF;
-        f->color[1] = 0;
-        f->color[2] = 0;
-        f->color[3] = 0xBE;
-        f->texture = &s->textures[3 + i];
+        HalBitmap* f = &e[3 + i];
+        f->cols = 1;
+        f->rows = 1;
+        f->depth = 0.0f;
+        f->flags = 3;
+        f->rgba[0][0] = 0xFF;
+        f->rgba[0][1] = 0;
+        f->rgba[0][2] = 0;
+        f->rgba[0][3] = 0xBE;
+        f->tiles = &s->textures[3 + i];
     }
     Secondary_Reset(s);
     for (int i = 0; i < 2; i++)
@@ -178,7 +179,7 @@ void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
 {
     u8 upgraded = unit;
     if (unit == 0) {
-        switch (*(const s32*)(g_GameConfig + 0x110)) {
+        switch (g_GameConfig->unk_110) {
         case 2:
         case 3: upgraded = (g_ConfigFlags >> 2) & 1; break;
         case 4: upgraded = (g_ConfigFlags >> 4) & 1; break;
@@ -186,8 +187,8 @@ void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
         case 8: upgraded = (g_ConfigFlags >> 3) & 1; break;
         }
     }
-    const u8* craft = *(const u8* P32 const*)(g_GameConfig + 0x6C);
-    Secondary_Init(unit, g_GameConfig[0x110], craft[0x150], upgraded, (u8)loadTextures);
+    const CraftObj* v = g_GameConfig->obj;
+    Secondary_Init(unit, (u8)g_GameConfig->unk_110, (u8)v->ammo, upgraded, (u8)loadTextures);
 }
 RE_HOOK(0x004E1630, Secondary_InitFromConfig);
 
@@ -197,7 +198,7 @@ void __cdecl Secondary_StopAll(void)
     for (int i = 0; i < 2; i++) {
         Secondary* s = &g_Secondaries[i];
         if (s->emitterOn != 0) {
-            sndRemoveEmitter(s->emitter);
+            sndRemoveEmitter(&s->emitter);
             s->emitterOn = 0;
         }
         Secondary_Reset(s);
@@ -246,7 +247,7 @@ void __cdecl Secondary_RemoveEmitters(void)
 {
     for (int i = 0; i < 2; i++) {
         if (g_Secondaries[i].emitterOn != 0)
-            sndRemoveEmitter(g_Secondaries[i].emitter);
+            sndRemoveEmitter(&g_Secondaries[i].emitter);
     }
 }
 RE_HOOK(0x004E3930, Secondary_RemoveEmitters);

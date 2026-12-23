@@ -20,7 +20,7 @@ RE_FUNC(0x00492DC0, u8, __thiscall, Players_IsNear, (Players* p, u32 n, const Ha
 RE_FUNC(0x00492E40, void, __thiscall, Players_Follow, (Players* p, u32 n, const HalVec3* lead, f32 dt));
 
 u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt);
-u8 __fastcall Craft_ProbeGround(const u8* v, const HalVec3* dir, HalVec3* out);
+u8 __fastcall Craft_ProbeGround(const CraftObj* v, const HalVec3* dir, HalVec3* out);
 
 // The flight of craft n into and out of a hangar: a craft that flies up to an open door is taken in (0x800000),
 // comes back as the chosen craft (0x1000000) and flies out on its own (0x2000000). Returns 1 while the hangar
@@ -28,7 +28,7 @@ u8 __fastcall Craft_ProbeGround(const u8* v, const HalVec3* dir, HalVec3* out);
 u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
-    u8* v = Players_Vars(n < 2 ? p->craft[n] : NULL);
+    CraftObj* v = (n < 2 ? p->craft[n] : NULL)->obj;
     if (!Hangar_Count() || (u8)GameLoop_IsEnding())
         return 0;
     u8 block[0x30];
@@ -38,15 +38,15 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         return 0;
 
     if (flags & 0x2000000) {
-        VF(0x78) = g_StartLevel == 0xd ? 15.0f : 20.0f;
-        V3(0x24) = V3(0xc);
-        long double speed = VF(0x78);
-        VF(0x24) = hal_Rounded(speed * VF(0x24));
-        VF(0x28) = hal_Rounded(speed * VF(0x28));
-        VF(0x2c) = hal_Rounded(speed * VF(0x2c));
-        VF(0) = hal_Rounded((long double)dt * VF(0x24) + VF(0));
-        VF(4) = hal_Rounded((long double)dt * VF(0x28) + VF(4));
-        VF(8) = hal_Rounded((long double)dt * VF(0x2c) + VF(8));
+        v->speed = g_StartLevel == 0xd ? 15.0f : 20.0f;
+        v->body.vel = v->body.frame.fwd;
+        long double speed = v->speed;
+        v->body.vel.x = hal_Rounded(speed * v->body.vel.x);
+        v->body.vel.y = hal_Rounded(speed * v->body.vel.y);
+        v->body.vel.z = hal_Rounded(speed * v->body.vel.z);
+        v->body.frame.pos.x = hal_Rounded((long double)dt * v->body.vel.x + v->body.frame.pos.x);
+        v->body.frame.pos.y = hal_Rounded((long double)dt * v->body.vel.y + v->body.frame.pos.y);
+        v->body.frame.pos.z = hal_Rounded((long double)dt * v->body.vel.z + v->body.frame.pos.z);
         long double left = (long double)g_HangarTimer - dt;
         g_HangarTimer = hal_Rounded(left);
         if (!(left > 0.0f))
@@ -59,31 +59,31 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         u8 other = choice == 0;
         if (!Hangar_CraftFits((const u8*)c, other))
             other = choice;
-        v[0x37e] = choice;
-        v[0x37d] = other;
+        v->unk_37e = choice;
+        v->unk_37d = other;
         void* P32 door[2];
-        Hangar_GetLocators(VU(0x378), c->type, &door[0], &door[1]);
+        Hangar_GetLocators(v->hangar, c->type, &door[0], &door[1]);
         const void* from = door[other];
         if (!from)
             from = door[choice];
-        u32* kept = (u32*)(v + 0x348);
+        u32* kept = (u32*)&v->door;
         for (s32 i = 0; i < 12; i++)
             kept[i] = ((const u32*)from)[i];
         HalMatrix m;
         HalQuat q;
-        Frame_ToMatrix(&m, (const ObjFrame*)(v + 0x348), 1.0f);
+        Frame_ToMatrix(&m, &v->door.frame, 1.0f);
         hal_QuatFromMtx(&m, &q);
-        *(HalQuat*)(v + 0x68) = q;
+        v->quat = q;
         Craft_ApplyQuat(v, &m, Craft_QuatLengthSq(v));
-        V3(0) = V3(0x348);
+        v->body.frame.pos = v->door.frame.pos;
         c->unk_120 = (c->unk_120 & 0xfeffffff) | 0x2000000;
         g_HangarTimer = 10.0f;
         return 1;
     }
 
-    if ((flags & 0x800000) && Players_IsNear(p, n, (const HalVec3*)(v + 0x348))) {
+    if ((flags & 0x800000) && Players_IsNear(p, n, &v->door.frame.pos)) {
         c->unk_120 |= 0x1000000;
-        Hangar_Open(VU(0x378), VB(0x37c), 0);
+        Hangar_Open(v->hangar, v->doorSide, 0);
         return 1;
     }
 
@@ -119,17 +119,18 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         }
         g_HangarTimer = hal_Rounded((long double)g_HangarTimer + dt);
         const f32* at = (const f32*)frame;
-        long double z = (long double)at[2] - VF(8), y = (long double)at[1] - VF(4), x = (long double)at[0] - VF(0);
+        long double z = (long double)at[2] - v->body.frame.pos.z, y = (long double)at[1] - v->body.frame.pos.y,
+                    x = (long double)at[0] - v->body.frame.pos.x;
         if (!(__builtin_sqrtl(x * x + y * y + z * z) < 80.0f) && !(g_HangarTimer >= 2.0f))
             return 0;
         c->unk_120 |= 0x800000;
-        __builtin_memcpy(v + 0x348, frame, sizeof frame);
-        v[0x37c] = which;
-        VU(0x378) = i;
-        Camera_StartFlyby(n, VU(0x2f8), (const ObjBody*)(v + 0x348));
+        __builtin_memcpy(&v->door, frame, sizeof frame);
+        v->doorSide = which;
+        v->hangar = i;
+        Camera_StartFlyby(n, v->id, &v->door);
     }
     if (c->unk_120 & 0x800000)
-        Players_Follow(p, n, (const HalVec3*)(v + 0x348), dt);
+        Players_Follow(p, n, &v->door.frame.pos, dt);
     return 1;
 }
 RE_HOOK(0x00493370, Players_UpdateHangar);
@@ -157,23 +158,23 @@ static u8 Probe_At(f32 x, f32 z, const HalVec3* dir, HalVec3* out, u8* steep, u8
 }
 
 // Probes the ground under a craft, ahead of and behind it and to its sides. Returns 1 when some of it is no floor.
-u8 __fastcall Craft_ProbeGround(const u8* v, const HalVec3* dir, HalVec3* out)
+u8 __fastcall Craft_ProbeGround(const CraftObj* v, const HalVec3* dir, HalVec3* out)
 {
     u8 steep = 0;
-    if (Probe_At(VF(0), VF(8), dir, out, &steep, 0))
+    if (Probe_At(v->body.frame.pos.x, v->body.frame.pos.z, dir, out, &steep, 0))
         return steep;
-    if (Probe_At(hal_Rounded((long double)VF(0xc) * 4.0f + VF(0)), hal_Rounded((long double)VF(0x14) * 4.0f + VF(8)), dir, out,
-                 &steep, 0))
+    if (Probe_At(hal_Rounded((long double)v->body.frame.fwd.x * 4.0f + v->body.frame.pos.x),
+                 hal_Rounded((long double)v->body.frame.fwd.z * 4.0f + v->body.frame.pos.z), dir, out, &steep, 0))
         return steep;
-    if (Probe_At(hal_Rounded((long double)VF(0) - (long double)VF(0xc) * 3.0f),
-                 hal_Rounded((long double)VF(8) - (long double)VF(0x14) * 3.0f), dir, out, &steep, 0))
+    if (Probe_At(hal_Rounded((long double)v->body.frame.pos.x - (long double)v->body.frame.fwd.x * 3.0f),
+                 hal_Rounded((long double)v->body.frame.pos.z - (long double)v->body.frame.fwd.z * 3.0f), dir, out, &steep, 0))
         return steep;
     // Quirk: this side only counts when it is both something else than a floor and sloped.
-    if (Probe_At(hal_Rounded((long double)VF(0x44) * 3.0f + VF(0)), hal_Rounded((long double)VF(0x4c) * 3.0f + VF(8)), dir, out,
-                 &steep, 1))
+    if (Probe_At(hal_Rounded((long double)v->right.x * 3.0f + v->body.frame.pos.x),
+                 hal_Rounded((long double)v->right.z * 3.0f + v->body.frame.pos.z), dir, out, &steep, 1))
         return steep;
-    Probe_At(hal_Rounded((long double)VF(0) - (long double)VF(0x44) * 3.0f),
-             hal_Rounded((long double)VF(8) - (long double)VF(0x4c) * 3.0f), dir, out, &steep, 0);
+    Probe_At(hal_Rounded((long double)v->body.frame.pos.x - (long double)v->right.x * 3.0f),
+             hal_Rounded((long double)v->body.frame.pos.z - (long double)v->right.z * 3.0f), dir, out, &steep, 0);
     return steep;
 }
 RE_HOOK(0x00493AD0, Craft_ProbeGround);

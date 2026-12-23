@@ -7,7 +7,7 @@
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
-#define g_GameConfig       RE_ARRAY(0x0054C700, u8* P32)            // one per player
+#define g_GameConfig       RE_ARRAY(0x0054C700, CraftVars* P32)            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
 #define g_Unk_543120       RE_GLOBAL(0x00543120, const u16* P32)    // height map: width, depth
@@ -85,10 +85,10 @@ void __fastcall Mtx_GetAngles(const HalMatrix* m, HalVec3* out)
 RE_HOOK(0x00489250, Mtx_GetAngles);
 
 // Pitch, yaw and roll that take an object to face along its direction, with `second` as the other vector.
-void __fastcall Dir_GetAngles(const HalVec3* dirs, HalVec3* out)
+void __fastcall Dir_GetAngles(const ObjFrame* dirs, HalVec3* out)
 {
-    const HalVec3* fwd = (const HalVec3*)((const u8*)dirs + 0xc);
-    const HalVec3* second = (const HalVec3*)((const u8*)dirs + 0x18);
+    const HalVec3* fwd = &dirs->fwd;
+    const HalVec3* second = &dirs->up;
     HalMatrix m;
     HalVec3 a, b;
     long double yaw = (long double)Math_Atan2(fwd->x, fwd->z) * 57.29578f;
@@ -179,7 +179,7 @@ void __fastcall Players_Init(Players* p)
         for (int i = 0; i < 12; i++)
             p->unk_140[n][i] = 1.0f;
         p->unk_13c = 0;
-        p->unk_1a0[n] = 0;
+        p->saved[n] = NULL;
         p->unk_1b8[n] = 10;
     }
     Players_SetCameraDistance(p);
@@ -190,7 +190,7 @@ void __fastcall Players_Init(Players* p)
 }
 RE_HOOK(0x004896F0, Players_Init);
 
-void __fastcall Craft_Clear_48DE60(u8* vars);
+void __fastcall Craft_Clear_48DE60(CraftVars* c);
 
 void __cdecl Players_InitGlobal(void)
 {
@@ -204,10 +204,10 @@ RE_HOOK(0x004891C0, Players_InitGlobal);
 void __thiscall Players_Recharge(Players* p, u32 n, f32 amount)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
-    u8* v = *(u8* P32*)((u8*)c + 0x6c);
+    CraftObj* v = c->obj;
     if (!(c->unk_120 & 0x40) || (c->unk_120 & 0x100000) || (c->unk_120 & 0x80000))
         return;
-    f32* charge = (f32*)(v + 0x34);
+    f32* charge = &v->shield;
     if (*charge == c->unk_EC)
         return;
     long double sum = (long double)amount * c->unk_F0 + *charge;
@@ -221,11 +221,11 @@ RE_HOOK(0x004898E0, Players_Recharge);
 void __thiscall Players_Reload(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
-    u8* v = *(u8* P32*)((u8*)c + 0x6c);
+    CraftObj* v = c->obj;
     if (!(c->unk_120 & 0x80) || (c->unk_120 & 0x100000) || (c->unk_120 & 0x80000))
         return;
-    s32* count = (s32*)(v + 0x150);
-    f32* timer = (f32*)(v + 0x154);
+    s32* count = (s32*)&v->ammo;
+    f32* timer = &v->reload2;
     if (*count < (s32)c->unk_E8) {
         long double t = (long double)*timer - dt;
         *timer = (f32)t;
@@ -307,11 +307,11 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
             from.y = hal_Rounded((long double)from.y + move.y);
             from.z = hal_Rounded((long double)from.z + move.z);
             move.y = 1000.0f;
-            found = World_HitRoom(*(const u32*)&hit.unk_24[8], &from, &move, &hit, 0x23f);
+            found = World_HitRoom(*(const u32*)&hit.room, &from, &move, &hit, 0x23f);
         }
         if (found) {
             if (out) {
-                __builtin_memcpy(out, &hit, 0x34);
+                __builtin_memcpy(out, &hit, sizeof(WorldHit));
                 out->normal.x = -out->normal.x;
                 out->normal.y = -out->normal.y;
                 out->normal.z = -out->normal.z;
@@ -339,13 +339,13 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
 }
 RE_HOOK(0x00488D00, Ground_Height);
 
-// A third of the diagonal of the player's vector at +0x16c.
+// A third of the diagonal of the player's roomColor.
 x87_ret __fastcall Players_GetExtent(u32 n)
 {
     // Quirk: a player number above 1 reads through a null pointer.
-    const u8* config = n < 2 ? g_GameConfig[n] : NULL;
-    const f32* v = (const f32*)(*(u8* P32 const*)(config + 0x6c) + 0x16c);
-    long double x = v[0], y = v[1], z = v[2];
+    const CraftVars* config = n < 2 ? g_GameConfig[n] : NULL;
+    const HalVec3* v = &config->obj->roomColor;
+    long double x = v->x, y = v->y, z = v->z;
     return __builtin_sqrtl((x * x + z * z) + y * y) / 1.7320508f;
 }
 RE_HOOK(0x00488FF0, Players_GetExtent);
@@ -394,7 +394,7 @@ RE_HOOK(0x004891A0, Players_StaticInit);
 void __cdecl CraftRecords_Construct(void)
 {
     for (s32 i = 0; i < 2; i++)
-        Craft_Clear_48DE60((u8*)&g_CraftRecords[i]);
+        Craft_Clear_48DE60(&g_CraftRecords[i]);
 }
 RE_HOOK(0x0048A440, CraftRecords_Construct);
 

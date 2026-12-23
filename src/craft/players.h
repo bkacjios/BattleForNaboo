@@ -30,22 +30,6 @@ typedef struct ControlPreset {
         unk_1a, unk_1c, unk_1e, unk_20, unk_22, unk_24, unk_26, unk_28, unk_2a, unk_2c, unk_2e;
 } ControlPreset;                /* 0x30 */
 
-// The object at 0x54C558.
-typedef struct Players {
-    u8 unk_00[0x18];
-    f32 camDistance;            /* +0x18 */
-    f32 unk_1c, unk_20;
-    ControlParams control[2];   /* +0x24 */
-    f32 unk_134, unk_138;
-    u16 unk_13c;
-    u16 unk_13e;
-    f32 unk_140[2][12];         /* +0x140 */
-    u32 unk_1a0[2];
-    CraftVars* P32 craft[2];        /* +0x1a8 */
-    u32 objId[2];               /* +0x1b0 0xffff = none */
-    u32 unk_1b8[2];
-} Players;
-
 // The voice lines of the crew: which of three are still waiting to end.
 typedef struct Callouts {
     u32 ids[3];
@@ -54,6 +38,36 @@ typedef struct Callouts {
     f32 timer;                  /* +0x10 */
     u32 last;                   /* +0x14 */
 } Callouts;
+
+// A level actor that places the craft: the start of the level or a restart point.
+typedef struct CraftPoint {
+    u8 unk_00[0x10];            /* as in LevelActor */
+    HalVec3 pos;                /* +0x10 */
+    HalVec3 euler;              /* +0x1c degrees */
+    u8 unk_28[0x3c];
+    union {
+        u32 craft;              /* +0x64 restart point: the type to change to, 0 none */
+        f32 unk_64;             /* start: Players.unk_134 */
+    };
+    f32 unk_68;                 /* start: Players.unk_138 */
+} CraftPoint;
+
+// The object at 0x54C558.
+typedef struct Players {
+    Callouts callouts;
+    f32 camDistance;            /* +0x18 */
+    f32 unk_1c, unk_20;
+    ControlParams control[2];   /* +0x24 */
+    f32 unk_134, unk_138;
+    u16 unk_13c;
+    u16 unk_13e;
+    f32 unk_140[2][12];         /* +0x140 */
+    const struct CraftPoint* P32 saved[2]; /* +0x1a0 where the players restart, NULL = the level's start */
+    CraftVars* P32 craft[2];        /* +0x1a8 */
+    u32 objId[2];               /* +0x1b0 0xffff = none */
+    u32 unk_1b8[2];             /* the lives left */
+} Players;                      /* 0x1c0 */
+RE_LAYOUT(Players, 0x1c0);
 
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
 x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);

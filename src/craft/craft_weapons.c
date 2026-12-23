@@ -31,20 +31,17 @@
 
 RE_FUNC(0x0048DEB0, void, __fastcall, Craft_GetGunFrame, (CraftVars* c, u32 gun, ObjBody* out));
 
-void __fastcall Players_FindAim(CraftVars* c, u8* v);
+void __fastcall Players_FindAim(CraftVars* c, CraftObj* v);
 void __fastcall Players_FirePrimary(CraftVars* c);
 void __thiscall Players_FireSecondary(CraftVars* c, f32 dt);
 
-#define VF(off)  RE_AT(v + (off), f32)
-#define VU(off)  RE_AT(v + (off), u32)
-#define VB(off)  RE_AT(v + (off), u8)
-#define VEC(p, off) RE_AT((u8*)(p) + (off), HalVec3)
-#define CU(off)  RE_AT((u8*)c + (off), u32)
-
-static inline u8* Players_Vars(const CraftVars* c)
-{
-    return *(u8* P32 const*)((const u8*)c + 0x6c);
-}
+// Data of the message 8 to a shot, as far as it is used here (see src/weapons/bomb.c).
+typedef struct ShotModifyMsg {
+    u16 kind;                   // 6: the blast radius
+    u8 unk_02[0x1a];
+    f32 radius;                 // +0x1c
+} ShotModifyMsg;
+RE_LAYOUT(ShotModifyMsg, 0x20);
 
 static inline const f32* Craft_ShotTable(u32 type)
 {
@@ -52,13 +49,13 @@ static inline const f32* Craft_ShotTable(u32 type)
     return t + type * 3;
 }
 
-// Looks for what the guns can lock on to, into vars +0x2fc (the object) and +0x300 (where).
-void __fastcall Players_FindAim(CraftVars* c, u8* v)
+// Looks for what the guns can lock on to, into target (the object) and aimPos (where).
+void __fastcall Players_FindAim(CraftVars* c, CraftObj* v)
 {
     ObjBody frame;
     Craft_GetGunFrame(c, g_AimGun[c->type], &frame);
-    if (c->type == 8 && !Secondary_IsBusy(0) && __builtin_fabsl((long double)VF(0x2d0)) > 2.0)
-        Craft_GetGunFrame(c, g_Guns[(VB(0x14c) & 1) + c->type * 2], &frame);
+    if (c->type == 8 && !Secondary_IsBusy(0) && __builtin_fabsl((long double)v->turret) > 2.0)
+        Craft_GetGunFrame(c, g_Guns[(v->shots & 1) + c->type * 2], &frame);
 
     f32 range = Craft_ShotTable(c->type)[2];
     long double angle = g_AimAngle[c->type];
@@ -69,16 +66,16 @@ void __fastcall Players_FindAim(CraftVars* c, u8* v)
     if (c->type == 3 && g_HasGround)
         speed = 300.0f;
     u32 lists[4] = { 1, 2, 3, 0xffff };
-    u8 mode = (CU(0x120) & 8) ? 3 : 0;
-    u32 room = RE_AT(RE_AT(v + 0x30, u8* P32) + 0xe, u16);
-    VU(0x2fc) = Craft_FindAimTarget(room, &frame, (HalVec3*)(v + 0x300), VU(0x2fc), range, minCos, speed, lists,
+    u8 mode = (c->unk_120 & 8) ? 3 : 0;
+    u32 room = v->inst->unk_0e;
+    v->target = Craft_FindAimTarget(room, &frame, &v->aimPos, v->target, range, minCos, speed, lists,
                                     mode);
 }
 RE_HOOK(0x0048FE80, Players_FindAim);
 
-static u32 Craft_Shoot(u32 weapon, const u8* v, const ObjBody* frame, const HalVec3* size, f32 speed, f32 damage)
+static u32 Craft_Shoot(u32 weapon, const CraftObj* v, const ObjBody* frame, const HalVec3* size, f32 speed, f32 damage)
 {
-    return Weapon_Fire(weapon, RE_AT(v + 0x2f8, u32), (const ObjFrame*)frame, size, 0, speed, damage);
+    return Weapon_Fire(weapon, v->id, (const ObjFrame*)frame, size, 0, speed, damage);
 }
 
 static void Craft_ShotLight(const ObjBody* frame, u32 shot)
@@ -89,22 +86,22 @@ static void Craft_ShotLight(const ObjBody* frame, u32 shot)
 // Fires the primary weapon.
 void __fastcall Players_FirePrimary(CraftVars* c)
 {
-    u8* v = Players_Vars(c);
+    CraftObj* v = c->obj;
     const f32* table = Craft_ShotTable(c->type);
     HalVec3 size = { table[0], table[0], table[1] };
 
     ObjBody frame;
-    Craft_GetGunFrame(c, g_Guns[(VB(0x14c) & 1) + c->type * 2], &frame);
+    Craft_GetGunFrame(c, g_Guns[(v->shots & 1) + c->type * 2], &frame);
     f32 speed = Craft_ShotTable(c->type)[2];
     f32 fraction = g_AimFraction[c->type];
     if (g_LevelHasRooms && c->type == 3)
         fraction = 0.85f;
 
-    HalVec3 aim = VEC(v, 0x300);
-    if (VU(0x2fc) != 0xffff)
+    HalVec3 aim = v->aimPos;
+    if (v->target != 0xffff)
         Frame_TurnToward((ObjFrame*)&frame, &aim, fraction);
 
-    long double factor = (g_ConfigFlags & 1) ? g_DamageFactor[VU(0x140) * 12] : 1.0f;
+    long double factor = (g_ConfigFlags & 1) ? g_DamageFactor[v->player * 12] : 1.0f;
     f32 damage = hal_Rounded(factor * g_ShotDamage[c->type]);
 
     u32 type = c->type;
@@ -116,8 +113,8 @@ void __fastcall Players_FirePrimary(CraftVars* c)
         // Both guns at once.
         u32 weapon = type == 2 || type == 9;
         Craft_Shoot(weapon, v, &frame, &size, speed, damage);
-        Craft_GetGunFrame(c, g_Guns[(~VB(0x14c) & 1) + c->type * 2], &frame);
-        if (VU(0x2fc) != 0xffff)
+        Craft_GetGunFrame(c, g_Guns[(~v->shots & 1) + c->type * 2], &frame);
+        if (v->target != 0xffff)
             Frame_TurnToward((ObjFrame*)&frame, &aim, fraction);
         Craft_Shoot(weapon, v, &frame, &size, speed, damage);
         break;
@@ -125,10 +122,10 @@ void __fastcall Players_FirePrimary(CraftVars* c)
     case 3: {
         u32 shot = Craft_Shoot(1, v, &frame, &size, speed, damage);
         Craft_ShotLight(&frame, shot);
-        VF(0x398) = 0.3f;
-        VF(0x39c) = 0.35f;
+        v->recoilTime = 0.3f;
+        v->recoil = 0.35f;
         if (g_LevelHasRooms)
-            VF(0x39c) = 0.175f;
+            v->recoil = 0.175f;
         break;
     }
     case 4: case 6: case 7: case 11:
@@ -156,55 +153,55 @@ void __fastcall Players_FirePrimary(CraftVars* c)
     default: sound = 0x59; break;
     }
     Sfx_PlayAt((const HalVec3*)&frame, sound);
-    VB(0x14c)++;
+    v->shots++;
 }
 RE_HOOK(0x00490060, Players_FirePrimary);
 
-// Puts a push of the recoil into a free one of the five slots at +0x3b4.
-static void Craft_AddKick(u8* v, const HalVec3* kick, f32 time)
+// Puts a push of the recoil into a free one of the five slots.
+static void Craft_AddKick(CraftObj* v, const HalVec3* kick, f32 time)
 {
     for (s32 i = 0; i < 5; i++) {
-        u8* slot = v + 0x3b4 + i * 0x14;
-        if (!(RE_AT(slot + 0xc, f32) > 0.0f) && !RE_AT(slot + 0x10, u8)) {
-            RE_AT(slot + 0x10, u8) = 1;
-            RE_AT(slot, HalVec3) = *kick;
-            RE_AT(slot + 0xc, f32) = time;
-            RE_AT(slot + 0x11, u8) = 0;
+        CraftKnock* slot = &v->knocks[i];
+        if (!(slot->time > 0.0f) && !slot->once) {
+            slot->once = 1;
+            slot->push = *kick;
+            slot->time = time;
+            slot->spins = 0;
             return;
         }
     }
 }
 
 // Lets the secondary weapon take its input; nonzero when it fires now.
-static u8 Craft_SecondaryReady(u8* v, ObjBody* frame, f32 dt)
+static u8 Craft_SecondaryReady(CraftObj* v, ObjBody* frame, f32 dt)
 {
     f32 held = Ctrl_IsActionPressed(0, 0xe) ? 1.0f : 0.0f;
-    return Secondary_Update(0, frame, dt, (u8)(s32)held, &VU(0x2fc));
+    return Secondary_Update(0, frame, dt, (u8)(s32)held, &v->target);
 }
 
-static u32 Craft_SecondaryShot(CraftVars* c, u8* v, ObjBody* frame)
+static u32 Craft_SecondaryShot(CraftVars* c, CraftObj* v, ObjBody* frame)
 {
-    return Secondary_Fire(0, VU(0x2f8), (ObjBody*)v, frame, c->unk_110, VU(0x2fc));
+    return Secondary_Fire(0, v->id, &v->body, frame, c->unk_110, v->target);
 }
 
-static void Craft_TurnToTarget(u8* v, ObjBody* frame, f32 fraction)
+static void Craft_TurnToTarget(CraftObj* v, ObjBody* frame, f32 fraction)
 {
-    if (VU(0x2fc) != 0xffff)
-        Frame_TurnToward((ObjFrame*)frame, (const HalVec3*)(v + 0x300), fraction);
+    if (v->target != 0xffff)
+        Frame_TurnToward((ObjFrame*)frame, &v->aimPos, fraction);
 }
 
-static void Craft_UseRound(u8* v)
+static void Craft_UseRound(CraftObj* v)
 {
-    VB(0x14d)++;
-    VU(0x150)--;
+    v->shots2++;
+    v->ammo--;
 }
 
 // The secondary weapon of one frame.
 void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
 {
-    u8* v = Players_Vars(c);
+    CraftObj* v = c->obj;
     ObjBody frame;
-    Craft_GetGunFrame(c, g_SecondaryGuns[(VB(0x14d) & 1) + c->type * 2], &frame);
+    Craft_GetGunFrame(c, g_SecondaryGuns[(v->shots2 & 1) + c->type * 2], &frame);
     f32 fraction = g_AimFraction[c->type];
     u8 noTurn = c->unk_110 == 3 || c->unk_110 == 8 || c->unk_110 == 9;
 
@@ -215,7 +212,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
         if (!noTurn)
             Craft_TurnToTarget(v, &frame, fraction);
         u32 shot = Craft_SecondaryShot(c, v, &frame);
-        VB(0x14d)++;
+        v->shots2++;
         Craft_ShotLight(&frame, shot);
         return;
     }
@@ -226,9 +223,9 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
             Craft_TurnToTarget(v, &frame, fraction);
         u32 shot = Craft_SecondaryShot(c, v, &frame);
         Craft_ShotLight(&frame, shot);
-        VB(0x14d)++;
+        v->shots2++;
         // Quirk: the count has moved on, so the other side of it names the same gun again.
-        Craft_GetGunFrame(c, g_SecondaryGuns[(~VB(0x14d) & 1) + c->type * 2], &frame);
+        Craft_GetGunFrame(c, g_SecondaryGuns[(~v->shots2 & 1) + c->type * 2], &frame);
         // Quirk: the second shot turns to the target whatever the weapon.
         Craft_TurnToTarget(v, &frame, fraction);
         shot = Craft_SecondaryShot(c, v, &frame);
@@ -256,9 +253,9 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
         Craft_UseRound(v);
         if (c->unk_120 & 0x40000000)
             return;
-        VF(0x39c) = 0.1f;
-        VF(0x398) = 0.3f;
-        HalVec3 kick = VEC(&frame, 0xc);
+        v->recoil = 0.1f;
+        v->recoilTime = 0.3f;
+        HalVec3 kick = frame.frame.fwd;
         kick.x = (f32)((long double)kick.x * -20.0f);
         kick.y = (f32)((long double)kick.y * -20.0f);
         kick.z = (f32)((long double)kick.z * -20.0f);
@@ -269,15 +266,15 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
         if (!Craft_SecondaryReady(v, &frame, dt))
             break;
         if (!noTurn) {
-            if (VU(0x2fc) != 0xffff) {
+            if (v->target != 0xffff) {
                 Craft_TurnToTarget(v, &frame, fraction);
             } else {
                 // Nothing locked: aim the way the primary gun points.
-                s32 locator = RE_AT(v + 0x2d4 + g_AimGun[c->type], u8);
+                s32 locator = v->guns[g_AimGun[c->type]];
                 ObjBody gun;
-                Model_GetLocatorFrameEx(RE_AT(v + 0x30, ModelInst* P32), NULL, 0, &locator, (ObjFrame*)&gun, NULL, 0);
-                HalVec3 at = VEC(&gun, 0);
-                HalVec3 far = VEC(&gun, 0xc);
+                Model_GetLocatorFrameEx(v->inst, NULL, 0, &locator, (ObjFrame*)&gun, NULL, 0);
+                HalVec3 at = gun.frame.pos;
+                HalVec3 far = gun.frame.fwd;
                 far.x = hal_Rounded((long double)far.x * 200.0f);
                 far.y = hal_Rounded((long double)far.y * 200.0f);
                 far.z = hal_Rounded((long double)far.z * 200.0f);
@@ -290,15 +287,13 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
         u32 shot = Craft_SecondaryShot(c, v, &frame);
         if (shot == 0xffff)
             break;
-        u8 msg[0x20] = { 0 };
-        RE_AT(msg, u16) = 6;
-        RE_AT(msg + 0x1c, f32) = 10.0f;
-        msg_SendToList((ObjId)shot, 8, msg);
+        ShotModifyMsg msg = { .kind = 6, .radius = 10.0f };
+        msg_SendToList((ObjId)shot, 8, &msg);
         Craft_UseRound(v);
         if (c->unk_120 & 0x40000000)
             break;
         {
-            HalVec3 kick = VEC(&frame, 0xc);
+            HalVec3 kick = frame.frame.fwd;
             kick.y = 0.0f;
             if (__builtin_fabsl((long double)kick.x) >= 9.999999747378752e-05 ||
                 __builtin_fabsl((long double)kick.z) >= 9.999999747378752e-05) {
