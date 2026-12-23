@@ -12,7 +12,7 @@ KNOWN = Path(__file__).parent / 'known.txt'
 
 def key(why):
     head = re.sub(r', \+0x\w+$|, \+0$', '', why.split(': ')[0])
-    return re.sub(r'0x[0-9a-f]+|(?<= )-?\d+(?=[ )]|$)', '#', head) if not head.startswith('call ') else re.sub(r'^call \d+', 'call', head)
+    return re.sub(r'0x[0-9a-f]+|(?<= )-?\d+(?=[ ,)]|$)', '#', head) if not head.startswith('call ') else re.sub(r'^call \d+', 'call', head)
 
 
 def main():
@@ -21,7 +21,7 @@ def main():
     for l in KNOWN.read_text().splitlines() if KNOWN.exists() else ():
         if l and l[0] != '#':
             name, what, reason = l.split('\t')
-            known[name, what] = reason
+            known[name, re.sub(r'(?<=record )\d+', '#', what)] = reason
     differ = [r for r in rows if int(r[3])]
     nothing = [r for r in rows if not int(r[3]) and not int(r[2])]
     new = [r for r in differ if (r[1], key(r[8])) not in known]
