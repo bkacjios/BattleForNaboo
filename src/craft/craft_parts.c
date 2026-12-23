@@ -8,15 +8,14 @@
 
 #define g_Analog           RE_ARRAY(0x0055D888, f32)
 
-RE_FUNC(0x00432430, void, __fastcall, Model_FreeInst, (void* inst));
-RE_FUNC(0x004D1430, void, __fastcall, Fx_Free4d1430, (void* effect));
+RE_FUNC(0x004D1430, void, __fastcall, Fx_Free4d1430, (struct EngineGlow* glow));
 RE_FUNC(0x004E1700, void, __cdecl, Fx_Stop4e1700, (void));
 
-#define PartNodeMatrix(ref) ((HalMatrix*)((ref)->node + 4))
+#define PartNodeMatrix(ref) (&(ref)->node.data->local)
 
-void __fastcall CraftPart_Reset(const CraftNodeRef* node, const CraftNodeRef* rest)
+void __fastcall CraftPart_Reset(const CraftNodeRef* node, const CraftPart* part)
 {
-    *PartNodeMatrix(node) = rest->rest;
+    *PartNodeMatrix(node) = part->draw.local;
 }
 RE_HOOK(0x0048FA70, CraftPart_Reset);
 
@@ -62,7 +61,7 @@ RE_HOOK(0x0048FBB0, CraftPart_RotateSmooth);
 
 // Moves a part by `dist` along an axis of the world (ownAxis 0) or of the node itself.
 // Quirk: with an own x axis, or an axis above 2, the direction is left unset.
-void __fastcall CraftPart_Slide(u32 unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis)
+void __fastcall CraftPart_Slide(const CraftPart* unused, CraftNodeRef* node, f32 dist, u8 axis, u8 ownAxis)
 {
     ObjFrame frame;
     HalVec3 v = { 0.0f, 0.0f, 0.0f };
@@ -101,17 +100,17 @@ x87_ret __thiscall Craft_GetBrake(const void* craft, f32 unused)
 RE_HOOK(0x00491090, Craft_GetBrake);
 
 // Braking to a stop, or not braking and hardly moving.
-u8 __thiscall Craft_IsStopped(const u8* vars, f32 unused)
+u8 __thiscall Craft_IsStopped(const CraftObj* v, f32 unused)
 {
-    const HalVec3* vel = (const HalVec3*)(vars + 0x24);
+    const HalVec3* vel = &v->body.vel;
     f32 speed = hal_Rounded(__builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z));
-    if (*(const f32*)(vars + 0x7c) < 0.1f)
+    if (v->rawSpeed < 0.1f)
         return 1;
     if (!Ctrl_IsActionPressed(0, 9)) {
         if (!(g_Analog[2] < -0.1f))
             return 0;
-        long double v = -(long double)g_Analog[2] - 0.1f;
-        if (v <= 1.0f && v == 0.0f)
+        long double held = -(long double)g_Analog[2] - 0.1f;
+        if (held <= 1.0f && held == 0.0f)
             return 0;
     }
     return !(speed > 1.0f);
@@ -119,30 +118,30 @@ u8 __thiscall Craft_IsStopped(const u8* vars, f32 unused)
 RE_HOOK(0x0048EFC0, Craft_IsStopped);
 
 // Frees the sounds, effects and model of a craft object's variables.
-void __fastcall Craft_FreeVars(u32 unused, u32 unused2, u8* vars)
+void __fastcall Craft_FreeVars(u32 unused, u32 unused2, CraftObj* v)
 {
-    if (vars[0x118]) {
-        sndRemoveEmitter((SND_EMITTER*)(vars + 0x88));
-        vars[0x118] = 0;
+    if (v->emitterOn) {
+        sndRemoveEmitter(&v->emitter);
+        v->emitterOn = 0;
     }
-    if (vars[0x119]) {
-        sndRemoveEmitter((SND_EMITTER*)(vars + 0xd0));
-        vars[0x119] = 0;
+    if (v->emitter2On) {
+        sndRemoveEmitter(&v->emitter2);
+        v->emitter2On = 0;
     }
-    if (*(void* P32*)(vars + 0x80)) {
-        gsys_free(*(void* P32*)(vars + 0x80));
-        *(void* P32*)(vars + 0x80) = NULL;
+    if (v->shadow) {
+        gsys_free(v->shadow);
+        v->shadow = NULL;
     }
-    if (*(void* P32*)(vars + 0x84)) {
-        Fx_Free4d1430(*(void* P32*)(vars + 0x84));
-        *(void* P32*)(vars + 0x84) = NULL;
+    if (v->glow) {
+        Fx_Free4d1430(v->glow);
+        v->glow = NULL;
     }
-    if (*(void* P32*)(vars + 0x30)) {
-        Model_FreeInst(*(void* P32*)(vars + 0x30));
-        *(void* P32*)(vars + 0x30) = NULL;
+    if (v->inst) {
+        Model_FreeInst(v->inst);
+        v->inst = NULL;
     }
     Fx_Stop4e1700();
-    GameObj* obj = Obj_Get(*(ObjId*)(vars + 0x2f8));
+    GameObj* obj = Obj_Get(v->id);
     if (obj)
         obj->mem = NULL;
 }

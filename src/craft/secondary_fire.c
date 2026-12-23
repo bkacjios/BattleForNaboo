@@ -4,18 +4,19 @@
 #include "main/model.h"
 #include "musyx/lib.h"
 #include "weapons/weapons.h"
+#include "world/ground.h"
+#include "craft/craft_vars.h"
 #include "craft/secondary.h"
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
 #define g_TargetLists     RE_ARRAY(0x00532C88, u16)           // object lists that can be locked, ended by 0xffff
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
-#define g_GameConfig g_PlayerCraft[0]
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_Options         RE_GLOBAL(0x00543074, u32)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)           // [2]
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const u8* P32)
+#define g_Terrain         RE_GLOBAL(0x00543120, const GroundMap* P32)
 #define g_GridScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_GridScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_GridOriginX     RE_GLOBAL(0x00543134, f32)
@@ -51,7 +52,7 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
 {
     const u8* visible = NULL;
     if (g_LevelHasRooms) {
-        u16 room = *(const u16*)(*(const u8* P32 const*)(*(const u8* P32 const*)(g_GameConfig + 0x6C) + 0x30) + 0xE);
+        u16 room = g_GameConfig->obj->inst->unk_0e;
         if (room == 0xFFFF)
             return 0xFFFF;
         visible = Room_GetVisible(room);
@@ -67,15 +68,15 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
             GameObj* obj = Obj_Get(id);
             if (obj->flags & 0x800)
                 continue;
-            u8* inst = obj->inst;
+            ModelInst* inst = obj->inst;
             if (g_LevelHasRooms) {
-                u16 room = *(const u16*)(inst + 0xE);
+                u16 room = inst->unk_0e;
                 if (room != 0xFFFF && !(visible[room >> 3] & (1 << (room & 7))))
                     continue;
             }
             HalVec3 pos;
             if (inst != NULL)
-                pos = *(const HalVec3*)Model_GetBoundingSphere((ModelInst*)inst);
+                pos = *(const HalVec3*)Model_GetBoundingSphere(inst);
             else
                 pos = obj->frame->pos;
             HalVec3 delta;
@@ -154,7 +155,7 @@ static u8 TraceArc(HalVec3* out, const ObjBody* body, const HalVec3* start, f32 
         move.z = next.z - cur.z;
         u8 inside = 1;
         if (g_HasGround) {
-            u16 width = *(const u16*)(g_Terrain + 2);
+            u16 width = g_Terrain->rows;
             f32 max = hal_Rounded(((long double)width - g_GridOriginZ) * 4.0f / g_GridScaleZ - 10.0f);
             long double minX = -(long double)g_GridOriginX * 4.0f / g_GridScaleX + 10.0f;
             f32 minZ = hal_Rounded(-(long double)g_GridOriginZ * 4.0f / g_GridScaleZ + 10.0f);
@@ -215,9 +216,9 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
     Secondary* s = &g_Secondaries[unit];
     u8 fired = 0;
     s->unk_005 = (g_Options >> 4) & 1;
-    if ((*(const u32*)(g_GameConfig + 0x120) & 0x800000) == 0x800000)
+    if ((g_GameConfig->unk_120 & 0x800000) == 0x800000)
         s->unk_005 = 0;
-    s->ammoShown = (*(const u8* P32 const*)(g_GameConfig + 0x6C))[0x150];
+    s->ammoShown = (u8)g_GameConfig->obj->ammo;
     u8 blocked = Ctrl_IsActionPressed(0, 0xD) != 0 || s->ammoShown == 0;
     if (s->type == 4) {
         if (Secondary_IsBusy(0))
@@ -236,8 +237,8 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (s->ammoShown != 0) {
                 s->state = 1;
                 s->charge = 0.0f;
-                Sfx_AddEmitter(s->emitter, &body->frame.pos, &body->vel, 0x1D);
-                sndFXPitchBend(sndCheckEmitter((SND_EMITTER*)s->emitter), 0);
+                Sfx_AddEmitter(&s->emitter, &body->frame.pos, &body->vel, 0x1D);
+                sndFXPitchBend(sndCheckEmitter(&s->emitter), 0);
                 s->emitterOn = 1;
             } else {
                 Sound_PlayLoopSound(0x40, 0x6B);
@@ -252,15 +253,15 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (level > 1.0f)
                 pitch = 1.0f;
             if (!fire) {
-                sndRemoveEmitter((SND_EMITTER*)s->emitter);
+                sndRemoveEmitter(&s->emitter);
                 s->emitterOn = 0;
                 s->state = 0;
                 if (s->charge > 0.0f)
                     fired = 1;
             } else if (s->emitterOn) {
-                Sfx_MoveEmitter(s->emitter, &body->frame.pos, &body->vel, 0x1D);
+                Sfx_MoveEmitter(&s->emitter, &body->frame.pos, &body->vel, 0x1D);
                 u16 bend = (u16)(s32)((long double)pitch * 10240.0f);
-                sndFXPitchBend(sndCheckEmitter((SND_EMITTER*)s->emitter), bend);
+                sndFXPitchBend(sndCheckEmitter(&s->emitter), bend);
             }
             break;
         }
@@ -514,8 +515,8 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (!release)
                 break;
             // The weapon of level 8 stays up while its craft is barely moving.
-            if (*(const s32*)(g_GameConfig + 0x118) == 8 &&
-                *(const f32*)(*(const u8* P32 const*)(g_GameConfig + 0x6C) + 0x7C) < 0.1f && s->ammoShown > 1 && !blocked)
+            if (g_GameConfig->type == 8 &&
+                g_GameConfig->obj->rawSpeed < 0.1f && s->ammoShown > 1 && !blocked)
                 s->armed = 0;
             else
                 Wait(s);
@@ -584,11 +585,11 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
     if (!g_LevelHasRooms) {
         if (!g_HasGround)
             rate = 1.8666666667;    // the double 0x3feeeeef
-    } else if (*(const s32*)(g_GameConfig + 0x118) == 3) {
+    } else if (g_GameConfig->type == 3) {
         rate = 0.5f;
     }
     f32 aim = (f32)rate;
-    f32 power = g_LevelPower[*(const s32*)(g_GameConfig + 0x118)];
+    f32 power = g_LevelPower[g_GameConfig->type];
 
     switch (type) {
     case 3:
@@ -671,7 +672,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             speed = 300.0f;
         }
         long double k, v;
-        if (*(const s32*)(g_GameConfig + 0x118) == 3) {
+        if (g_GameConfig->type == 3) {
             v = 0.5f;
             k = 0.7f;
         } else {

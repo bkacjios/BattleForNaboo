@@ -3,21 +3,7 @@
 #pragma once
 #include "hal/hal.h"
 #include "main/object.h"
-
-typedef struct HudElement {
-    u16 unk_00;
-    u16 unk_02;
-    u16 unk_04;             // 1
-    u16 unk_06;             // 1
-    u16* P32 texture;           // +08
-    u32 unk_0c;
-    u32 unk_10;             // 3
-    u8 unk_14[8];
-    u32 unk_1c;             // 0
-    u8 unk_20[8];
-    u8 color[4];            // +28
-    u8 unk_2c[0x10];
-} HudElement;               // 0x3c
+#include "musyx/types.h"
 
 typedef struct Secondary {
     u8 type;                // +000 1-10
@@ -34,7 +20,7 @@ typedef struct Secondary {
     u8 unk_01e[2];
     f32 timer;              // +020 of the current state
     f32 unk_024;            // 1.0
-    HudElement hud[10];     // +028
+    HalBitmap hud[10];      // +028
     u32 target;             // +280 0xffff = none
     f32 lockTimer;          // +284
     u8 locked;              // +288
@@ -47,7 +33,7 @@ typedef struct Secondary {
     u8 aimFound;            // +2a4
     u8 unk_2a5[3];
     f32 charge;             // +2a8 seconds
-    u8 emitter[0x48];       // +2ac SND_EMITTER
+    SND_EMITTER emitter;    // +2ac
     u8 emitterOn;           // +2f4
     u8 unk_2f5[3];
 } Secondary;                // 0x2f8

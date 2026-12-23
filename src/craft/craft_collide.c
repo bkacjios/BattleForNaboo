@@ -21,7 +21,7 @@
 
 RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (void* msg));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
-RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const u8* v, const HalVec3* dir, HalVec3* out));
+RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const HalVec3* dir, HalVec3* out));
 RE_FUNC(0x00497840, u8, __fastcall, Craft_Sweep,
         (CraftVars* c, const HalVec3* from, const HalVec3* step, WorldHit* hit, u32 mask));
 RE_FUNC(0x004A8830, u8, __fastcall, World_CrushObjects, (u16 room, ObjId id, const HalVec3* pos, f32 radius));
@@ -39,9 +39,6 @@ typedef struct CollideMsg {
 } CollideMsg;
 
 u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt);
-
-#define HIT_ID(h)     RE_AT((u8*)&(h) + 0x30, u32)    // the object that was hit, 0xffff = none
-#define HIT_HEIGHT(h) RE_AT((u8*)&(h) + 0x24, f32)
 
 static inline HalVec3 Vec_Times(const HalVec3* v, f32 k)
 {
@@ -61,9 +58,9 @@ static inline long double Vec_Length(const HalVec3* v)
     return __builtin_sqrtl((long double)v->x * v->x + (long double)v->z * v->z + (long double)v->y * v->y);
 }
 
-static inline u16* Craft_Room(u8* v)
+static inline u16* Craft_Room(CraftObj* v)
 {
-    return (u16*)(RE_AT(v + 0x30, u8* P32) + 0xe);
+    return &v->inst->unk_0e;
 }
 
 // Sends `msg` and plays the sound the receiver chose.
@@ -81,11 +78,11 @@ static inline u8 Craft_IsDying(const CraftVars* c)
 
 // The craft has flown into an object with a body (hit type 4): damages both, and throws the object off.
 // Returns 0 when the object is destroyed by it.
-static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, WorldHit* hit)
+static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3* vel, WorldHit* hit)
 {
-    u32 id = HIT_ID(*hit);
-    VU(0x42c) = id;
-    u8* obj = (u8*)Obj_Get(id);
+    u32 id = hit->objId;
+    v->rammed = id;
+    GameObj* obj = Obj_Get(id);
     HalVec3 dir = *vel;
     hal_VecNormalize(&dir);
 
@@ -96,16 +93,16 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, 
     long double head = (long double)dir.x * hit->normal.x + (long double)dir.z * hit->normal.z +
                        (long double)dir.y * hit->normal.y;
     msg.damage = (u16)(s32)(!(head >= -0.85f) ? head * -1.0f : 0.0f);
-    msg.push = Vec_Times((const HalVec3*)(v + 0x24), 20.0f);
+    msg.push = Vec_Times(&v->body.vel, 20.0f);
     msg.hit = hit;
     msg.sound = -2;
 
-    const u8* body = RE_AT(obj + 8, const u8* P32);
-    const f32* moving = (const f32*)(body + 0x24);
+    const ObjBody* body = (const ObjBody*)obj->frame;
+    const f32* moving = &body->vel.x;
     if (!(moving[0] < 0.0f || moving[0] > 0.0f) && !(moving[1] < 0.0f || moving[1] > 0.0f) &&
         !(moving[2] < 0.0f || moving[2] > 0.0f)) {
         msg.damage = 0;
-    } else if (RE_AT(obj + 0x10, void* P32)) {
+    } else if (obj->unk_10) {
         const HalVec3* nrm = &hit->normal;
         long double s = (long double)nrm->z * moving[2] + (long double)nrm->y * moving[1] +
                         (long double)nrm->x * moving[0];
@@ -115,18 +112,18 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, 
                           0.0f)) {
             HalVec3 off = Vec_Times(nrm, sf);
             for (s32 i = 0; i < 5; i++) {
-                u8* k = v + 0x3b4 + i * 0x14;
-                if (RE_AT(k + 0xc, f32) > 0.0f || k[0x10])
+                CraftKnock* k = &v->knocks[i];
+                if (k->time > 0.0f || k->once)
                     continue;
-                k[0x10] = 1;
-                RE_AT(k, HalVec3) = off;
-                RE_AT(k + 0xc, f32) = 0.1f;
-                k[0x11] = 1;
+                k->once = 1;
+                k->push = off;
+                k->time = 0.1f;
+                k->spins = 1;
                 break;
             }
         }
     }
-    Collide_Send(HIT_ID(*hit), &msg, &hit->pos);
+    Collide_Send(hit->objId, &msg, &hit->pos);
 
     if (c->unk_120 & 4) {
         if (msg.damage < 10)
@@ -139,12 +136,12 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, u8* v, const HalVec3* vel, 
         if (g_LevelHasRooms)
             msg.damage = 0;
     }
-    msg.to = HIT_ID(*hit);
+    msg.to = hit->objId;
     msg.sound = -2;
     Collide_Send(p->objId[n], &msg, &hit->pos);
 
-    void* ai = RE_AT(obj + 0x10, void* P32);
-    return !(ai && Ai_GetHealth((AiRec*)ai) <= 0);
+    AiRec* ai = (AiRec*)(uintptr_t)obj->unk_10;
+    return !(ai && Ai_GetHealth(ai) <= 0);
 }
 
 // The damage of running into a surface of the level.
@@ -164,11 +161,11 @@ static void Craft_Scrape(u32 n, CraftVars* c, const HalVec3* vel, WorldHit* hit,
 }
 
 // Tells the static object that was hit (once) from the other side.
-static void Craft_PushStatic(u8* v, CollideMsg* msg, WorldHit* hit)
+static void Craft_PushStatic(CraftObj* v, CollideMsg* msg, WorldHit* hit)
 {
     msg->push = Vec_Times(&msg->push, -1.0f);
-    msg->to = VU(0x2f8);
-    VU(0x430) = hit->object;
+    msg->to = v->id;
+    v->scenery = hit->object;
     msg->kind = 0xe;
     Scenery_Damage(msg);
     msg->sound = -2;
@@ -177,19 +174,19 @@ static void Craft_PushStatic(u8* v, CollideMsg* msg, WorldHit* hit)
 u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = p->craft[n];
-    u8* v = Players_Vars(c);
+    CraftObj* v = c->obj;
     u32 bits = 0;
-    const HalVec3 start = V3(0x24);
-    HalVec3 vel = V3(0x24);             // the velocity left to move with
+    const HalVec3 start = v->body.vel;
+    HalVec3 vel = v->body.vel;             // the velocity left to move with
     HalVec3 moved = vel;                // the velocity that the surfaces are tested against
     HalVec3 slid = { 0.0f, 0.0f, 0.0f };
-    HalVec3 pos = V3(0);
+    HalVec3 pos = v->body.frame.pos;
     f32 rest = dt;
     u32 planes = 0;
     HalVec3 plane[4];
     WorldHit hit;
     __builtin_memset(&hit, 0, sizeof hit);
-    Model_GetBoundingSphere(RE_AT(v + 0x30, ModelInst* P32));
+    Model_GetBoundingSphere(v->inst);
     c->unk_120 &= ~0x40000u;
 
     u32 iter = 0;
@@ -202,8 +199,8 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
         if (!((long double)step.x * step.x + (long double)step.z * step.z + (long double)step.y * step.y >=
               1e-06f)) {
 #endif
-            V3(0x24) = (HalVec3){ 0.0f, 0.0f, 0.0f };
-            World_CrushObjects(*Craft_Room(v), p->objId[n], (const HalVec3*)v, 2.0f);
+            v->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
+            World_CrushObjects(*Craft_Room(v), p->objId[n], &v->body.frame.pos, 2.0f);
             goto done;
         }
         HalVec3 end = pos;
@@ -217,7 +214,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             HalVec3 lo, hi, half;
             Level_GetBounds(&lo, &hi, &half);
             if (!(pos.x >= lo.x) || !(pos.z >= lo.z) || pos.x > hi.x || pos.z > hi.z) {
-                V3(0) = end;
+                v->body.frame.pos = end;
                 goto done;
             }
         }
@@ -257,9 +254,9 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             }
             if (found) {
                 // A floor too steep or an edge of the ground, as a wall.
-                HIT_ID(hit) = 0xffff;
+                hit.objId = 0xffff;
                 hit.t = 0.0f;
-                hit.pos = V3(0);
+                hit.pos = v->body.frame.pos;
                 hit.dist = 0.0f;
                 hit.unk_00 = 1;
                 g_OnSteep = 1;
@@ -283,25 +280,25 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             if (!(vel.y >= 0.0f))
                 vel.y = 0.0f;
         }
-        if (HIT_ID(hit) != 0xffff && hit.unk_00 == 4 && HIT_ID(hit) != VU(0x42c)) {
+        if (hit.objId != 0xffff && hit.unk_00 == 4 && hit.objId != v->rammed) {
             if (!Craft_Ram(p, n, c, v, &vel, &hit))
                 goto next;
         }
 
         if (!g_LevelHasRooms && !g_HasGround) {
-            if (hit.unk_00 == 2 || (hit.unk_00 == 4 && !((long double)c->mountWeight[0] * 10.0f >= HIT_HEIGHT(hit)))) {
+            if (hit.unk_00 == 2 || (hit.unk_00 == 4 && !((long double)c->mountWeight[0] * 10.0f >= hit.volume))) {
                 CollideMsg msg;
                 msg.from = 0xffff;
                 msg.to = hit.object;
                 msg.kind = 0x10;
                 msg.damage = 0xffff;
-                msg.push = Vec_Times((const HalVec3*)(v + 0x24), -20.0f);
+                msg.push = Vec_Times(&v->body.vel, -20.0f);
                 msg.hit = &hit;
                 msg.sound = -2;
                 Collide_Send(g_PlayerObjIds[n], &msg, v);
                 if (Craft_IsDying(c)) {
-                    V3(0) = pos;
-                    V3(0x24) = (HalVec3){ 0.0f, 0.0f, 0.0f };
+                    v->body.frame.pos = pos;
+                    v->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
                     goto done;
                 }
                 if (g_LevelHasRooms)
@@ -312,14 +309,14 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
         } else if (!g_LevelHasRooms) {
         ground_hit:
             if (!(hit.t < 0.0f || hit.t > 0.0f) && hit.unk_00 == 2) {
-                const HalVec3* thing = (const HalVec3*)((const u8*)g_StaticTable + 0x1c * (u32)hit.object);
+                const HalVec3* thing = &g_StaticTable[hit.object].pos;
                 HalVec3 below = { pos.x, hal_Rounded((long double)pos.y - 0.5f), pos.z };
                 WorldHit under;
-                if (!World_QueryStep(RE_AT(v + 0x30, ModelInst* P32), (void*)p->objId[n], &below, &step, 2.0f, &under,
+                if (!World_QueryStep(v->inst, (void*)p->objId[n], &below, &step, 2.0f, &under,
                                      0x1ff)) {
-                    V3(0) = below;
-                    Vec_AddTo((HalVec3*)v, &step);
-                    V3(0x24) = vel;
+                    v->body.frame.pos = below;
+                    Vec_AddTo(&v->body.frame.pos, &step);
+                    v->body.vel = vel;
                     goto done;
                 }
                 // Around the object, seen from above.
@@ -336,9 +333,9 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     goto free_move;
                 }
                 vel = hit.normal;
-                vel.x = hal_Rounded((long double)vel.x * VF(0x24));
-                vel.y = hal_Rounded((long double)vel.y * VF(0x28));
-                vel.z = hal_Rounded((long double)vel.z * VF(0x2c));
+                vel.x = hal_Rounded((long double)vel.x * v->body.vel.x);
+                vel.y = hal_Rounded((long double)vel.y * v->body.vel.y);
+                vel.z = hal_Rounded((long double)vel.z * v->body.vel.z);
                 moved = vel;
             } else {
                 HalVec3 dir = step;
@@ -352,7 +349,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 goto rooms_hit;
         } else {
         rooms_hit:
-            if ((c->unk_120 & 8) && hit.unk_00 == 1 && VF(0x78) >= c->unk_78)
+            if ((c->unk_120 & 8) && hit.unk_00 == 1 && v->speed >= c->unk_78)
                 Players_Rumble(p, n, 7);
         }
 
@@ -427,11 +424,10 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                             k = 1.0f;
                         damage = (u16)(s32)(k * 102.4f);
                         scraped = 1;
-                    } else if (g_StartLevel == 0xe && type == 4 && HIT_ID(hit) != 0xffff) {
-                        u8* obj = (u8*)Obj_Get(HIT_ID(hit));
-                        if (obj && RE_AT(obj + 0x10, void* P32) && RE_AT(obj + 0xc, u8* P32) &&
-                            RE_AT(RE_AT(RE_AT(obj + 0xc, u8* P32), u8* P32) + 0x40, u32) &&
-                            Model_GetBoundingSphere(RE_AT(obj + 0xc, ModelInst* P32))[3] > 100.0f) {
+                    } else if (g_StartLevel == 0xe && type == 4 && hit.objId != 0xffff) {
+                        GameObj* obj = Obj_Get(hit.objId);
+                        if (obj && obj->unk_10 && obj->inst && ((ModelInst*)obj->inst)->def->unk_40 &&
+                            Model_GetBoundingSphere(obj->inst)[3] > 100.0f) {
                             damage = 5;
                             scraped = 1;
                         }
@@ -456,21 +452,21 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     msg.hit = &hit;
                     msg.sound = -2;
                     Collide_Send(g_PlayerObjIds[n], &msg, &hit.pos);
-                    if (hit.unk_00 == 2 && (u32)hit.object != VU(0x430))
+                    if (hit.unk_00 == 2 && (u32)hit.object != v->scenery)
                         Craft_PushStatic(v, &msg, &hit);
                     if (Craft_IsDying(c)) {
-                        V3(0) = pos;
-                        V3(0x24) = (HalVec3){ 0.0f, 0.0f, 0.0f };
+                        v->body.frame.pos = pos;
+                        v->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
                         break;
                     }
-                } else if (g_LevelHasRooms && hit.unk_00 == 2 && !wall && (u32)hit.object != VU(0x430)) {
+                } else if (g_LevelHasRooms && hit.unk_00 == 2 && !wall && (u32)hit.object != v->scenery) {
                     // In a level with rooms the static object is damaged by the speed, and the craft only hears it.
                     CollideMsg msg;
-                    VU(0x430) = hit.object;
+                    v->scenery = hit.object;
                     msg.from = 0xffff;
-                    msg.to = VU(0x2f8);
+                    msg.to = v->id;
                     msg.kind = 0x10;
-                    msg.damage = (u16)(s32)(__builtin_fabsl((long double)VF(0x78)) * 2.0f);
+                    msg.damage = (u16)(s32)(__builtin_fabsl((long double)v->speed) * 2.0f);
                     msg.push = Vec_Times(&vel, 20.0f);
                     msg.hit = &hit;
                     msg.sound = -2;
@@ -490,11 +486,11 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 if (!g_LevelHasRooms && !(c->unk_120 & 8) &&
                     !(__builtin_fabsl((long double)hit.normal.y) >= 0.800000011920929)) {
                     f32 sign = hit.normal.y > 0.0f ? 1.0f : -1.0f;
-                    long double s = VF(0x78);
+                    long double s = v->speed;
                     if ((long double)c->unk_70 > s)
                         s = c->unk_70;
                     slid.y = (f32)(sign * s);
-                    VF(0x158) = 0.3f;
+                    v->levelTime = 0.3f;
                 }
             }
             u32 k = 0;
@@ -546,29 +542,29 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
     track_end:
         World_TrackRoom(*Craft_Room(v), &pos, &end, Craft_Room(v), 0, 0, 1);
     free_move:
-        V3(0) = end;
-        V3(0x24) = vel;
+        v->body.frame.pos = end;
+        v->body.vel = vel;
         goto done;
 
     blocked:
-        V3(0) = pos;
+        v->body.frame.pos = pos;
         bits = 3;
-        V3(0x24) = (HalVec3){ 0.0f, 0.0f, 0.0f };
+        v->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
         goto done;
     }
 
 done:
     if (iter == 4) {
-        V3(0) = pos;
-        V3(0x24) = vel;
+        v->body.frame.pos = pos;
+        v->body.vel = vel;
     }
     if (!(c->unk_120 & 0x40000)) {
-        VU(0x42c) = 0xffff;
-        VU(0x430) = 0xffff;
+        v->rammed = 0xffff;
+        v->scenery = 0xffff;
     } else if (!(c->unk_120 & 8) && !(c->unk_120 & 0x10000)) {
         // Pressed against something and nearly stopped.
-        if (!((long double)VF(0x24) * VF(0x24) + (long double)VF(0x28) * VF(0x28) +
-                  (long double)VF(0x2c) * VF(0x2c) >=
+        if (!((long double)v->body.vel.x * v->body.vel.x + (long double)v->body.vel.y * v->body.vel.y +
+                  (long double)v->body.vel.z * v->body.vel.z >=
               1.0f)
 #ifdef RE_ENHANCEMENTS
             && Frame_TouchHurts(n)
@@ -579,7 +575,7 @@ done:
             msg.to = 0xffff;
             msg.kind = 6;
             msg.damage = 0x64;
-            msg.push = Vec_Times((const HalVec3*)(v + 0x24), -20.0f);
+            msg.push = Vec_Times(&v->body.vel, -20.0f);
             msg.hit = NULL;
             msg.sound = -2;
             msg_SendToList(g_PlayerObjIds[n], 5, &msg);
@@ -588,17 +584,17 @@ done:
     if (Craft_IsDying(c))
         return bits != 0;
 
-    long double speed = (long double)VF(0x24) * VF(0x24) + (long double)VF(0x2c) * VF(0x2c);
+    long double speed = (long double)v->body.vel.x * v->body.vel.x + (long double)v->body.vel.z * v->body.vel.z;
     if (!(g_LevelHasRooms && (c->unk_120 & 8)) && !(c->unk_120 & 0x100))
-        speed += (long double)VF(0x28) * VF(0x28);
-    VF(0x78) = hal_Rounded(__builtin_sqrtl(speed));
+        speed += (long double)v->body.vel.y * v->body.vel.y;
+    v->speed = hal_Rounded(__builtin_sqrtl(speed));
 
-    if ((bits & 7) && VF(0x78) > 1.0f) {
+    if ((bits & 7) && v->speed > 1.0f) {
         f32 stick = g_Analog[1];
         if (stick < 0.0f || stick > 0.0f) {
             HalVec3 side;
-            hal_VecCross(&side, (const HalVec3*)(v + 0x18), (const HalVec3*)(v + 0xc));
-            if ((long double)hal_VecDot(&side, (const HalVec3*)(v + 0x24)) > 0.0f) {
+            hal_VecCross(&side, &v->body.frame.up, &v->body.frame.fwd);
+            if ((long double)hal_VecDot(&side, &v->body.vel) > 0.0f) {
                 if (stick < 0.0f)
                     return bits == 0;
             } else if (stick > 0.0f) {
@@ -606,20 +602,20 @@ done:
             }
         }
         // Turns the craft towards where it is going now.
-        ObjFrame frame = *(const ObjFrame*)v;
-        HalVec3* fwd = (HalVec3*)((u8*)&frame + 0xc);
-        HalVec3* up = (HalVec3*)((u8*)&frame + 0x18);
-        *fwd = V3(0x24);
+        ObjFrame frame = v->body.frame;
+        HalVec3* fwd = &frame.fwd;
+        HalVec3* up = &frame.up;
+        *fwd = v->body.vel;
         hal_VecNormalize(fwd);
         if (__builtin_fabsl((long double)fwd->y) > 0.8999999761581421) {
-            fwd->x = VF(0xc);
-            fwd->z = VF(0x14);
+            fwd->x = v->body.frame.fwd.x;
+            fwd->z = v->body.frame.fwd.z;
             hal_VecNormalize(fwd);
         }
         HalVec3 side;
-        hal_VecCross(&side, (const HalVec3*)(v + 0x18), fwd);
+        hal_VecCross(&side, &v->body.frame.up, fwd);
         if (g_LevelHasRooms || (c->unk_120 & 8))
-            hal_VecCross(fwd, &side, (const HalVec3*)(v + 0x18));
+            hal_VecCross(fwd, &side, &v->body.frame.up);
         else
             hal_VecCross(up, fwd, &side);
         HalMatrix m;
@@ -627,12 +623,12 @@ done:
         Frame_ToMatrix(&m, &frame, 1.0f);
         hal_QuatFromMtx(&m, &goal);
 #ifdef RE_ENHANCEMENTS
-        hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, Frame_Blend(0.1f, g_FrameSteps), &turned);
+        hal_QuatSlerp(&v->quat, &goal, Frame_Blend(0.1f, g_FrameSteps), &turned);
 #else
-        hal_QuatSlerp((const HalQuat*)(v + 0x68), &goal, 0.1f, &turned);
+        hal_QuatSlerp(&v->quat, &goal, 0.1f, &turned);
 #endif
-        RE_AT(v + 0x15c, HalQuat) = goal;
-        RE_AT(v + 0x68, HalQuat) = turned;
+        v->levelQuat = goal;
+        v->quat = turned;
         Craft_ApplyQuat(v, &m, Craft_QuatLengthSq(v));
     }
     return bits == 0;

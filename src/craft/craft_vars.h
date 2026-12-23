@@ -74,7 +74,7 @@ typedef struct CraftObj {
     f32 minPitch;               /* +0x338 */
     f32 fade;                   /* +0x33c */
     u32 view;                   /* +0x340 the camera mode the player chose */
-    f32 unk_344;                /* +0x344 seconds */
+    f32 unk_344;                /* +0x344 seconds, runs down */
     ObjBody door;               /* +0x348 the place in the hangar's door */
     u32 hangar;                 /* +0x378 */
     u8 doorSide;                /* +0x37c which of the two */
@@ -164,8 +164,8 @@ typedef struct CraftVars {
     f32 unk_100;
     f32 unk_104;
     f32 unk_108;
-    s32 unk_10C;                /* +0x10c */
-    s32 unk_110;
+    f32 unk_10C;                /* +0x10c seconds a dead craft still has */
+    s32 unk_110;                /* the secondary weapon */
     s32 unk_114;
     s32 type;                   /* +0x118 */
     void* P32 tune;                 /* +0x11c the CraftTuning_ function */

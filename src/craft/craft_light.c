@@ -2,15 +2,16 @@
 #include "re/hook.h"
 #include "hal/hal.h"
 #include "craft/players.h"
+#include "world/ground.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_Cheats         RE_GLOBAL(0x00543074, u32)
-#define g_Map            RE_GLOBAL(0x00543120, u8* P32)           // GroundMap, the light direction at +0x34
+#define g_Map            RE_GLOBAL(0x00543120, GroundMap* P32)
 #define g_LevelShade     RE_ARRAY(0x0052BB00, f32)            // ambient brightness by level
 
-RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (u8* node, u32 value));
+RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (HalNode* node, HalLight* lights));
 RE_FUNC(0x00496C70, void, __fastcall, RoomRecord_AddColours, (u32 room, u8* rgb));
 
 void __thiscall Players_SetUpLights(Players* p, u32 n);
@@ -25,11 +26,11 @@ static u8 Light_Clamp(long double v)
 // Builds the ambient and the directional light of player n's craft and hands them to its model.
 void __thiscall Players_SetUpLights(Players* p, u32 n)
 {
-    u8* v = *(u8* P32*)((u8*)p->craft[n] + 0x6c);
-    u8* inst = RE_AT(v + 0x30, u8* P32);
+    CraftObj* v = p->craft[n]->obj;
+    ModelInst* inst = v->inst;
     u8 rgb[4];
     if (g_LevelHasRooms) {
-        RoomRecord_AddColours(RE_AT(inst + 0xe, u16), rgb);
+        RoomRecord_AddColours(inst->unk_0e, rgb);
     } else {
         u8 shade = 0x40;
         if (g_HasGround)
@@ -42,17 +43,17 @@ void __thiscall Players_SetUpLights(Players* p, u32 n)
         rgb[2] = Light_Clamp((long double)(s32)red * 1.0040816f);
     }
 
-    u8* ambient = v + 0x1bc;
-    u8* sun = v + 0x178;
-    ambient[8] = 0;
-    RE_AT(ambient + 0x18, HalVec3) = (HalVec3){ 0.0f, 1.0f, 0.0f };
-    RE_AT(ambient + 0x30, f32) = 100.0f;
-    RE_AT(ambient + 0xc, HalVec3) = (HalVec3){ 0.0f, 0.0f, 0.0f };
+    HalLight* ambient = &v->lights[1];
+    HalLight* sun = &v->lights[0];
+    ambient->type = 0;
+    ambient->dir = (HalVec3){ 0.0f, 1.0f, 0.0f };
+    ambient->range = 100.0f;
+    ambient->pos = (HalVec3){ 0.0f, 0.0f, 0.0f };
     for (s32 i = 0; i < 3; i++)
-        RE_AT(ambient + 0x24 + i * 4, f32) = (f32)((long double)rgb[i] * 0.003921569f);
+        (&ambient->color.x)[i] = (f32)((long double)rgb[i] * 0.003921569f);
 
-    sun[8] = 1;
-    HalVec3* dir = (HalVec3*)(sun + 0x18);
+    sun->type = 1;
+    HalVec3* dir = &sun->dir;
     if (g_LevelHasRooms) {
         *dir = (HalVec3){ 1.0f, 1.0f, 1.0f };
     } else if (!g_HasGround) {
@@ -62,20 +63,20 @@ void __thiscall Players_SetUpLights(Players* p, u32 n)
         *dir = (HalVec3){ 1.0f, 1.0f, 1.0f };
         hal_VecNormalize(dir);
     } else {
-        *dir = *(const HalVec3*)(g_Map + 0x34);
+        *dir = g_Map->lightDir;
     }
     long double inv = 1.0f / __builtin_sqrtl((long double)dir->x * dir->x + (long double)dir->y * dir->y +
                                              (long double)dir->z * dir->z);
     dir->x = (f32)(inv * dir->x);
     dir->y = (f32)(inv * dir->y);
     dir->z = (f32)(inv * dir->z);
-    RE_AT(sun + 0x30, f32) = 10000.0f;
-    RE_AT(sun + 0xc, HalVec3) = (HalVec3){ -1000.0f, -1000.0f, 0.0f };
-    RE_AT(sun + 0x24, HalVec3) = (HalVec3){ 1.0f, 1.0f, 1.0f };
+    sun->range = 10000.0f;
+    sun->pos = (HalVec3){ -1000.0f, -1000.0f, 0.0f };
+    sun->color = (HalVec3){ 1.0f, 1.0f, 1.0f };
 
-    RE_AT(ambient, u8* P32) = sun;
-    Parts_SetShared(inst + 0x10, (u32)ambient);
+    ambient->next = sun;
+    Parts_SetShared((HalNode*)inst->nodes, ambient);
     for (s32 i = 0; i < 3; i++)
-        v[0x208 + i * 0x44] = 1;
+        v->lights[2 + i].type = 1;
 }
 RE_HOOK(0x00496D90, Players_SetUpLights);

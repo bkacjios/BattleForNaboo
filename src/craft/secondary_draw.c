@@ -3,6 +3,7 @@
 #include <math.h>
 #include "re/hook.h"
 #include "main/object.h"
+#include "craft/craft_vars.h"
 #include "craft/secondary.h"
 #include "dx_glue/screen_size.h"
 
@@ -15,15 +16,14 @@
 #endif
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
-#define g_GameConfig g_PlayerCraft[0]
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
 #define g_MarkerCorners   RE_ARRAY(0x00532BB8, u8)            // [5][2] centre of each lock marker picture
 #define g_MarkerOffsets   RE_ARRAY(0x00532BC8, f32)           // [5][2] its place around the target
 
-static void Link(HalView* view, HudElement* e)
+static void Link(HalView* view, HalBitmap* e)
 {
-    HalBitmap* bm = (HalBitmap*)e;
+    HalBitmap* bm = e;
     bm->next = view->overlays;
     view->overlays = bm;
 }
@@ -46,19 +46,19 @@ static void Project(const HalView* view, f32 focal, HalVec3* p)
 }
 
 // Puts a mark of 2 * half pixels (at 640x480) on a projected point.
-static void Place(const HalView* view, HudElement* e, f32 x, f32 y, f32 sx, f32 sy, f32 half)
+static void Place(const HalView* view, HalBitmap* e, f32 x, f32 y, f32 sx, f32 sy, f32 half)
 {
-    HalBitmap* bm = (HalBitmap*)e;
+    HalBitmap* bm = e;
     bm->x = (f32)((long double)(view->width / 2) * x - (long double)sx * half);
     bm->y = (f32)((long double)(view->height / 2) * y - (long double)sy * half);
     bm->scaleX = (f32)((long double)LAYOUT_WIDTH(view) * 0.003125f);
     bm->scaleY = (f32)((long double)view->height * 0.004166667f);
 }
 
-static void MarkColour(Secondary* s, HudElement* e)
+static void MarkColour(Secondary* s, HalBitmap* e)
 {
     u8 lockedFading = (s->type == 4 || s->type == 10) && s->state != 0;
-    Secondary_LockColor(e->color, s->level, s->unk_005, s->state != 0, lockedFading, s->unk_024);
+    Secondary_LockColor(e->rgba[0], s->level, s->unk_005, s->state != 0, lockedFading, s->unk_024);
 }
 
 // The two points the sights are drawn on: 16 ahead of the craft and `scale` * 48 ahead.
@@ -77,11 +77,11 @@ static void SightPoints(const ObjBody* body, f32 scale, HalVec3* near, HalVec3* 
 // Not in secondary.h: gameloop.c calls it by address.
 void __fastcall Craft_DrawHud(u32 unit, HalView* P32* viewRef, const ObjBody* body)
 {
-    u32 options = *(const u32*)(g_GameConfig + 0x120);
+    u32 options = g_GameConfig->unk_120;
     if ((options & 0x800000) == 0x800000 || (options & 0x2000000) == 0x2000000 || (g_LoopFlags & 0x200))
         return;
     Secondary* s = &g_Secondaries[unit & 0xFF];
-    s32 level = *(const s32*)(g_GameConfig + 0x118);
+    s32 level = g_GameConfig->type;
     f32 scale = 2.0f;
     f32 sx = hal_Rounded((long double)LAYOUT_WIDTH(*viewRef) * 0.0015625f);
     f32 sy = hal_Rounded((long double)(*viewRef)->height * 0.0020833334f);
@@ -96,7 +96,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView* P32* viewRef, const ObjBody* bo
         f32 focal = Focal(*viewRef);
         for (int i = 0; i < 2; i++)
             Project(*viewRef, focal, &p[i]);
-        if ((*(const u32*)(g_GameConfig + 0x120) & 8) != 8) {
+        if ((g_GameConfig->unk_120 & 8) != 8) {
             Place(*viewRef, &s->hud[0], p[0].x, p[0].y, sx, sy, 32.0f);
             MarkColour(s, &s->hud[0]);
             Link(*viewRef, &s->hud[0]);
@@ -117,10 +117,10 @@ void __fastcall Craft_DrawHud(u32 unit, HalView* P32* viewRef, const ObjBody* bo
         for (int i = 0; i < 2; i++)
             Project(*viewRef, focal, &p[i]);
         Place(*viewRef, &s->hud[8], p[0].x, p[0].y, sx, sy, 32.0f);
-        s->hud[8].color[3] = (u8)(s32)((long double)s->level * s->unk_024);
+        s->hud[8].rgba[0][3] = (u8)(s32)((long double)s->level * s->unk_024);
         Link(*viewRef, &s->hud[8]);
         Place(*viewRef, &s->hud[9], p[1].x, p[1].y, sx, sy, 16.0f);
-        s->hud[9].color[3] = s->hud[8].color[3];
+        s->hud[9].rgba[0][3] = s->hud[8].rgba[0][3];
         Link(*viewRef, &s->hud[9]);
         if (!s->locked || Obj_Get(s->target) == NULL)
             return;
@@ -143,7 +143,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView* P32* viewRef, const ObjBody* bo
                 for (int i = 0; i < 5; i++) {
                     const u8* corner = &g_MarkerCorners[i * 2];
                     const f32* off = &g_MarkerOffsets[i * 2];
-                    HalBitmap* bm = (HalBitmap*)&s->hud[3 + i];
+                    HalBitmap* bm = &s->hud[3 + i];
                     bm->x = (f32)((long double)((*viewRef)->width / 2) * mark.x + sizeX * off[0] -
                                   (long double)corner[0] * sx);
                     bm->y = (f32)((long double)((*viewRef)->height / 2) * mark.y + (long double)sizeY * off[1] -
@@ -172,7 +172,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView* P32* viewRef, const ObjBody* bo
         if (!(fabsl(mark.x) < (double)1.1f) || !(fabsl(mark.y) < (double)1.1f))
             return;
         Place(*viewRef, &s->hud[2], mark.x, mark.y, sx, sy, 20.0f);
-        s->hud[2].color[3] = s->level;
+        s->hud[2].rgba[0][3] = s->level;
         Link(*viewRef, &s->hud[2]);
         break;
     }
