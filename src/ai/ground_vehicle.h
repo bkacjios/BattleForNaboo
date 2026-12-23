@@ -7,8 +7,20 @@
 #include "world/move.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
 #include "ai/callouts.h"
 #include "ai/loop_slots.h"
+
+// The level actors of the types 9, 0xa and 0x2f.
+typedef struct AiVehicleActor {
+    LevelActor head;
+    AiPathBlock path;           // +80
+    AiDodgeBlock dodge;         // +a8
+    AiWeaponDef weapon;         // +b8
+    f32 shotCone;               // +e0 degrees in which a shot follows the target, 0: it does not
+    f32 shotTurn;               // +e4 and how fast it turns
+} AiVehicleActor;
+RE_LAYOUT(AiVehicleActor, 0xe8);
 
 // The object's variables (obj->mem).
 typedef struct AiVehicle {
@@ -21,7 +33,7 @@ typedef struct AiVehicle {
     u8 unk_50[4];
     f32 radius;                 // +54
     f32 scale;                  // +58
-    LevelActor* P32 actor;          // +5c
+    AiVehicleActor* P32 actor;      // +5c
     f32 dying;                  // +60 seconds, at most 1
     struct GroundShadow* P32 shadow; // +64
     u8 colour[4];               // +68

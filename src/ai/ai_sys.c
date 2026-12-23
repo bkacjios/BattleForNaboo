@@ -4,10 +4,11 @@
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
 #include "main/fx_misc.h"
+#include "main/room.h"
 #include "world/l3d.h"
 #include "main/frame_step.h"
 
-enum { AI_PAGE_SLOTS = 4, AI_PAGE_SIZE = 0x9f0 };
+enum { AI_PAGE_SLOTS = 4 };
 
 // Records take 1 to 4 slots of a page.
 typedef struct AiPage {
@@ -18,7 +19,7 @@ typedef struct AiPage {
     struct AiPage* P32 next;        /* +0x0c */
     u8 slots[AI_PAGE_SLOTS][sizeof(AiRec)];
 } AiPage;
-_Static_assert(sizeof(AiPage) == AI_PAGE_SIZE, "AiPage");
+_Static_assert(sizeof(AiPage) == 0x9f0, "AiPage");
 
 RE_VAR(0x005485FC, AiPage* P32, g_AiFreePages);   // pages with a free slot
 RE_VAR_DEF(0x005485FC, 4, AiPage* P32, g_AiFreePages);
@@ -29,7 +30,7 @@ RE_VAR_DEF(0x005485F4, 4, AiPathUser* P32, g_AiPathUsers);
 #define g_AiPathFreeUser    RE_GLOBAL(0x005485F8, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_AiSidePairs       RE_ARRAY(0x00523638, u8)            // pairs of g_ObjLists indices, ended by 0xff
-RE_VAR(0x00544914, u8* P32* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
 
 RE_FUNC(0x004E63E0, void, __fastcall, Unk_4E63E0, (const void* actor));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
@@ -62,7 +63,7 @@ RE_HOOK(0x00448E80, AiSys_Shutdown);
 // The threat of the player list: how directly and how close (30) an object lies ahead of the camera.
 void __cdecl Ai_UpdateThreat(void)
 {
-    const ObjFrame* cam = *(const ObjFrame* P32*)(g_GameConfig + 0x6c);
+    const ObjFrame* cam = &g_GameConfig->obj->body.frame;
     u32 it;
     for (ObjId id = List_First(g_ObjLists[1], &it); id != NODE_NIL; id = List_Next(&it)) {
         GameObj* obj = Obj_Get(id);
@@ -95,7 +96,7 @@ u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32
     if (ai == NULL)
         return 0;
     *out = ai;
-    memset(&ai->flags, 0, 0x9b * 4);
+    memset(&ai->flags, 0, offsetof(AiRec, vars) - offsetof(AiRec, flags));
     ai->objId = obj->id;
     ai->actor = actor;
     ai->despawnCount = 10;
@@ -120,14 +121,14 @@ u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32
     ai->target.actorId = 0;
     ai->guns[0].callback = NULL;
     ai->guns[1].callback = NULL;
-    ai->alert = *((const u8*)actor + 0x48);
+    ai->alert = actor->unk_48;
     obj->unk_10 = (u32)(uintptr_t)ai;
 
-    const u8* cond = (const u8*)Actor_GetCondition(actor);
+    const ActorCondition* cond = Actor_GetCondition(actor);
     if (cond != NULL) {
-        if (*(const s32*)cond != 0 && !(ai->flags & AIF_OWN_HEALTH))
+        if (cond->mode != 0 && !(ai->flags & AIF_OWN_HEALTH))
             ai->flags |= AIF_UNK_2 | AIF_UNK_8;
-        Ai_SetMode(ai, *(const s32*)(cond + 0x18));
+        Ai_SetMode(ai, cond->aiMode);
     } else {
         ai->mode = 3;
         ai->flags |= AIF_UNK_2 | AIF_UNK_8;
@@ -140,9 +141,9 @@ u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32
 
     // Quirk: cond is used unchecked, and both branches do the same.
 #ifdef RE_FIXES
-    s32 mode = cond != NULL ? *(const s32*)(cond + 0x18) : 3;
+    s32 mode = cond != NULL ? cond->aiMode : 3;
 #else
-    s32 mode = *(const s32*)(cond + 0x18);
+    s32 mode = cond->aiMode;
 #endif
     if (g_StartLevel == 0x13) {
         if (mode == 1)
@@ -164,7 +165,7 @@ RE_HOOK(0x00449070, AiSys_Create);
 AiRec* __fastcall AiSys_AllocRec(s32 size)
 {
     if (g_AiFreePages == NULL) {
-        g_AiFreePages = (AiPage*)gsys_malloc(AI_PAGE_SIZE, 0);
+        g_AiFreePages = (AiPage*)gsys_malloc(sizeof(AiPage), 0);
         if (g_AiFreePages == NULL)
             return NULL;
         g_AiFreePages->prev = NULL;
@@ -174,7 +175,7 @@ AiRec* __fastcall AiSys_AllocRec(s32 size)
             g_AiFreePages->slotFree[i] = 1;
     }
 
-    u32 n = (u32)(size + 0x277) / sizeof(AiRec);
+    u32 n = (u32)(size + sizeof(AiRec) - 1) / sizeof(AiRec);
     AiPage* last = NULL;
     AiPage* p = g_AiFreePages;
     s32 slot = 0;
@@ -201,7 +202,7 @@ AiRec* __fastcall AiSys_AllocRec(s32 size)
         p = p->next;
     }
     if (!found) {
-        p = (AiPage*)gsys_malloc(AI_PAGE_SIZE, 0);
+        p = (AiPage*)gsys_malloc(sizeof(AiPage), 0);
         slot = 0;
         p->freeCount = AI_PAGE_SLOTS;
         *(u32*)p->slotFree = 0x01010101;
@@ -245,11 +246,11 @@ u8 __fastcall AiSys_Remove(AiRec* P32* rec)
     AiRec* ai = *rec;
     Ai_ClearTarget(ai);
     if (ai->moveMode == 1 || ai->moveMode2 == 1)
-        AiPath_RemoveUser(*(AiPathDef* P32*)((u8*)ai + 0x78), ai);
+        AiPath_RemoveUser(((AiPathState*)ai->move)->path, ai);
     if (!(ai->flags & AIF_OWN_HEALTH) && ai->actor != NULL)
         ai->actor->objId = 0xffff;
     if ((ai->flags & AIF_OWN_HEALTH) && ai->spawner != NULL) {
-        u32 ref = *(const u32*)((const u8*)ai->spawner + 0x30);
+        u32 ref = ai->spawner->counterRef;
         if (ref != 0 && (ref & 0xffff) != 0xffff && (ref & 0xffff0000) == 0x30000 && (ref & 0x7f) != 0)
             g_LevelCounters[ref & 0x7f]--;
     }
@@ -260,16 +261,15 @@ u8 __fastcall AiSys_Remove(AiRec* P32* rec)
         if (ai->moveMode == 1) {
             AiPathBlock* block = (AiPathBlock*)Actor_GetBlock4822E0(actor);
             if (block != NULL) {
-                u8* m = (u8*)ai;
-                const AiPathDef* path = *(const AiPathDef* P32*)(m + 0x78);
+                AiPathState* m = (AiPathState*)ai->move;
+                const AiPathDef* path = m->path;
                 block->pathId = path->id;
-                block->start = hal_Rounded((long double)*(const f32*)(m + 0x84) /
-                                           (*(const f32* P32*)(m + 0x28))[*(const s32*)(m + 0x24) - 3]);
-                if (m[0xd8] == 0) {
-                    if (m[0x98] != 0)
-                        *(f32*)(m + 0x80) = *(const f32*)(m + 0x8c);
+                block->start = hal_Rounded((long double)m->dist / m->lengths[m->numPoints - 3]);
+                if (m->waitFlag == 0) {
+                    if (m->blending != 0)
+                        m->speed = m->speedTo;
                     long double k = g_LevelHasRooms ? 1.0f : 0.1f;
-                    block->speed = hal_Rounded(k * *(const f32*)(m + 0x80));
+                    block->speed = hal_Rounded(k * m->speed);
                 }
             }
         }
@@ -328,9 +328,9 @@ void __fastcall Ai_Destroyed(AiRec* ai)
 {
     if (ai != NULL && ai->actor != NULL) {
         LevelActor* actor = ai->actor;
-        const u8* cond = (const u8*)Actor_GetCondition(actor);
-        if (cond != NULL && *(const u32*)(cond + 0x10) != 0)
-            Script_Run_43F420((const u8*)actor + *(const u32*)(cond + 0x10), 0, actor, NULL);
+        const ActorCondition* cond = Actor_GetCondition(actor);
+        if (cond != NULL && cond->script != 0)
+            Script_Run_43F420((const u8*)actor + cond->script, 0, actor, NULL);
     }
     ai->flags &= ~(u32)AIF_UNK_2;
     Obj_SetFlag40(Obj_Get(ai->objId));
@@ -347,15 +347,15 @@ void __fastcall Ai_UpdateRoom(AiRec* ai)
     GameObj* obj = Obj_Get(ai->objId);
     if (obj == NULL || obj->inst == NULL)
         return;
-    u8* inst = (u8*)obj->inst;
+    ModelInst* inst = obj->inst;
     HalVec3 v;
-    hal_MtxRotateVector((const HalMatrix*)(inst + 0x24), (const HalVec3*)(*(const u8* P32*)inst + 0x58), &v);
-    const u8* level = *g_LevelData;
+    hal_MtxRotateVector(&inst->nodes[0].draw.local, &inst->def->sphereCentre, &v);
+    const HalVec3* origin = &g_LevelData->header->origin;
     HalVec3 p;
-    p.x = hal_Rounded(((long double)v.x + ai->body.frame.pos.x) * 0.1f + *(const f32*)(level + 0x40));
-    p.y = hal_Rounded(((long double)v.z + ai->body.frame.pos.z) * 0.1f + *(const f32*)(level + 0x44));
-    p.z = hal_Rounded(*(const f32*)(level + 0x48) - ((long double)v.y + ai->body.frame.pos.y) * 0.1f);
-    *(u16*)(inst + 0xe) = (u16)World_FindRoom(&p, 0xffff);
+    p.x = hal_Rounded(((long double)v.x + ai->body.frame.pos.x) * 0.1f + origin->x);
+    p.y = hal_Rounded(((long double)v.z + ai->body.frame.pos.z) * 0.1f + origin->y);
+    p.z = hal_Rounded(origin->z - ((long double)v.y + ai->body.frame.pos.y) * 0.1f);
+    inst->unk_0e = (u16)World_FindRoom(&p, 0xffff);
 }
 RE_HOOK(0x00449810, Ai_UpdateRoom);
 
@@ -386,35 +386,31 @@ u8 __fastcall Ai_CheckDespawn(AiRec* ai)
 }
 RE_HOOK(0x00449920, Ai_CheckDespawn);
 
-// A spawner record: up to 5 actor ids at +0x34, a counter reference at +0x30, a script offset at +0x2c, the ids in
-// use as bits at +0x24.
-void __fastcall AiSpawner_Destroy(void* spawner)
+void __fastcall AiSpawner_Destroy(AiSpawner* s)
 {
-    u8* s = (u8*)spawner;
     u32 bits = 0;
     for (s32 i = 0; i < 5; i++) {
-        u32 id = *(const u32*)(s + 0x34 + i * 4);
+        u32 id = s->ids[i];
         if (id != 0 && (id & 0xffff) != 0xffff) {
             L3d_GetById((u16)id)->flags |= 0x104;
             bits |= 1u << i;
         }
     }
-    *(u32*)(s + 0x24) = bits;
-    if (bits != 0 && *(const u32*)(s + 0x2c) != 0)
-        Ai_QueueScript(s + *(const u32*)(s + 0x2c), 0, s);
+    s->marked = bits;
+    if (bits != 0 && s->script != 0)
+        Ai_QueueScript((u8*)s + s->script, 0, s);
 }
 RE_HOOK(0x00449970, AiSpawner_Destroy);
 
 // Spawns the spawner's actor `which` (counted over all 5 entries; negative: a random one). Returns 0 if it cannot.
-u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)
+u8 __fastcall AiSpawner_Spawn(AiSpawner* s, s32 which)
 {
-    u8* s = (u8*)spawner;
     LevelActor* P32 actors[5];
     s32 n = 0;
     s32 i;
     bool found = false;
     for (i = 0; i < 5; i++) {
-        u32 id = *(const u32*)(s + 0x34 + i * 4);
+        u32 id = s->ids[i];
         if (id == 0 || (id & 0xffff) == 0xffff)
             continue;
         actors[n] = L3d_GetById((u16)id);
@@ -455,8 +451,8 @@ u8 __fastcall AiSpawner_Spawn(void* spawner, s32 which)
     GameObj* obj = Obj_Get(id);
     if (obj == NULL)
         return 0;
-    ((AiRec*)(uintptr_t)obj->unk_10)->spawner = spawner;
-    u32 ref = *(const u32*)(s + 0x30);
+    ((AiRec*)(uintptr_t)obj->unk_10)->spawner = s;
+    u32 ref = s->counterRef;
     if (ref != 0 && (ref & 0xffff) != 0xffff && (ref & 0xffff0000) == 0x30000 && (ref & 0x7f) != 0)
         g_LevelCounters[ref & 0x7f]++;
     return 1;
@@ -466,10 +462,7 @@ RE_HOOK(0x00449A00, AiSpawner_Spawn);
 // Sends the object message 7: a command byte, its argument and the script's command (droidekas read it).
 static void Ai_SendCommand(ObjId id, u8 cmd, u8 arg, const u8* script)
 {
-    struct {
-        u8 cmd, arg, unk_02[2];
-        const u8* P32 script;           // +04
-    } data = {cmd, arg, {0, 0}, script};
+    AiOrderMsg data = {cmd, arg, {0, 0}, script};
     msg_SendToList(id, 7, &data);
 }
 
@@ -552,7 +545,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         if (ai != NULL && ai->moveMode == 1) {
             f32 speed = *(const f32*)(msg + 4);
             if (msg[0xc] == 0)
-                speed = hal_Rounded((long double)speed * *(const f32*)((const u8*)ai + 0x80) * 0.01f);
+                speed = hal_Rounded((long double)speed * ((AiPathState*)ai->move)->speed * 0.01f);
             AiMove_SetSpeed(ai, 0, speed, *(const f32*)(msg + 8));
         }
         return;
@@ -570,7 +563,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         if (ai != NULL && ai->moveMode == 1) {
             LevelActor* a = L3d_GetById(*(const u16*)(msg + 4));
             if (a != NULL)
-                *(LevelActor* P32*)((u8*)ai + 0x7c) = a;
+                ((AiPathState*)ai->move)->next = (AiPathDef*)a;
         }
         return;
     default:

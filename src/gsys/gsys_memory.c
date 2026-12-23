@@ -43,7 +43,7 @@ void __fastcall gsys_FreePageList(GsysMemPage* P32* list)
         for (int i = 0; i < 256; i++) {
             GsysMemRecord* rec = &page->rec[i];
             if (rec->size != 0) {
-                re_JunkForget((u8*)rec->block + 0x10);
+                re_JunkForget((u8*)rec->block + sizeof(GsysMemBlockHeader));
                 g_GsysMem.availBytes += rec->size;
                 g_GsysMem.freeBytes += rec->size;
 #ifdef RE_FIXES
@@ -154,11 +154,11 @@ void* __fastcall gsys_AllocBlock(GsysMemPage* P32* list, u32 size, u32 flags, vo
     block->page = page;
     block->guard0 = kGuard;
     block->guard1 = kGuard;
-    memset((u8*)block + 0x10 + size, 0xCD, bytes - size - 0x10);
+    memset((u8*)block + sizeof(GsysMemBlockHeader) + size, 0xCD, bytes - size - sizeof(GsysMemBlockHeader));
 
     g_GsysMem.freeBytes -= size;
     g_GsysMem.availBytes -= size;
-    return (u8*)block + 0x10;
+    return (u8*)block + sizeof(GsysMemBlockHeader);
 }
 RE_HOOK(0x00426B10, gsys_AllocBlock);
 
@@ -201,7 +201,7 @@ void __fastcall gsys_FreeBlock(GsysMemBlockHeader* block)
     GsysMemPage* P32* list = (rec->flags & GSYS_MEM_PERM) ? &g_GsysMem.permList : &g_GsysMem.tempList;
 
     if (g_GsysMem.debugFill) {
-        u32* p = (u32*)((u8*)rec->block + 0x10);
+        u32* p = (u32*)((u8*)rec->block + sizeof(GsysMemBlockHeader));
         for (u32 n = ((rec->size + 15) & ~15u) >> 2; n != 0; n--)
             *p++ = kGuard;
     }
@@ -240,7 +240,7 @@ void __stdcall gsys_free(void* ptr)
 {
     if (ptr == NULL)
         return;
-    GsysMemBlockHeader* block = (GsysMemBlockHeader*)((u8*)ptr - 0x10);
+    GsysMemBlockHeader* block = (GsysMemBlockHeader*)((u8*)ptr - sizeof(GsysMemBlockHeader));
     if (block->guard0 != kGuard || block->guard1 != kGuard) {
         gsys_ErrorPrintf("gsys_free(): Memory prologue has been damaged at address 0x%08x!\n", ptr);
         re_Log("memory: prologue of %p damaged or freed twice, freed from %p", ptr, __builtin_return_address(0));
@@ -286,7 +286,7 @@ u8 __fastcall gsys_CheckPageList(GsysMemPage* page, int* number)
             u8 ok = 1;
             if (block->guard0 != kGuard || block->guard1 != kGuard)
                 ok = 0;
-            const u32* tail = (const u32*)((u8*)block + 0x10 + ((rec->size + 15) & ~15u));
+            const u32* tail = (const u32*)((u8*)block + sizeof(GsysMemBlockHeader) + ((rec->size + 15) & ~15u));
             if (tail[0] != kGuard || tail[1] != kGuard)
                 ok = 0;
             if (!ok)
@@ -295,7 +295,8 @@ u8 __fastcall gsys_CheckPageList(GsysMemPage* page, int* number)
                 continue;
 
             char flags[128];
-            gsys_ErrorPrintf("#%d: @ 0x%08x, Size: %d (0x%08x), Flags: ", (*number)++, (u8*)rec->block + 0x10, rec->size, rec->size);
+            gsys_ErrorPrintf("#%d: @ 0x%08x, Size: %d (0x%08x), Flags: ", (*number)++,
+                             (u8*)rec->block + sizeof(GsysMemBlockHeader), rec->size, rec->size);
             flags[0] = '\0';
             if (rec->flags & GSYS_MEM_PERM)
                 strcat(flags, "PERM|");

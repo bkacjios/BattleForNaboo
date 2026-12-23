@@ -6,13 +6,25 @@
 #include "main/particle.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
 #include "ai/callouts.h"
 
-// AiPathVehicle.kind, the level actor's +0x80.
+// AiPathVehicle.kind.
 enum {
     PATHVEHICLE_BSTAP, PATHVEHICLE_GIAN, PATHVEHICLE_FSPDR, PATHVEHICLE_NSTAR, PATHVEHICLE_TFWC, PATHVEHICLE_NPC,
     PATHVEHICLE_NBMBR, PATHVEHICLE_AAT, PATHVEHICLE_SWSPDR, PATHVEHICLE_SINF, PATHVEHICLE_SINF2, PATHVEHICLE_KINDS
 };
+
+// The level actor of type 0x2c.
+typedef struct AiPathVehicleActor {
+    LevelActor head;
+    u32 kind;                   // +80 PATHVEHICLE_
+    f32 frameDist;              // +84 AiPathVehicle.frameDist
+    AiPathBlock path;           // +88
+    AiDodgeBlock dodge;         // +b0
+    AiWeaponDef weapon;         // +c0
+} AiPathVehicleActor;
+RE_LAYOUT(AiPathVehicleActor, 0xe8);
 
 // The object's variables (obj->mem).
 typedef struct AiPathVehicle {
@@ -52,12 +64,12 @@ _Static_assert(sizeof(AiPathVehicle) == 0xac, "AiPathVehicle");
 
 // The ground shadow of each kind, at 0x527CE0.
 typedef struct PathVehicleShadow {
-    f32 alpha;                  // +00 0: no shadow
-    f32 fadeHeight;             // +04
+    f32 fadeHeight;             // +00 0: no shadow
+    f32 sunFactor;              // +04
     f32 width;                  // +08 times the radius: the length argument of GroundShadow_Create
     f32 length;                 // +0c times the radius: its width argument
-    f32 unk_10;
-    f32 unk_14;
+    f32 offsetForward;          // +10
+    f32 alpha;                  // +14
     u16 texture;                // +18
     u16 unk_1a;
 } PathVehicleShadow;            // 0x1c

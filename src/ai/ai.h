@@ -70,7 +70,7 @@ typedef struct AiRec {
     f32   threat;               /* +0x264 */
     u16   mode;                 /* +0x268 0..3, mirrored in GameObj.flags bits 9-10 as 3 - mode */
     u16   unk_26a;
-    void* P32 spawner;              /* +0x26c */
+    struct AiSpawner* P32 spawner;              /* +0x26c */
     u8    despawnCount;         /* +0x270 */
     u8    alert;                /* +0x271 */
     u8    unk_272[2];
@@ -88,6 +88,21 @@ typedef struct AiScriptCall {
     u8 unk_09[3];
 } AiScriptCall;                 /* 0x0c */
 
+// The level actor's weapon block (Actor_GetBlock482440).
+typedef struct AiWeaponDef {
+    u32 targetId;               /* +0x00 fixed target actor */
+    f32 coneDeg;                /* +0x04 as in Ai_InitTargeting */
+    f32 range;                  /* +0x08 */
+    f32 coneDeg2;               /* +0x0c */
+    f32 range2;                 /* +0x10 */
+    f32 period;                 /* +0x14 as in AiGun_Setup */
+    s32 shots;                  /* +0x18 */
+    f32 variance;               /* +0x1c */
+    f32 turnRate;               /* +0x20 of the aim, as in Ai_TurnToTarget; 0 none */
+    f32 pause;                  /* +0x24 */
+} AiWeaponDef;
+RE_LAYOUT(AiWeaponDef, 0x28);
+
 // The hit message as far as Ai_Damage reads it.
 typedef struct AiHitMsg {
     u32 unk_00;
@@ -95,6 +110,31 @@ typedef struct AiHitMsg {
     u16 unk_08;
     u16 damage;                 /* +0x0a */
 } AiHitMsg;
+
+// A level record that spawns actors.
+typedef struct AiSpawner {
+    u8 unk_00[0x24];
+    u32 marked;                 /* +0x24 a bit for each id, set when it is destroyed */
+    u32 unk_28;
+    u32 script;                 /* +0x2c offset from the record of the script then run, 0 none */
+    u32 counterRef;             /* +0x30 level counter of the spawned objects, 0 none */
+    u32 ids[5];                 /* +0x34 the actors, 0 or 0xffff none */
+} AiSpawner;
+RE_LAYOUT32(AiSpawner, 0x48);
+
+// The level actor of type 0x1a: a group of others.
+typedef struct AiGroupActor {
+    u8 unk_00[0x64];
+    u32 ids[20];                /* +0x64 0 none */
+} AiGroupActor;
+
+// Data of message 7: an order of a level script.
+typedef struct AiOrderMsg {
+    u8 kind;                    /* +0x00 0: arg says what to do; 2: a script command */
+    u8 arg;                     /* +0x01 */
+    u8 unk_02[2];
+    const u8* P32 command;      /* +0x04 of the script, for kind 2 */
+} AiOrderMsg;
 
 // Result of Ai_CollectTargets: what a ray hits, at most 8. The caller sets range.
 typedef struct AiRayQuery {

@@ -6,6 +6,12 @@
 #include "main/model.h"
 #include "world/l3d.h"
 
+// What the level actor of a banner has in the place of the condition.
+typedef struct BannerFields {
+    u32 unk_64;
+    f32 amplitude;              // +68 of the waves
+} BannerFields;
+
 typedef struct LevelBanner {
     ModelInst* P32 inst;            // +00
     LevelActor* P32 actor;          // +04

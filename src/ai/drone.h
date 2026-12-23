@@ -7,9 +7,27 @@
 #include "main/shadows.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
 
+// The level actor of type 0x24.
+typedef struct AiDroneActor {
+    LevelActor head;
+    u32 aims;                   // +80 it looks for targets and shoots
+    u32 falls;                  // +84 it starts falling
+    f32 triggerDist;            // +88 from the player, at which it blows up; 0 never
+    f32 blastRadius;            // +8c
+    s32 blastDamage;            // +90
+    f32 diveRange;              // +94 0: does not dive at the player
+    f32 diveSpeed;              // +98 also the distance from which it does
+    u32 unk_9c;
+    f32 turnStep;               // +a0 most degrees turned in a frame, 0: its frame follows the path
+    f32 farScale;               // +a4 times the scale: the distance scale it is drawn with
+    AiWeaponDef weapon;         // +a8
+    AiPathBlock path;           // +d0
+} AiDroneActor;
+RE_LAYOUT(AiDroneActor, 0xf8);
 typedef struct AiDrone {
-    const LevelActor* P32 actor;    // +00
+    const AiDroneActor* P32 actor;  // +00
     AiRec* P32 ai;                  // +04
     u8 state;                   // +08 1 looking, 2 alive, 3 falling, 4 blown up
     u8 kind;                    // +09

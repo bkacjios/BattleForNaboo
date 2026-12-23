@@ -6,6 +6,7 @@
 #include "gsys/gsys.h"
 #include "main/fireworks.h"
 #include "main/fx_misc.h"
+#include "main/gameloop.h"
 #include "main/glows.h"
 #include "main/ground_shadows.h"
 #include "main/light_set.h"
@@ -13,6 +14,7 @@
 #include "main/sfx.h"
 #include "main/sfx_emitters.h"
 #include "sound/sound.h"
+#include "weapons/shot.h"
 
 #define g_HitList           RE_ARRAY(0x005430EC, ObjId)        // [4]
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -24,11 +26,6 @@
 #define g_MachineGunSize    ((const HalVec3*)RE_ADDR(0x00527918))
 #define g_MachineMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
-RE_FUNC(0x004A44C0, void, __fastcall, Anim_InitState, (u32* state, u32 table));
-RE_FUNC(0x004A44F0, void, __fastcall, Anim_LoadTable_4A44F0, (const char* model, u8* table, u32 n));
-RE_FUNC(0x004A4870, void, __fastcall, Anim_Start_4A4870, (u8* anim, u32 n, u32 mode, f32 speed, f32 a, f32 b));
-RE_FUNC(0x004A45D0, void, __thiscall, Anim_Advance_4A45D0, (u8* anim, f32 seconds));
-RE_FUNC(0x004A4800, void, __fastcall, Anim_Apply_4A4800, (u8* anim, ModelInst* inst));
 RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (void* msg, u32 type));
 RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
@@ -44,8 +41,8 @@ typedef struct MachineShot {
     u16 unk_02;
     u32 target;                 // +04
     u32 unk_08[2];
-    f32 unk_10;
-    f32 unk_14;
+    f32 turnRate;               // +10
+    f32 coneDeg;                // +14
     u32 unk_18[2];
 } MachineShot;                  // 0x20
 
@@ -77,7 +74,6 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         return 0;
     case MSG_CREATE: {
         LevelActor* actor = data;
-        const u8* raw = data;
         m = gsys_malloc(sizeof(AiMachine), 0);
         obj->mem = m;
         m->actor = actor;
@@ -90,9 +86,9 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         if (m->animated) {
             inst = obj->inst;
             inst->flags |= INSTF_BIGSPHERE;
-            m->cls = RE_AT((const u8*)m->actor + 0x80, u32) + 0xb;
+            m->cls = ((const AiAnimMachineActor*)m->actor)->cls + 0xb;
         } else {
-            m->cls = RE_AT((const u8*)m->actor + 0x84, u32);
+            m->cls = ((const AiMachineActor*)m->actor)->cls;
             if (m->cls == 3 && strcmp(actor->model, "tfwc") != 0)
                 m->cls = 0;
         }
@@ -100,7 +96,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
         m->scale = (f32)scale;
         m->radius = (f32)(scale * inst->def->drawScale);
-        m->farScale = m->animated ? 0.0f : RE_AT(raw + 0x80, f32);
+        m->farScale = m->animated ? 0.0f : ((const AiMachineActor*)data)->farScale;
         inst->lodDist = actor->range;
         if (g_HasGround || g_LevelHasRooms)
             inst->flags |= INSTF_FADE;
@@ -116,24 +112,24 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
             AiMove_SetSway(m->ai, 1, amp, period, phase);
         }
         if (m->animated) {
-            const u8* def = (const u8*)m->actor;
-            Anim_LoadTable_4A44F0(RE_AT(def + 0x4c, const char* P32), m->animTable, 4);
-            m->unk_e0 = RE_AT(def + 0x88, u16);
-            m->unk_e2 = RE_AT(def + 0x8c, u16);
-            m->unk_e4 = 0;
-            Anim_InitState((u32*)m->anim, (u32)(uintptr_t)m->animTable);
-            s32 want = RE_AT(def + 0x84, s32);
+            const AiAnimMachineActor* def = (const AiAnimMachineActor*)m->actor;
+            Anim_ReadSpans(def->head.model, m->spans, 4);
+            m->spans[4].start = def->start;
+            m->spans[4].end = def->end;
+            m->spans[4].numMarks = 0;
+            Anim_InitState(&m->anim, m->spans);
+            s32 want = def->span;
             s32 i = 4;
             if (want != 0 && want < 5) {
                 s32 k = 0;
-                while (k < want - 1 && RE_AT(m->animTable + k * 0x10, u16) != 0xffff)
+                while (k < want - 1 && m->spans[k].start != 0xffff)
                     k++;
-                if (RE_AT((u8*)m + (k + 0xa) * 0x10, u16) != 0xffff)
+                if (m->spans[k].start != 0xffff)
                     i = k;
             }
-            const u8* entry = (const u8*)m + (i + 0xa) * 0x10;
-            if (RE_AT(entry + 2, u16) > RE_AT(entry, u16))
-                Anim_Start_4A4870(m->anim, i, 1, RE_AT(def + 0x90, f32), 0.0f, 0.0f);
+            const AnimSpan* span = &m->spans[i];
+            if (span->end > span->start)
+                Anim_Play(&m->anim, i, 1, def->rate, 0.0f, 0.0f);
         }
         inst = obj->inst;
         Frame_ToMatrix(&inst->nodes[0].node.data->local, obj->frame, m->scale);
@@ -149,7 +145,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
             f32 size = (f32)((long double)m->radius + m->radius);
             m->shadow = GroundShadow_Create(0xd, 0, Machine_Bits(size), Machine_Bits(size), 0);
             if (m->shadow != NULL)
-                RE_AT((u8*)m->shadow + 0x18, f32) = 200.0f;
+                m->shadow->fadeHeight = 200.0f;
             if (g_StartLevel < 0xb)
                 AiCallout_Init(&m->callout, 0x2a);
         } else if (strcmp(model, "cssphere") == 0) {
@@ -196,11 +192,11 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
             const HalVec3* v = &((const ObjBody*)obj->frame)->vel;
             long double speed = __builtin_sqrtl((long double)v->x * v->x + (long double)v->y * v->y
                                                 + (long double)v->z * v->z)
-                / RE_AT((const u8*)m->actor + 0x94, f32);
+                / ((const AiAnimMachineActor*)m->actor)->rateSpeed;
             if (speed > 4.0f)
                 speed = 4.0f;
-            RE_AT(m->anim + 0x18, f32) = (f32)(speed * RE_AT((const u8*)m->actor + 0x90, f32));
-            Anim_Advance_4A45D0(m->anim, u->seconds);
+            m->anim.rate = (f32)(speed * ((const AiAnimMachineActor*)m->actor)->rate);
+            Anim_Advance(&m->anim, u->seconds);
         }
         AiMove_Update(m->ai, u->seconds);
         AiMachine_Sounds(m, (const ObjBody*)obj->frame, u);
@@ -230,7 +226,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
             GroundShadow_Project(view, obj->frame, m->shadow, ((const ModelInst*)obj->inst)->unk_0e);
         }
         if (seen) {
-            u8 lights = Model_UpdateColour(obj->inst, m->colour, RE_AT((const u8*)view + 0x290, f32), NULL, NULL);
+            u8 lights = Model_UpdateColour(obj->inst, m->colour, ((const DrawMsg*)data)->dt, NULL, NULL);
             Model_UpdateLights(obj->inst, lights);
             ModelInst* inst = obj->inst;
             if (inst->unk_0a != 0)
@@ -239,23 +235,22 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
                 Fx_EffectDraw_4DED40(&m->effect, obj->frame, view);
             m->drawn = 1;
             if (m->animated)
-                Anim_Apply_4A4800(m->anim, obj->inst);
+                Anim_Apply(&m->anim, obj->inst);
         }
         return 1;
     }
     case 5: {                                       // hit
-        u8* hit = data;
-        const AiHitMsg* h = data;
+        DamageMsg* hit = data;
         AiMachine_Hit(obj, m, data);
         if (m->state == 1) {
-            if (Ai_Damage(m->ai, h)) {
+            if (Ai_Damage(m->ai, data)) {
                 m->state = 2;
                 m->unk_6c = 5.0f;
                 AiMove_Stop(m->ai);
                 Sfx_PlayAt(&m->ai->body.frame.pos, 0x5c);
                 AiMachine_Die(obj, m, data);
-            } else if ((u8)m->callout.set != 0xff && h->unk_08 < 0xe && h->unk_08 != 6 && h->sourceId != 0xffff
-                       && (h->sourceId == g_PlayerObjIds[0] || h->sourceId == g_PlayerObjIds[1])) {
+            } else if ((u8)m->callout.set != 0xff && hit->kind < 0xe && hit->kind != 6 && hit->ownerId != 0xffff
+                       && (hit->ownerId == g_PlayerObjIds[0] || hit->ownerId == g_PlayerObjIds[1])) {
                 if (!(Ai_GetHealthPercent(m->ai) >= 50.0f)) {
                     m->callout.unk_08 = 1;
                     if (m->callout.unk_09 == 0)
@@ -264,8 +259,8 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
                 AiCallout_Speak(&m->callout);
             }
         } else if (m->state == 5) {
-            Ai_Damage(m->ai, h);
-            RE_AT(hit + 0x1c, u32) = 0x71;
+            Ai_Damage(m->ai, data);
+            hit->sound = 0x71;
         }
         return 1;
     }
@@ -280,46 +275,45 @@ void __fastcall AiMachine_StartSpecial(GameObj* obj, AiMachine* m)
     switch (m->special) {
     case AIMACHINE_NONE:
         if (m->cls == 3) {
-            m->u.word = 0;
+            m->u.seconds = 0.0f;
         } else if (m->cls == 6) {
             u32 handle = Fireworks_Spawn(&obj->frame->pos, obj->id, Machine_Bits(0.2f), Machine_Bits(0.5f),
                                          Machine_Bits(-1.0f));
-            RE_AT(m->u.bytes + 4, u32) = handle;
-            m->u.word = 0;
+            m->u.fireworks.id = handle;
+            m->u.fireworks.seconds = 0.0f;
             m->state = 4;
         }
         break;
     case AIMACHINE_CONVOY:
-        RE_AT(m->u.bytes + 4, void* P32) =
-            Model_GetNode(obj->inst, "Wheel", (ModelNode* P32*)(void*)(m->u.bytes + 8));
-        RE_AT(m->u.bytes + 0xc, u32) = 0;
-        m->u.word = 0;
+        m->u.convoy.wheel = Model_GetNode(obj->inst, "Wheel", &m->u.convoy.wheelDef);
+        m->u.convoy.turned = 0.0f;
+        m->u.convoy.seconds = 0.0f;
         break;
     case AIMACHINE_SPHERE: {
         m->state = 5;
-        u8* p = gsys_malloc(0x94, 0);
-        m->u.word = (u32)(uintptr_t)p;
-        RE_AT(p + 0x8c, u32) = 0;
+        AiMachineSphere* p = gsys_malloc(sizeof(AiMachineSphere), 0);
+        m->u.sphere = p;
+        p->wait = 0.0f;
         for (s32 i = 0; i < 8; i++)
-            ((u32*)p)[i] = 0xffff;
-        RE_AT(p + 0x80, u32) = 0;
-        RE_AT(p + 0x84, u32) = 0;
-        RE_AT(p + 0x88, f32) = 1.0f;
-        RE_AT(p + 0x90, u32) = 0;
+            p->ids[i] = 0xffff;
+        p->tip.x = 0.0f;
+        p->tip.y = 0.0f;
+        p->tip.z = 1.0f;
+        p->spin = 0.0f;
         break;
     }
     case AIMACHINE_BEAM: {
         m->state = 5;
-        u32 ref = RE_AT((const u8*)m->actor + 0x6c, u32);
+        u32 ref = m->actor->condition.counterRef;
         if (ref != 0 && (ref & 0xffff) != 0xffff && (ref & 0xffff0000) == 0x30000 && (ref & 0x7f) != 0)
-            m->u.bytes[0] = (u8)(ref & 0x7f);
-        m->u.bytes[2] = 0;
-        m->u.bytes[1] = 0x80;
+            m->u.beam.counter = (u8)(ref & 0x7f);
+        m->u.beam.value = 0;
+        m->u.beam.alpha = 0x80;
         break;
     }
     case AIMACHINE_SATROT:
-        RE_AT(m->u.bytes + 0xc, u32) = 0;
-        hal_MemCopy(m->u.bytes, &obj->frame->fwd, sizeof(HalVec3));
+        m->u.satrot.turned = 0.0f;
+        hal_MemCopy(&m->u.satrot.heading, &obj->frame->fwd, sizeof(HalVec3));
         break;
     }
 }
@@ -356,15 +350,15 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
                 spin = 1;
             Machine_PlayDeath(obj, m);
             if (spin) {
-                RE_AT(m->u.bytes + 0x10, u32) = 0;
-                RE_AT(m->u.bytes + 0x14, u32) = 0;
+                m->u.spin.spun = 0.0f;
+                m->u.spin.dust = 0.0f;
                 m->state = 3;
                 HalVec3 axis;
                 hal_VecCross(&axis, &body->frame.fwd, &body->frame.up);
                 f32 angle = (f32)((long double)((s32)(s16)Random_Next() % 24 - 12) * 10.0f);
                 HalQuat q;
                 hal_QuatFromUnitAxisAngle(&q, &body->frame.up, angle);
-                hal_QuatRotateVector(&q, &axis, (HalVec3*)(void*)(m->u.bytes + 0x18));
+                hal_QuatRotateVector(&q, &axis, &m->u.spin.axis);
                 Sfx_Unk_4DA8E0(pos, 7, 6.0f, 12, 0.03f, 0.06f);
                 if (!g_LowMemory)
                     Sfx_SpawnSmokeEmitter(pos, obj->id, 10.0f, 5.0f, 2.0f, 1.0f);
@@ -397,8 +391,8 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
         }
         case 5:
             m->state = 6;
-            m->u.word = 0;
-            m->u.bytes[4] = 0x78;
+            m->u.burst.seconds = 0.0f;
+            m->u.burst.left = 0x78;
             break;
         }
     }
@@ -406,11 +400,11 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
     switch (m->special) {
     case AIMACHINE_CONVOY:
         m->state = 3;
-        RE_AT(m->u.bytes + 0x14, u32) = 0;
-        RE_AT(m->u.bytes + 0x10, f32) = 90.0f;
-        RE_AT(m->u.bytes + 0x18, u32) = 0;
-        RE_AT(m->u.bytes + 0x1c, u32) = 0;
-        RE_AT(m->u.bytes + 0x20, u32) = 0;
+        m->u.spin.dust = 0.0f;
+        m->u.spin.spun = 90.0f;
+        m->u.spin.axis.x = 0.0f;
+        m->u.spin.axis.y = 0.0f;
+        m->u.spin.axis.z = 0.0f;
         Sfx_Unk_4DA8E0(pos, 7, 6.0f, 12, 0.02f, 0.04f);
         if (!g_LowMemory)
             Sfx_SpawnSmokeEmitter(pos, obj->id, 10.0f, 3.0f, 2.0f, 1.0f);
@@ -423,10 +417,10 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
     case AIMACHINE_COMSAT:
         m->state = 8;
         Machine_PlayDeath(obj, m);
-        m->u.word = 0;
-        RE_AT(m->u.bytes + 4, u32) = 0;
-        m->u.bytes[9] = 0;
-        m->u.bytes[8] = 0;
+        m->u.blasts.seconds = 0.0f;
+        m->u.blasts.age = 0.0f;
+        m->u.blasts.ended = 0;
+        m->u.blasts.flashed = 0;
         break;
     case AIMACHINE_BEAM:
         Obj_Delete(obj->id);
@@ -438,12 +432,12 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
         body->vel.x = (f32)((long double)body->vel.x * 160.0f);
         body->vel.y = (f32)((long double)body->vel.y * 160.0f);
         body->vel.z = (f32)((long double)body->vel.z * 160.0f);
-        Sfx_RandomUnitVector((HalVec3*)(void*)(m->u.bytes + 0x18));
-        RE_AT(m->u.bytes + 0xc, u32) = 0;
+        Sfx_RandomUnitVector(&m->u.spin.axis);
+        m->u.satrot.turned = 0.0f;
         break;
     case AIMACHINE_SATBS: {
         m->state = 9;
-        m->u.word = 0;
+        m->u.spin.seconds = 0.0f;
         ObjBody wreck;
         memcpy(&wreck, obj->frame, sizeof wreck);
         // the velocity's place takes the extents of the object
@@ -452,13 +446,13 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
         body->vel.z = 0.0f;
         body->vel.y = 0.0f;
         body->vel.x = 0.0f;
-        RE_AT(m->u.bytes + 0x10, u32) = 0;
+        m->u.spin.spun = 0.0f;
         HalVec3 axis;
         hal_VecCross(&axis, &body->frame.fwd, &body->frame.up);
         f32 angle = (f32)((long double)((s32)(s16)Random_Next() % 24 - 12) * 10.0f);
         HalQuat q;
         hal_QuatFromUnitAxisAngle(&q, &body->frame.up, angle);
-        hal_QuatRotateVector(&q, &axis, (HalVec3*)(void*)(m->u.bytes + 0x18));
+        hal_QuatRotateVector(&q, &axis, &m->u.spin.axis);
         break;
     }
     }
@@ -492,14 +486,15 @@ void __fastcall AiMachine_Init(GameObj* obj, u32 unused, void* param)
 }
 RE_HOOK(0x00460F40, AiMachine_Init);
 
-// The gun: a shot when the line is clear. With the actor's +0xec at least 1 the shot follows the target.
+// The gun: a shot when the line is clear. With the actor's shotCone at least 1 the shot follows the target.
+// Quirk: a machine of type 0x1b is read as one of type 0xb, so the three values come from other fields of its weapon.
 u32 __fastcall AiMachine_Fire(GameObj* obj, s32 burst)
 {
     (void)burst;
     AiMachine* m = obj->mem;
     ObjBody body;
     hal_MemCopy(&body, obj->frame, sizeof body);
-    f32 turn = RE_AT((const u8*)m->ai->actor + 0xe4, f32);
+    f32 turn = ((const AiMachineActor*)m->ai->actor)->weapon.turnRate;
     if (turn > 0.0f)
         Ai_TurnToTarget(m->ai, &body.frame, 100.0f, turn);
     Ai_Wobble(m->ai, &body.frame, 0);
@@ -514,12 +509,12 @@ u32 __fastcall AiMachine_Fire(GameObj* obj, s32 burst)
         MachineShot s;
         s.type = 0;
         s.target = Ai_GetTargetId(m->ai);
-        const u8* actor = (const u8*)m->actor;
-        s.unk_14 = RE_AT(actor + 0xec, f32);
-        if (s.unk_14 >= 1.0f) {
-            s.unk_10 = RE_AT(actor + 0xf0, f32);
-            if (!(s.unk_10 > 0.1f))
-                s.unk_10 = 0.1f;
+        const AiMachineActor* actor = (const AiMachineActor*)m->actor;
+        s.coneDeg = actor->shotCone;
+        if (s.coneDeg >= 1.0f) {
+            s.turnRate = actor->shotTurn;
+            if (!(s.turnRate > 0.1f))
+                s.turnRate = 0.1f;
             msg_SendToList(shot, 8, &s);
         }
     }

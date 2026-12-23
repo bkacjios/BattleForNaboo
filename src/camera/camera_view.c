@@ -20,16 +20,16 @@ void __stdcall Camera_Update(f32 dt)
     if (g_Unk_548F48) {
         if (cur->mode != 0) {
             Camera_Init(cur, 0, (ObjId)g_PlayerObjIds[0]);
-            memcpy(cur, saved, 0xcc);
+            memcpy(cur, saved, offsetof(Camera, flags));
             old->flags &= ~1u;
             ((CameraUpdateFn)cur->update)(cur, 1, 0.0f);
         }
     } else if (cur->mode == 0) {
         if (g_LoopFlags & 0x2000)
-            Camera_StartFlyby(0, Cam_Read32(Cam_ConfigData(0), 0x2f8), (const ObjBody*)RE_ADDR(0x00532E40));
+            Camera_StartFlyby(0, Cam_Config(0)->obj->id, (const ObjBody*)RE_ADDR(0x00532E40));
         else
             Camera_Init(cur, 1, (ObjId)g_PlayerObjIds[0]);
-        memcpy(cur, saved, 0xcc);
+        memcpy(cur, saved, offsetof(Camera, flags));
         old->flags &= ~1u;
         ((CameraUpdateFn)cur->update)(cur, 1, 0.0f);
         started = 1;
@@ -111,9 +111,9 @@ static f32 Cam_GroundBelow(const HalVec3* pos)
     if (!g_HasGround)
         return 100.0f;
     HalVec3 down = { 0.0f, 10.0f, 0.0f };
-    CamHit hit;
+    CollideHit hit;
     if (Ground_HitSegment(pos, &down, &hit, 0xff))
-        return hal_Rounded((long double)hit.height - pos->y);
+        return hal_Rounded((long double)hit.pos.y - pos->y);
     return hal_Rounded(Terrain_Height(NULL, pos->x, pos->z) - pos->y);
 }
 

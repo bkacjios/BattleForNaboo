@@ -346,11 +346,11 @@ static inline s32 AxisDist2(s32 v, s32 min, s32 max)
     return d * d;
 }
 
-// Room bounds: min at +0x2a, max at +0x36, the axes in the order of RoomSphere.
-static inline u8 SphereInRoom(const RoomSphere* c, const u8* room)
+// The axes of the bounds are in the order of RoomSphere.
+static inline u8 SphereInRoom(const RoomSphere* c, const RoomDef* room)
 {
-    const s16* min = (const s16*)(room + 0x2a);
-    const s16* max = (const s16*)(room + 0x36);
+    const s16* min = room->boxMin;
+    const s16* max = room->boxMax;
     s32 d = AxisDist2(c->x, min[0], max[0]);
     d += AxisDist2(c->z, min[1], max[1]);
     d += AxisDist2(c->y, min[2], max[2]);
@@ -360,7 +360,7 @@ static inline u8 SphereInRoom(const RoomSphere* c, const u8* room)
 // Levels with rooms: the list of static actors of every room, and the light of each actor from its first room.
 void __cdecl StaticRooms_Build(void)
 {
-    const f32* origin = (const f32*)(*(u8* P32*)g_LevelData + 0x40);
+    const f32* origin = &g_LevelData->header->origin.x;
     f32 ox = origin[0], oz = origin[1], oy = origin[2];
     RoomSphere* temp = gsys_malloc(g_NumStaticActors * 12, 8);
     for (u32 i = 0; i < g_NumStaticActors; i++) {
@@ -372,13 +372,13 @@ void __cdecl StaticRooms_Build(void)
         temp[i].radius2 = r * r;
     }
 
-    u32 numRooms = *(u16*)(*(u8* P32*)g_LevelData + 0x14);
-    const u8* rooms = *(u8* P32*)((u8*)g_LevelData + 0x10);
+    u32 numRooms = g_LevelData->header->numRooms;
+    const RoomDef* rooms = g_LevelData->rooms;
     u32 words = numRooms;
-    for (u32 room = 0; room < *(u16*)(*(u8* P32*)g_LevelData + 0x14); room++) {
+    for (u32 room = 0; room < g_LevelData->header->numRooms; room++) {
         u32 found = 0;
         for (u32 i = 0; i < g_NumStaticActors; i++) {
-            if (SphereInRoom(&temp[i], rooms + room * 0x40)) {
+            if (SphereInRoom(&temp[i], &rooms[room])) {
                 if (g_StaticTable[i].room == 0xffff)
                     g_StaticTable[i].room = (u16)room;
                 found++;
@@ -389,12 +389,12 @@ void __cdecl StaticRooms_Build(void)
     }
 
     g_RoomLists = gsys_malloc(words * 2, 0);
-    rooms = *(u8* P32*)((u8*)g_LevelData + 0x10);
-    u32 offset = *(u16*)(*(u8* P32*)g_LevelData + 0x14);
-    for (u32 room = 0; room < *(u16*)(*(u8* P32*)g_LevelData + 0x14); room++) {
+    rooms = g_LevelData->rooms;
+    u32 offset = g_LevelData->header->numRooms;
+    for (u32 room = 0; room < g_LevelData->header->numRooms; room++) {
         u32 found = 0;
         for (u32 i = 0; i < g_NumStaticActors; i++) {
-            if (SphereInRoom(&temp[i], rooms + room * 0x40)) {
+            if (SphereInRoom(&temp[i], &rooms[room])) {
                 g_RoomLists[offset + found] = (u16)i;
                 found++;
             }
@@ -410,7 +410,7 @@ void __cdecl StaticRooms_Build(void)
     }
 
     for (u32 i = 0; i < g_NumStaticActors; i++)
-        StaticActor_Shade((u8*)g_StaticActors[i], &g_StaticTable[i].pos, g_StaticTable[i].room);
+        StaticActor_Shade(g_StaticActors[i], &g_StaticTable[i].pos, g_StaticTable[i].room);
     gsys_free(temp);
 }
 RE_HOOK(0x00458800, StaticRooms_Build);
@@ -426,7 +426,7 @@ static inline long double ClampCell(long double v, u32 cells)
 // The ground map cells under an actor's sphere: sets the walk and returns the first cell's index.
 s32 __fastcall StaticCells_First(const StaticActor* actor)
 {
-    const GroundMap* map = (const GroundMap*)g_Map;
+    const GroundMap* map = g_Map;
     long double u = ((long double)g_MapOriginX + actor->pos.x) * g_MapScaleX * 0.0625f;
     f32 v = hal_Rounded(((long double)g_MapOriginZ + actor->pos.z) * g_MapScaleZ * 0.0625f);
     long double r = __builtin_sqrtl(actor->radius2);
@@ -467,7 +467,7 @@ static inline s32 NextCell(void)
         column = g_CellColumn0;
         g_CellColumn = column;
     }
-    return (s32)((const GroundMap*)g_Map)->width * g_CellRow + column;
+    return (s32)g_Map->width * g_CellRow + column;
 }
 
 // Levels with a ground map: each cell gets the list of the solid actors on it. An entry's upper bits say in which
@@ -479,7 +479,7 @@ void __cdecl StaticCells_Build(void)
         if (!(g_StaticTable[i].flags & STATICF_SOLID))
             continue;
         for (s32 c = StaticCells_First(&g_StaticTable[i]); c != -1; c = NextCell()) {
-            MapCell* cell = &((const GroundMap*)g_Map)->cells[c];
+            MapCell* cell = &g_Map->cells[c];
             if (cell->list++ == 0)
                 used++;
             entries++;
@@ -487,7 +487,7 @@ void __cdecl StaticCells_Build(void)
     }
     g_CellLists = gsys_malloc((entries + used) * 2 + 2, 0);
 
-    const GroundMap* map = (const GroundMap*)g_Map;
+    const GroundMap* map = g_Map;
     u32 offset = 1;
     for (u32 row = 0; row < map->height; row++) {
         for (s32 column = 0; column < map->width; column++) {
@@ -505,13 +505,13 @@ void __cdecl StaticCells_Build(void)
         if (!(g_StaticTable[i].flags & STATICF_SOLID))
             continue;
         for (s32 c = StaticCells_First(&g_StaticTable[i]); c != -1; c = NextCell()) {
-            u16 list = ((const GroundMap*)g_Map)->cells[c].list;
+            u16 list = g_Map->cells[c].list;
             g_CellLists[list]++;
             g_CellLists[list + g_CellLists[list]] = (u16)i;
         }
     }
 
-    map = (const GroundMap*)g_Map;
+    map = g_Map;
     for (s32 row = 0; row < map->height; row++) {
         for (s32 column = 0; column < map->width; column++) {
             u16 list = map->cells[map->width * row + column].list;
@@ -539,7 +539,7 @@ RE_HOOK(0x00458FE0, StaticCells_Build);
 // Quirk: column == width and row == height pass, and read the neighbouring row or behind the cells.
 u8 __fastcall StaticCells_Has(u16 index, s32 column, s32 row)
 {
-    const GroundMap* map = (const GroundMap*)g_Map;
+    const GroundMap* map = g_Map;
 #ifdef RE_FIXES
     if (column < 0 || column >= map->width || row < 0 || row >= map->height)
 #else

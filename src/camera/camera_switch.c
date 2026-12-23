@@ -4,9 +4,9 @@
 #include "craft/craft_vars.h"
 #include "main/random.h"
 
-static const CamCraft* Cam_CraftOf(u32 player)
+static const CraftObj* Cam_CraftOf(u32 player)
 {
-    return (const CamCraft*)(uintptr_t)(u32)((const CraftVars*)Cam_Config(player))->unk_6c;
+    return Cam_Config(player)->obj;
 }
 
 static u8 Cam_InMode(u32 player, u8 mode)
@@ -30,7 +30,7 @@ void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void
     } else if (kind == 2) {
         Camera_Init(&cam, 11, target);
         if (hit != NULL) {
-            const CamHit* h = (const CamHit*)hit;
+            const CollideHit* h = (const CollideHit*)hit;
             cam.unk_134 = 0.0f;
             cam.unk_dc.x = hal_Rounded((long double)h->normal.x * 100.0f);
             cam.unk_dc.y = hal_Rounded((long double)h->normal.y * 100.0f);
@@ -55,7 +55,7 @@ void __fastcall Camera_EndWatch(u32 player)
 {
     u8 mode = g_Cameras[player * 2].mode;
     if (mode == 11 || mode == 12)
-        Camera_Start(player, Cam_CraftOf(player)->unk_340, Cam_CraftOf(player)->unk_2f8);
+        Camera_Start(player, (u8)Cam_CraftOf(player)->view, Cam_CraftOf(player)->id);
 }
 RE_HOOK(0x00453AB0, Camera_EndWatch);
 
@@ -63,7 +63,7 @@ RE_HOOK(0x00453AB0, Camera_EndWatch);
 static void Cam_StartView(u32 player, u8 mode, ObjId target)
 {
     Camera cam;
-    ((CamCraft*)(uintptr_t)(u32)((const CraftVars*)g_PlayerCraft[0])->unk_6c)->unk_3a4 = 0.0f;
+    g_PlayerCraft[0]->obj->unk_3a4 = 0.0f;
     Camera_Init(&cam, mode, target);
     cam.unk_178 = g_Cameras[0].unk_178;
     Camera_BlendTo(player, &cam, 2.0f);
@@ -72,7 +72,7 @@ static void Cam_StartView(u32 player, u8 mode, ObjId target)
 static void Cam_EndView(u32 player)
 {
     Camera cam;
-    Camera_Init(&cam, Cam_CraftOf(player)->unk_340, g_Cameras[player * 2].target);
+    Camera_Init(&cam, (u8)Cam_CraftOf(player)->view, g_Cameras[player * 2].target);
     Camera_BlendTo(player, &cam, 2.0f);
 }
 
@@ -136,7 +136,7 @@ void __fastcall Camera_EndFlyby(u32 player)
     if (!Cam_InMode(player, 8) || Cam_Blending(player))
         return;
     Camera cam;
-    Camera_Init(&cam, Cam_CraftOf(player)->unk_340, Cam_CraftOf(player)->unk_2f8);
+    Camera_Init(&cam, (u8)Cam_CraftOf(player)->view, Cam_CraftOf(player)->id);
     Camera_BlendTo(player, &cam, g_LoopFlags & 0x2000 ? 0.0f : 1.0f);
 }
 RE_HOOK(0x00454900, Camera_EndFlyby);
@@ -167,6 +167,6 @@ RE_HOOK(0x00454C80, Camera_StartBehind);
 void __fastcall Camera_EndBehind(u32 player)
 {
     if (Cam_InMode(player, 9))
-        Camera_Start(player, Cam_CraftOf(player)->unk_340, Cam_CraftOf(player)->unk_2f8);
+        Camera_Start(player, (u8)Cam_CraftOf(player)->view, Cam_CraftOf(player)->id);
 }
 RE_HOOK(0x00454D10, Camera_EndBehind);

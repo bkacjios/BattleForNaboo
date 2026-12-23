@@ -5,11 +5,12 @@
 #include "main/model.h"
 #include "main/object.h"
 #include "ai/ai.h"
+#include "weapons/shot.h"
 #include "world/l3d.h"
 
 typedef struct LevelScenery {
     LevelActor* P32 actor;          // +00
-    u8 inst[0xa4];              // +04 the model instance, made in place
+    ModelSimpleInst inst;       // +04 the model instance, made in place
     f32 scale;                  // +a8
     f32 radius;                 // +ac
     ObjBody body;               // +b0
@@ -43,7 +44,7 @@ typedef struct CoreFireParams {
 u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data);
 void __stdcall Scenery_Burst(f32 size, const ObjBody* box);
 void __stdcall Scenery_BigBurst(f32 size, const ObjBody* box);
-void __fastcall Scenery_HitSparks(const u8* damage);
+void __fastcall Scenery_HitSparks(const DamageMsg* damage);
 
 u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data);
 u32 __fastcall CoreFire_Handler(GameObj* obj, u16 msg, void* data);

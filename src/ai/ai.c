@@ -43,7 +43,7 @@ s32 __fastcall Ai_CollectGroup(LevelActor* P32* out, s32 max, LevelActor* actor,
         out[count] = actor;
         return count + 1;
     }
-    const u32* ids = (const u32*)((const u8*)actor + 0x64);
+    const u32* ids = ((const AiGroupActor*)actor)->ids;
     for (s32 i = 0; i < 20; i++) {
         if (ids[i] == 0)
             continue;
@@ -275,23 +275,9 @@ void __fastcall Ai_InitTargeting(AiRec* ai, f32 coneDeg, f32 range, f32 coneDeg2
 }
 RE_HOOK(0x004421C0, Ai_InitTargeting);
 
-// The level actor's weapon block (Actor_GetBlock482440).
-typedef struct AiWeaponDef {
-    u32 targetId;               // +00 fixed target actor
-    f32 coneDeg;                // +04 as in Ai_InitTargeting
-    f32 range;                  // +08
-    f32 coneDeg2;               // +0c
-    f32 range2;                 // +10
-    f32 period;                 // +14 as in AiGun_Setup
-    s32 shots;                  // +18
-    f32 variance;               // +1c
-    u32 unk_20;
-    f32 pause;                  // +24
-} AiWeaponDef;
-
 void __fastcall Ai_InitFromActor(AiRec* ai, AiGunCallback callback, s32 which, f32 a, f32 b, f32 cone)
 {
-    const AiWeaponDef* def = (const AiWeaponDef*)Actor_GetBlock482440(ai->actor);
+    const AiWeaponDef* def = Actor_GetBlock482440(ai->actor);
     if (def == NULL || def->shots <= 0)
         return;
     Ai_InitTargeting(ai, def->coneDeg, def->range, def->coneDeg2, def->range2);

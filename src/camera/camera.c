@@ -144,10 +144,10 @@ void __fastcall Camera_FindRoom(Camera* cam)
     if (!g_LevelHasRooms)
         return;
     HalVec3 p;
-    const u8* data = *g_LevelData;
-    p.x = hal_Rounded((long double)cam->body.frame.pos.x * 0.1f + *(const f32*)(data + 0x40));
-    p.y = hal_Rounded((long double)cam->body.frame.pos.z * 0.1f + *(const f32*)(data + 0x44));
-    p.z = hal_Rounded(*(const f32*)(data + 0x48) - (long double)cam->body.frame.pos.y * 0.1f);
+    const HalVec3* origin = &g_LevelData->header->origin;
+    p.x = hal_Rounded((long double)cam->body.frame.pos.x * 0.1f + origin->x);
+    p.y = hal_Rounded((long double)cam->body.frame.pos.z * 0.1f + origin->y);
+    p.z = hal_Rounded(origin->z - (long double)cam->body.frame.pos.y * 0.1f);
     cam->room = (u16)World_FindRoom(&p, 0xffff);
 }
 RE_HOOK(0x0044A5A0, Camera_FindRoom);
@@ -181,7 +181,7 @@ void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
         if (cam->mode != 11 && cam->mode != 12 && cam->mode != 8) {
             if (target == g_PlayerObjIds[0] || target == g_PlayerObjIds[1]) {
                 u32 player = target == g_PlayerObjIds[0] ? 0 : 1;
-                Camera_LoadOffsets(cam, Cam_Read32(Cam_Config(player), 0x118));
+                Camera_LoadOffsets(cam, (u32)Cam_Config(player)->type);
             }
         }
         ((CameraUpdateFn)cam->update)(cam, 1, 1.0f);
@@ -295,7 +295,7 @@ void __fastcall Camera_Start(u32 player, u8 mode, ObjId target)
     Camera_BlendTo(player, &cam, 0.0f);
     Camera* saved = &g_CamSaved[player];
     *saved = g_Cameras[player * 2];
-    Cam_SetConfig32(player, 0x340, mode);
+    Cam_Config(player)->obj->view = mode;
     if (g_HasGround)
         Ground_SetStart(&saved->body.frame.pos);
 }
@@ -316,11 +316,11 @@ void __fastcall Camera_SwitchByMode(u32 player)
         return;
     if (mode >= 13)
         mode = 1;
-    Cam_SetConfig32(player, 0x3a4, 0);
+    Cam_Config(player)->obj->unk_3a4 = 0.0f;
     Camera cam;
     Camera_Init(&cam, (u8)mode, g_PlayerObjIds[player]);
     Camera_BlendTo(0, &cam, 1.0f);
-    Cam_SetConfig32(player, 0x340, mode);
+    Cam_Config(player)->obj->view = mode;
 }
 RE_HOOK(0x0044AE80, Camera_SwitchByMode);
 
@@ -329,11 +329,11 @@ void __fastcall Camera_SwitchFirst(u32 player, u32 mode)
 {
     if (g_Unk_548F48 || (g_Cameras[1].flags & 1))
         return;
-    Cam_SetConfig32(player, 0x3a4, 0);
+    Cam_Config(player)->obj->unk_3a4 = 0.0f;
     Camera cam;
     Camera_Init(&cam, (u8)mode, g_PlayerObjIds[player]);
     Camera_BlendTo(0, &cam, 2.0f);
-    Cam_SetConfig32(player, 0x340, mode);
+    Cam_Config(player)->obj->view = mode;
 }
 RE_HOOK(0x0044AFC0, Camera_SwitchFirst);
 
@@ -347,7 +347,7 @@ void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target)
             return;
         }
         u32 who = target == g_PlayerObjIds[0] ? 0 : 1;
-        Camera_LoadOffsets(cam, Cam_Read32(Cam_Config(who), 0x118));
+        Camera_LoadOffsets(cam, (u32)Cam_Config(who)->type);
         Camera_FindRoom(cam);
     }
     Unk_455610();
@@ -422,7 +422,7 @@ void __fastcall Camera_CollideCorners(u32 player, Camera* cam, f32 k)
         return;
     HalVec3 corner[4];
     Cam_Corners(player, cam, 3.0f, corner);
-    CamHit hit;
+    CollideHit hit;
     for (s32 i = 0; i < 4; i++) {
         HalVec3 d = Cam_Delta(&corner[i], &cam->body.frame.pos);
         if (g_LevelHasRooms) {
@@ -445,9 +445,9 @@ void __fastcall Camera_CollideCorners(u32 player, Camera* cam, f32 k)
         HalVec3 down = { 0.0f, 10.0f, 0.0f };
         f32 h;
         if (Ground_HitSegment(&corner[i], &down, &hit, 0xff)) {
-            h = hit.height;
+            h = hit.pos.y;
             if (hit.type == 2) {
-                h = hal_Rounded((long double)hit.height - 2.0f);
+                h = hal_Rounded((long double)hit.pos.y - 2.0f);
                 hit.normal.x = hal_Rounded((long double)hit.normal.x * -1.0f);
                 hit.normal.y = hal_Rounded((long double)hit.normal.y * -1.0f);
                 hit.normal.z = hal_Rounded((long double)hit.normal.z * -1.0f);
@@ -482,7 +482,7 @@ void __fastcall Camera_LiftCorners(u32 player, Camera* cam)
     for (s32 i = 0; i < 4; i++) {
         corner[i].y = hal_Rounded((long double)total + corner[i].y);
         HalVec3 d = Cam_Delta(&corner[i], &cam->body.frame.pos);
-        CamHit hit;
+        CollideHit hit;
         if (!Ground_HitSegment(&corner[i], &d, &hit, 0xff))
             continue;
         if (hit.t > 1.0f)
@@ -508,7 +508,7 @@ u8 __fastcall Camera_CanMove(const Camera* cam, const HalVec3* move)
         return 1;
     if (!g_LevelHasRooms)
         return 1;
-    CamHit hit;
+    CollideHit hit;
     u8 r = World_SweepRooms(cam->room, &cam->body.frame.pos, move, cam->radius, &hit, 0xff);
     if (r && hit.t > 0.99f)
         r = 0;
@@ -564,14 +564,14 @@ u8 __fastcall Camera_Unk44BED0(u32 player)
     if (g_InCutscene)
         return 0;
     if (player < 2 && g_PlayerCraft[player] != NULL) {
-        const u8* config = g_PlayerCraft[player];
-        if (Cam_Read32(config, 0x120) & 0x100000)
+        const CraftVars* config = g_PlayerCraft[player];
+        if (config->unk_120 & 0x100000)
             return 0;
-        if (Cam_Read32(config, 0x120) & 0x80000)
+        if (config->unk_120 & 0x80000)
             return 0;
-        if (Cam_Read32(Cam_ConfigData(player), 0x30) == 0)
+        if (Cam_Config(player)->obj->inst == NULL)
             return 0;
-        if (Cam_Read32(g_PlayerCraft[0], 0x120) & 0x800000)
+        if (g_PlayerCraft[0]->unk_120 & 0x800000)
             return 0;
     }
     const Camera* cur = &g_Cameras[player * 2];

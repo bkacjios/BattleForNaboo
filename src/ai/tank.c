@@ -11,6 +11,7 @@
 #include "main/sfx_emitters.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
+#include "weapons/shot.h"
 
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
 
@@ -110,7 +111,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
             t->state = 3;
         } else {
             body.vel.y = 0.01f;
-            Sfx_PointOnRay((const u8*)(uintptr_t)RE_AT((const u8*)data + 0x18, u32), &centre, &body.frame.pos, 0.2f);
+            Sfx_PointOnRay(((const DamageMsg*)data)->hit, &centre, &body.frame.pos, 0.2f);
             if (hal_Get0x32000() > 0xa000)
                 Sfx_SpawnBurstSphere(&centre, NULL, 0.5f, 3.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->unk_0e,
                                      -1.0f);
@@ -150,7 +151,7 @@ u32 __fastcall AiTank_Fire(GameObj* obj, s32 burst)
     }
     ObjFrame muzzle;
     Model_GetLocatorFrameEx(obj->inst, NULL, 0, &t->group[1 + (t->barrel & 1)], &muzzle, NULL, 0);
-    f32 rate = RE_AT((const u8*)t->ai->actor + 0xc8, f32);
+    f32 rate = ((const AiTankActor*)t->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(t->ai, &muzzle, speed, rate);
     Ai_Wobble(t->ai, &muzzle, 0);

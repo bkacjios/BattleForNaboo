@@ -1,18 +1,20 @@
 // An unused test object of the level handlers: a "mikes_cube" model that rolls with gravity and bounces, and a
 // thunk that sits among the sound functions.
 #include "ai/level_test.h"
+#include "craft/craft_vars.h"
 #include "gsys/gsys.h"
 #include "main/model.h"
 #include "main/object.h"
 #include "main/room.h"
 #include "sound/sound.h"
+#include "weapons/shot.h"
 #include "world/move.h"
 
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)     // +0x6c the variables of the craft object
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-RE_VAR(0x00544914, u8* P32* P32, g_LevelData);   // +0 header: +0x40 the origin
+RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
 #define g_TestAnimFrame     RE_GLOBAL(0x00549390, f32)
 #define g_TestAnimStarted   RE_GLOBAL(0x00549394, u8)
 #define g_TestAnimTimer     RE_GLOBAL(0x00549398, f32)
@@ -44,7 +46,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
         obj->mem = cube;
         cube->body.frame.fwd = (HalVec3){ 0.0f, 0.0f, 1.0f };
         cube->body.frame.up = (HalVec3){ 0.0f, 1.0f, 0.0f };
-        cube->body.frame.pos = **(const HalVec3* P32*)(g_PlayerCraft[0] + 0x6c);
+        cube->body.frame.pos = g_PlayerCraft[0]->obj->body.frame.pos;
         cube->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
         cube->unk_34 = 0;
         cube->unk_38 = 0;
@@ -54,14 +56,14 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
         obj->frame = &cube->body.frame;
         cube->inst = Model_CreateInst("mikes_cube", NULL);
         obj->inst = cube->inst;
-        RE_AT((u8*)cube->inst + 0x48, HalVec3) = cube->body.frame.pos;
+        cube->inst->nodes[0].draw.local.t = cube->body.frame.pos;
         if (g_LevelHasRooms) {
             HalVec3 s = *(const HalVec3*)Model_GetBoundingSphere(cube->inst);
-            const u8* header = *g_LevelData;
+            const HalVec3* origin = &g_LevelData->header->origin;
             HalVec3 at;
-            at.x = hal_Rounded((long double)s.x * 0.1f + RE_AT(header + 0x40, f32));
-            at.y = hal_Rounded((long double)s.z * 0.1f + RE_AT(header + 0x44, f32));
-            at.z = hal_Rounded((long double)RE_AT(header + 0x48, f32) - (long double)s.y * 0.1f);
+            at.x = hal_Rounded((long double)s.x * 0.1f + origin->x);
+            at.y = hal_Rounded((long double)s.z * 0.1f + origin->y);
+            at.z = hal_Rounded((long double)origin->z - (long double)s.y * 0.1f);
             cube->inst->unk_0e = (u16)Room_Find(&at, 0);
         }
         List_Insert(g_ObjLists[1], obj);
@@ -90,7 +92,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
         break;
     }
     case 5:
-        cube->body.vel = *(const HalVec3*)((const u8*)data + 0xc);
+        cube->body.vel = ((const DamageMsg*)data)->force;
         cube->body.vel.x *= 0.2f;
         cube->body.vel.y *= 0.2f;
         cube->body.vel.z *= 0.2f;

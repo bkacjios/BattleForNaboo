@@ -39,10 +39,10 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
         Ai_UpdateRoom(s->ai);
         s->emitterOn = 0;
         s->drawn = 0;
-        u8* shadow = (u8*)GroundShadow_Create(1, 0, Handler_Bits(2.0f), Handler_Bits(2.0f), 0);
-        s->shadow = (struct GroundShadow*)shadow;
+        GroundShadow* shadow = GroundShadow_Create(1, 0, Handler_Bits(2.0f), Handler_Bits(2.0f), 0);
+        s->shadow = shadow;
         if (shadow != NULL)
-            RE_AT(shadow + 0x14, u32) = Handler_Bits(0.25f);
+            shadow->sunFactor = 0.25f;
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, s->scale);
@@ -167,7 +167,7 @@ u32 __fastcall AiStap_Fire(GameObj* obj, s32 burst)
     AiStap* s = obj->mem;
     ObjBody muzzle;
     Model_GetLocatorFrameEx(obj->inst, NULL, 0, &s->group[burst & 1], &muzzle.frame, NULL, 0);
-    f32 rate = RE_AT((const u8*)s->ai->actor + 0xd8, f32);
+    f32 rate = ((const AiStapActor*)s->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(s->ai, &muzzle.frame, 200.0f, rate);
     Ai_Wobble(s->ai, &muzzle.frame, 0);

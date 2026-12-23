@@ -5,7 +5,14 @@
 
 #include <windows.h>
 
-#define g_InputTable          RE_ARRAY(0x0053C528, u32)            // 128 entries of 8 bytes, first word -1 = free
+typedef struct GsysInputTableEntry {
+    u32 id;                     // -1 = free
+    u8 kind;                    // +4 0
+    u8 joystick;                // +5
+    u8 unk_06[2];
+} GsysInputTableEntry;
+
+#define g_InputTable          RE_ARRAY(0x0053C528, GsysInputTableEntry)   // [128]
 #define g_InputTableCount     RE_GLOBAL(0x0053C92C, u32)
 #define g_KeyCharCS           RE_GLOBAL(0x0053C508, CRITICAL_SECTION)
 #define g_KeyCharQueue        RE_ARRAY(0x0053C930, GsysKeyChar)    // 64 entries
@@ -23,8 +30,8 @@ RE_VAR(0x0053CB34, GsysMouseState* P32, g_MouseStateBuf);
 // Marks all 128 table entries free.
 void __cdecl gsys_ResetInputTable(void)
 {
-    for (u32* e = g_InputTable; e < g_InputTable + 256; e += 2)
-        *e = 0xffffffff;
+    for (GsysInputTableEntry* e = g_InputTable; e < g_InputTable + 128; e++)
+        e->id = 0xffffffff;
     g_InputTableCount = 0;
 }
 RE_HOOK(0x00424DE0, gsys_ResetInputTable);
@@ -129,17 +136,17 @@ int __fastcall gsys_InputTableAdd(u32 unused, u8 kind, u8 joystick)
     (void)unused;
     if (joystick < g_JoystickCount && kind == 0) {
         int i = 0;
-        while (i < 128 && g_InputTable[i * 2] != 0xffffffff)
+        while (i < 128 && g_InputTable[i].id != 0xffffffff)
             i++;
         if (i != 128) {
-            u32* e = &g_InputTable[i * 2];
-            e[0] = g_InputTableCount;
+            GsysInputTableEntry* e = &g_InputTable[i];
+            e->id = g_InputTableCount;
             g_InputTableCount++;
             if (g_InputTableCount == 0xffffffff)
                 g_InputTableCount = 0;
-            ((u8*)e)[4] = 0;
-            ((u8*)e)[5] = joystick;
-            e[0] = 0xffffffff;
+            e->kind = 0;
+            e->joystick = joystick;
+            e->id = 0xffffffff;
         }
     }
     return -1;
@@ -165,7 +172,7 @@ RE_HOOK(0x00426810, gsys_GetJoystickCount);
 void* __fastcall gsys_GetJoystickInstance(u8 joystick)
 {
     if (joystick < GSYS_MAX_JOYSTICKS && joystick < g_JoystickCount)
-        return g_Joysticks[joystick].instance;
+        return &g_Joysticks[joystick].instance;
     return NULL;
 }
 RE_HOOK(0x00426830, gsys_GetJoystickInstance);

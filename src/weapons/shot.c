@@ -5,6 +5,7 @@
 #include "weapons/shot.h"
 #include "main/room.h"
 #include "main/collide.h"
+#include "world/ground.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
@@ -15,7 +16,8 @@
 #define g_Unk_543134      RE_GLOBAL(0x00543134, f32)
 #define g_Unk_54313c      RE_GLOBAL(0x0054313C, f32)
 #define g_BlastList       RE_GLOBAL(0x005430EC, ObjId)
-RE_VAR(0x005499AC, const u8* P32, g_StaticTable);   // records of 0x1c bytes: position, +0xc radius squared
+RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
+#define g_Obstacles g_StaticTable
 #define g_Players         RE_GLOBAL(0x0054C558, Players)
 
 RE_FUNC(0x00457090, u8, __fastcall, World_HitActors, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
@@ -159,7 +161,7 @@ objects:
             if (inst == NULL)
                 continue;
             if (g_LevelHasRooms && (u16)room != 0xffff) {
-                u16 r = RE_AT((u8*)inst + 0xe, u16);
+                u16 r = inst->unk_0e;
                 if (r != 0xffff && r != (u16)room && !(visible[r >> 3] & (1 << (r & 7))))
                     continue;
             }
@@ -253,13 +255,13 @@ void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 ski
     }
 
     for (u32 id = Obstacle_First(&next); id != 0xffff; id = Obstacle_Next(&next)) {
-        const u8* rec = g_StaticTable + (id & 0xffff) * 0x1c;
-        const HalVec3* at = (const HalVec3*)rec;
+        const Obstacle* rec = &g_Obstacles[id & 0xffff];
+        const HalVec3* at = &rec->pos;
         long double dx = (long double)pos->x - at->x;
         long double dy = (long double)pos->y - at->y;
         long double dz = (long double)pos->z - at->z;
         long double len = __builtin_sqrtl((dx * dx + dy * dy) + dz * dz);
-        long double gap = len - __builtin_sqrtl(RE_AT(rec + 0xc, f32));
+        long double gap = len - __builtin_sqrtl(rec->radius2);
         f32 dist = hal_Rounded(gap);
         if (!(gap < radius))
             continue;

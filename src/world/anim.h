@@ -73,8 +73,17 @@ typedef struct AnimState {
     f32       blendRate;        // +24
     u32       frame;            // +28 the times in 1/64, the next one in the high half
     u32       unk_2c;
-} AnimState;
+} AnimState;                    // 0x30
+RE_LAYOUT(AnimState, 0x30);
 
 void __fastcall Anim_Relocate(AnimData* block);
 void __fastcall Anim_InitState(AnimState* state, AnimSpan* spans);
 s32 __fastcall Anim_SpanLength(const AnimState* state, u32 n);
+
+// anim_play.c
+void __fastcall Anim_ReadSpans(const char* model, AnimSpan* spans, u32 max);
+// ghidra: off
+void __thiscall Anim_Advance(AnimState* s, f32 dt);
+// ghidra: on
+void __fastcall Anim_Apply(AnimState* s, ModelInst* inst);
+void __fastcall Anim_Play(AnimState* s, u32 span, u8 loop, f32 rate, f32 offset, f32 blendTime);

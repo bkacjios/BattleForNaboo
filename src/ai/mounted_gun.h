@@ -6,10 +6,22 @@
 #include "main/model.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
+
+// The level actors of the types 0x1e to 0x22 and 0x2b.
+typedef struct AiGunActor {
+    LevelActor head;
+    AiWeaponDef weapon;         // +80
+    f32 shotCone;               // +a8 of the quad: degrees in which a shot follows the target
+    f32 shotTurn;               // +ac and how fast it turns
+    f32 maxYaw;                 // +b0 of the quad, degrees to both sides
+    f32 maxPitch;               // +b4
+} AiGunActor;
+RE_LAYOUT(AiGunActor, 0xb8);
 
 // The object's variables (obj->mem).
 typedef struct AiMountedGun {
-    const LevelActor* P32 actor;    // +00
+    const AiGunActor* P32 actor;    // +00
     AiRec* P32 ai;                  // +04
     u8 state;                   // +08 1 looking, 2 alive, 3 dying, 4 wreck
     u8 kind;                    // +09 AIGUN_

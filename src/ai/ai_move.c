@@ -191,8 +191,7 @@ void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg)
     ObjFrame* src = Obj_GetFrame(msg->sourceId);
     if (src == NULL)
         return;
-    // boost amount, boost time, jink distance, jink time
-    const f32* b = Actor_GetBlock4823A0(ai->actor);
+    const AiDodgeBlock* b = Actor_GetBlock4823A0(ai->actor);
     if (b == NULL)
         return;
     HalVec3 v = Ai_Delta(&src->pos, &ai->body.frame.pos);
@@ -203,16 +202,16 @@ void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg)
     d = d + d;
     d = side < 0.0f ? 2.0f - d : d + 6.0f;
     s32 sector = ((s32)(d + 0.5f) - 4) & 7;
-    if (sector != 6 && sector != 2 && b[0] > 0.0f && b[1] > 0.0f) {
+    if (sector != 6 && sector != 2 && b->boost > 0.0f && b->boostTime > 0.0f) {
         m->boostT = 0.0f;
-        m->boostRate = hal_Rounded(1.0f / (long double)b[1]);
-        m->boostAmount = b[0];
+        m->boostRate = hal_Rounded(1.0f / (long double)b->boostTime);
+        m->boostAmount = b->boost;
         if ((u8)((sector + 2) & 7) >= 4)
-            m->boostAmount = -b[0];
-        m->boostWidth = b[1] > 1.0f ? hal_Rounded((long double)m->boostRate * 0.5f) : 0.5f;
+            m->boostAmount = -b->boost;
+        m->boostWidth = b->boostTime > 1.0f ? hal_Rounded((long double)m->boostRate * 0.5f) : 0.5f;
         m->boostFlags |= 2;
     }
-    if (!(b[2] > 0.0f && b[3] > 0.0f))
+    if (!(b->jink > 0.0f && b->jinkTime > 0.0f))
         return;
     f32 angle;
     if (sector >= 5)
@@ -222,10 +221,10 @@ void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg)
     else
         return;
     m->jinkT = 0.0f;
-    m->jink = b[2];
+    m->jink = b->jink;
     m->jinkAngle = angle;
-    m->jinkRate = hal_Rounded(1.0f / (long double)b[3]);
-    m->jinkWidth = b[3] > 2.0f ? hal_Rounded(1.0f / (long double)b[3]) : 0.5f;
+    m->jinkRate = hal_Rounded(1.0f / (long double)b->jinkTime);
+    m->jinkWidth = b->jinkTime > 2.0f ? hal_Rounded(1.0f / (long double)b->jinkTime) : 0.5f;
 }
 RE_HOOK(0x004451A0, AiMove_Hit);
 

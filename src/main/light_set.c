@@ -444,7 +444,7 @@ RE_HOOK(0x004E5280, Light_RoomColour);
 // its objects changed.
 u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3* pos, LevelActor* actor)
 {
-    u8* shade = (u8*)&actor->unk_44;
+    u8* shade = actor->colour;
     if (dt != 0.0f && !g_LevelHasRooms) {
         if (actor != NULL) {
             rgb[0] = shade[0];

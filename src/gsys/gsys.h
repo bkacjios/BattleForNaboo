@@ -252,6 +252,12 @@ typedef struct GsysResEntry {
     char name[16];               /* +0x10 not necessarily terminated */
 } GsysResEntry;
 
+/* Record of the root directory, 32 bytes as well. */
+typedef struct GsysResRoot {
+    char name[0x1c];             /* +0x00 terminated */
+    u32  offset;                 /* +0x1c in the data file */
+} GsysResRoot;
+
 #pragma pack(push, 1)
 /* Registered resource group (level directory, "data2"), 0x4d bytes, 4 of them. */
 typedef struct GsysResGroup {

@@ -239,7 +239,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         SearchlightDef* def = m->def;
         Shade_Sample(ActorOf(def), &ActorOf(def)->pos, 0xFFFF);
-        Model_SetColor(m->inst, (const u8*)&ActorOf(m->def)->unk_44);
+        Model_SetColor(m->inst, ActorOf(m->def)->colour);
         m->sounding = 0;
         ModelInst* model = obj->inst;
         long double size = (long double)*(const f32*)&model->def->unk_3c * ActorOf(m->def)->scale.x;

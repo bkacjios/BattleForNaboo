@@ -6,6 +6,8 @@
 #include "main/model.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
+#include "world/anim.h"
 
 enum {
     DROID_NONE      = 0,
@@ -18,23 +20,23 @@ enum {
     DROID_GONE      = 9,    // not drawn any more
 };
 
-// The animation state of world/anim_play.c, as far as the droideka reads it.
-typedef struct DroidekaAnim {
-    u32 flags;                  // +00
-    u32 spans;                  // +04
-    u16 span, nextSpan;         // +08
-    u16 unk_0c[6];
-    f32 rate;                   // +18
-    u8  unk_1c[0x14];
-} DroidekaAnim;                 // 0x30
-_Static_assert(sizeof(DroidekaAnim) == 0x30, "DroidekaAnim");
+// The level actor of type 0x16.
+typedef struct AiDroidekaActor {
+    LevelActor head;
+    AiPathBlock path;           // +80
+    u32 behaviour;              // +a8 1 walks, else rolls
+    u16 shield;                 // +ac the strength of its dsphere
+    u16 unk_ae;
+    AiWeaponDef weapon;         // +b0
+} AiDroidekaActor;
+RE_LAYOUT(AiDroidekaActor, 0xd8);
 
 // The object's variables (obj->mem).
 typedef struct AiDroideka {
     ModelInst* P32 inst;            // +00
-    const LevelActor* P32 actor;    // +04
+    const AiDroidekaActor* P32 actor; // +04
     AiRec* P32 ai;                  // +08
-    DroidekaAnim anim;          // +0c
+    AnimState anim;             // +0c
     SND_EMITTER em;             // +3c rolling
     u8 emitterOn;               // +84
     u8 moving;                  // +85 the rolling is heard

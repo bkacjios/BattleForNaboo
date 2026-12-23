@@ -7,7 +7,50 @@
 #include "world/l3d.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
 #include "ai/callouts.h"
+#include "world/anim.h"
+
+// The level actor of type 0xb.
+typedef struct AiMachineActor {
+    LevelActor head;
+    f32 farScale;               // +80 AiMachine.farScale
+    u32 cls;                    // +84 AiMachine.cls
+    u32 unk_88;
+    AiPathBlock path;           // +8c
+    AiDodgeBlock dodge;         // +b4
+    AiWeaponDef weapon;         // +c4
+    f32 shotCone;               // +ec degrees in which a shot follows the target, below 1: it does not
+    f32 shotTurn;               // +f0 and how fast it turns
+} AiMachineActor;
+RE_LAYOUT(AiMachineActor, 0xf4);
+
+// The level actor of type 0x1b, a machine with an animation.
+typedef struct AiAnimMachineActor {
+    LevelActor head;
+    u32 cls;                    // +80 AiMachine.cls - 0xb
+    s32 span;                   // +84 1 to 4: of the model's spans; else the one that follows
+    u16 start;                  // +88
+    u16 unk_8a;
+    u16 end;                    // +8c
+    u16 unk_8e;
+    f32 rate;                   // +90 frames per second
+    f32 rateSpeed;              // +94 the speed at which it plays at that rate
+    AiPathBlock path;           // +98
+    AiDodgeBlock dodge;         // +c0
+    AiWeaponDef weapon;         // +d0
+} AiAnimMachineActor;
+RE_LAYOUT(AiAnimMachineActor, 0xf8);
+
+// What the lightning sphere has caught, from gsys_malloc.
+typedef struct AiMachineSphere {
+    u32 ids[8];                 // +00 the lightnings, 0xffff none
+    HalVec3 points[8];          // +20 their ends, from the centre
+    HalVec3 tip;                // +80 turns, and they with it
+    f32 wait;                   // +8c until the next one
+    f32 spin;                   // +90 degrees
+} AiMachineSphere;
+RE_LAYOUT(AiMachineSphere, 0x94);
 
 // The object's variables (obj->mem), from gsys_malloc.
 typedef struct AiMachine {
@@ -28,23 +71,55 @@ typedef struct AiMachine {
     f32 scale;                  // +64
     f32 farScale;               // +68 above 0: added to the scale for the distance of the draw
     f32 unk_6c;
-    u8 anim[0x30];              // +70 the animation's state
-    u8 animTable[0x40];         // +a0 four entries of 0x10
-    u16 unk_e0, unk_e2, unk_e4;
-    u8 unk_e6[0xa];
+    AnimState anim;             // +70
+    AnimSpan spans[5];          // +a0 four of the model's and one from the level actor
     u8 colour[4];               // +f0
     struct GroundShadow* P32 shadow; // +f4
     AiCallout callout;          // +f8
     union {                     // +104 by the way it goes
-        u8 bytes[0x24];
-        u32 word;
-        f32 seconds;
-        HalVec3 heading;
+        f32 seconds;            // to the next effect
+        AiMachineSphere* P32 sphere;
+        struct {
+            f32 seconds;
+            u32 id;             // +04 of the fireworks, 0xffff none
+        } fireworks;
+        struct {
+            f32 seconds;
+            ModelInstNode* P32 wheel; // +04
+            ModelNode* P32 wheelDef;  // +08 in the model
+            f32 turned;         // +0c degrees
+        } convoy;
+        struct {
+            u8 counter;         // of the level: how far it fades
+            u8 alpha;           // +01
+            u8 value;           // +02 of the counter
+        } beam;
+        struct {
+            HalVec3 heading;
+            f32 turned;         // +0c degrees; tumbling away: seconds
+        } satrot;
+        struct {                // going down
+            f32 seconds;
+            u32 unk_04[3];
+            f32 spun;           // +10 degrees
+            f32 dust;           // +14 seconds to the next
+            HalVec3 axis;       // +18
+        } spin;
+        struct {                // bursting
+            f32 seconds;
+            u8 left;            // +04
+        } burst;
+        struct {                // the satellite's blasts
+            f32 seconds;
+            f32 age;            // +04
+            u8 flashed;         // +08
+            u8 ended;           // +09
+        } blasts;
     } u;
     u32 effect;                 // +128 handle of an effect of 0x4DEAA0, 0 none
 } AiMachine;                    // 0x12c
 _Static_assert(__builtin_offsetof(AiMachine, radius) == 0x60, "AiMachine");
-_Static_assert(__builtin_offsetof(AiMachine, animTable) == 0xa0, "AiMachine");
+_Static_assert(__builtin_offsetof(AiMachine, spans) == 0xa0, "AiMachine");
 _Static_assert(__builtin_offsetof(AiMachine, callout) == 0xf8, "AiMachine");
 _Static_assert(sizeof(AiMachine) == 0x12c, "AiMachine");
 

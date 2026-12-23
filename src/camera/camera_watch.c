@@ -3,13 +3,15 @@
 #include "camera/camera_update.h"
 #include "craft/craft_vars.h"
 #include "main/random.h"
+#include "world/ground.h"
 
 #define g_Unk_543100        RE_GLOBAL(0x00543100, u32)
-RE_VAR(0x005499AC, const u8* P32, g_StaticTable);   // 0x1c per entry, u16 room at +14
+RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
+#define g_StaticActorTable g_StaticTable
 
 // Sweeps a sphere through the rooms, but not against the object skipId.
 RE_FUNC(0x004A94F0, u8, __fastcall, World_SweepRoomsSkip,
-        (u32 room, u32 skipId, const HalVec3* from, const HalVec3* step, f32 radius, CamHit* hit, u32 mask));
+        (u32 room, u32 skipId, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 static HalVec3 Cam_Times(const HalVec3* v, f32 k)
 {
@@ -47,14 +49,14 @@ static u8 Cam_TargetFrame(const Camera* cam, ObjFrame* frame, u16* room)
     if (cam->target & 0x80000000) {
         StaticActor_GetPos(cam->target, frame);
         if (room != NULL)
-            memcpy(room, g_StaticTable + (cam->target & 0xffff) * 0x1c + 0x14, 2);
+            *room = g_StaticActorTable[cam->target & 0xffff].room;
         return 1;
     }
     const GameObj* obj = Obj_Get(cam->target);
     if (obj == NULL)
         return 0;
     if (room != NULL && obj->inst != NULL)
-        memcpy(room, (const u8*)obj->inst + 0xe, 2);
+        *room = ((const ModelInst*)obj->inst)->unk_0e;
     *frame = *obj->frame;
     return 1;
 }
@@ -70,7 +72,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
     HalVec3 a;
     hal_MtxTransformPoint(&m, &dir, &a);
     // The original's hit record is uninitialized stack: it is read when every sweep misses.
-    CamHit hit;
+    CollideHit hit;
     memset(&hit, 0, sizeof hit);
     u32 i;
     for (i = 0; i < 4; i++) {
@@ -107,7 +109,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
     }
     cam->unk_dc = dir;
     cam->body.frame.pos = target->pos;
-    memcpy(&cam->room, (const u8*)&hit + 0x2c, 2);
+    cam->room = hit.inRoom;
     cam->body.frame.pos = Cam_Add(&a, &cam->body.frame.pos);
     cam->body.frame.fwd = a;
     Cam_Negate(&cam->body.frame.fwd);
@@ -257,16 +259,16 @@ void __fastcall Camera_UpdateStill(Camera* cam, u8 first, f32 dt)
 RE_HOOK(0x00453F80, Camera_UpdateStill);
 
 // The point `k` ahead of the frame the craft keeps at +348.
-static void Flyby_Ahead(const CamCraft* c, HalVec3* out)
+static void Flyby_Ahead(const CraftObj* c, HalVec3* out)
 {
     f32 k = g_StartLevel == 0xd ? 40.0f : 70.0f;
-    out->x = hal_Rounded((long double)c->unk_348.fwd.x * k + out->x);
-    out->y = hal_Rounded((long double)c->unk_348.fwd.y * k + out->y);
-    out->z = hal_Rounded((long double)c->unk_348.fwd.z * k + out->z);
+    out->x = hal_Rounded((long double)c->door.frame.fwd.x * k + out->x);
+    out->y = hal_Rounded((long double)c->door.frame.fwd.y * k + out->y);
+    out->z = hal_Rounded((long double)c->door.frame.fwd.z * k + out->z);
 }
 
 // Ends the craft's special view: flags, the view and the craft's timer.
-static void Flyby_End(CraftVars* cfg, CamCraft* c)
+static void Flyby_End(CraftVars* cfg, CraftObj* c)
 {
     Camera_EndFlyby(0);
     cfg->unk_120 &= 0xfd7fffff;
@@ -278,10 +280,10 @@ static void Flyby_End(CraftVars* cfg, CamCraft* c)
 // Quirk: always the first player.
 void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
 {
-    CraftVars* cfg = (CraftVars*)g_PlayerCraft[0];
+    CraftVars* cfg = g_PlayerCraft[0];
     if (cam->target == 0xffff || cfg == NULL)
         return;
-    CamCraft* c = (CamCraft*)(uintptr_t)(u32)cfg->unk_6c;
+    CraftObj* c = cfg->obj;
     const GameObj* obj = Obj_Get(cam->target);
     if (obj == NULL)
         return;
@@ -322,27 +324,27 @@ void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
         if ((cfg->unk_120 & 0x2000000) == 0x2000000) {
             HalVec3 d = Cam_Delta(&target.frame.pos, pos);
             HalVec3 side;
-            hal_VecCross(&side, &c->unk_348.up, &c->unk_348.fwd);
+            hal_VecCross(&side, &c->door.frame.up, &c->door.frame.fwd);
             hal_VecNormalize(&side);
-            ObjBody want = *(const ObjBody*)&c->unk_348;
+            ObjBody want = c->door;
             want.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
             f32 k = g_StartLevel == 0xd ? 40.0f : 70.0f;
-            long double x = (long double)c->unk_348.fwd.x * k + want.frame.pos.x;
-            want.frame.pos.y = hal_Rounded((long double)c->unk_348.fwd.y * k + want.frame.pos.y);
-            want.frame.pos.z = hal_Rounded((long double)c->unk_348.fwd.z * k + want.frame.pos.z);
+            long double x = (long double)c->door.frame.fwd.x * k + want.frame.pos.x;
+            want.frame.pos.y = hal_Rounded((long double)c->door.frame.fwd.y * k + want.frame.pos.y);
+            want.frame.pos.z = hal_Rounded((long double)c->door.frame.fwd.z * k + want.frame.pos.z);
             x += (long double)side.x * 20.0f;
             want.frame.pos.y = hal_Rounded((long double)side.y * 20.0f + want.frame.pos.y);
             want.frame.pos.z = hal_Rounded((long double)side.z * 20.0f + want.frame.pos.z);
-            want.frame.pos.x = hal_Rounded(x - (long double)c->unk_348.up.x * 20.0f);
-            want.frame.pos.y = hal_Rounded((long double)want.frame.pos.y - (long double)c->unk_348.up.y * 20.0f);
-            want.frame.pos.z = hal_Rounded((long double)want.frame.pos.z - (long double)c->unk_348.up.z * 20.0f);
+            want.frame.pos.x = hal_Rounded(x - (long double)c->door.frame.up.x * 20.0f);
+            want.frame.pos.y = hal_Rounded((long double)want.frame.pos.y - (long double)c->door.frame.up.y * 20.0f);
+            want.frame.pos.z = hal_Rounded((long double)want.frame.pos.z - (long double)c->door.frame.up.z * 20.0f);
             // arrived, moving forwards
             long double rx = (long double)pos->x - want.frame.pos.x;
             long double ry = (long double)pos->y - want.frame.pos.y;
             long double rz = (long double)pos->z - want.frame.pos.z;
             if (!__builtin_isgreaterequal(rx * rx + ry * ry + rz * rz, 2.0L)
-                && (long double)d.z * c->unk_348.fwd.z + (long double)d.y * c->unk_348.fwd.y
-                       + (long double)d.x * c->unk_348.fwd.x > 0.0L)
+                && (long double)d.z * c->door.frame.fwd.z + (long double)d.y * c->door.frame.fwd.y
+                       + (long double)d.x * c->door.frame.fwd.x > 0.0L)
                 Flyby_End(cfg, c);
             Camera_FollowSmooth(cam, &want.frame, 0.0f, dt, 0);
         } else if ((cfg->unk_120 & 0x800000) != 0x800000 && !(g_Cameras[1].flags & 1)) {
@@ -354,7 +356,7 @@ void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
         target.frame.pos = cam->unk_f4;
     }
     if ((cfg->unk_120 & 0x800000) != 0x800000 || (cfg->unk_120 & 0x2000000) == 0x2000000) {
-        target.frame.pos = c->unk_348.pos;
+        target.frame.pos = c->door.frame.pos;
         Flyby_Ahead(c, &target.frame.pos);
     }
     Camera_TurnTo(cam, &target.frame, 0.99f, &cam->quat);

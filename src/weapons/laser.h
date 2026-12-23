@@ -55,19 +55,6 @@ typedef struct LaserModifyMsg {
     f32 coneDeg;                /* +0x14 */
 } LaserModifyMsg;
 
-// The drawing data of one bolt, one of 32 records at the start of DebrisState.
-typedef struct LaserMesh {
-    void* P32 next;                 /* +0x00 in the view's list */
-    u8 unk_04[0x10];
-    HalMatrix matrix;           /* +0x14 */
-    u8 unk_44[0xc];
-    u32 flags;                  /* +0x50 1: translucent */
-    u8 unk_54[7];
-    u8 alpha;                   /* +0x5b */
-    u8 unk_5c[0x98];
-    s16 vertex[6][4];           /* +0xf4 front, middle and tail pairs, in 1/256 from the front */
-} LaserMesh;                    /* 0x124 */
-
 void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt);
 // ghidra: off
 void __thiscall Laser_Home(LaserVars* v, f32 dt);

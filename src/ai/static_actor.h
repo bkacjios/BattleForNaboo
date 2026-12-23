@@ -8,6 +8,7 @@
 #include "main/frame.h"
 #include "main/model.h"
 #include "main/object.h"
+#include "weapons/shot.h"
 #include "world/ground.h"
 #include "world/l3d.h"
 
@@ -28,6 +29,15 @@ enum {
     STATICMSG_DAMAGE = 5,       // data: the damage message
     STATICMSG_LOAD = 6,         // data: the LevelActor
 };
+
+// The level actor of type 0x08, scenery that can be destroyed.
+typedef struct SceneryActor {
+    LevelActor head;
+    u32 flagRef;                /* +0x80 level flag that removes it (LevelRef), 0 none */
+    u32 explosion;              /* +0x84 0..3 */
+    u32 keepSolid;              /* +0x88 the wreck stays solid */
+} SceneryActor;
+RE_LAYOUT(SceneryActor, 0x8c);
 
 typedef struct StaticActor {
     HalVec3 pos;                /* +0x00 centre of the bounding sphere */
@@ -82,7 +92,7 @@ void __fastcall Model_SetColor(ModelInst* inst, u8* color);
 void __fastcall StaticActors_Draw(ModelView* views, f32 dt);
 void __fastcall StaticSlots_Touch(u32* list, u32 index, u32 head);
 void __fastcall StaticActors_Sort(u32 which, const HalVec3* eye);
-void __fastcall StaticActor_DamageFromHit(u8* msg);
+void __fastcall StaticActor_DamageFromHit(DamageMsg* msg);
 void __fastcall StaticActor_Damage(u32 id, void* msg);
 StaticActor* __fastcall StaticActor_GetRecord(u32 id);
 LevelActor* __fastcall StaticActor_Get(u32 id);
@@ -90,7 +100,7 @@ void __fastcall StaticActor_GetPos(u32 id, ObjFrame* out);
 u32 __fastcall StaticActor_First(u32* next);
 u32 __fastcall StaticActor_Next(u32* next);
 u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox* P32* out);
-void __fastcall StaticActor_Shade(u8* actor, const HalVec3* pos, u16 room);
+void __fastcall StaticActor_Shade(LevelActor* actor, const HalVec3* pos, u16 room);
 void __cdecl ScenerySound_InitAll(void);
 void __cdecl ScenerySound_FreeAll(void);
 void __fastcall StaticActor_Sound(u16 handle, u8 on);

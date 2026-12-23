@@ -1,6 +1,7 @@
 // The flapping enemy.
 #include "ai/flapper.h"
 #include "ai/handler_local.h"
+#include "main/gameloop.h"
 #include "main/model.h"
 
 #define g_FlapperNames      RE_ARRAY(0x00527C2C, const char* P32)  // by kind
@@ -11,9 +12,9 @@
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
 
 // Message 6: both models of the kind and the objects they are drawn with.
-u32 __fastcall AiFlapper_Load(const void* actor)
+u32 __fastcall AiFlapper_Load(const AiFlapperActor* actor)
 {
-    u32 kind = RE_AT((const u8*)actor + 0x80, u32);
+    u32 kind = actor->kind;
     const char* name = g_FlapperNames[kind];
     if ((s32)Actor_LoadCraftModel(name) <= 0)
         return 0;
@@ -24,7 +25,7 @@ u32 __fastcall AiFlapper_Load(const void* actor)
         else
             Crt_Sprintf(model, g_FlapperFormat, name, i);
         ModelDef* def = Model_Find(model);
-        g_FlapperObjects[i + RE_AT((const u8*)actor + 0x80, u32) * 2] = def->lods[0]->objects[0];
+        g_FlapperObjects[i + actor->kind * 2] = def->lods[0]->objects[0];
     }
     return 0;
 }
@@ -37,23 +38,23 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
     case 6:
         return AiFlapper_Load(data);
     case 1: {
-        const LevelActor* actor = data;
+        const AiFlapperActor* actor = data;
         f->actor = actor;
-        f->kind = RE_AT((const u8*)actor + 0x80, u8);
+        f->kind = (u8)actor->kind;
         obj->inst = Model_CreateInst(g_FlapperNames[f->kind], NULL);
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
         f->scale = (f32)scale;
         f->radius = (f32)(scale * inst->def->drawScale);
-        inst->lodDist = (f32*)actor->range;
+        inst->lodDist = (f32*)actor->head.range;
         Model_CountLocators(obj->inst, "gn1", &f->group);
         AiSys_Create(&f->ai, obj, data, 0, (void*)AiFlapper_Init, NULL);
         AiMove_StartFromActor(f->ai, data);
         Ai_UpdateRoom(f->ai);
         if (g_HasGround) {
             f->shadow = Shadow_Create(1, Handler_Bits(f->radius), Handler_Bits(f->radius));
-            RE_AT((u8*)f->shadow + 0x18, f32) = 0.5f;
+            f->shadow->alpha = 0.5f;
         } else {
             f->shadow = NULL;
         }
@@ -75,7 +76,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
             break;
         if (f->shadow != NULL)
             Shadow_Project(data, obj->frame, f->shadow, 0xffff, 0);
-        long double phase = (long double)RE_AT((const u8*)data + 0x290, f32) * f->rate + f->phase;
+        long double phase = (long double)((const DrawMsg*)data)->dt * f->rate + f->phase;
         f->phase = (f32)phase;
         if (!(phase < 2.0f))
             f->phase = (f32)(phase - 2.0f);
@@ -87,7 +88,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
 #endif
         ModelInst* inst = obj->inst;
         HalObject* shown = g_FlapperObjects[(s32)f->phase + f->kind * 2];
-        RE_AT((u8*)inst->nodes[0].draw.objects + 4, HalObject* P32) = shown;
+        inst->nodes[0].draw.objects->source = shown;
         break;
     }
     case 5: {
@@ -130,7 +131,7 @@ u32 __fastcall AiFlapper_Fire(GameObj* obj, s32 burst)
         Model_GetLocatorFrameEx(obj->inst, NULL, 0, &f->group, &muzzle.frame, NULL, 0);
     else
         hal_MemCopy(&muzzle, obj->frame, 0x30);
-    f32 rate = RE_AT((const u8*)f->ai->actor + 0xa8, f32);
+    f32 rate = ((const AiFlapperActor*)f->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(f->ai, &muzzle.frame, 100.0f, rate);
     Ai_Wobble(f->ai, &muzzle.frame, 0);
@@ -144,7 +145,7 @@ RE_HOOK(0x0046B510, AiFlapper_Fire);
 u8 __thiscall AiFlapper_Update(AiFlapper* f, const f32* seconds)
 {
     AiMove_Update(f->ai, *seconds);
-    if (RE_AT((const u8*)f->actor + 0x84, u32) != 0) {
+    if (f->actor->shoots != 0) {
         Ai_SelectTarget(f->ai, 5, 0, *seconds);
         if (Ai_TargetInRange2(f->ai, NULL))
             Ai_UpdateGun(f->ai, 0, *seconds, 0);

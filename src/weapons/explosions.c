@@ -1,5 +1,6 @@
 // Explosions: their looping sound, the queues of effect slots and the functions that create the objects.
 #include "re/hook.h"
+#include "main/gameloop.h"
 #include "main/model.h"
 #include "main/random.h"
 #include "gsys/gsys.h"
@@ -14,7 +15,14 @@
 #define g_Debris           RE_GLOBAL(0x0054CCB8, DebrisState* P32)
 #define g_LoopSoundBits    RE_GLOBAL(0x0054CCC0, u8)        // which of the two emitters play
 #define g_ExplosionCount   RE_GLOBAL(0x0054CE00, u32)
-#define g_LoopEmitters     ((SND_EMITTER*)RE_ADDR(0x0054CC18))  // two of 0x4c bytes, the volume at +0x48
+typedef struct LoopEmitter {
+    SND_EMITTER em;
+    u8 volume;                  // +48
+    u8 unk_49[3];
+} LoopEmitter;                  // 0x4c
+_Static_assert(sizeof(LoopEmitter) == 0x4c, "LoopEmitter");
+
+#define g_LoopEmitters     RE_ARRAY(0x0054CC18, LoopEmitter)    // [2]
 #define g_LoopDir          ((const SND_FVECTOR*)RE_ADDR(0x0051B320))
 #define g_LoopDirUpdate    ((const SND_FVECTOR*)RE_ADDR(0x0051B330))
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
@@ -65,11 +73,11 @@ RE_HOOK(0x004A0DA0, Debris_TakeSlot);
 // Draws what was queued during the frame and empties the queue.
 void __cdecl Debris_DrawPending(void)
 {
-    u8 context[0x294];
-    *(void* P32*)(context + 4) = View_Get(0);
+    DrawMsg context;
+    context.views[0].camera = View_Get(0);
     DebrisState* d = g_Debris;
     for (s32 i = 0; i < d->numPending; i++) {
-        Debris_Draw((ModelView*)context, d->pending[i], 0);
+        Debris_Draw((ModelView*)&context, d->pending[i], 0);
         d = g_Debris;
     }
     d->numPending = 0;
@@ -99,8 +107,8 @@ u8 __fastcall Explosion_StartLoop(const SND_FVECTOR* pos)
             return slot;
     }
     if (!(bits & (1 << slot))) {
-        u8* em = (u8*)g_LoopEmitters + slot * 0x4c;
-        em[0x48] = (u8)LoopSound_Start((SND_EMITTER*)em, pos, 0x3a);
+        LoopEmitter* loop = &g_LoopEmitters[slot];
+        loop->volume = (u8)LoopSound_Start(&loop->em, pos, 0x3a);
         g_LoopSoundBits |= 1 << slot;
     }
     return slot;
@@ -112,7 +120,7 @@ void __fastcall Explosion_StopLoop(u8 slot)
     if (slot == 0xff || !(g_LoopSoundBits & (1 << slot)))
         return;
     hwDisableIrq();
-    SND_EMITTER* em = (SND_EMITTER*)((u8*)g_LoopEmitters + slot * 0x4c);
+    SND_EMITTER* em = &g_LoopEmitters[slot].em;
     if (sndEmitterIsPlaying(em))
         sndRemoveEmitter(em);
     hwEnableIrq();
@@ -124,8 +132,8 @@ void __fastcall Explosion_MoveLoop(u8 slot, const SND_FVECTOR* pos)
 {
     if (slot == 0xff || !(g_LoopSoundBits & (1 << slot)))
         return;
-    u8* em = (u8*)g_LoopEmitters + slot * 0x4c;
-    sndUpdateEmitter((SND_EMITTER*)em, pos, g_LoopDirUpdate, em[0x48], NULL);
+    LoopEmitter* loop = &g_LoopEmitters[slot];
+    sndUpdateEmitter(&loop->em, pos, g_LoopDirUpdate, loop->volume, NULL);
 }
 RE_HOOK(0x004A14F0, Explosion_MoveLoop);
 
@@ -235,13 +243,6 @@ typedef struct PuffParams {
     f32 wait;                   /* +0x0c */
 } PuffParams;
 
-// Data of MSG_DRAW as the puff reads it.
-typedef struct PuffDrawContext {
-    ModelView views;
-    u8 unk_148[0x148];
-    f32 seconds;                /* +0x290 */
-} PuffDrawContext;
-
 static inline f32 RandomSize(f32 base)
 {
     s32 r = (s16)(Random_Next() & 0xff);
@@ -306,7 +307,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
         }
         Effect_Link(v, view);
         if (v->flash)
-            RE_AT((u8*)view + 0xb0, u32) |= 0x60000;
+            ((DrawView*)data)->farObject.flags |= 0x60000;
         break;
     }
     }
@@ -429,15 +430,15 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
     }
     case 4: {
         // Quirk: the wait also runs down while it is drawn.
-        PuffDrawContext* context = data;
-        long double wait = (long double)v->wait - context->seconds;
+        ModelView* view = data;
+        long double wait = (long double)v->wait - ((const DrawMsg*)data)->dt;
         v->wait = hal_Rounded(wait);
         if (wait > 0.0f)
             break;
-        if (!Model_SphereVisibleViews(&context->views, &v->pos, 1.0f))
+        if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
             break;
         v->sprite.material = g_PuffFrame;
-        Effect_Link(v, &context->views);
+        Effect_Link(v, view);
         break;
     }
     }
@@ -445,35 +446,13 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
 }
 RE_HOOK(0x004A22F0, Puff_Handler);
 
-// One quad of a bolt as the renderer draws it.
-typedef struct BoltQuad {
-    u32 flags;
-    u32 mode;
-    u32 texture;                /* in the upper half */
-    u16 vertex[4];
-    u16 unk_14[3];
-    u16 uv[4];
-    u16 unk_22;
-    u8 rgba[4];
-} BoltQuad;                     /* 0x28 */
-
-typedef struct BoltRecord {
-    HalNode node;
-    HalNodeData data;           /* +0x10 */
-    HalObject object;           /* +0x44 */
-    struct { u8 unk_00[8]; BoltQuad* P32 quads; u32 count; } mesh;  /* +0x94 */
-    BoltQuad quad[2];           /* +0xa4 */
-    s16 vertex[6][4];           /* +0xf4 */
-} BoltRecord;                   /* 0x124 */
-_Static_assert(sizeof(BoltRecord) == 0x124, "BoltRecord");
-
 // Loads the textures of the laser bolts and sets up the 32 records they are drawn with.
 void __cdecl Explosions_Init(void)
 {
     Texture_LoadSet((const char*)RE_ADDR(0x0052BC6C), NULL, g_LaserTextures, 0, 0, NULL);
-    g_Debris = gsys_malloc(0x2528, 0);
-    __builtin_memset(g_Debris, 0, 0x2528);
-    BoltRecord* r = (BoltRecord*)g_Debris;
+    g_Debris = gsys_malloc(sizeof(DebrisState), 0);
+    __builtin_memset(g_Debris, 0, sizeof(DebrisState));
+    BoltRecord* r = g_Debris->bolts;
     for (s32 i = 0; i < 32; i++, r++) {
         r->node.data = &r->data;
         r->data.objects = &r->object;

@@ -5,6 +5,7 @@
 #include "gsys/gsys.h"
 #include "main/death.h"
 #include "main/frame.h"
+#include "main/gameloop.h"
 #include "main/model.h"
 #include "main/texpool.h"
 #include "world/l3d.h"
@@ -77,7 +78,7 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
         break;
     case 4:
         if (Model_Draw(data, obj->inst, NULL, b->radius, 3))
-            LevelBanner_Wave(b, RE_AT((const u8*)data + 0x290, f32));
+            LevelBanner_Wave(b, ((const DrawMsg*)data)->dt);
         break;
     default:
         return 0;
@@ -92,7 +93,7 @@ void __thiscall LevelBanner_Wave(LevelBanner* b, f32 seconds)
     u32 columns;
     f32 colAmp, allAmp, turnRate;
     long double rate;
-    const f32 amplitude = RE_AT((const u8*)b->actor + 0x68, f32);    // the actor's, in the place of its condition
+    const f32 amplitude = ((const BannerFields*)&b->actor->condition)->amplitude;
     if (b->kind == 1) {
         columns = 8;
         colAmp = hal_Rounded((long double)amplitude * 495.00003f);

@@ -47,9 +47,9 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     case 1: {
-        const LevelActor* actor = data;
+        const AiGunActor* actor = data;
         g->actor = actor;
-        switch (actor->type) {
+        switch (actor->head.type) {
         case 0x1e: g->kind = AIGUN_LASER; g->fixed = 0; obj->inst = Model_CreateInst("mtlaser", NULL); break;
         case 0x1f: g->kind = AIGUN_LASER_W; g->fixed = 0; obj->inst = Model_CreateInst("mtlaserw", NULL); break;
         case 0x20: g->kind = AIGUN_LASER; g->fixed = 0; obj->inst = Model_CreateInst("mtlasers", NULL); break;
@@ -60,10 +60,10 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
         }
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
         g->scale = (f32)scale;
         g->radius = (f32)(scale * inst->def->drawScale);
-        inst->lodDist = (f32*)actor->range;
+        inst->lodDist = (f32*)actor->head.range;
         Model_CountLocators(obj->inst, "gn1", &g->group[0]);
         Model_CountLocators(obj->inst, "gn2", &g->group[1]);
         Model_CountLocators(obj->inst, "gn3", &g->group[2]);
@@ -197,7 +197,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
     ObjFrame muzzle;
     if (g->fixed) {
         Model_GetLocatorFrameEx(obj->inst, NULL, 0, &g->group[0], &muzzle, NULL, 0);
-        f32 rate = RE_AT((const u8*)g->ai->actor + 0xa0, f32);
+        f32 rate = ((const AiGunActor*)g->ai->actor)->weapon.turnRate;
         if (rate > 0.0f)
             Ai_TurnToTarget(g->ai, &muzzle, 60.0f, rate);
         Ai_Wobble(g->ai, &muzzle, 0);
@@ -221,7 +221,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
         group = &g->group[n & 3];
     }
     Model_GetLocatorFrameEx(obj->inst, NULL, 0, group, &muzzle, NULL, 0);
-    f32 rate = RE_AT((const u8*)g->ai->actor + 0xa0, f32);
+    f32 rate = ((const AiGunActor*)g->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(g->ai, &muzzle, 350.0f, rate);
     Ai_Wobble(g->ai, &muzzle, 0);
@@ -240,9 +240,9 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
     GunShotMsg msg;
     memset(&msg, 0, sizeof msg);
     msg.target = Ai_GetTargetId(g->ai);
-    const u8* actor = (const u8*)g->actor;
-    msg.unk_14 = RE_AT(actor + 0xa8, f32);
-    msg.unk_10 = RE_AT(actor + 0xac, f32);
+    const AiGunActor* actor = g->actor;
+    msg.unk_14 = actor->shotCone;
+    msg.unk_10 = actor->shotTurn;
     if (!(msg.unk_10 > 0.1f))
         msg.unk_10 = 0.1f;
     msg_SendToList(shot, 8, &msg);
@@ -268,10 +268,10 @@ u8 __fastcall AiGunMount_Update(AiMountedGun* g, GameObj* obj, const FxUpdate* u
         AiGunMount_Look(g, u->seconds);
         AiGunMount_Aim(g, obj);
         if (g->kind == AIGUN_QUAD) {
-            const u8* actor = (const u8*)g->actor;
-            f32 ry = (f32)((long double)RE_AT(actor + 0x20, f32) + g->yaw);
-            f32 rx = (f32)((long double)RE_AT(actor + 0x1c, f32) + g->pitch);
-            Frame_SetRotation(obj->frame, rx, ry, RE_AT(actor + 0x24, f32));
+            const AiGunActor* actor = g->actor;
+            f32 ry = (f32)((long double)actor->head.euler.y + g->yaw);
+            f32 rx = (f32)((long double)actor->head.euler.x + g->pitch);
+            Frame_SetRotation(obj->frame, rx, ry, actor->head.euler.z);
             ModelInst* inst = obj->inst;
             Frame_ToMatrix(&inst->nodes[0].node.data->local, obj->frame, g->scale);
         } else if (g->fixed) {
@@ -374,7 +374,7 @@ void __fastcall AiGunMount_Aim(AiMountedGun* g, GameObj* obj)
         pitchStep = pitchStep < 0.0f ? -(long double)g->step : (long double)g->step;
 #endif
 
-    const u8* actor = (const u8*)g->actor;
+    const AiGunActor* actor = g->actor;
     if (g->kind != AIGUN_QUAD) {
         if (yawStep > 0.0f) {
             long double v = (long double)yawStep + g->yaw;
@@ -405,15 +405,15 @@ void __fastcall AiGunMount_Aim(AiMountedGun* g, GameObj* obj)
     }
 
     // The quad: the limits of the actor, to both sides.
-    if (yawStep > 0.0f && (long double)yawStep + g->yaw > RE_AT(actor + 0xb0, f32)) {
-        g->yaw = RE_AT(actor + 0xb0, f32);
+    if (yawStep > 0.0f && (long double)yawStep + g->yaw > actor->maxYaw) {
+        g->yaw = actor->maxYaw;
     } else {
         if (yawStep > 0.0f)
             g->yaw = (f32)((long double)yawStep + g->yaw);
         if (yawStep < 0.0f) {
             long double v = (long double)yawStep + g->yaw;
             g->yaw = (f32)v;
-            f32 limit = -RE_AT(actor + 0xb0, f32);
+            f32 limit = -actor->maxYaw;
             if (v < limit)
                 g->yaw = limit;
         }
@@ -421,8 +421,8 @@ void __fastcall AiGunMount_Aim(AiMountedGun* g, GameObj* obj)
     if (pitchStep > 0.0f) {
         long double v = pitchStep + g->pitch;
         g->pitch = (f32)v;
-        if (v > RE_AT(actor + 0xb4, f32)) {
-            g->pitch = RE_AT(actor + 0xb4, f32);
+        if (v > actor->maxPitch) {
+            g->pitch = actor->maxPitch;
             return;
         }
     }
@@ -430,7 +430,7 @@ void __fastcall AiGunMount_Aim(AiMountedGun* g, GameObj* obj)
     if (yawStep < 0.0f) {
         long double v = pitchStep + g->pitch;
         g->pitch = (f32)v;
-        f32 limit = -RE_AT(actor + 0xb4, f32);
+        f32 limit = -actor->maxPitch;
         if (v < limit)
             g->pitch = limit;
     }

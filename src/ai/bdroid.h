@@ -7,17 +7,9 @@
 #include "main/model.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
-
-// The animation player's state (world/anim_play.c), as far as the droid reads it.
-typedef struct BdroidAnim {
-    u32 flags;                  // +00
-    u32 spans;                  // +04
-    u16 span, nextSpan;         // +08
-    u16 mark, nextMark;         // +0c
-    f32 time, nextTime;         // +10 frames
-    f32 rate, nextRate;         // +18
-    u8  unk_20[0x10];
-} BdroidAnim;                   // 0x30
+#include "ai/ai_move.h"
+#include "weapons/shot.h"
+#include "world/anim.h"
 
 // The values of state (the animation and what is going on).
 enum {
@@ -25,12 +17,25 @@ enum {
     BDROID_STILL = 9
 };
 
+// The level actor of type 0x14.
+typedef struct AiBdroidActor {
+    LevelActor head;
+    AiPathBlock path;           // +80
+    u32 behaviour;              // +a8 1 walks, 2 aims, else stands
+    f32 alertRange;             // +ac within it he attacks the player, 0 never
+    u32 red;                    // +b0 the red model
+    u32 standing;               // +b4 a standing figure
+    u32 kneeling;               // +b8 a kneeling one
+    AiWeaponDef weapon;         // +bc
+} AiBdroidActor;
+RE_LAYOUT(AiBdroidActor, 0xe4);
+
 // The object's variables (obj->mem).
 typedef struct AiBdroid {
     ModelInst* P32 inst;            // +00
-    LevelActor* P32 actor;          // +04
+    AiBdroidActor* P32 actor;       // +04
     AiRec* P32 ai;                  // +08
-    BdroidAnim anim;            // +0c
+    AnimState anim;             // +0c
     SND_EMITTER em;             // +3c steps
     u8 emitterOn;               // +84
     u8 walking;                 // +85
@@ -90,6 +95,6 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state);
 u8 __fastcall AiBdroid_Update(AiBdroid* b, const FxUpdate* u);
 void __fastcall AiBdroid_Cry(const HalVec3* pos);
 void __fastcall AiBdroid_Burst(GameObj* obj, const HalVec3* pos, f32 radius, u32 kind);
-void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, u8* msg);
+void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, DamageMsg* hit);
 u8 __thiscall AiBdroid_Slide(AiBdroid* b, f32 dt);
 void __fastcall AiBdroid_Sound(AiBdroid* b, const ObjBody* body, const FxUpdate* u);

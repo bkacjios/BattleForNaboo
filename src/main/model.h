@@ -171,6 +171,8 @@ typedef struct ModelCamera {
     HalVec3 pos;            // +00
     u8  unk_0c[0x24];
     f32 planes[5][4];       // +30 the last is the viewing direction
+    HalVec3 eye;            // +80 the point of the view volume
+    HalVec3 corners[4];     // +8c its far corners
 } ModelCamera;
 
 typedef struct ModelView {

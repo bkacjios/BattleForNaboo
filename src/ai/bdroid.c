@@ -4,6 +4,8 @@
 #include "ai/ai_move.h"
 #include "ai/handler_local.h"
 #include "ai/static_actor.h"
+#include "craft/craft_vars.h"
+#include "main/gameloop.h"
 #include "main/collide.h"
 #include "main/death.h"
 #include "main/frame.h"
@@ -25,23 +27,12 @@
 #define g_BdroidFidgeting       RE_GLOBAL(0x00549BB9, u8)         // droids in view that move while idle
 #define g_BdroidCacheFrame      RE_GLOBAL(0x00549BBC, u32)
 #define g_BdroidFidgets         RE_GLOBAL(0x00549BC0, u8)         // the count of the frame before
-#define g_BdroidSpans           RE_ADDR(0x00549BC8)               // AnimSpan[18]
-#define g_BdroidSpan9End        RE_GLOBAL(0x00549C5A, u16)
-#define g_BdroidSpan10Start     RE_GLOBAL(0x00549C68, u16)
-#define g_BdroidSpan10End       RE_GLOBAL(0x00549C6A, u16)
+#define g_BdroidSpans           RE_ARRAY(0x00549BC8, AnimSpan)    // [18]
 #define g_BdroidCache           RE_ADDR(0x00549CE8)               // BdroidPose[8]
 #define g_BdroidFrame           RE_GLOBAL(0x00549D28, u32)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)         // +0x6c the variables of the craft object
+#define g_PlayerCraft           RE_ARRAY(0x0054C700, CraftVars* P32)
 
 u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags);
-
-// The animation player, ported in world/.
-void __fastcall Anim_ReadSpans(const char* model, void* spans, u32 max);
-void __fastcall Anim_InitState(u32* state, u32 table);
-s32 __fastcall Anim_SpanLength(const u32* state, u32 n);
-void __thiscall Anim_Advance(void* state, f32 dt);
-void __fastcall Anim_Apply(void* state, ModelInst* inst);
-void __fastcall Anim_Play(void* state, u32 span, u8 loop, f32 rate, f32 offset, f32 blendTime);
 
 enum {
     BDROID_SPANS = 18, BDROID_CACHE = 8,
@@ -69,51 +60,51 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
     AiBdroid* b = obj->mem;
     switch (msg) {
     case 6: {
-        u8* kinds = data;       // the actor: +b0 red, +b4 standing figure, +b8 kneeling figure
+        AiBdroidActor* actor = data;
         if (g_LowMemory) {
-            RE_AT(kinds + 0xb0, u32) = 0;
-            if (g_StartLevel == 0xf && !RE_AT(kinds + 0xb4, u32) && !RE_AT(kinds + 0xb8, u32))
-                RE_AT(kinds + 0xb4, u32) = 1;
+            actor->red = 0;
+            if (g_StartLevel == 0xf && !actor->standing && !actor->kneeling)
+                actor->standing = 1;
         }
-        if (!RE_AT(kinds + 0xb4, u32) && !RE_AT(kinds + 0xb8, u32)) {
+        if (!actor->standing && !actor->kneeling) {
             if ((s32)Actor_LoadCraftModel("bdroid") > 0) {
-                Anim_ReadSpans("bdroid", (void*)g_BdroidSpans, BDROID_SPANS);
-                g_BdroidSpan9End = 0x131;
+                Anim_ReadSpans("bdroid", g_BdroidSpans, BDROID_SPANS);
+                g_BdroidSpans[SPAN_FALL].end = 0x131;
                 g_BdroidCacheFrame = 0xffffffff;
             }
-            if (RE_AT(kinds + 0xb0, u32) && (s32)Actor_LoadCraftModel("bdroidred") > 0) {
-                const u8* plain = (const u8*)Model_Find("bdroid");
-                u8* red = (u8*)Model_Find("bdroidred");
-                RE_AT(red + 0x40, u32) = RE_AT(plain + 0x40, u32);
+            if (actor->red && (s32)Actor_LoadCraftModel("bdroidred") > 0) {
+                const ModelDef* plain = Model_Find("bdroid");
+                ModelDef* red = Model_Find("bdroidred");
+                red->unk_40 = plain->unk_40;
             }
         } else if ((s32)Actor_LoadCraftModel("bdroid_st") > 0) {
-            // The rest pose of the figures' second node.
+            // The frame of the figures' first locator, as the bits of its floats.
             static const u32 standing[9] = { 0x3dc4bbff, 0xbf317647, 0x3e33269e, 0xbdef5f4e, 0x3e2152b1,
                                              0x3f7b06b3, 0x3ead3544, 0x3f6f4278, 0xbde0f12c };
             static const u32 kneeling[9] = { 0x3dc4bbff, 0xbec952f4, 0x3e33269e, 0xbdef5f4e, 0x3e2152b1,
                                              0x3f7b06b3, 0x3ead3544, 0x3f6f4278, 0xbde0f12c };
-            u8* def = (u8*)Model_Find("bdroid_st");
+            ModelDef* def = Model_Find("bdroid_st");
             for (s32 i = 0; i < 9; i++)
-                RE_AT(RE_AT(def + 0x34, u8* P32) + 8 + i * 4, u32) = standing[i];
-            def = (u8*)Model_Find("bdroid_kn");
+                ((u32*)(void*)(def->locators + 1))[i] = standing[i];
+            def = Model_Find("bdroid_kn");
             for (s32 i = 0; i < 9; i++)
-                RE_AT(RE_AT(def + 0x34, u8* P32) + 8 + i * 4, u32) = kneeling[i];
+                ((u32*)(void*)(def->locators + 1))[i] = kneeling[i];
         }
         return 0;
     }
     case 1: {
-        LevelActor* actor = data;
+        AiBdroidActor* actor = data;
         b->actor = actor;
-        RE_AT((u8*)actor + 0xc0, u32) = Handler_Bits(180.0f);
+        actor->weapon.coneDeg = 180.0f;
         b->figure = 0;
-        if (RE_AT((u8*)actor + 0xb4, u32)) {
+        if (actor->standing) {
             b->inst = Model_CreateInst("bdroid_st", NULL);
             b->figure = 1;
-        } else if (RE_AT((u8*)actor + 0xb8, u32)) {
+        } else if (actor->kneeling) {
             b->inst = Model_CreateInst("bdroid_kn", NULL);
             b->figure = 1;
         } else {
-            b->inst = Model_CreateInst(RE_AT((u8*)actor + 0xb0, u32) ? "bdroidred" : "bdroid", NULL);
+            b->inst = Model_CreateInst(actor->red ? "bdroidred" : "bdroid", NULL);
         }
         obj->inst = b->inst;
         s32 group;
@@ -124,20 +115,20 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         b->walkSpeed = 1.0f;
         b->hittable = 0;
         b->drawn = 0;
-        AiSys_Create(&b->ai, obj, actor, 0, NULL, NULL);
+        AiSys_Create(&b->ai, obj, &actor->head, 0, NULL, NULL);
         Ai_InitFromActor(b->ai, NULL, 0, 80.0f, 450.0f, 0.0f);
         b->state = 0;
-        Anim_InitState((u32*)&b->anim, (u32)(uintptr_t)g_BdroidSpans);
-        if (b->figure || !AiMove_StartFromActor(b->ai, actor)) {
-            b->ai->body.frame.pos = actor->pos;
-            Frame_SetRotation(&b->ai->body.frame, actor->euler.x, actor->euler.y, actor->euler.z);
+        Anim_InitState(&b->anim, g_BdroidSpans);
+        if (b->figure || !AiMove_StartFromActor(b->ai, &actor->head)) {
+            b->ai->body.frame.pos = actor->head.pos;
+            Frame_SetRotation(&b->ai->body.frame, actor->head.euler.x, actor->head.euler.y, actor->head.euler.z);
         }
         b->ai->body.vel.z = 0.0f;
         b->ai->body.vel.y = 0.0f;
         b->ai->body.vel.x = 0.0f;
         {
             const ModelInst* inst = b->inst;
-            long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x * 1.2f;
+            long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x * 1.2f;
             b->scale = (f32)scale;
             b->radius = (f32)(scale * inst->def->drawScale);
             Frame_ToMatrix(&b->inst->nodes[0].node.data->local, &b->ai->body.frame, b->scale);
@@ -147,13 +138,13 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         List_Insert(g_HitList[0], obj);
         Ai_UpdateRoom(b->ai);
         Unk_4E62F0_Query(obj->inst, b->colour, (u32)(uintptr_t)obj->frame, (u32)(uintptr_t)b->ai->actor);
-        const u32 behaviour = RE_AT((u8*)actor + 0xa8, u32);
+        const u32 behaviour = actor->behaviour;
         AiBdroid_SetState(b, behaviour == 1 ? BDROID_WALK : behaviour == 2 ? BDROID_AIM : BDROID_IDLE);
-        u8* shadow = (u8*)GroundShadow_Create(1, 1, Handler_Bits(1.0f), Handler_Bits(1.0f), 0);
-        b->shadow = (struct GroundShadow*)shadow;
+        GroundShadow* shadow = GroundShadow_Create(1, 1, Handler_Bits(1.0f), Handler_Bits(1.0f), 0);
+        b->shadow = shadow;
         if (shadow != NULL) {
-            RE_AT(shadow + 0x1c, f32) = (f32)((long double)RE_AT(shadow + 0x1c, f32) * 0.7f);
-            RE_AT((u8*)b->shadow + 0x14, u32) = 0;
+            shadow->alpha = (f32)((long double)shadow->alpha * 0.7f);
+            b->shadow->sunFactor = 0.0f;
         }
         break;
     }
@@ -199,14 +190,14 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
             if (b->state == BDROID_STILL) {
                 Anim_Apply(&b->anim, b->inst);
             } else {
-                const u8 kept = RE_AT((u8*)b->ai->actor + 0x47, u8);
+                const u8 kept = b->ai->actor->colour[3];
                 u8 changed = 0;
                 const ObjBody* body = (const ObjBody*)obj->frame;
                 if (body->vel.x < 0.0f || body->vel.x > 0.0f || body->vel.y < 0.0f || body->vel.y > 0.0f
                     || body->vel.z < 0.0f || body->vel.z > 0.0f)
-                    changed = Model_UpdateColour(b->inst, b->colour, RE_AT((const u8*)data + 0x290, f32), NULL, NULL);
+                    changed = Model_UpdateColour(b->inst, b->colour, ((const DrawMsg*)data)->dt, NULL, NULL);
                 Model_UpdateLights(b->inst, changed);
-                RE_AT((u8*)b->ai->actor + 0x47, u8) = kept;
+                b->ai->actor->colour[3] = kept;
                 if ((b->anim.flags & ANIM_PLAYS) && b->anim.span == SPAN_WALK) {
                     b->anim.rate = (f32)((long double)(s32)(s64)((long double)b->walkSpeed * 48.0f) * 0.5f);
                     if (g_BdroidCacheFrame != g_FrameCount) {
@@ -220,11 +211,11 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
                         i++;
                     if (i < count) {
                         // Another droid was posed like this: take its matrices.
-                        u8* from = (u8*)cache[i].inst + 0x68;
-                        u8* to = (u8*)b->inst + 0x68;
-                        s32 nodes = RE_AT(RE_AT((u8*)b->inst->def + 0x14, const u8* P32), u16) - 1;
-                        for (; nodes > 0; nodes--, from += sizeof(ModelInstNode), to += sizeof(ModelInstNode))
-                            hal_MemCopy(to, from, sizeof(HalMatrix));
+                        const ModelInstNode* from = &cache[i].inst->nodes[1];
+                        ModelInstNode* to = &b->inst->nodes[1];
+                        s32 nodes = b->inst->def->skeleton->numNodes - 1;
+                        for (; nodes > 0; nodes--, from++, to++)
+                            hal_MemCopy(&to->draw.local, &from->draw.local, sizeof(HalMatrix));
                     } else {
                         if (g_BdroidCacheCount < BDROID_CACHE) {
                             cache[count].rate = b->anim.rate;
@@ -271,30 +262,30 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
     case 5: {
         if (b->state == BDROID_STILL || b->state == BDROID_DEAD)
             break;
-        u8* hit = data;
-        if (RE_AT(hit + 0xa, u16) == 0)
-            RE_AT(hit + 0xa, u16) = 0x14;
-        if (Ai_Damage(b->ai, (const AiHitMsg*)hit))
+        DamageMsg* hit = data;
+        if (hit->damage == 0)
+            hit->damage = 0x14;
+        if (Ai_Damage(b->ai, data))
             AiBdroid_Die(b, obj, hit);
         else
             AiBdroid_SetState(b, BDROID_AIM);
-        AiBdroid_AlarmNear(b, RE_AT(hit + 4, u32), RE_AT(hit + 8, u16) != 0xe);
-        if (RE_AT(hit + 8, u16) == 0xe)
-            RE_AT(hit + 0x1c, u32) = 0x11;
-        if (RE_AT(hit, u32) != 0xffff)
-            Obj_Delete(RE_AT(hit, u32));
+        AiBdroid_AlarmNear(b, hit->ownerId, hit->kind != 0xe);
+        if (hit->kind == 0xe)
+            hit->sound = 0x11;
+        if (hit->sourceId != 0xffff)
+            Obj_Delete(hit->sourceId);
         break;
     }
     case 7: {
         if (b->state == BDROID_STILL || b->state == BDROID_DEAD)
             break;
-        const u8* order = data;
-        if (order[0] == 0) {
-            if (order[1] == 0)
+        const AiOrderMsg* order = data;
+        if (order->kind == 0) {
+            if (order->arg == 0)
                 AiBdroid_SetState(b, BDROID_IDLE);
-            else if (order[1] == 1)
+            else if (order->arg == 1)
                 AiBdroid_SetState(b, BDROID_WALK);
-            else if (order[1] == 2)
+            else if (order->arg == 2)
                 AiBdroid_SetState(b, BDROID_AIM);
         }
         break;
@@ -393,7 +384,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
         if (b->figure) {
             b->turnRate = 4.0f;
         } else {
-            const s32 length = Anim_SpanLength((const u32*)&b->anim, SPAN_TURN);
+            const s32 length = Anim_SpanLength(&b->anim, SPAN_TURN);
             b->turnRate = (f32)(48.0f / (long double)length);
             Anim_Play(&b->anim, SPAN_TURN, 0, 48.0f, 0.0f, 0.0f);
         }
@@ -409,7 +400,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
         b->resume = b->previous;
         b->state = BDROID_FLINCH;
         b->turnLeft = 1.0f;
-        const s32 length = Anim_SpanLength((const u32*)&b->anim, SPAN_FLINCH);
+        const s32 length = Anim_SpanLength(&b->anim, SPAN_FLINCH);
         b->turnRate = (f32)(24.0f / (long double)length);
         if (!b->figure)
             Anim_Play(&b->anim, SPAN_FLINCH, 0, 24.0f, 0.0f, 0.0f);
@@ -596,8 +587,8 @@ u8 __fastcall AiBdroid_Update(AiBdroid* b, const FxUpdate* u)
             break;
         // It has run into something.
         if (b->u.death.sliding) {
-            const s32 start = g_BdroidSpan10Start;
-            const s32 half = ((s32)g_BdroidSpan10End - start) / 2;
+            const s32 start = g_BdroidSpans[SPAN_TUMBLE].start;
+            const s32 half = ((s32)g_BdroidSpans[SPAN_TUMBLE].end - start) / 2;
             if ((s32)(s64)b->anim.time - start >= half) {
                 const f32* sphere = Model_GetBoundingSphere(b->inst);
                 const HalVec3 centre = { sphere[0], sphere[1], sphere[2] };
@@ -625,9 +616,9 @@ u8 __fastcall AiBdroid_Update(AiBdroid* b, const FxUpdate* u)
     }
     // Some attack the player when he comes near.
     if (b->state == BDROID_IDLE || b->state == BDROID_WALK) {
-        const f32 alertRange = RE_AT((const u8*)b->actor + 0xac, f32);
+        const f32 alertRange = b->actor->alertRange;
         if (alertRange > 0.0f) {
-            const HalVec3* craft = RE_AT(g_PlayerCraft[0] + 0x6c, const HalVec3* P32);
+            const HalVec3* craft = &g_PlayerCraft[0]->obj->body.frame.pos;
             long double x = (long double)craft->x - pos->x;
             long double y = (long double)craft->y - pos->y;
             long double z = (long double)craft->z - pos->z;
@@ -704,7 +695,7 @@ static void Bdroid_Explode(AiBdroid* b, GameObj* obj, u32 kind)
 }
 
 // Away from the shot: the droid slides on its back, facing where the shot came from.
-static void Bdroid_Throw(AiBdroid* b, const u8* hit, f32 power)
+static void Bdroid_Throw(AiBdroid* b, const DamageMsg* hit, f32 power)
 {
     ObjBody* body = &b->ai->body;
     body->vel.y = 0.0f;
@@ -713,7 +704,7 @@ static void Bdroid_Throw(AiBdroid* b, const u8* hit, f32 power)
     body->vel.x = hal_Rounded((long double)power * body->vel.x);
     body->vel.y = hal_Rounded((long double)power * body->vel.y);
     body->vel.z = hal_Rounded((long double)power * body->vel.z);
-    const HalVec3* shot = (const HalVec3*)(hit + 0xc);
+    const HalVec3* shot = &hit->force;
     body->frame.fwd.x = -shot->x;
     body->frame.fwd.y = 0.0f;
     body->frame.fwd.z = -shot->z;
@@ -723,7 +714,7 @@ static void Bdroid_Throw(AiBdroid* b, const u8* hit, f32 power)
 }
 
 // How it dies depends on the weapon and how hard the shot was.
-void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, u8* hit)
+void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, DamageMsg* hit)
 {
     ObjBody* body = &b->ai->body;
     while (obj->numGroups > 2)
@@ -742,8 +733,8 @@ void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, u8* hit)
         Bdroid_Explode(b, obj, 0);
         return;
     }
-    const f32 power = hal_Rounded(hal_VecNormalizeTo(&body->vel, (const HalVec3*)(hit + 0xc)) * 0.1f);
-    const u16 weapon = RE_AT(hit + 8, u16);
+    const f32 power = hal_Rounded(hal_VecNormalizeTo(&body->vel, &hit->force) * 0.1f);
+    const u16 weapon = hit->kind;
     if (weapon != 0xe && weapon != 8 && weapon != 7) {
         if ((s16)Random_Next() % 100 < 17) {
             // It reels forward and bursts from the chest.
@@ -757,8 +748,7 @@ void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, u8* hit)
                 return;
             HalMatrix m;
             Model_GetNodeMatrix(&m, chest);
-            HalVec3 at;
-            memcpy(&at, (const u8*)&m + 0x24, sizeof at);
+            HalVec3 at = m.t;
             at.y = hal_Rounded((long double)at.y - 2.0f);
             AiBdroid_Burst(obj, &at, 0.0f, 2);
             AiBdroid_Cry(&at);
@@ -799,7 +789,7 @@ void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, u8* hit)
         body->vel.y = hal_Rounded((long double)body->vel.y * -5.0f);
         body->vel.z = hal_Rounded((long double)body->vel.z * -5.0f);
         body->vel.y = -15.0f;
-        const HalVec3* shot = (const HalVec3*)(hit + 0xc);
+        const HalVec3* shot = &hit->force;
         body->frame.fwd.x = -shot->x;
         body->frame.fwd.y = 0.0f;
         body->frame.fwd.z = -shot->z;
@@ -807,7 +797,7 @@ void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, u8* hit)
         Anim_Play(&b->anim, SPAN_FALL, 0, 24.0f, 10.0f, 0.0f);
         b->u.death.airborne = 1;
     }
-    RE_AT(hit + 0x1c, u32) = 0x11;
+    hit->sound = 0x11;
 }
 RE_HOOK(0x00465250, AiBdroid_Die);
 

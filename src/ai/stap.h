@@ -5,6 +5,16 @@
 #include "main/particle.h"
 #include "musyx/lib.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
+
+// The level actor of type 0x18.
+typedef struct AiStapActor {
+    LevelActor head;
+    AiPathBlock path;           // +80
+    AiDodgeBlock dodge;         // +a8
+    AiWeaponDef weapon;         // +b8
+} AiStapActor;
+RE_LAYOUT(AiStapActor, 0xe0);
 
 // The object's variables (obj->mem).
 typedef struct AiStap {

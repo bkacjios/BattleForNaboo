@@ -91,7 +91,7 @@ static f32 Chase_Lead(const Camera* cam)
 }
 
 // pos becomes offset turned by the craft's rotation, from the craft. A zero offset is the craft itself.
-static void Chase_Place(const CamCraft* c, const HalVec3* offset, HalVec3* pos)
+static void Chase_Place(const CraftObj* c, const HalVec3* offset, HalVec3* pos)
 {
     if (Cam_IsZero(offset)) {
         *pos = c->body.frame.pos;
@@ -102,11 +102,11 @@ static void Chase_Place(const CamCraft* c, const HalVec3* offset, HalVec3* pos)
 }
 
 // Where the camera wants to be, from the offsets the craft's speed selects.
-static void Chase_Wanted(Camera* cam, const CraftVars* cfg, const CamCraft* c, f32 dt, HalVec3* pos)
+static void Chase_Wanted(Camera* cam, const CraftVars* cfg, const CraftObj* c, f32 dt, HalVec3* pos)
 {
-    if (c->unk_7c > 0.5f && (!__builtin_isgreaterequal((long double)cfg->unk_70 + 1.0f, (long double)c->unk_78)
+    if (c->rawSpeed > 0.5f && (!__builtin_isgreaterequal((long double)cfg->unk_70 + 1.0f, (long double)c->speed)
                              || cam->unk_124 > 0.0f)) {
-        if (!__builtin_isgreaterequal((long double)cfg->unk_70 + 1.0f, (long double)c->unk_78))
+        if (!__builtin_isgreaterequal((long double)cfg->unk_70 + 1.0f, (long double)c->speed))
             cam->unk_124 = 0.5f;
         else
             cam->unk_124 = hal_Rounded((long double)cam->unk_124 - dt);
@@ -114,13 +114,13 @@ static void Chase_Wanted(Camera* cam, const CraftVars* cfg, const CamCraft* c, f
         cam->unk_128 = 0;
         return;
     }
-    if (!(c->unk_78 > 1.0f && c->unk_7c > 0.5f)) {
+    if (!(c->speed > 1.0f && c->rawSpeed > 0.5f)) {
         Chase_Place(c, &cam->unk_f4, pos);
         cam->unk_128 = 0;
         return;
     }
     if (!cam->unk_128 && Chase_Boost()) {
-        long double over = __builtin_fabsl((long double)c->unk_78 - cfg->unk_74);
+        long double over = __builtin_fabsl((long double)c->speed - cfg->unk_74);
         if (over > 1.0L || cam->unk_124 > 0.0f) {
             if (over > (long double)1.100000023841858)
                 cam->unk_124 = 0.5f;
@@ -132,8 +132,8 @@ static void Chase_Wanted(Camera* cam, const CraftVars* cfg, const CamCraft* c, f
     }
     if (!Chase_Boost()) {
         long double top = (long double)cfg->unk_78 + 1.0f;
-        if (!__builtin_isgreaterequal(top, (long double)c->unk_78) || cam->unk_124 > 0.0f) {
-            if (!__builtin_isgreaterequal(top, (long double)c->unk_78))
+        if (!__builtin_isgreaterequal(top, (long double)c->speed) || cam->unk_124 > 0.0f) {
+            if (!__builtin_isgreaterequal(top, (long double)c->speed))
                 cam->unk_124 = 0.5f;
             else
                 cam->unk_124 = hal_Rounded((long double)cam->unk_124 - dt);
@@ -143,22 +143,22 @@ static void Chase_Wanted(Camera* cam, const CraftVars* cfg, const CamCraft* c, f
         }
     }
     Chase_Place(c, &cam->unk_dc, pos);
-    if (Chase_Boost() && !__builtin_isgreaterequal(__builtin_fabsl((long double)c->unk_78 - cfg->unk_74), 1.0L))
+    if (Chase_Boost() && !__builtin_isgreaterequal(__builtin_fabsl((long double)c->speed - cfg->unk_74), 1.0L))
         cam->unk_128 = 1;
 }
 
 // Puts the camera at its near offset at once, or as far as the walls let it go.
-static void Chase_Snap(Camera* cam, const CamCraft* c)
+static void Chase_Snap(Camera* cam, const CraftObj* c)
 {
     HalVec3 offset = cam->unk_dc, move;
     hal_QuatRotateVector(&c->quat, &offset, &move);
     cam->body.frame.pos = c->body.frame.pos;
-    memcpy(&cam->room, c->unk_30 + 0xe, 2);
+    cam->room = c->inst->unk_0e;
     Camera_Move(cam, &move, 1);
 }
 
 // The first frame: the camera at its place, looking where the craft looks.
-static void Chase_Start(Camera* cam, const CraftVars* cfg, const CamCraft* c)
+static void Chase_Start(Camera* cam, const CraftVars* cfg, const CraftObj* c)
 {
     ObjFrame* f = &cam->body.frame;
     if (g_LevelHasRooms) {
@@ -204,7 +204,7 @@ static void Chase_Start(Camera* cam, const CraftVars* cfg, const CamCraft* c)
 }
 
 // Moves the camera to `want`: straight if it can, else past walls, above the craft, and in the end it jumps.
-static void Chase_Move(Camera* cam, const CraftVars* cfg, const CamCraft* c, ObjFrame* want, f32 dt)
+static void Chase_Move(Camera* cam, const CraftVars* cfg, const CraftObj* c, ObjFrame* want, f32 dt)
 {
     ObjFrame* f = &cam->body.frame;
     const HalVec3 wanted = want->pos;
@@ -219,12 +219,12 @@ static void Chase_Move(Camera* cam, const CraftVars* cfg, const CamCraft* c, Obj
         move = Cam_Delta(&want->pos, &from);
         const double tiny = 9.999999747378752e-05;
         long double t = 1.0f;
-        CamHit hit;
+        CollideHit hit;
         if (__builtin_isgreaterequal(__builtin_fabsl((long double)move.x), tiny)
             || __builtin_isgreaterequal(__builtin_fabsl((long double)move.y), tiny)
             || __builtin_isgreaterequal(__builtin_fabsl((long double)move.z), tiny)) {
             u16 room;
-            memcpy(&room, c->unk_30 + 0xe, 2);
+            room = c->inst->unk_0e;
             if (World_SweepRooms(room, &from, &move, hal_Rounded((long double)cam->radius + 0.1f), &hit, 0x3f))
                 t = hit.t;
         }
@@ -267,7 +267,7 @@ follow:
 }
 
 // Turns the camera to the craft, with the swing to the side and the look point pulled in outdoors.
-static void Chase_Turn(Camera* cam, const CraftVars* cfg, const CamCraft* c, const HalVec3* side, f32 dt)
+static void Chase_Turn(Camera* cam, const CraftVars* cfg, const CraftObj* c, const HalVec3* side, f32 dt)
 {
     ObjFrame* f = &cam->body.frame;
     HalVec3 offset = cam->unk_e8;
@@ -299,13 +299,13 @@ static void Chase_Turn(Camera* cam, const CraftVars* cfg, const CamCraft* c, con
 
     u32 flags = cfg->unk_120;
     if ((flags & 4) != 4
-        && (((flags & 8) == 8 && !__builtin_isgreaterequal(c->unk_120.y, 0.99f)) || cam->unk_12c > 0.0f)) {
+        && (((flags & 8) == 8 && !__builtin_isgreaterequal(c->floorNormal.y, 0.99f)) || cam->unk_12c > 0.0f)) {
         // Quirk: the craft's flat heading takes fwd.y for its z.
         HalVec3 heading = { c->body.frame.fwd.x, 0.0f, c->body.frame.fwd.y };
-        HalVec3 up = { c->unk_120.x, 0.0f, c->unk_120.z };
+        HalVec3 up = { c->floorNormal.x, 0.0f, c->floorNormal.z };
         hal_VecNormalize(&heading);
         hal_VecNormalize(&up);
-        if (!__builtin_isgreaterequal(c->unk_120.y, 0.99f)
+        if (!__builtin_isgreaterequal(c->floorNormal.y, 0.99f)
             && __builtin_fabsl((long double)hal_VecDot(&heading, &up)) > 0.10000000149011612) {
             cam->unk_12c = hal_Rounded((long double)dt * 15.0f + cam->unk_12c);
             if ((long double)cam->unk_12c > 15.0L)
@@ -371,10 +371,10 @@ void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)
         if (++player >= 2)
             return;
     }
-    const CraftVars* cfg = (const CraftVars*)g_PlayerCraft[player];
+    const CraftVars* cfg = g_PlayerCraft[player];
     if (cfg == NULL)
         return;
-    const CamCraft* c = (const CamCraft*)(uintptr_t)(u32)cfg->unk_6c;
+    const CraftObj* c = cfg->obj;
     if (first) {
         Chase_Start(cam, cfg, c);
         return;

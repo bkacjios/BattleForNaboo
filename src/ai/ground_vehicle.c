@@ -37,8 +37,8 @@ typedef struct ShotSetup {
     u16 unk_02;
     u32 target;                 // +04
     u32 unk_08[2];
-    f32 unk_10;
-    f32 unk_14;
+    f32 turnRate;               // +10
+    f32 coneDeg;                // +14
     u32 unk_18;
     f32 unk_1c;
 } ShotSetup;                    // 0x20
@@ -82,7 +82,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
             name = "smg2a";
         }
         obj->inst = Model_CreateInst(name, NULL);
-        v->actor = actor;
+        v->actor = data;
         ModelInst* inst = obj->inst;
         long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
         v->scale = (f32)scale;
@@ -115,9 +115,9 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
             }
             v->shadow = GroundShadow_Create(kind, 0, Vehicle_Bits(width), Vehicle_Bits(length), 0);
             if (v->shadow != NULL) {
-                RE_AT((u8*)v->shadow + 0x18, f32) = 300.0f;
-                RE_AT((u8*)v->shadow + 0x14, f32) = 1.0f;
-                RE_AT((u8*)v->shadow + 0x1c, f32) = 0.3f;
+                v->shadow->fadeHeight = 300.0f;
+                v->shadow->sunFactor = 1.0f;
+                v->shadow->alpha = 0.3f;
             }
         } else {
             v->shadow = NULL;
@@ -324,7 +324,7 @@ void __fastcall AiVehicle_Init(GameObj* obj, u32 unused, void* param)
 }
 RE_HOOK(0x0045ED20, AiVehicle_Init);
 
-// The main gun: a shot at the target when the line is clear. With the actor's +0xe0 set it is a slow one that
+// The main gun: a shot at the target when the line is clear. With the actor's shotCone set it is a slow one that
 // follows the target.
 u32 __fastcall AiVehicle_FireGun(GameObj* obj, s32 burst)
 {
@@ -332,7 +332,7 @@ u32 __fastcall AiVehicle_FireGun(GameObj* obj, s32 burst)
     AiVehicle* v = obj->mem;
     ObjBody body;
     hal_MemCopy(&body, obj->frame, sizeof body);
-    f32 turn = RE_AT((u8*)v->ai->actor + 0xd8, f32);
+    f32 turn = ((const AiVehicleActor*)v->ai->actor)->weapon.turnRate;
     if (turn > 0.0f)
         Ai_TurnToTarget(v->ai, &body.frame, 300.0f, turn);
     Ai_Wobble(v->ai, &body.frame, 0);
@@ -340,22 +340,22 @@ u32 __fastcall AiVehicle_FireGun(GameObj* obj, s32 burst)
     if (!Ai_CheckLineOfFire(v->ai, &body.frame, 0, &lineDist))
         return 0;
 
-    f32 e0 = 0.0f, e4 = 0.0f;
+    f32 cone = 0.0f, rate = 0.0f;
     u8 homing = v->kind <= AIVEHICLE_SMG2A;
     if (homing) {
-        e0 = RE_AT((const u8*)v->actor + 0xe0, f32);
-        e4 = RE_AT((const u8*)v->actor + 0xe4, f32);
+        cone = v->actor->shotCone;
+        rate = v->actor->shotTurn;
     }
     ShotSetup s;
     ObjId shot;
     // Quirk: the original reads uninitialised stack for a kind above 2; there is none.
-    if (homing && e0 > 0.0f) {
+    if (homing && cone > 0.0f) {
         u32 type = ((v->ai->flags & 0x20) | 0x80) >> 5;
         shot = Ai_FireWeapon(v->ai, type, &body.frame, g_VehicleGunSize, 1, 360.0f);
         s.type = 0;
         s.target = Ai_GetTargetId(v->ai);
-        s.unk_14 = e0;
-        s.unk_10 = e4 > 0.1f ? e4 : 0.1f;
+        s.coneDeg = cone;
+        s.turnRate = rate > 0.1f ? rate : 0.1f;
         msg_SendToList(shot, 8, &s);
     } else {
         u32 type = ((v->ai->flags & 0x20) | 0x40) >> 5;
@@ -498,7 +498,7 @@ void __fastcall AiVehicle_Sounds(AiVehicle* v, const ObjBody* body, const FxUpda
     if (v->loopSlot == 0xff) {
         if (v->emitterOn) {
             // the eye's velocity against the vehicle's
-            const HalVec3* eyeVel = (const HalVec3*)((const u8*)u->eye + 0x24);
+            const HalVec3* eyeVel = &((const ObjBody*)u->eye)->vel;
             long double x = (long double)eyeVel->x - body->vel.x;
             long double y = (long double)eyeVel->y - body->vel.y;
             long double z = (long double)eyeVel->z - body->vel.z;

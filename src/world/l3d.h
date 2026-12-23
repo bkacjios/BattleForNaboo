@@ -11,8 +11,9 @@ typedef struct ActorCondition {
     u32 flagRef;                /* +0x04 level flag that must be set (LevelRef), 0 none */
     u32 counterRef;             /* +0x08 level counter that must have reached count, 0 none */
     s32 count;                  /* +0x0c */
-    u32 unk_10;
+    u32 script;                 /* +0x10 offset from the actor of the script run when it is destroyed, 0 none */
     s32 value;                  /* +0x14 returned by Actor_GetValue */
+    s32 aiMode;                 /* +0x18 as in Ai_SetMode */
 } ActorCondition;
 
 // Records of the file. Only the fields the level code uses; the types differ in the rest.
@@ -31,7 +32,7 @@ typedef struct LevelActor {
     u32 objId;                  /* +0x38 0xffff: none */
     u32 flags;                  /* +0x3c ACTOR_ */
     s32 value;                  /* +0x40 */
-    u32 unk_44;
+    u8 colour[4];               /* +0x44 */
     u8 unk_48;                  /* +0x48 */
     u8 unk_49[3];
     char * P32 model;                /* +0x4c */
@@ -132,6 +133,7 @@ typedef struct LevelFile {
     LevelActor * P32* P32 byId;          /* +0x54 every record by id - 1; offsets from the file */
     u32 numCutscenes;           /* +0x58 */
     struct Cutscene * P32 cutscenes; /* +0x5c */
+    u32 songs;                  /* +0x60 offset of the songs to load, u16 each, 0xffff ends them */
 } LevelFile;
 
 // Lists of the records waiting to be spawned.

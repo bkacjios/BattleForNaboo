@@ -3,11 +3,12 @@
 #include "sound/sound.h"
 
 #include "gsys/gsys.h"
+#include "world/l3d.h"
 
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-RE_VAR(0x0054C4B8, u8* P32, g_Level);
+RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
 #define g_LevelReverb       RE_ARRAY(0x00527820, const SAL_REVERB* P32)     // by level
 #define g_MusicFlags        RE_GLOBAL(0x00549318, u32)
 #define g_Music             RE_ARRAY(0x0054931C, MusicChannel)          // [3]: main, queued, jingle
@@ -42,9 +43,9 @@ static s32 Music_Ms(f32 seconds)
 void __cdecl Music_StartLevel(void)
 {
     if (!(g_LoopFlags & 0x10000)) {
-        u32 offset = *(const u32*)(g_Level + 0x60);
+        u32 offset = g_Level->songs;
         if (offset != 0) {
-            for (const u16* song = (const u16*)(g_Level + offset); *song != NO_SONG; song++) {
+            for (const u16* song = (const u16*)((const u8*)g_Level + offset); *song != NO_SONG; song++) {
                 if (*song >= 1) {
                     Sound_LoadSongGroup((u16)(*song - 1));
                     Audio_LoadSong((u16)(*song - 1));
