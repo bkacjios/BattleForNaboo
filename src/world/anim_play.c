@@ -5,7 +5,7 @@
 #include "main/gameloop.h"
 #include "main/model.h"
 #include "gsys/gsys.h"
-#include "world/anim_play.h"
+#include "world/anim.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -18,40 +18,6 @@
 #define g_AnimEnd           RE_GLOBAL(0x0054CE58, f32)
 #define g_AnimTime          RE_GLOBAL(0x0054CE5C, f32)
 #define g_AnimRatio         RE_GLOBAL(0x0054CE60, f32)
-
-void __fastcall Anim_Relocate(u8* block);
-
-// A key of a curve of three values: up to the next key each value is a cubic of the time since this one, and at the
-// time of the key it is value.
-typedef struct AnimKey {
-    f32 t;                      // +00
-    f32 c[3][4];                // +04 for each value, highest power first
-    f32 value[3];               // +34
-} AnimKey;                      // 0x40
-
-// The curves of one node.
-typedef struct AnimTrack {
-    u32      node;              // +00 of the skeleton
-    char     name[8];           // +04 of the node
-    u32      unk_0c;
-    u32      numPos;            // +10
-    AnimKey* P32 pos;               // +14
-    u32      numRot;            // +18
-    AnimKey* P32 rot;               // +1c radians
-} AnimTrack;                    // 0x20
-
-// What ModelDef.unk_40 points at.
-typedef struct AnimData {
-    ModelDef* P32  def;             // +00
-    char       name[0x10];      // +04
-    f32        scale[3];        // +14 of the positions
-    f32        start;           // +20
-    f32        end;             // +24
-    u32        numTracks;       // +28
-    AnimTrack* P32 tracks;          // +2c
-    u32        numKeys;         // +30
-    u16      (* P32 keys)[4];        // +34 frame, then 1 or 0xffff at the ends of a span, unk, whether it is a mark
-} AnimData;
 
 // The last key at or before the time, by bisection.
 AnimKey* __fastcall Anim_KeyAt(AnimKey* keys, u32 count, f32 time)
@@ -221,7 +187,7 @@ RE_HOOK(0x004A3D70, Anim_Pose);
 void __fastcall Anim_Bind(ModelDef* def)
 {
     AnimData* anim = def->unk_40;
-    Anim_Relocate((u8*)anim);
+    Anim_Relocate(anim);
     anim->def = def;
     strncpy(anim->name, def->name, 0x10);
     for (u32 i = 0; i < anim->numTracks; i++) {
@@ -248,7 +214,7 @@ u32 __fastcall Anim_Load(const char* model)
     char name[0x50];
     sprintf(name, "%s_ANM", model);
     u32 length = gsys_GetResourceLength(g_LevelResGroup, name);
-    u8* block = gsys_malloc(length, 0);
+    AnimData* block = gsys_malloc(length, 0);
     s32 slot = gsys_LoadResource(g_GameThreadId, 0, g_LevelResGroup, name, 0);
     gsys_GetData(g_GameThreadId, 0, slot, 0, length, block);
     gsys_UnloadResource(g_GameThreadId, slot);
@@ -269,16 +235,16 @@ void __fastcall Anim_ReadSpans(const char* model, AnimSpan* spans, u32 max)
         return;
     u32 span = 0;
     spans[0].numMarks = 0;
-    for (u32 i = 0; i < anim->numKeys; i++) {
-        const u16* key = anim->keys[i];
-        if (key[1] == 1)
-            spans[span].start = key[0];
-        if (key[3] != 0 && spans[span].numMarks < 5) {
-            ((u16*)spans)[span * 8 + spans[span].numMarks + 3] = key[0];
+    for (u32 i = 0; i < anim->numEntries; i++) {
+        const AnimEntry* key = &anim->entries[i];
+        if (key->end == 1)
+            spans[span].start = key->frame;
+        if (key->mark != 0 && spans[span].numMarks < 5) {
+            ((u16*)spans)[span * 8 + spans[span].numMarks + 3] = key->frame;
             spans[span].numMarks++;
         }
-        if (key[1] == 0xffff) {
-            spans[span].end = key[0];
+        if (key->end == 0xffff) {
+            spans[span].end = key->frame;
             if (++span >= max)
                 return;
             spans[span].numMarks = 0;

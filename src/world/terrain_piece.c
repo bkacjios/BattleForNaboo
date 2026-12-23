@@ -251,7 +251,7 @@ RE_HOOK(0x0047AAF0, Ground_DrawPiece);
 static u8* Water_Command(u8* P32* dl, u32 size)
 {
     u8* p = *dl;
-    if (p + size >= (u8*)g_WaterChain.tail + 0x1008) {
+    if (p + size >= g_WaterChain.tail->data + 0x1000) {
         *p = 0xff;
         hal_DLChainAlloc(&g_WaterChain);
         p = *dl;

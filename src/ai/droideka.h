@@ -7,7 +7,7 @@
 #include "musyx/lib.h"
 #include "ai/ai.h"
 #include "ai/ai_move.h"
-#include "world/anim_play.h"
+#include "world/anim.h"
 
 enum {
     DROID_NONE      = 0,

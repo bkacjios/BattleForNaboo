@@ -9,7 +9,7 @@
 #include "ai/ai.h"
 #include "ai/ai_move.h"
 #include "ai/callouts.h"
-#include "world/anim_play.h"
+#include "world/anim.h"
 
 // The level actor of type 0xb.
 typedef struct AiMachineActor {

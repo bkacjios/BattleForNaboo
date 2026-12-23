@@ -9,7 +9,7 @@
 #include "ai/ai.h"
 #include "ai/ai_move.h"
 #include "weapons/shot.h"
-#include "world/anim_play.h"
+#include "world/anim.h"
 
 // The values of state (the animation and what is going on).
 enum {
