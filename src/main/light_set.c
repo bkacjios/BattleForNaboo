@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "re/hook.h"
+#include "craft/craft_vars.h"
 #include "gsys/gsys.h"
 #include "main/fx_misc.h"
 #include "main/light_set.h"
@@ -14,7 +15,7 @@ RE_VAR_DEF(0x0055B618, 4, LightSet* P32, g_LightSet);
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap* P32)
 RE_VAR(0x00544914, const RoomLevel* P32, g_LevelData);
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 RE_VAR(0x0054CA94, const u8* P32, g_WeaponLightsPal);
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
@@ -631,22 +632,22 @@ RE_HOOK(0x004E5B30, Model_UpdateLights);
 void __stdcall Craft_UpdateLighting(f32 dt)
 {
     LightSet* set = g_LightSet;
-    u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
+    CraftObj* craft = g_GameConfig->obj;
     const RoomDef* room = NULL;
     if (g_LevelHasRooms) {
-        u16 r = (*(const ModelInst* P32 const*)(craft + 0x30))->unk_0e;
+        u16 r = craft->inst->unk_0e;
         if (r < g_LevelData->header->numRooms)
             room = &g_LevelData->rooms[r];
     }
-    HalVec3 pos = *(const HalVec3*)craft;
+    HalVec3 pos = craft->body.frame.pos;
     if (g_LevelHasRooms && room != NULL) {
-        const f32* in = (const f32*)(craft + 0x16C);
+        const f32* in = &craft->roomColor.x;
         for (int i = 0; i < 3; i++) {
             long double v = (long double)in[i] * 0.8f;
-            ((f32*)(craft + 0x1E0))[i] = Min1(v);
+            (&craft->lights[1].color.x)[i] = Min1(v);
         }
         for (int i = 0; i < 3; i++)
-            ((f32*)(craft + 0x19C))[i] = Min1(in[i]);
+            (&craft->lights[0].color.x)[i] = Min1(in[i]);
         if (g_LevelHasRooms) {
             HalVec3 dir;
             if (room->flags & ROOMF_UNK_4) {
@@ -664,7 +665,7 @@ void __stdcall Craft_UpdateLighting(f32 dt)
                 dir.y = -1.0f;
             }
             hal_VecNormalize(&dir);
-            f32* smooth = (f32*)(craft + 0x190);
+            f32* smooth = &craft->lights[0].dir.x;
             long double dx = (long double)dir.x - smooth[0];
             f32 dy = hal_Rounded((long double)dir.y - smooth[1]);
             f32 dz = hal_Rounded((long double)dir.z - smooth[2]);
@@ -680,7 +681,7 @@ void __stdcall Craft_UpdateLighting(f32 dt)
     }
 
     u32 used = 0;
-    HalLight* lights = (HalLight*)(craft + 0x200);
+    HalLight* lights = &craft->lights[2];
     f32 best = 0.0f;
     for (u32 i = 0; i < set->numNear; i++) {
         const HalLight* src = &set->near[i];
@@ -709,7 +710,7 @@ void __stdcall Craft_UpdateLighting(f32 dt)
         if (++used >= 3)
             break;
     }
-    *(HalLight* P32*)(craft + 0x178) = used != 0 ? lights : NULL;
+    craft->lights[0].next = used != 0 ? lights : NULL;
     if (used != 0)
         lights[(s32)(used - 1)].next = NULL;
 }

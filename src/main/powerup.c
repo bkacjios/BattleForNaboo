@@ -84,10 +84,10 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         long double y = home->y - off;
         m->frame.pos.y = (f32)y;
 
-        const f32* player = *(const f32* P32 const*)((u8*)g_GameConfig + 0x6C);
-        f32 dx = hal_Rounded((f32)((long double)player[0] - m->frame.pos.x));
-        long double dy = player[1] - y;
-        long double dz = (long double)player[2] - m->frame.pos.z;
+        const HalVec3* player = &g_GameConfig->obj->body.frame.pos;
+        f32 dx = hal_Rounded((f32)((long double)player->x - m->frame.pos.x));
+        long double dy = player->y - y;
+        long double dz = (long double)player->z - m->frame.pos.z;
         long double dist = dy * dy + dz * dz + (long double)dx * dx;
         long double reach = (long double)m->radius * m->radius;
         if (reach >= dist)

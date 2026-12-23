@@ -826,7 +826,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
         Unk_4DD2B0(msg);
     Sound_UpdateReverb(msg->dt);
     Sound_KeepAmbient();
-    Zone_UpdateList(g_StartActor, *(const HalVec3* P32*)((u8*)g_GameConfig + 0x6c));
+    Zone_UpdateList(g_StartActor, &g_GameConfig->obj->body.frame.pos);
     if (!g_InCutscene)
         Spawn_Update();
     Camera_Update(dt);

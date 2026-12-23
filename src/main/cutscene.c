@@ -752,17 +752,17 @@ static void Respawn(void)
     if (g_PlayerLives == 0)
         GameLoop_RequestEnd(0);
     CraftVars* cfg = g_GameConfig;
-    u8* craft = *(u8* P32*)((u8*)cfg + 0x6C);
-    HalVec3 pos = *(HalVec3*)craft;
-    HalQuat* quat = (HalQuat*)(craft + 0x68);
+    CraftObj* craft = cfg->obj;
+    HalVec3 pos = craft->body.frame.pos;
+    HalQuat* quat = &craft->quat;
     HalQuat saved = *quat;
     Players_Unk_48B710(g_Players, 0);
-    *(u32*)(craft + 0x334) = *(u32*)&cfg->unk_9C;
-    *(u32*)(craft + 0x338) = *(u32*)&cfg->unk_98;
-    *(HalVec3*)craft = pos;
+    craft->maxPitch = cfg->unk_9C;
+    craft->minPitch = cfg->unk_98;
+    craft->body.frame.pos = pos;
     *quat = saved;
     // only a quaternion longer than one is normalized
-    f32* q = (f32*)(craft + 0x68);
+    f32* q = &craft->quat.x;
     long double len = sqrtl((long double)q[0] * q[0] + (long double)q[1] * q[1] + (long double)q[2] * q[2] +
                             (long double)q[3] * q[3]);
     long double inv = 1.0f / len;
@@ -777,9 +777,9 @@ static void Respawn(void)
     } t;
     hal_QuatToMtx(quat, &t.m);
     const f32* m = (const f32*)&t.m;
-    HalVec3* fwd = (HalVec3*)(craft + 0xC);
-    HalVec3* up = (HalVec3*)(craft + 0x18);
-    HalVec3* side = (HalVec3*)(craft + 0x44);
+    HalVec3* fwd = &craft->body.frame.fwd;
+    HalVec3* up = &craft->body.frame.up;
+    HalVec3* side = &craft->right;
     fwd->x = m[2];
     fwd->y = m[5];
     fwd->z = m[8];
@@ -790,13 +790,13 @@ static void Respawn(void)
     hal_VecNormalize(up);
     hal_VecCross(side, up, fwd);
     hal_VecNormalize(side);
-    Mtx_GetAngles(&t.m, (HalVec3*)(craft + 0x50));
-    ModelInst* model = *(ModelInst* P32*)(craft + 0x30);
+    Mtx_GetAngles(&t.m, &craft->angles);
+    ModelInst* model = craft->inst;
     if (model != NULL)
-        Frame_ToMatrix(&model->nodes[0].node.data->local, (const ObjFrame*)craft, *(f32*)(craft + 0x30C));
+        Frame_ToMatrix(&model->nodes[0].node.data->local, &craft->body.frame, craft->scale);
     Hud_Reset();
-    *(f32*)(craft + 0x12C) = (f32)Craft_Ground(craft, &t);
-    memcpy(craft + 0x120, &t.hit.normal, 12);
+    craft->floor = (f32)Craft_Ground(craft, &t);
+    craft->floorNormal = t.hit.normal;
     Secondary_StopAll();
     Secondary_InitFromConfig(0, 0);
     Sound_SnapListener();

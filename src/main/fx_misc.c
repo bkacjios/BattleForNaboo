@@ -140,9 +140,9 @@ void __cdecl Unk_4E8EA0_RestoreSettings(void)
     const SavedSettings* slot = &g_SavedSettings[g_GameConfig->type];
     if (slot->used == 0)
         return;
-    *(u32*)(*(u8* P32*)((u8*)g_GameConfig + 0x6C) + 0x34) = slot->unk_34;
-    *(u32*)(*(u8* P32*)((u8*)g_GameConfig + 0x6C) + 0x150) = slot->unk_150;
-    (*(u8* P32*)((u8*)g_GameConfig + 0x6C))[0x420] = slot->unk_420;
+    *(u32*)&g_GameConfig->obj->shield = slot->unk_34;
+    g_GameConfig->obj->ammo = slot->unk_150;
+    g_GameConfig->obj->recharging = slot->unk_420;
 }
 RE_HOOK(0x004E8EA0, Unk_4E8EA0_RestoreSettings);
 

@@ -291,7 +291,7 @@ static void UpdateLives(Hud* hud, u32 ticks)
 
 static void UpdateAmmo(Hud* hud)
 {
-    s32 ammo = RE_AT(RE_AT((u8*)PlayerCraft(hud) + 0x6c, u8* P32) + 0x150, s32);
+    s32 ammo = (s32)PlayerCraft(hud)->obj->ammo;
     if (ammo > 99)
         ammo = 99;
     hud->ammoDigits[0] = hud->digits[ammo / 10];

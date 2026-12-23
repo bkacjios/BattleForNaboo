@@ -129,8 +129,8 @@ RE_HOOK(0x004CB7D0, Hud_SetValue);
 // The player's craft's health as a fraction of full health.
 x87_ret __fastcall Hud_GetHealth(u32 player)
 {
-    const u8* craft = *(u8* P32*)((u8*)(player < 2 ? g_GameConfigs[player] : NULL) + 0x6C);
-    f32 health = *(const f32*)(craft + 0x34);
+    const CraftVars* craft = player < 2 ? g_GameConfigs[player] : NULL;
+    f32 health = craft->obj->shield;
     if (!(health > 0.0f))
         return 0.0f;
     x87_ret full = g_GameConfigs[0]->unk_EC;

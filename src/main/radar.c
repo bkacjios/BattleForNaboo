@@ -4,6 +4,7 @@
 #include "main/radar.h"
 #include "main/object.h"
 #include "main/hal_helper.h"
+#include "craft/craft_vars.h"
 #include "gsys/gsys.h"
 #include "ai/ai.h"
 #include "main/room.h"
@@ -14,7 +15,7 @@
 
 RE_VAR(0x00557110, Radar* P32, g_Radar);
 RE_VAR_DEF(0x00557110, 4, Radar* P32, g_Radar);
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_AlertTime     RE_GLOBAL(0x005570E0, f32)
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)
@@ -53,9 +54,9 @@ RE_HOOK(0x004CC0E0, Radar_GetFlag);
 // How well the radar's heading matches the craft's: 1 within 10 degrees, fading out to 0 at 30.
 x87_ret __fastcall Radar_GetAlignment(const Radar* radar)
 {
-    const u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
-    f32 yaw_y = *(const f32*)(craft + 0xC);
-    f32 yaw_x = *(const f32*)(craft + 0x14);
+    const ObjFrame* craft = &g_GameConfig->obj->body.frame;
+    f32 yaw_y = craft->fwd.x;
+    f32 yaw_x = craft->fwd.z;
     x87_ret angle = Math_Atan2(yaw_y, yaw_x) * (x87_ret)57.29578f;
     if (radar->pointing == 0.0f)
         return 1.0f;
@@ -88,10 +89,10 @@ RE_HOOK(0x004CDDF0, Radar_UpdateTimers);
 // Draws the whole map anew at the craft's position.
 void __cdecl Radar_Reset(void)
 {
-    const f32* craft = *(f32* P32*)(g_GameConfig + 0x6C);
+    const HalVec3* craft = &g_GameConfig->obj->body.frame.pos;
     Radar* radar = g_Radar;
-    radar->row = (s32)((double)radar->scaleX * craft[0]) & ~1;
-    radar->column = (s32)((double)radar->scaleZ * craft[2]) & ~1;
+    radar->row = (s32)((double)radar->scaleX * craft->x) & ~1;
+    radar->column = (s32)((double)radar->scaleZ * craft->z) & ~1;
     if (g_LevelHasRooms != 0) {
         for (s32 i = -32; i < 32; i += 2)
             Radar_RoomRow(radar, radar->row + i);
@@ -303,7 +304,7 @@ RE_HOOK(0x004CB8E0, Radar_Load);
 // Scrolls the map toward the player, then draws the map, the pointer and the blips.
 void __fastcall Radar_Update(Radar* radar)
 {
-    const ObjFrame* frame = *(const ObjFrame* P32*)(g_GameConfig + 0x6C);
+    const ObjFrame* frame = &g_GameConfig->obj->body.frame;
     Radar_ClearBlips(radar);
     s32 x = (s32)((double)radar->scaleX * frame->pos.x) & ~1;
     s32 z = (s32)((double)radar->scaleZ * frame->pos.z) & ~1;

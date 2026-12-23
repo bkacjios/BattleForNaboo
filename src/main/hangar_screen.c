@@ -178,11 +178,11 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     flags |= 0x1001;
     if (inFlight) {
         g_LoopFlags = flags | 0x2000;
-        h_ViewFrame.pos = *(const HalVec3*)*(u8* P32*)((u8*)g_GameConfig + 0x6C);
+        h_ViewFrame.pos = g_GameConfig->obj->body.frame.pos;
         Hangar_Add(NULL);
-        u8* craft = *(u8* P32*)((u8*)g_GameConfig + 0x6C);
+        CraftObj* craft = g_GameConfig->obj;
         hangar = h_Count - 1;
-        Camera_StartFlyby(0, *(ObjId*)(craft + 0x2F8), (const ObjBody*)&h_ViewFrame);
+        Camera_StartFlyby(0, craft->id, (const ObjBody*)&h_ViewFrame);
         Sound_LoadSongGroup(0x31);
         Audio_LoadSong(0x31);
     } else {
@@ -283,21 +283,21 @@ RE_HOOK(0x004EA800, Hangar_Close);
 // The first frame with the craft models loaded: removes the player's craft and sets up the carousel.
 static void Enter(Hangar* h)
 {
-    u8* craft = *(u8* P32*)((u8*)g_GameConfig + 0x6C);
-    if (*(void* P32*)(craft + 0x84) != NULL) {
-        EngineGlow_Free(*(struct EngineGlow* P32*)(craft + 0x84));
-        *(void* P32*)(*(u8* P32*)((u8*)g_GameConfig + 0x6C) + 0x84) = NULL;
+    CraftObj* craft = g_GameConfig->obj;
+    if (craft->glow != NULL) {
+        EngineGlow_Free(craft->glow);
+        g_GameConfig->obj->glow = NULL;
     }
-    ModelInst* model = *(ModelInst* P32*)(*(u8* P32*)((u8*)g_GameConfig + 0x6C) + 0x30);
+    ModelInst* model = g_GameConfig->obj->inst;
     if (model != NULL) {
         Model_FreeInst(model);
-        *(ModelInst* P32*)(*(u8* P32*)((u8*)g_GameConfig + 0x6C) + 0x30) = NULL;
+        g_GameConfig->obj->inst = NULL;
         Obj_Get(g_PlayerObjIds[0])->inst = NULL;
     }
-    craft = *(u8* P32*)((u8*)g_GameConfig + 0x6C);
-    if (craft[0x118]) {
-        sndRemoveEmitter((SND_EMITTER*)(craft + 0x88));
-        *(*(u8* P32*)((u8*)g_GameConfig + 0x6C) + 0x118) = 0;
+    craft = g_GameConfig->obj;
+    if (craft->emitterOn) {
+        sndRemoveEmitter(&craft->emitter);
+        g_GameConfig->obj->emitterOn = 0;
     }
     Hangar_SetUpCarousel(h);
     h_SpeechDelay = 1.0f;

@@ -181,7 +181,7 @@ static void DeleteWith(EngineTrail* t, u32* ids, u8 flag)
 
 static ObjId CraftId(const EngineTrail* t)
 {
-    return *(const ObjId*)(*(u8* P32*)((u8*)t->craft + 0x6C) + 0x2F8);
+    return t->craft->obj->id;
 }
 
 // The trails of the boost (flag 2) and of level 3 (flag 4).
@@ -234,7 +234,7 @@ void __thiscall EngineTrail_Update(u8 player, f32 dt)
             t->applied = t->want;
         }
         if (coloured) {
-            f32 speed = *(const f32*)(*(u8* P32*)((u8*)t->craft + 0x6C) + 0x78);
+            f32 speed = t->craft->obj->speed;
             long double top = t->maxSpeed;
             u8 boost = 0;
             switch (t->craft->type) {
@@ -352,7 +352,7 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     }
     CraftVars* craft = (u32)player < 2 ? (&g_GameConfig)[player] : NULL;
     g->craft = craft;
-    g->speed = *(const f32*)(*(u8* P32*)((u8*)craft + 0x6C) + 0x78);
+    g->speed = craft->obj->speed;
     g->length = 1.0f;
     g->cruise = g_GameConfig->unk_70;
     g->top = g_GameConfig->unk_74;
@@ -416,7 +416,7 @@ void __fastcall EngineGlow_Stretch(EngineGlow* g, const HalVec3* velocity, f32 d
         }
         f32 angle = 0.0f;
         if (g->craft->type != 0xB) {
-            const HalVec3* up = (const HalVec3*)(*(u8* P32*)((u8*)g->craft + 0x6C) + 0x18);
+            const HalVec3* up = &g->craft->obj->body.frame.up;
             angle = (f32)((long double)hal_VecDot(k_ForwardAxis, up) * 90.0f);
         }
         HalVec3 axis, out;
@@ -488,7 +488,7 @@ void __fastcall EngineGlow_Update(EngineGlow* g, const HalVec3* velocity, f32 dt
                 u32 type = g->craft->type;
                 g->quiet = 0.0f;
                 u32 sound = type >= 1 && type <= 3 ? 0x60 : type == 9 ? 0x5F : 0x5E;
-                Sfx_PlayAt(*(const HalVec3* P32*)((u8*)g->craft + 0x6C), sound);
+                Sfx_PlayAt(&g->craft->obj->body.frame.pos, sound);
             }
             g->boosting = 1;
         }

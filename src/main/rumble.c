@@ -32,16 +32,16 @@ typedef struct Rumble {
 #define k_Strengths         RE_ARRAY(0x00533220, u16)       // [effect]
 
 // The variables of player n's craft, and the two words of the effect playing.
-static u8* CraftOf(Players* players, u32 n)
+static CraftObj* CraftOf(Players* players, u32 n)
 {
     CraftVars* craft = n < 2 ? players->craft[n] : NULL;
-    return *(u8* P32*)((u8*)craft + 0x6C);
+    return craft->obj;
 }
 
 void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
 {
-    u8* v = CraftOf(players, n);
-    if (!(*(const f32*)(v + 0x428) >= 0.5f))
+    CraftObj* v = CraftOf(players, n);
+    if (!(v->sinceTouch >= 0.5f))
         return;
     if ((g_LoopFlags & 0x11000) || g_Unk_543858 || g_InCutscene)
         return;
@@ -50,14 +50,14 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
         sdl_FFPlay((u32)effect);
     return;
 #endif
-    if (*(const s32*)(v + 0x41C) > effect && gsys_FFIsEffectValid(n))
+    if ((s32)v->unk_41c > effect && gsys_FFIsEffectValid(n))
         return;
-    int* id = (int*)(v + 0x418);
+    int* id = (int*)&v->unk_418;
     if (*id != -1)
         gsys_FFStopEffect(*id);
     *id = gsys_FFPlayEffect((u8)n, (u16*)&g_Rumbles[effect]);
     if (*id != -1)
-        *(s32*)(v + 0x41C) = effect;
+        v->unk_41c = effect;
 }
 RE_HOOK(0x004EF910, Players_Rumble);
 
@@ -66,23 +66,23 @@ void __thiscall Players_StopRumble(Players* players, u32 n)
 #ifdef RE_SDL
     sdl_FFStopAll();
 #endif
-    u8* v = CraftOf(players, n);
-    int* id = (int*)(v + 0x418);
+    CraftObj* v = CraftOf(players, n);
+    int* id = (int*)&v->unk_418;
     if (*id != -1) {
         gsys_FFStopEffect(*id);
         *id = -1;
-        *(s32*)(v + 0x41C) = 0;
+        v->unk_41c = 0;
     }
 }
 RE_HOOK(0x004EF9E0, Players_StopRumble);
 
 void __thiscall Players_InitRumble(Players* players, u32 n)
 {
-    u8* v = CraftOf(players, n);
+    CraftObj* v = CraftOf(players, n);
     gsys_FFStopAll(0);
     gsys_FFStub_424d00();
-    *(int*)(v + 0x418) = -1;
-    *(s32*)(v + 0x41C) = 0;
+    v->unk_418 = -1;
+    v->unk_41c = 0;
     u16 type = k_Types[n], count = k_Counts[n];
     for (int i = 0; i < RUMBLES; i++) {
         Rumble* r = &g_Rumbles[i];
