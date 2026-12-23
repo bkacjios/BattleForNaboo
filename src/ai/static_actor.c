@@ -819,7 +819,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 break;
             }
             if (Unk_4E63A0_InSet((u32)a))
-                Cutscene_StartIntro((u8*)a);
+                Cutscene_StartIntro(a);
         }
         if (s->model->scrollSet == 2)
             *(u32*)(damage + 0x1c) = 0x72;
