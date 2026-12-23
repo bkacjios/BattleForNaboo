@@ -21,17 +21,17 @@
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
 
 // The largest of the object's three scales.
-static f32 LargestScale(const u8* def)
+static f32 LargestScale(const LevelActor* actor)
 {
-    const f32* s = (const f32*)(def + 0x28);
+    const f32* s = &actor->scale.x;
     f32 m = !(s[1] >= s[0]) ? s[0] : s[1];
     return m > s[2] ? m : s[2];
 }
 
 // A given size, or one from the object's largest scale.
-static f32 SizeOr(f32 given, const u8* def)
+static f32 SizeOr(f32 given, const LevelActor* actor)
 {
-    return given > 0.0f ? given : LargestScale(def);
+    return given > 0.0f ? given : LargestScale(actor);
 }
 
 void __fastcall Wreck_Sound(const HalVec3* pos)
@@ -77,10 +77,10 @@ RE_HOOK(0x004EE4B0, Wreck_Cluster);
 void __fastcall Wreck_Explode(GameObj* obj, void* mem)
 {
     (void)obj;
-    const u8* rec = *(const u8* P32 const*)mem;
-    const WreckDef* def = (const WreckDef*)rec;
-    const HalVec3* pos = (const HalVec3*)(rec + 0x10);
-    const f32* scale = (const f32*)(rec + 0x28);
+    const WreckDef* def = *(const WreckDef* P32 const*)mem;
+    const LevelActor* rec = (const LevelActor*)def;
+    const HalVec3* pos = &rec->pos;
+    const HalVec3* scale = &rec->scale;
     if (def->explode) {
         f32 size = def->explosionSize;
         if (!(size > 0.0f)) {
@@ -110,9 +110,9 @@ void __fastcall Wreck_Explode(GameObj* obj, void* mem)
             body.frame.up = (HalVec3){ 0.0f, 1.0f, 0.0f };
             body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
             HalVec3 size;
-            size.x = (f32)((long double)scale[0] * 1.5f);
-            size.y = (f32)((long double)scale[1] * 1.5f);
-            size.z = (f32)((long double)scale[2] * 1.5f);
+            size.x = (f32)((long double)scale->x * 1.5f);
+            size.y = (f32)((long double)scale->y * 1.5f);
+            size.z = (f32)((long double)scale->z * 1.5f);
             Sfx_SpawnGlow(&body, &size, def->flashSeconds, 3.0f, NULL, 0xFFFF);
         } else {
             u32 type = (def->flashOnGround ? 0x8000u : 0u) | (def->flashKind != 0 ? 1u : 2u);
@@ -146,7 +146,7 @@ static void TakeDamage(GameObj* obj)
 s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
 {
     struct {
-        const u8* P32 def;
+        const WreckDef* P32 def;
         u32 unk_04;
         f32 delay;
     }* m = obj->mem;
@@ -179,7 +179,7 @@ RE_HOOK(0x004EDE50, Wreck_Handler);
 
 typedef struct RuinMem {
     u32 unk_00;
-    const u8* P32 def;
+    const RuinDef* P32 def;
     f32 delay;
     ObjFrame frame;                 // +0c
     HalVec3 scale;                  // +30
@@ -189,10 +189,10 @@ void __fastcall Ruin_Effects(GameObj* obj, void* mem)
 {
     (void)obj;
     const RuinMem* m = mem;
-    const u8* rec = m->def;
-    const RuinDef* def = (const RuinDef*)rec;
-    const f32* scale = (const f32*)(rec + 0x28);
-    HalVec3 pos = *(const HalVec3*)(rec + 0x10);
+    const RuinDef* def = m->def;
+    const LevelActor* rec = (const LevelActor*)def;
+    const HalVec3* scale = &rec->scale;
+    HalVec3 pos = rec->pos;
     ObjId owner = 0xFFFF;
     // Quirk: without an object to follow, the original passes whatever its stack holds as the frame for the craft
     // smoke; here there is none.
@@ -215,11 +215,11 @@ void __fastcall Ruin_Effects(GameObj* obj, void* mem)
         Craft_SpawnSmoke(owner, frame, def->craftSmokeLife, def->craftSmokeRate, SizeOr(def->craftSmokeSize, rec));
     if (def->splash && g_HasGround) {
         pos.y = (f32)Sfx_GroundHeight(1, pos.x, pos.z);
-        long double wide = (long double)(!(scale[2] >= scale[0]) ? scale[0] : scale[2]) * 0.008f;
+        long double wide = (long double)(!(scale->z >= scale->x) ? scale->x : scale->z) * 0.008f;
         f32 end = (f32)wide;
         long double v = wide * def->splashStart;
         f32 start = v > 0.0001f ? (f32)v : 0.0001f;
-        v = (long double)scale[1] * 0.5f;
+        v = (long double)scale->y * 0.5f;
         f32 spin = v < 0.0001f ? 0.0001f : (f32)v;
         v = (long double)spin * def->splashHeight;
         f32 height = v < 0.0001f ? 0.0001f : (f32)v;
@@ -239,7 +239,7 @@ void __fastcall Ruin_Effects(GameObj* obj, void* mem)
         f32 rise = def->dustRise;
         if (!(rise > 0.0001f))
             rise = 0.0001f;
-        long double v = (long double)(!(scale[2] >= scale[0]) ? scale[0] : scale[2]) * 0.008f;
+        long double v = (long double)(!(scale->z >= scale->x) ? scale->x : scale->z) * 0.008f;
         f32 size = v > 0.00001f ? (f32)v : 0.00001f;
         Sfx_SpawnDustPuff(&pos, size, rise);
     }
@@ -251,13 +251,12 @@ s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)
     RuinMem* m = obj->mem;
     switch ((u16)msg) {
     case 1: {
-        const u8* rec = data;
-        m->def = rec;
-        m->delay = ((const RuinDef*)data)->delay;
-        m->frame.pos = *(const HalVec3*)(rec + 0x10);
-        const f32* rot = (const f32*)(rec + 0x1C);
-        Frame_SetRotation(&m->frame, rot[0], rot[1], rot[2]);
-        m->scale = *(const HalVec3*)(m->def + 0x28);
+        const LevelActor* rec = data;
+        m->def = data;
+        m->delay = m->def->delay;
+        m->frame.pos = rec->pos;
+        Frame_SetRotation(&m->frame, rec->euler.x, rec->euler.y, rec->euler.z);
+        m->scale = ((const LevelActor*)m->def)->scale;
         obj->frame = &m->frame;
         List_Insert(g_FadingList, obj);
         return 1;

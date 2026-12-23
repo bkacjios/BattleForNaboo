@@ -208,13 +208,13 @@ void __cdecl Menu_ReloadPictures(void)
 }
 RE_HOOK(0x004C0BA0, Menu_ReloadPictures);
 
-// The patch of a font: eight characters take the look of the eight behind them, one is moved and one made narrow.
+// The patch of a font: the "'" is the ',' moved up, and the space gets its own width.
 static void PatchFont(Font* font, u8 offset, u8 advance)
 {
-    u8* table = (u8*)font->table;
-    hal_MemCopy(table + 0x138, table + 0x160, 8);
-    table[0x13C] = offset;
-    table[0x105] = advance;
+    FontGlyph* glyphs = font->table->glyphs;
+    hal_MemCopy(&glyphs[39], &glyphs[44], sizeof(FontGlyph));
+    glyphs[39].yOffset = (s8)offset;
+    glyphs[32].advance = (s8)advance;
 }
 
 // The fonts of the page, and the text in the corner while the input is locked.

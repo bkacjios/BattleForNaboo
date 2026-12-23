@@ -19,6 +19,7 @@
 #include "main/score.h"
 #include "main/sfx.h"
 #include "main/textset.h"
+#include "craft/craft_vars.h"
 #include "craft/secondary.h"
 #include "musyx/lib.h"
 #include "weapons/weapons.h"
@@ -110,14 +111,19 @@ enum { LOOPMODE_PAUSED = 5 };
 #define g_KeyboardBuffer  RE_ADDR(0x00542A20)
 #define g_MouseBuffer     RE_ADDR(0x00542F58)
 #define g_Gravity         RE_GLOBAL(0x005423F0, f32)
-#define g_StartActor      RE_GLOBAL(0x00543800, u8* P32)
+// The level record of the player's start.
+typedef struct StartActor {
+    u8 actor[0x70];         // LevelActor
+    u32 script;             // offset of the level's script from here
+} StartActor;
+#define g_StartActor      RE_GLOBAL(0x00543800, StartActor* P32)
 #define g_ModelChromeMaterial RE_GLOBAL(0x00543D34, u16)       // 0xffff = none
 #define g_ModelEnvMaterial RE_GLOBAL(0x00543D3C, u16)
 #define g_PlayersPtr      RE_ADDR(0x0054C558)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)             // [2]
 #define g_PlayerLives     RE_GLOBAL(0x0054C710, s32)
-#define g_GameConfig      RE_GLOBAL(0x0054C700, u8* P32)
-#define g_LevelFile       RE_GLOBAL(0x0054C4B8, u8* P32)
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_LevelFile       RE_GLOBAL(0x0054C4B8, LevelFile* P32)
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
 #define g_LightSet        RE_GLOBAL(0x0055B618, struct LightSet* P32)
 #define g_Unk_55B6FC      RE_GLOBAL(0x0055B6FC, f32)
@@ -149,7 +155,7 @@ RE_FUNC(0x004896F0, void, __fastcall, Players_Init, (void* p));
 RE_FUNC(0x0048A580, void*, __thiscall, Players_Create, (void* p, u32 n, u32 craft));
 RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* p, s32 n));
 RE_FUNC(0x0048ACD0, void, __thiscall, Players_Remove, (void* p, s32 n));
-RE_FUNC(0x0048DFF0, void, __fastcall, Craft_GetHudFrame, (u8* config, f32* out));
+RE_FUNC(0x0048DFF0, void, __fastcall, Craft_GetHudFrame, (CraftVars* config, f32* out));
 RE_FUNC(0x004E2C70, void, __fastcall, Craft_DrawHud, (u8 unit, DrawView* views, f32* frame));
 RE_FUNC(0x0043F420, u32, __fastcall, Script_Run, (u8* script, u8 a, u32 b, u32 c));
 // AI, camera, songs
@@ -446,13 +452,13 @@ void __cdecl GameLoop_Init(void)
     sprintf(name, "level/l%02d", g_StartLevel);
     L3d_Load(name);
     Unk_448E50();
-    g_StartActor = (u8*)L3d_FindByName("player_StartPosition");
+    g_StartActor = (StartActor*)L3d_FindByName("player_StartPosition");
     Unk_457EE0();
-    g_LevelScript = g_StartActor + *(u32*)(g_StartActor + 0x70);
+    g_LevelScript = (u8*)g_StartActor + g_StartActor->script;
     if (g_LevelHasRooms)
-        Room_SetStart((const ObjFrame*)(g_StartActor + 0x10));
+        Room_SetStart((const ObjFrame*)&((LevelActor*)g_StartActor)->pos);
     if (g_HasGround)
-        Ground_SetStart((const HalVec3*)(g_StartActor + 0x10));
+        Ground_SetStart(&((LevelActor*)g_StartActor)->pos);
     Stream_StartThread();
     Music_StartLevel();
     Unk_44BFB0();
@@ -460,7 +466,7 @@ void __cdecl GameLoop_Init(void)
     Players_Init((void*)g_PlayersPtr);
     Players_Create((void*)g_PlayersPtr, 0, g_StartLevel < 20 ? g_StartCraft[g_StartLevel] : 4);
     ObjId player = g_PlayerObjIds[0];
-    *(ObjId*)((u8*)L3d_FindByName("player_StartPosition") + 0x38) = player;
+    L3d_FindByName("player_StartPosition")->objId = player;
     Camera_Start(0, 1, player);
     Audio_UpdateListener();
     Sound_AllowAmbient();
@@ -816,7 +822,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
         Unk_4DD2B0(msg);
     Sound_UpdateReverb(msg->dt);
     Sound_KeepAmbient();
-    Zone_UpdateList(g_StartActor, *(const HalVec3* P32*)(g_GameConfig + 0x6c));
+    Zone_UpdateList(g_StartActor, *(const HalVec3* P32*)((u8*)g_GameConfig + 0x6c));
     if (!g_InCutscene)
         Spawn_Update();
     Camera_Update(dt);
@@ -869,7 +875,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
         }
     }
     Subtitles_Draw(dv->view);
-    if (!g_InCutscene && (g_LoopFlags & LOOP_UNK1000) == 0 && (*(u32*)(g_GameConfig + 0x120) & 0x100000) == 0) {
+    if (!g_InCutscene && (g_LoopFlags & LOOP_UNK1000) == 0 && (g_GameConfig->unk_120 & 0x100000) == 0) {
         f32 frame[12];
         Craft_GetHudFrame(g_GameConfig, frame);
         Craft_DrawHud(0, dv, frame);
@@ -1037,11 +1043,11 @@ void __cdecl GameLoop_Run(void)
     if (g_StartLevel != 13)
         g_Stats.bonusActors = 0;
     g_Stats.time = (s32)((long double)g_Time + 3.45f);
-    s32 count = *(s32*)(g_LevelFile + 0x50);
-    u8* P32* actors = *(u8* P32* P32*)(g_LevelFile + 0x54);
+    s32 count = (s32)g_LevelFile->numById;
+    LevelActor* P32* actors = g_LevelFile->byId;
     for (s32 i = 0; i < count; i++) {
-        const u8* a = actors[i];
-        if (a[2] == 0 && (*(u32*)(a + 0x3c) & 0x1000) && *(s32*)(a + 0x40) >= 1)
+        const LevelActor* a = actors[i];
+        if (a->state == 0 && (a->flags & 0x1000) && a->value >= 1)
             g_Stats.bonusActors++;
     }
     if (g_StartLevel == 12) {

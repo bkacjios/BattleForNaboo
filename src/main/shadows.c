@@ -46,7 +46,7 @@ void __fastcall Shadow_LoadTexture(u32 kind)
     HalTexInfo* info = (HalTexInfo*)(data + 4);
     Bitmap_Relocate(info, info);
     HalMaterial material;
-    *(u32*)(data + 0x34) |= 0x20000000;
+    info->flags |= 0x20000000;
     material.flags = 1;
     material.name[0] = 0;
     g_ShadowTextures[kind] = hal_MaterialCreateAuto(&material, info, 0);

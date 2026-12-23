@@ -1,6 +1,7 @@
 // HUD: the handler of the display object. It loads the pictures, keeps the icons, the ammunition and the lives up to
 // date, puts the sprites into the view and draws the wipe between two scenes.
 #include "re/hook.h"
+#include "craft/craft_vars.h"
 #include "main/score.h"
 #include "main/radar.h"
 #include "main/object.h"
@@ -14,7 +15,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define g_HudCraft       RE_ARRAY(0x0054C700, u8* P32)         // [2] CraftVars
+#define g_HudCraft       RE_ARRAY(0x0054C700, CraftVars* P32)         // [2] CraftVars
 #define g_HudLives       RE_GLOBAL(0x0054C710, s32)
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)        // colour of the wipe; alpha set: the wipe closes
 #define g_RadarAlpha     RE_GLOBAL(0x005570D4, f32)
@@ -34,7 +35,6 @@
 #define g_WeaponColours  RE_ARRAY(0x00531B50, u32)         // rgba
 
 RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
-RE_FUNC(0x00482B20, u32, __fastcall, Actor_LoadCraftModel, (const char* name));
 
 enum { SPRITE_SHOWN = 0x2400003 };
 
@@ -58,7 +58,7 @@ static f32 Floor(f32 v)
     return v > 0.0f ? whole : (f32)(i - 1);
 }
 
-static u8* PlayerCraft(const Hud* hud)
+static CraftVars* PlayerCraft(const Hud* hud)
 {
     return hud->player < 2 ? g_HudCraft[hud->player] : NULL;
 }
@@ -160,7 +160,7 @@ static void Create(GameObj* obj)
     hud->pictures[1] = 0xffff;
     hud->pictures[2] = 0xffff;
     g_PictureTiles = hud->pictures;
-    hud->craftType = RE_AT(PlayerCraft(hud) + 0x118, s32);
+    hud->craftType = PlayerCraft(hud)->type;
     strcpy(name, g_CraftPictures[hud->craftType]);
     u32 scaled = Hud_CopyName(name, NULL, 0) != 0;
     Menu_LoadTextureSet(name, 1, 1, 0, 0, 0x800);
@@ -238,7 +238,7 @@ static void Destroy(Hud* hud)
 static void UpdateIcons(Hud* hud)
 {
     char name[20];
-    s32 type = RE_AT(PlayerCraft(hud) + 0x118, s32);
+    s32 type = PlayerCraft(hud)->type;
     if (hud->craftType != type) {
         hud->craftType = type;
         strcpy(name, g_CraftPictures[type]);
@@ -291,7 +291,7 @@ static void UpdateLives(Hud* hud, u32 ticks)
 
 static void UpdateAmmo(Hud* hud)
 {
-    s32 ammo = RE_AT(RE_AT(PlayerCraft(hud) + 0x6c, u8* P32) + 0x150, s32);
+    s32 ammo = RE_AT(RE_AT((u8*)PlayerCraft(hud) + 0x6c, u8* P32) + 0x150, s32);
     if (ammo > 99)
         ammo = 99;
     hud->ammoDigits[0] = hud->digits[ammo / 10];

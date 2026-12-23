@@ -12,38 +12,6 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 
-enum { LETTERS = 29 };
-
-typedef struct WheelPoly {
-    u32 type;                   // +0x00
-    u32 mode;
-    u32 texture;                // +0x08 material << 16
-    u16 vertex[4];              // +0x0c
-    u16 uv[4][2];               // +0x14
-    u32 colour[4];              // +0x24
-    u16 normal;                 // +0x34
-    u16 unk_36;
-} WheelPoly;
-_Static_assert(sizeof(WheelPoly) == 0x38, "WheelPoly");
-
-// Everything of the wheel in one block: two nodes with one object each, the front and the back of the letters.
-typedef struct Wheel {
-    HalNode     node[2];                // +0x000
-    HalNodeData data[2];                // +0x020
-    HalObject   object[2];              // +0x088
-    HalMesh     mesh[2];                // +0x128
-    WheelPoly   poly[2][LETTERS];       // +0x148
-    s16         vertex[LETTERS * 4][4]; // +0xdf8 in 1/256
-    HalVec3     normal[LETTERS];        // +0x1198
-    f32         speed;                  // +0x12f4 degrees a second
-    f32         angle;                  // +0x12f8
-    f32         pulse;                  // +0x12fc time of the chosen letter's swelling
-    f32         x, y, tilt, scale;      // +0x1300
-    u8          letter;                 // +0x1310 the one at the front, 0xff: none yet
-    u8          unk_1311[3];
-} Wheel;
-_Static_assert(sizeof(Wheel) == 0x1314, "Wheel");
-
 #define g_Wheel             RE_GLOBAL(0x00556EE0, Wheel* P32)
 #define g_WheelLightDir     RE_GLOBAL(0x00531300, HalVec3)
 #define g_WheelLight        RE_GLOBAL(0x00531330, HalLight)
@@ -126,17 +94,17 @@ void __stdcall Wheel_Create(f32 x, f32 y, f32 tilt, f32 scale)
         HalObject* obj = &w->object[i];
         obj->prims = &w->mesh[i];
         obj->verts = w->vertex;
-        obj->numVerts = LETTERS * 4;
-        obj->numNormals = LETTERS;
+        obj->numVerts = WHEEL_LETTERS * 4;
+        obj->numNormals = WHEEL_LETTERS;
         w->mesh[i].polys = (u32*)w->poly[i];
-        w->mesh[i].numPolys = LETTERS;
+        w->mesh[i].numPolys = WHEEL_LETTERS;
     }
     w->object[0].normals = w->normal;     // only the front is lit
     w->object[0].lights = &g_WheelLight;
     w->object[0].flags = 0x06C60102;
     w->object[1].flags = 0x06D60000;
 
-    for (u32 i = 0; i < LETTERS; i++) {
+    for (u32 i = 0; i < WHEEL_LETTERS; i++) {
         WheelPoly* front = &w->poly[0][i];
         WheelPoly* back = &w->poly[1][i];
         front->type = back->type = 0x5E;
@@ -260,8 +228,8 @@ u8 __fastcall Wheel_Update(u8 input, u8 pulse, f32 visibility)
     }
 
     u8 letter = (u8)(s32)(fmod((double)((long double)w->angle + 270.04028f), 360.0) * 0.08055555555555556 + 0.75);
-    if (letter >= LETTERS)
-        letter -= LETTERS;
+    if (letter >= WHEEL_LETTERS)
+        letter -= WHEEL_LETTERS;
     if (letter != w->letter) {
         if (w->letter != 0xFF) {
             Wheel_PlaceLetter(w->letter, 1.0f);

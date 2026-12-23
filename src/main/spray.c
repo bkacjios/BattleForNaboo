@@ -3,16 +3,14 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/random.h"
+#include "main/sfx_local.h"
 #include "main/spray.h"
 
 enum { SPRAYS = 32, SPRAY_POINTS = 32 };
 
 typedef struct SprayObj {
-    u8 unk_00[0x14];
-    u8* P32 objectPtr;                  // +14
-    u8* P32 object;                     // +18
-    u8 unk_1c[0x30];
-    u8 obj[0x50];                   // +4c HalObject
+    u8 unk_00[8];
+    FxLink link;                    // +08
     u8 prim[0x80];                  // +9c
 } SprayObj;                         // 0x11c
 _Static_assert(sizeof(SprayObj) == 0x11c, "SprayObj");
@@ -46,10 +44,10 @@ void* __cdecl Spray_Alloc(void)
     memset(pool, 0, SPRAYS * sizeof(SprayObj) + 4);
     for (int i = 0; i < SPRAYS; i++) {
         SprayObj* s = &pool[i];
-        s->objectPtr = (u8*)&s->object;
-        s->object = s->obj;
-        *(void* P32*)(s->obj + 0x20) = s->prim;
-        *(u32*)(s->obj + 8) = 0x320200;
+        s->link.unk_0c = &s->link.object;
+        s->link.object = &s->link.obj;
+        s->link.obj.prims = s->prim;
+        s->link.obj.flags = 0x320200;
     }
     g_SprayPoints = gsys_malloc(SPRAY_POINTS * sizeof(SprayPoint), 0);
     Spray_RandomPoints(g_SprayPoints, SPRAY_POINTS, 0.0f, 10.0f);

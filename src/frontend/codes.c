@@ -30,7 +30,7 @@ enum { KEY_UP = 0x800, KEY_DOWN = 0x400 };
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Cheats       RE_GLOBAL(0x00543074, u32)
 #define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
-#define g_Wheel             RE_GLOBAL(0x00556EE0, u8* P32)
+#define g_Wheel             RE_GLOBAL(0x00556EE0, Wheel* P32)
 #define g_CodePictures      RE_ARRAY(0x0052F230, Picture)       // [18]
 #define g_CodeRects         RE_ARRAY(0x0052F398, MenuRect)      // [18]
 #define g_CodeAnims         RE_ARRAY(0x0052F4B8, MenuAnim)      // [9]
@@ -42,7 +42,7 @@ enum { KEY_UP = 0x800, KEY_DOWN = 0x400 };
 #define g_HintFade          RE_GLOBAL(0x00555D54, f32)          // of the text about the wheel
 #define g_CodeItem          RE_GLOBAL(0x00555D58, u32)
 
-#define WHEEL_SPEED         (*(const f32*)(g_Wheel + 0x12f4))   // degrees a second
+#define WHEEL_SPEED         (g_Wheel->speed)   // degrees a second
 
 u8 __cdecl Codes_Run(void);
 void __fastcall Codes_UpdateType(u32* state);

@@ -9,6 +9,7 @@
 #include "main/frame.h"
 #include "main/hal_helper.h"
 #include "main/gameloop.h"
+#include "craft/craft_vars.h"
 #include "craft/secondary.h"
 #include "musyx/lib.h"
 #include "gsys/gsys.h"
@@ -18,7 +19,7 @@
 #include <math.h>
 #include <string.h>
 
-#define g_GameConfigs    RE_ARRAY(0x0054C700, u8* P32)         // [2] players
+#define g_GameConfigs    RE_ARRAY(0x0054C700, CraftVars* P32)       // [2] players
 #define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
@@ -27,7 +28,7 @@
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-#define g_GameConfig     RE_GLOBAL(0x0054C700, u8* P32)
+#define g_GameConfig     RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
 #define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)
 #define g_HealthRampLow  RE_ARRAY(0x00531B74, u8)          // two colours, 8 bytes apart
@@ -127,11 +128,11 @@ RE_HOOK(0x004CB7D0, Hud_SetValue);
 // The player's craft's health as a fraction of full health.
 x87_ret __fastcall Hud_GetHealth(u32 player)
 {
-    const u8* craft = *(u8* P32*)((player < 2 ? g_GameConfigs[player] : NULL) + 0x6C);
+    const u8* craft = *(u8* P32*)((u8*)(player < 2 ? g_GameConfigs[player] : NULL) + 0x6C);
     f32 health = *(const f32*)(craft + 0x34);
     if (!(health > 0.0f))
         return 0.0f;
-    x87_ret full = *(const f32*)(g_GameConfigs[0] + 0xEC);
+    x87_ret full = g_GameConfigs[0]->unk_EC;
     if ((g_ConfigFlags >> 1) & 1)
         full *= (x87_ret)0.9090909f;
     return (x87_ret)health / full;
@@ -154,7 +155,7 @@ RE_HOOK(0x004CB890, Hud_FindIcon);
 // Fills one of the display's sprites. x and y are in a 320 by 448 screen unless flags has 2, scale unless it has 1.
 void __fastcall Hud_SetSprite(Hud* hud, u32 index, u16* indices, s16 (*verts)[2], f32 x, f32 y, f32 scale, u32 flags)
 {
-    HudSprite* s = (HudSprite*)((u8*)hud + 0x44 + index * sizeof(HudSprite));
+    HudSprite* s = &hud->sprites[index];
     f32 sx = (f32)((long double)App_GetVideoSize(0) * 0.003125f);
     long double sy = (long double)App_GetVideoSize(1) * 0.002232143f;
     s->next = NULL;
@@ -182,7 +183,7 @@ void __fastcall Hud_SetSprite(Hud* hud, u32 index, u16* indices, s16 (*verts)[2]
     if (px != 0.0f)                         // wide screens: the left part to the left edge, the radar to the right one
         s->x += (f32)(px < 0.0f ? -screen_SideWidth() : screen_SideWidth());
 #endif
-    memset((u8*)hud + 0x3a4 + index * 4, 0xFF, 4);
+    memset(hud->colors[index], 0xFF, 4);
 }
 RE_HOOK(0x004C8E90, Hud_SetSprite);
 
@@ -240,8 +241,8 @@ RE_HOOK(0x004C9000, Hud_UpdateHealth);
 // Colours the indicator of the charging secondary weapon.
 void __fastcall Hud_UpdateCharge(Hud* hud)
 {
-    u8* config = g_GameConfig;
-    if (config != NULL && *(u32*)(config + 0x110) == 1) {
+    CraftVars* config = g_GameConfig;
+    if (config != NULL && config->unk_110 == 1) {
         long double charge = Secondary_GetCharge(0);
         for (s32 i = 0; i < 3; i++) {
             s32 from = g_ChargeColours[i], to = g_ChargeColours[4 + i];
@@ -255,9 +256,9 @@ RE_HOOK(0x004C93C0, Hud_UpdateCharge);
 // Picks the weapon pictures that go with the player's craft and upgrades.
 void __fastcall Hud_ChooseCraftIcons(Hud* hud)
 {
-    u8* config = g_GameConfig;
+    CraftVars* config = g_GameConfig;
     u8 a = 0, b = 0;
-    switch (*(u32*)(config + 0x110)) {
+    switch (config->unk_110) {
     case 1:
         a = 4;
         break;
@@ -295,7 +296,7 @@ void __fastcall Hud_ChooseCraftIcons(Hud* hud)
         b = 2;
         break;
     }
-    if (config != NULL && *(u32*)(config + 0x118) == 0xB)
+    if (config != NULL && config->type == 0xB)
         a = 8;
     hud->unk_814 = a;
     hud->unk_815 = b;
@@ -961,8 +962,7 @@ static void DrawScreen(ModelView* views, Hud* hud)
         }
     }
     if (hud->chrome != NULL) {
-        // The views are followed by the frame's time.
-        g_ChromePhase = (f32)((long double)g_ChromePhase + *(const f32*)((const u8*)views + 0x290));
+        g_ChromePhase = (f32)((long double)g_ChromePhase + ((const DrawMsg*)views)->dt);
         hud->chrome->object->lights = (struct HalLight*)g_MenuLight;
         long double t = (long double)g_ChromePhase * 0.800000011920929;
 #ifdef RE_FIXES
@@ -1017,7 +1017,7 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
     }
     PrintItems(hud, &m, sy);
 
-    s32 height = *(const s16*)(*(const u8* P32 const*)views + 0x12);
+    s32 height = views->view->height;
     f32 margin = hal_Rounded((long double)height * 0.25641024f);
     if (hud->page == 0 && m.bottom == 0)
         m.bottom = (s32)hud->unk_478;
@@ -1036,9 +1036,8 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
         HudSprite* tail = head;
         while (tail->next != NULL)
             tail = tail->next;
-        u8* view = *(u8* P32*)views;
-        tail->next = *(HudSprite* P32*)(view + 8);
-        *(HudSprite* P32*)(*(u8* P32*)views + 8) = head;
+        tail->next = (HudSprite*)views->view->overlays;
+        views->view->overlays = (HalBitmap*)head;
     }
     DrawScreen(views, hud);
 }
