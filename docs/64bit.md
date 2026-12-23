@@ -50,3 +50,17 @@ the plugin can go when no `P32` is left.
    clears.
 
 The first two change only the notation, so `tools/same_code.py` must find the same machine code.
+"Only registers or order" is no proof: look at those functions too when a structure has changed, and run `tests/run.sh`, which
+compares them with the original.
+
+### Where it stands
+
+| Step | State |
+|---|---|
+| 1. Variables | about 260 made; left are some 40, mostly tables with starting values (texts, names) and the ground map |
+| 2. Fields | done, but for what has no structure: script bytes, vertex data, packed colours, display-list bytes, buffers |
+| 3. Structures | to do |
+
+Step 3 has to decide what to do with pointers that are written into loaded files: the level file (actors, paths, zones, cutscenes),
+animations, the ground map, model packages and bitmaps, and the sound directory (`SDIR_ENTRY.addr`). `AiRec.move` is a block of
+bytes that must grow, and some 15 tables of MusyX need storage of their own.
