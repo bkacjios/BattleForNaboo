@@ -52,7 +52,17 @@ typedef struct AiPathBlock {
     f32 start;                  /* +0x18 fraction of the length */
     f32 bankArg;                /* +0x1c */
     f32 height;                 /* +0x20 above the ground, 0 = none */
+    u32 unk_24;
 } AiPathBlock;
+RE_LAYOUT(AiPathBlock, 0x28);
+
+// The level actor's block of the moves away from a hit (Actor_GetBlock4823A0).
+typedef struct AiDodgeBlock {
+    f32 boost;                  /* +0x00 amount */
+    f32 boostTime;              /* +0x04 */
+    f32 jink;                   /* +0x08 distance */
+    f32 jinkTime;               /* +0x0c */
+} AiDodgeBlock;
 
 // A level actor run when an object reaches its path event: type 0x11 flag, counter and script, 0x12 speed,
 // 0x13 orientation.

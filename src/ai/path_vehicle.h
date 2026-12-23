@@ -52,12 +52,12 @@ _Static_assert(sizeof(AiPathVehicle) == 0xac, "AiPathVehicle");
 
 // The ground shadow of each kind, at 0x527CE0.
 typedef struct PathVehicleShadow {
-    f32 alpha;                  // +00 0: no shadow
-    f32 fadeHeight;             // +04
+    f32 fadeHeight;             // +00 0: no shadow
+    f32 sunFactor;              // +04
     f32 width;                  // +08 times the radius: the length argument of GroundShadow_Create
     f32 length;                 // +0c times the radius: its width argument
-    f32 unk_10;
-    f32 unk_14;
+    f32 offsetForward;          // +10
+    f32 alpha;                  // +14
     u16 texture;                // +18
     u16 unk_1a;
 } PathVehicleShadow;            // 0x1c

@@ -52,7 +52,7 @@ u8 __fastcall StaticActor_TakeSlot(u32 index)
     g_StaticPool->slots[next].inst = inst;
     inst->flags |= INSTF_KEEPSPHERE;
     inst->unk_0e = g_StaticTable[index].room;
-    Model_SetColor(inst, (u8*)&a->unk_44);
+    Model_SetColor(inst, a->colour);
     StaticActor_Matrix(g_StaticTable[index].model, a, &inst->nodes[0].node.data->local);
     if (a->type == 0x08)
         StaticActor_Handler08(index, STATICMSG_CREATE, a);
@@ -160,7 +160,7 @@ void __cdecl StaticActors_InitTable(void)
                 if (!(k >= 0.0f))
                     k = 0.0f;
             }
-            u8* colour = (u8*)&a->unk_44;
+            u8* colour = a->colour;
             for (s32 c = 0; c < 3; c++) {
                 s32 v = (s32)(g_ShadeScale * k + (s32)g_ShadeBase[c]);
                 colour[c] = (u8)(v > 0xff ? 0xff : v);
@@ -295,7 +295,7 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt)
                 if (a->unk_49[0] == 0 && !StaticActor_TakeSlot(index))
                     continue;
                 StaticSlots_Touch(g_StaticPool->lru, a->unk_49[0] - 1, STATIC_NUM_SLOTS);
-                u8* colour = (u8*)&a->unk_44;
+                u8* colour = a->colour;
                 colour[3] = 0xff;
                 StaticSlot* slot = &g_StaticPool->slots[a->unk_49[0] - 1];
                 Model_SetColor(slot->inst, colour);
@@ -365,7 +365,7 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt)
         u8 alpha = 0xff;
         if (dist2 >= near)
             alpha = (u8)(0xff - (s32)(((long double)dist2 - near) * 255.0f / ((long double)far - near)));
-        u8* colour = (u8*)&a->unk_44;
+        u8* colour = a->colour;
         if (colour[3] != alpha) {
             colour[3] = alpha;
             Model_SetColor(slot->inst, colour);

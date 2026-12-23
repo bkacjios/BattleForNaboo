@@ -88,6 +88,21 @@ typedef struct AiScriptCall {
     u8 unk_09[3];
 } AiScriptCall;                 /* 0x0c */
 
+// The level actor's weapon block (Actor_GetBlock482440).
+typedef struct AiWeaponDef {
+    u32 targetId;               /* +0x00 fixed target actor */
+    f32 coneDeg;                /* +0x04 as in Ai_InitTargeting */
+    f32 range;                  /* +0x08 */
+    f32 coneDeg2;               /* +0x0c */
+    f32 range2;                 /* +0x10 */
+    f32 period;                 /* +0x14 as in AiGun_Setup */
+    s32 shots;                  /* +0x18 */
+    f32 variance;               /* +0x1c */
+    f32 turnRate;               /* +0x20 of the aim, as in Ai_TurnToTarget; 0 none */
+    f32 pause;                  /* +0x24 */
+} AiWeaponDef;
+RE_LAYOUT(AiWeaponDef, 0x28);
+
 // The hit message as far as Ai_Damage reads it.
 typedef struct AiHitMsg {
     u32 unk_00;
