@@ -8,7 +8,7 @@
 #include "world/l3d.h"
 #include "main/frame_step.h"
 
-enum { AI_PAGE_SLOTS = 4, AI_PAGE_SIZE = 0x9f0 };
+enum { AI_PAGE_SLOTS = 4 };
 
 // Records take 1 to 4 slots of a page.
 typedef struct AiPage {
@@ -19,7 +19,7 @@ typedef struct AiPage {
     struct AiPage* P32 next;        /* +0x0c */
     u8 slots[AI_PAGE_SLOTS][sizeof(AiRec)];
 } AiPage;
-_Static_assert(sizeof(AiPage) == AI_PAGE_SIZE, "AiPage");
+_Static_assert(sizeof(AiPage) == 0x9f0, "AiPage");
 
 #define g_AiFreePages       RE_GLOBAL(0x005485FC, AiPage* P32)      // pages with a free slot
 #define g_AiFullPages       RE_GLOBAL(0x00548600, AiPage* P32)
@@ -162,7 +162,7 @@ RE_HOOK(0x00449070, AiSys_Create);
 AiRec* __fastcall AiSys_AllocRec(s32 size)
 {
     if (g_AiFreePages == NULL) {
-        g_AiFreePages = (AiPage*)gsys_malloc(AI_PAGE_SIZE, 0);
+        g_AiFreePages = (AiPage*)gsys_malloc(sizeof(AiPage), 0);
         if (g_AiFreePages == NULL)
             return NULL;
         g_AiFreePages->prev = NULL;
@@ -172,7 +172,7 @@ AiRec* __fastcall AiSys_AllocRec(s32 size)
             g_AiFreePages->slotFree[i] = 1;
     }
 
-    u32 n = (u32)(size + 0x277) / sizeof(AiRec);
+    u32 n = (u32)(size + sizeof(AiRec) - 1) / sizeof(AiRec);
     AiPage* last = NULL;
     AiPage* p = g_AiFreePages;
     s32 slot = 0;
@@ -199,7 +199,7 @@ AiRec* __fastcall AiSys_AllocRec(s32 size)
         p = p->next;
     }
     if (!found) {
-        p = (AiPage*)gsys_malloc(AI_PAGE_SIZE, 0);
+        p = (AiPage*)gsys_malloc(sizeof(AiPage), 0);
         slot = 0;
         p->freeCount = AI_PAGE_SLOTS;
         *(u32*)p->slotFree = 0x01010101;
