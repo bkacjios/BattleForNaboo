@@ -343,11 +343,11 @@ void __fastcall Debris_Draw(ModelView* view, LaserVars* v, u8 link)
             return;
         v->slot = (u16)slot;
     }
-    LaserMesh* mesh = (LaserMesh*)g_Debris + slot;
+    BoltRecord* mesh = &g_Debris->bolts[slot];
     if (link) {
-        hal_MtxSetTranslation(&mesh->matrix, v->body.frame.pos.x, v->body.frame.pos.y, v->body.frame.pos.z);
-        mesh->next = view->lists[3];
-        view->lists[3] = (HalNode*)mesh;
+        hal_MtxSetTranslation(&mesh->data.local, v->body.frame.pos.x, v->body.frame.pos.y, v->body.frame.pos.z);
+        mesh->node.next = view->lists[3];
+        view->lists[3] = &mesh->node;
         g_Debris->pending[g_Debris->numPending] = v;
         g_Debris->numPending++;
         return;
@@ -388,11 +388,12 @@ void __fastcall Debris_Draw(ModelView* view, LaserVars* v, u8 link)
     Vertex_Set(mesh->vertex[4], (long double)p.x - side.x, (long double)p.y - side.y, (long double)p.z - side.z);
     Vertex_Set(mesh->vertex[5], (long double)p.x + side.x, (long double)p.y + side.y, (long double)p.z + side.z);
 
-    mesh->alpha = (u8)v->alpha;
-    if (mesh->alpha < 0xff)
-        mesh->flags |= 1;
+    u8* alpha = (u8*)&mesh->object.unk_14 + 3;
+    *alpha = (u8)v->alpha;
+    if (*alpha < 0xff)
+        mesh->object.renderFlags |= 1;
     else
-        mesh->flags &= ~1u;
+        mesh->object.renderFlags &= ~1u;
 }
 RE_HOOK(0x004A0910, Debris_Draw);
 

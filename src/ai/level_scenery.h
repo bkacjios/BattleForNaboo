@@ -10,7 +10,7 @@
 
 typedef struct LevelScenery {
     LevelActor* P32 actor;          // +00
-    u8 inst[0xa4];              // +04 the model instance, made in place
+    ModelSimpleInst inst;       // +04 the model instance, made in place
     f32 scale;                  // +a8
     f32 radius;                 // +ac
     ObjBody body;               // +b0

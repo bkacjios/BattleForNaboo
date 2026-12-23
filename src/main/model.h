@@ -152,6 +152,13 @@ typedef struct ModelInst {
     ModelInstNode nodes[1]; // +10, then the HalObjects
 } ModelInst;
 
+// An instance with one node and its object in one block.
+typedef struct ModelSimpleInst {
+    ModelInst inst;
+    HalObject object;       // +54
+} ModelSimpleInst;          // 0xa4
+_Static_assert(sizeof(ModelSimpleInst) == 0xa4, "ModelSimpleInst");
+
 typedef struct ModelDirEntry {
     u16   next;             // in the bucket or the free list, 0xffff = end
     u16   pad_02;

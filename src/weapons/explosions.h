@@ -13,9 +13,32 @@ typedef struct LoopSound {
     f32 comp;
 } LoopSound;                    /* 0xc */
 
-// The part of the state at *0x54CCB8 used here.
+// One quad of a bolt as the renderer draws it.
+typedef struct BoltQuad {
+    u32 flags;
+    u32 mode;
+    u32 texture;                /* in the upper half */
+    u16 vertex[4];
+    u16 unk_14[3];
+    u16 uv[4];
+    u16 unk_22;
+    u8 rgba[4];
+} BoltQuad;                     /* 0x28 */
+
+// The drawing data of one laser bolt.
+typedef struct BoltRecord {
+    HalNode node;
+    HalNodeData data;           /* +0x10 */
+    HalObject object;           /* +0x44 */
+    struct { u8 unk_00[8]; BoltQuad* P32 quads; u32 count; } mesh;  /* +0x94 */
+    BoltQuad quad[2];           /* +0xa4 */
+    s16 vertex[6][4];           /* +0xf4 front, middle and tail pairs, in 1/256 from the front */
+} BoltRecord;                   /* 0x124 */
+_Static_assert(sizeof(BoltRecord) == 0x124, "BoltRecord");
+
+// The state at *0x54CCB8.
 typedef struct DebrisState {
-    u8 unk_00[0x2480];
+    BoltRecord bolts[32];
     u8 ringA[16];               /* +0x2480 free slots 0 to 15 */
     u8 aRead, aWrite;           /* +0x2490 */
     u8 ringB[16];               /* +0x2492 free slots 16 and up */
@@ -23,6 +46,7 @@ typedef struct DebrisState {
     void* P32 pending[32];          /* +0x24a4 to draw at the end of the frame */
     u8 numPending;              /* +0x2524 */
 } DebrisState;
+_Static_assert(sizeof(DebrisState) == 0x2528, "DebrisState");
 
 // Creation record of an explosion object.
 typedef struct ExplosionParams {

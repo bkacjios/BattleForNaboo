@@ -13,7 +13,7 @@
 
 // The looping sound of a piece of scenery.
 typedef struct ScenerySound {
-    u8 emitter[0x48];           /* +0x00 SND_EMITTER */
+    SND_EMITTER emitter;        /* +0x00 */
     HalVec3 pos;                /* +0x48 */
     u8 playing;                 /* +0x54 */
     u8 used;                    /* +0x55 */
@@ -68,7 +68,7 @@ void __cdecl StaticActors_Init(void)
 {
     if (g_NumStaticActors == 0)
         return;
-    g_StaticBuckets = gsys_malloc(sizeof(StaticBuckets) + g_NumStaticActors * 8 + 0xc, 0);
+    g_StaticBuckets = gsys_malloc(sizeof(StaticBuckets) + g_NumStaticActors * 4 * sizeof(u16) + 0xc, 0);
     for (u32 i = 0; i < 4; i++) {
         g_StaticBuckets->list[i] = &g_StaticBuckets->phase + 1 + (g_NumStaticActors + 1) * i;
         g_StaticBuckets->list[i][0] = 0;
@@ -638,7 +638,7 @@ void __cdecl ScenerySound_FreeAll(void)
         if (s->used == 0)
             continue;
         if (s->playing != 0) {
-            sndRemoveEmitter((SND_EMITTER*)s->emitter);
+            sndRemoveEmitter(&s->emitter);
             s->playing = 0;
         }
         s->used = 0;
@@ -655,10 +655,10 @@ void __fastcall StaticActor_Sound(u16 handle, u8 on)
     if (on == s->playing)
         return;
     if (on) {
-        Sfx_AddEmitter((SND_EMITTER*)s->emitter, &s->pos, (const HalVec3*)g_ScenerySoundDir, 0x2c);
+        Sfx_AddEmitter(&s->emitter, &s->pos, (const HalVec3*)g_ScenerySoundDir, 0x2c);
         Sfx_PlayAt(&s->pos, 0x37);
     } else {
-        sndRemoveEmitter((SND_EMITTER*)s->emitter);
+        sndRemoveEmitter(&s->emitter);
         Sfx_PlayAt(&s->pos, 0x38);
     }
     s->playing = on;
@@ -745,9 +745,9 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         if (sound->playing == on)
             return 1;
         if (on)
-            Sfx_AddEmitter((SND_EMITTER*)sound->emitter, &sound->pos, (const HalVec3*)g_WreckSoundDir, 0x2c);
+            Sfx_AddEmitter(&sound->emitter, &sound->pos, (const HalVec3*)g_WreckSoundDir, 0x2c);
         else
-            sndRemoveEmitter((SND_EMITTER*)sound->emitter);
+            sndRemoveEmitter(&sound->emitter);
         sound->playing = on;
         return 1;
     }

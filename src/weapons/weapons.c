@@ -16,7 +16,7 @@
 #define g_ObjLists         RE_ARRAY(0x005430A8, ObjId)
 #define g_PlayerCraft      RE_ARRAY(0x0054C700, CraftVars* P32)
 #define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)    // 2
-#define g_WeaponModels     RE_ARRAY(0x0054CA58, u32)    // 14
+#define g_WeaponModels     RE_ARRAY(0x0054CA58, ModelDef* P32)    // 14
 #define g_BombSpriteId     RE_GLOBAL(0x0054CA90, u16)
 #define g_WeaponLightsPal  RE_GLOBAL(0x0054CA94, u8* P32)
 #define g_WeaponInfo       RE_GLOBAL(0x0054CA98, WeaponInfo* P32)
@@ -53,7 +53,7 @@ void __cdecl Weapons_Init(void)
     Model_LoadPackage("weapons", NULL, 0, 0, 0, 0, 0);
     for (int i = 0; i < 14; i++) {
         const char* name = g_WeaponModelNames[i];
-        g_WeaponModels[i] = name != NULL ? (u32)Model_FindSimple(name) : 0;
+        g_WeaponModels[i] = name != NULL ? Model_FindSimple(name) : NULL;
     }
     Bomb_LoadSprite();
     g_WeaponLightsPal = gsys_malloc(0x400, 0);

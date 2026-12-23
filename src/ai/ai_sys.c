@@ -93,7 +93,7 @@ u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32
     if (ai == NULL)
         return 0;
     *out = ai;
-    memset(&ai->flags, 0, 0x9b * 4);
+    memset(&ai->flags, 0, offsetof(AiRec, vars) - offsetof(AiRec, flags));
     ai->objId = obj->id;
     ai->actor = actor;
     ai->despawnCount = 10;

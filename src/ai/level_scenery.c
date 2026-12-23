@@ -37,7 +37,7 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
         LevelActor* actor = data;
         s->actor = actor;
         ModelDef* def = Model_FindSimple(actor->model);
-        obj->inst = Model_InitSimpleInst(def, (ModelInst*)s->inst);
+        obj->inst = Model_InitSimpleInst(def, &s->inst.inst);
         ModelInst* inst = obj->inst;
         s->scale = (f32)((long double)*(const f32*)&inst->def->unk_3c * actor->scale.x);
         obj->frame = (ObjFrame*)&s->body;

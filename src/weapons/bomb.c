@@ -63,7 +63,7 @@ static inline void Sprite_Link(HalSprite* s, ModelView* view)
 
 static void Bomb_Create(GameObj* obj, const ProjectileParams* p)
 {
-    BombVars* b = gsys_malloc(0xd0, 0);
+    BombVars* b = gsys_malloc(sizeof(BombVars), 0);
     obj->mem = b;
     HalSprite* s = &b->sprite[0];
     s->pos[2] = 0;

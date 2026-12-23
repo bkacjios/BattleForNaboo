@@ -25,7 +25,7 @@
 #define g_Listener       RE_GLOBAL(0x00549158, HalVec3)
 #define g_FlySlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_FlySlots       RE_ARRAY(0x0054CBD8, u8)     // 4
-#define g_FlyEmitters    RE_ADDR(0x0054CAB8)          // 4 of 0x48 bytes
+#define g_FlyEmitters    RE_ARRAY(0x0054CAB8, SND_EMITTER)      // 4
 
 // The variables of a missile object.
 typedef struct MissileVars {
@@ -55,7 +55,7 @@ typedef struct MissileVars {
     u8 warn;                    /* +0x80 */
     u8 emitterOn;               /* +0x81 */
     u16 unk_82;
-    u8 emitter[0x48];           /* +0x84 SND_EMITTER */
+    SND_EMITTER emitter;        /* +0x84 */
     u8 loopSlot;                /* +0xcc of the flight sound, 0xff = none */
     u8 splits;                  /* +0xcd into seven at the end of its life */
     u8 unk_ce;
@@ -107,7 +107,7 @@ void __thiscall Missile_UpdateWarning(MissileVars* m, f32 dist, f32 dt)
             return;
         if (m->emitterOn == 1) {
             m->emitterOn = 0;
-            sndRemoveEmitter((SND_EMITTER*)m->emitter);
+            sndRemoveEmitter(&m->emitter);
         }
         m->beepTimer = (f32)((long double)dist * 0.04f);
         Sfx_PlayAt(&m->body.frame.pos, 0x40);
@@ -115,7 +115,7 @@ void __thiscall Missile_UpdateWarning(MissileVars* m, f32 dist, f32 dt)
         m->beepTimer = 0.0f;
         if (m->emitterOn == 0) {
             m->emitterOn = 1;
-            Sfx_AddEmitter(m->emitter, &m->body.frame.pos, &m->body.vel, 0xd);
+            Sfx_AddEmitter(&m->emitter, &m->body.frame.pos, &m->body.vel, 0xd);
         }
     }
 }
@@ -340,21 +340,21 @@ static inline bool IsPlayerId(u32 id)
     return g_PlayerObjIds[0] == id || g_PlayerObjIds[1] == id;
 }
 
-static inline void* FlyEmitter(u8 slot)
+static inline SND_EMITTER* FlyEmitter(u8 slot)
 {
-    return (u8*)g_FlyEmitters + slot * 0x48;
+    return &g_FlyEmitters[slot];
 }
 
 static inline void FlySound_Free(MissileVars* m)
 {
-    sndRemoveEmitter((SND_EMITTER*)FlyEmitter(m->loopSlot));
+    sndRemoveEmitter(FlyEmitter(m->loopSlot));
     g_FlySlots[g_FlySlotCount] = m->loopSlot;
     g_FlySlotCount++;
 }
 
 static void Missile_Create(GameObj* obj, const ProjectileParams* p)
 {
-    MissileVars* m = gsys_malloc(0xd0, 0);
+    MissileVars* m = gsys_malloc(sizeof(MissileVars), 0);
     obj->mem = m;
     m->inst = Model_CreateInst(g_WeaponModelNames[p->type], NULL);
     m->inst->lodDist = (f32*)g_ModelLodDist;
@@ -513,7 +513,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
             m->accel = 0.0f;
             if (m->emitterOn == 1) {
                 m->emitterOn = 0;
-                sndRemoveEmitter((SND_EMITTER*)m->emitter);
+                sndRemoveEmitter(&m->emitter);
             }
             if (m->splits) {
                 Missile_Split(m);
@@ -671,7 +671,7 @@ s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)
     case 2:
         if (m->emitterOn == 1) {
             m->emitterOn = 0;
-            sndRemoveEmitter((SND_EMITTER*)m->emitter);
+            sndRemoveEmitter(&m->emitter);
         }
         if (m->loopSlot != 0xff)
             FlySound_Free(m);
@@ -684,7 +684,7 @@ s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)
         Frame_ToMatrixScaled(&m->inst->nodes[0].draw.local, &m->body.frame, &m->size);
         Model_Draw((ModelView*)data, m->inst, NULL, 1.0f, 3);
         if (m->emitterOn)
-            Sfx_MoveEmitter(m->emitter, &m->body.frame.pos, &m->body.vel, 0xd);
+            Sfx_MoveEmitter(&m->emitter, &m->body.frame.pos, &m->body.vel, 0xd);
         break;
     case 5:
         if (m->type == 10) {
