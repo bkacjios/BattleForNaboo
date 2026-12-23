@@ -314,7 +314,7 @@ static void TrailDraw(TrailFx* fx, ModelView* view)
     center.z = hal_Rounded((long double)b->z * (1.0f / 64) + fx->pos.z + half.z);
     f32 radius = hal_Rounded(__builtin_sqrtl((long double)half.z * half.z + (long double)half.y * half.y
                                              + (long double)half.x * half.x));
-    if (!(u8)hal_SphereInView((const HalView*)(uintptr_t)view->unk_00, NULL, &center, radius, NULL))
+    if (!(u8)hal_SphereInView(view->view, NULL, &center, radius, NULL))
         return;
     s32 u = TRAIL_U_END;
     const u8* color = fx->colors;

@@ -119,7 +119,7 @@ enum { LOOPMODE_PAUSED = 5 };
 #define g_GameConfig      RE_GLOBAL(0x0054C700, u8* P32)
 #define g_LevelFile       RE_GLOBAL(0x0054C4B8, u8* P32)
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
-#define g_LightSet        RE_GLOBAL(0x0055B618, u8* P32)
+#define g_LightSet        RE_GLOBAL(0x0055B618, struct LightSet* P32)
 #define g_Unk_55B6FC      RE_GLOBAL(0x0055B6FC, f32)
 #define g_Unk_55B704      RE_GLOBAL(0x0055B704, f32)
 #define g_ScreenOverlay   RE_GLOBAL(0x00555F48, HalBitmap* P32)
@@ -184,8 +184,8 @@ RE_FUNC(0x004A1560, void, __cdecl, Debris_DrawPending, (void));
 RE_FUNC(0x004CF1A0, void, __cdecl, Unk_4CF1A0, (void));
 RE_FUNC(0x004CF300, void, __cdecl, Unk_4CF300, (void));
 RE_FUNC(0x004DD2B0, void, __fastcall, Unk_4DD2B0, (UpdateMsg* msg));
-RE_FUNC(0x004E4030, u8*, __cdecl, LightSet_Create, (void));
-RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (u8* set, DrawView* views));
+RE_FUNC(0x004E4030, struct LightSet*, __cdecl, LightSet_Create, (void));
+RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (struct LightSet* set, DrawView* views));
 RE_FUNC(0x004E5020, void, __stdcall, Unk_4E5020, (f32 dt));
 RE_FUNC(0x004E6560, void, __stdcall, Unk_4E6560, (f32 dt));
 RE_FUNC(0x004E6650, void, __stdcall, Unk_4E6650, (f32 dt));

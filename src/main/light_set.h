@@ -81,7 +81,9 @@ typedef struct LightSet {
     HalLight copies[LIGHTSET_COPIES];      // +62c
     u32 numCopies;          // +e24
     GroundLight ground[20]; // +e28
-    u8 unk_fb8[0x10];
+    u8 unk_fb8[8];
+    u16 unk_fc0;            // +fc0
+    u8 unk_fc2[6];
     LightEntry entries[LIGHTSET_ENTRIES];  // +fc8
     u32 numEntries;         // +1748
     LightEntry* P32 used;       // +174c

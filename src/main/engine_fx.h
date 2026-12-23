@@ -1,6 +1,7 @@
 // The engines of the player's craft: the trails behind their nozzles, and the flames and glows of the model.
 // ghidra: 112
 #pragma once
+#include "craft/craft_vars.h"
 #include "main/model.h"
 #include "main/object.h"
 
@@ -32,7 +33,7 @@ void __fastcall EngineGlow_Free(struct EngineGlow* g);
 void __fastcall EngineTrail_Stop(u8 player);
 void __fastcall EngineTrail_Fade(u8 player);
 void __fastcall EngineTrail_Reset(u8 player);
-void __fastcall EngineTrail_Init(u8* craft, u8 player, const EngineSet* set);
+void __fastcall EngineTrail_Init(CraftVars* craft, u8 player, const EngineSet* set);
 void __fastcall EngineTrail_Free(u8 player);
 void __fastcall EngineTrail_SetOn(u8 player, u8 on);
 u8 __fastcall EngineTrail_IsOn(u8 player);

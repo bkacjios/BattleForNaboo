@@ -4,6 +4,7 @@
 #include "hal/hal.h"
 #include "main/model.h"
 #include "main/object.h"
+#include "world/l3d.h"
 
 enum {
     HANGARS       = 4,
@@ -24,9 +25,9 @@ _Static_assert(sizeof(HangarCraft) == 0x24, "HangarCraft");
 
 typedef struct Hangar {
     ObjFrame frame;                  // +000
-    u8 unk_frame[0x30 - sizeof(ObjFrame)];
+    HalVec3 velocity;                // +024
     ModelInst* P32 inst;                 // +030 while its locators are read
-    u8* P32 actor;                       // +034 LevelActor
+    LevelActor* P32 actor;               // +034
     u32 flags;                       // +038
     u32 numCrafts;                   // +03c
     HangarCraft crafts[HANGAR_CRAFTS]; // +040
@@ -47,13 +48,13 @@ typedef struct Hangar {
     f32 turn;                        // +39c the whole carousel, degrees
     u8 doorGroup[2];                 // +3a0 "enta1", "enta2"; 0xff = none
     u8 unk_3a2[2];
-    u8 door[2][0x30];                // +3a4
+    ObjBody door[2];                 // +3a4
     u8 goGroup[2];                   // +404 "entg1", "entg2"
     u8 unk_406[2];
-    u8 go[2][0x30];                  // +408
+    ObjBody go[2];                   // +408
     u8 waitGroup[2];                 // +468 "entw1", "entw2"
     u8 unk_46a[2];
-    u8 wait[2][0x30];                // +46c
+    ObjBody wait[2];                 // +46c
     u8 ready;                        // +4cc the craft models are loaded
     u8 unk_4cd[3];
     f32 pulse;                       // +4d0 0..1
@@ -63,7 +64,7 @@ _Static_assert(__builtin_offsetof(Hangar, light) == 0x240, "Hangar");
 _Static_assert(__builtin_offsetof(Hangar, doorGroup) == 0x3a0, "Hangar");
 _Static_assert(__builtin_offsetof(Hangar, ready) == 0x4cc, "Hangar");
 
-u8 __fastcall Hangar_CraftFits(const u8* obj, u32 wingman);
+u8 __fastcall Hangar_CraftFits(const void* craftVars, u32 wingman);
 u32 __cdecl Hangar_Count(void);
 void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void* P32* first, void* P32* second);
 u8 __cdecl Hangar_GetChoice(void);
@@ -73,7 +74,7 @@ u8 __fastcall Hangar_CraftUnlocked(u32 craft);
 u8 __fastcall Hangar_CraftOffered(u32 craft);
 void __fastcall Hangar_LoadCraft(Hangar* h, HangarCraft* c);
 void __fastcall Hangar_SetUpCarousel(Hangar* h);
-void __fastcall Hangar_Add(u8* actor);
+void __fastcall Hangar_Add(LevelActor* actor);
 void __cdecl Hangar_Clear(void);
 void __cdecl Hangar_LoadArrows(void);
 

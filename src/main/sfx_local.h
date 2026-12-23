@@ -163,6 +163,15 @@ typedef struct FxLink {
     HalObject obj;          // +44
 } FxLink;                   // 0x94
 
+// What the quads of the glows are made of.
+typedef struct GlowTable {
+    s16 dirs[128][4];       // [3]: two bytes, each 0, 4, 8 or 12
+    s16 points[128][4];     // +400 of random length
+    u8 colors[4][4];        // +800
+    u16 uv[4][2];           // +810
+} GlowTable;                // 0x820
+_Static_assert(sizeof(GlowTable) == 0x820, "GlowTable");
+
 // The textured primitive of a glow.
 typedef struct GlowPrim {
     void* P32 next;

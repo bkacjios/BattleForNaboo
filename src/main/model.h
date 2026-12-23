@@ -161,7 +161,7 @@ typedef struct ModelCamera {
 } ModelCamera;
 
 typedef struct ModelView {
-    u32 unk_00;
+    HalView* P32 view;
     ModelCamera* P32 camera;    // NULL ends the views
     HalNode* P32 lists[80];
 } ModelView;                // 0x148

@@ -7,6 +7,8 @@
 #include "main/ground_shadows.h"
 #include "main/random.h"
 #include "main/shadows.h"
+#include "world/ground.h"
+#include "world/move.h"
 #include "main/frame_step.h"
 
 enum {
@@ -29,7 +31,7 @@ enum {
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const u8* P32)
+#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap* P32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -39,11 +41,11 @@ RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 
-// The square of one texture: two primitives, their list and the object every shadow of the kind draws through.
+// The square of one texture: two primitives, their mesh and the object every shadow of the kind draws through.
 typedef struct ShadowTemplate {
-    u8 prims[2][0x28];
-    u32 list[4];                    // +50 [2] the primitives, [3] their count
-    u8 object[0x50];                // +60
+    HalQuad prims[2];
+    HalMesh mesh;                   // +50
+    HalObject object;               // +60
 } ShadowTemplate;                   // 0xb0
 _Static_assert(sizeof(ShadowTemplate) == 0xb0, "ShadowTemplate");
 
@@ -67,10 +69,9 @@ typedef struct GroundShadow {
     f32 height;                     // +24
     HalVec3 lastPos;                // +28 of the transform
     HalVec3 lastFwd;                // +34
-    u8* P32 object;                     // +40
-    HalMatrix matrix;               // +44
-    u32 node[4];                    // +74 the draw list entry: next, unk, 0, the object and matrix above
-    u8 obj[0x50];                   // +84
+    HalNodeData nodeData;           // +40
+    HalNode node;                   // +74 the draw list entry
+    HalObject obj;                  // +84
 } GroundShadow;                     // 0xd4
 _Static_assert(sizeof(GroundShadow) == 0xd4, "GroundShadow");
 
@@ -98,14 +99,14 @@ void __cdecl GroundShadows_Init(void)
     for (int i = 0; i < TEXTURES; i++) {
         ShadowTemplate* t = &g_Templates[i];
         hal_MemCopy(t->prims, (const void*)RE_ADDR(0x005320E8), sizeof t->prims);
-        t->list[2] = (u32)(uintptr_t)t->prims;
-        t->list[3] = 2;
-        *(u32*)(t->object + 8) = 0x2960008;
-        *(u32*)(t->object + 0xC) = 1;
-        *(void* P32*)(t->object + 0x20) = t->list;
-        *(u32*)(t->object + 0x24) = RE_ADDR(0x00532138);     // the vertices
-        *(u16*)(t->object + 0x48) = 6;
-        hal_ClearObjectViewFlags((HalObject*)t->object);
+        t->mesh.polys = (u32*)t->prims;
+        t->mesh.numPolys = 2;
+        t->object.flags = 0x2960008;
+        t->object.renderFlags = HALOBJR_COLOUR;
+        t->object.prims = &t->mesh;
+        t->object.verts = (void*)RE_ADDR(0x00532138);
+        t->object.numVerts = 6;
+        hal_ClearObjectViewFlags(&t->object);
     }
     g_Unk_5571bc = 0;
     GroundShadows_ClearPool();
@@ -150,17 +151,17 @@ GroundShadow* __fastcall GroundShadow_Create(u32 kind, u8 keepHeight, u32 width,
     Shadow_LoadTexture(k);
     ShadowTemplate* t = &g_Templates[k];
     u32 material = (u32)g_Textures[k] << 16;
-    *(u32*)&t->prims[0][8] = material;
-    *(u32*)&t->prims[1][8] = material;
-    shadow->node[2] = 0;
-    shadow->node[3] = (u32)(uintptr_t)&shadow->object;
-    shadow->node[0] = 0;
-    shadow->object = shadow->obj;
-    *(u32*)shadow->obj = 0;
-    *(void* P32*)(shadow->obj + 4) = t->object;
-    *(u32*)(shadow->obj + 8) = 0x2960005;
-    *(u32*)(shadow->obj + 0xC) = 1;
-    hal_ClearObjectViewFlags((HalObject*)shadow->obj);
+    t->prims[0].material = material;
+    t->prims[1].material = material;
+    shadow->node.children = NULL;
+    shadow->node.data = &shadow->nodeData;
+    shadow->node.next = NULL;
+    shadow->nodeData.objects = &shadow->obj;
+    shadow->obj.next = NULL;
+    shadow->obj.source = &t->object;
+    shadow->obj.flags = 0x2960005;
+    shadow->obj.renderFlags = HALOBJR_COLOUR;
+    hal_ClearObjectViewFlags(&shadow->obj);
     shadow->widthBits = width;
     shadow->lengthBits = length;
     shadow->offsetForward = 0.0f;
@@ -223,7 +224,7 @@ static void SetMatrix(GroundShadow* shadow, const HalVec3* pos, const HalVec3* f
     *(u32*)&scale.x = shadow->widthBits;
     scale.y = 1.0f;
     *(u32*)&scale.z = shadow->lengthBits;
-    Frame_ToMatrixScaled(&shadow->matrix, &frame, &scale);
+    Frame_ToMatrixScaled(&shadow->nodeData.local, &frame, &scale);
 }
 
 static int Same(f32 a, f32 b)
@@ -237,7 +238,7 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
     if (!g_HasGround && !rooms)
         return;
     u8 changed = 1;
-    const HalVec3* stored = (const HalVec3*)&shadow->matrix.m[9];
+    const HalVec3* stored = &shadow->nodeData.local.t;
     if (!shadow->fresh && Same(transform->pos.x, shadow->lastPos.x) && Same(transform->pos.y, shadow->lastPos.y)
         && Same(transform->pos.z, shadow->lastPos.z) && Same(transform->fwd.x, shadow->lastFwd.x)
         && Same(transform->fwd.y, shadow->lastFwd.y) && Same(transform->fwd.z, shadow->lastFwd.z)
@@ -247,7 +248,7 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
     g_ShadowMask = (u16)mask;
 
     HalVec3 pos, normal = {0.0f, 1.0f, 0.0f};
-    u32 hit[13];
+    WorldHit hit;
     if (transform != NULL && changed) {
         const HalVec3 *fwd = &transform->fwd, *up = &transform->up;
         pos.x = (f32)(((long double)fwd->z * up->y - (long double)up->z * fwd->y) * shadow->offsetRight
@@ -257,26 +258,26 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
         if (rooms) {
             if (shadow->keepHeight && !shadow->fresh) {
                 pos.y = shadow->height;
-                normal.x = shadow->matrix.m[1];
-                normal.y = shadow->matrix.m[4];
-                normal.z = shadow->matrix.m[7];
+                normal.x = shadow->nodeData.local.m[1];
+                normal.y = shadow->nodeData.local.m[4];
+                normal.z = shadow->nodeData.local.m[7];
                 hal_VecNormalize(&normal);
             } else {
                 pos.y = (f32)((long double)transform->pos.y - 1.0f);
-                long double y = Ground_Height(&pos, mask, hit);
+                long double y = Ground_Height(&pos, mask, &hit);
                 pos.y = hal_Rounded(y);
                 if (y == -690000.0f)
                     return;
-                normal = *(const HalVec3*)&hit[4];
+                normal = hit.normal;
             }
         } else {
-            pos.y = hal_Rounded(Terrain_Probe(hit, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_Probe(&hit, pos.x, pos.z));
             long double shift = ((long double)pos.y - transform->pos.y) * shadow->sunFactor;
-            const u8* terrain = g_Terrain;
-            pos.x = hal_Rounded(shift * *(const f32*)(terrain + 0x34) + pos.x);
-            pos.z = hal_Rounded(shift * *(const f32*)(terrain + 0x3C) + pos.z);
-            pos.y = hal_Rounded(Terrain_Probe(hit, pos.x, pos.z));
-            normal = *(const HalVec3*)&hit[4];
+            const GroundMap* terrain = g_Terrain;
+            pos.x = hal_Rounded(shift * terrain->lightDir.x + pos.x);
+            pos.z = hal_Rounded(shift * terrain->lightDir.z + pos.z);
+            pos.y = hal_Rounded(Terrain_Probe(&hit, pos.x, pos.z));
+            normal = hit.normal;
         }
         shadow->height = pos.y;
         shadow->lastPos = transform->pos;
@@ -329,8 +330,8 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
             toCamera.y = (f32)((long double)camera->y - pos.y);
             toCamera.z = (f32)((long double)camera->z - pos.z);
             u8 hidden = g_LevelHasRooms
-                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, hit, 0x20)
-                            : Ground_HitSegment(&pos, &toCamera, hit, 0x20);
+                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, &hit, 0x20)
+                            : Ground_HitSegment(&pos, &toCamera, &hit, 0x20);
             if (hidden) {
                 s32 s = shadow->strength;
                 shadow->strength = (s16)-(s < 0 ? -s : s);
@@ -370,15 +371,15 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
         long double k = 1.0f - ((long double)pos.y - transform->pos.y) / shadow->fadeHeight;
         if (!(k >= 0.0f))
             return;
-        shadow->obj[0x17] = (u8)(s32)((long double)strength * shadow->alpha);
+        ((u8*)&shadow->obj.unk_14)[3] = (u8)(s32)((long double)strength * shadow->alpha);
         if (!built)
             SetMatrix(shadow, &pos, &transform->fwd, &normal);
     } else {
-        shadow->obj[0x17] = (u8)(s32)((long double)strength * shadow->alpha);
+        ((u8*)&shadow->obj.unk_14)[3] = (u8)(s32)((long double)strength * shadow->alpha);
     }
     if (view != NULL) {
-        shadow->node[0] = (u32)(uintptr_t)view->lists[1];
-        view->lists[1] = (HalNode*)shadow->node;
+        shadow->node.next = view->lists[1];
+        view->lists[1] = &shadow->node;
     }
 }
 RE_HOOK(0x004CF610, GroundShadow_Project);

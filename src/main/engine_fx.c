@@ -12,7 +12,7 @@
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074        RE_GLOBAL(0x00543074, u32)         // cheats
-#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)         // the craft variables of each player
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)         // the craft variables of each player
 #define g_Analog            RE_ARRAY(0x0055D888, f32)
 #define k_ForwardAxis       ((const HalVec3*)RE_ADDR(0x00532498))
 
@@ -23,7 +23,7 @@ RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 enum { NOZZLES_PER_GLOW = 5 };
 
 typedef struct EngineTrail {
-    u8* P32 craft;                      // the player's craft variables
+    CraftVars* P32 craft;               // the player's craft variables
     const EngineSet* P32 set;           // +04
     u32* P32 always;                    // +08 the objects of the trails, 0xffff: none
     u32* P32 boost;                     // +0c
@@ -71,7 +71,7 @@ typedef struct EngineGlow {
     } glows[NOZZLES_PER_GLOW];      // +2a0
     f32 speed;                      // +3a4 of the last frame
     f32 length;                     // +3a8
-    u8* P32 craft;                      // +3ac
+    CraftVars* P32 craft;               // +3ac
     f32 cruise, top;                // +3b0
     f32 quiet;                      // +3b8 seconds since the boost
     u8 boosting;                    // +3bc
@@ -119,14 +119,14 @@ void __fastcall EngineTrail_Reset(u8 player)
 }
 RE_HOOK(0x004D1680, EngineTrail_Reset);
 
-void __fastcall EngineTrail_Init(u8* craft, u8 player, const EngineSet* set)
+void __fastcall EngineTrail_Init(CraftVars* craft, u8 player, const EngineSet* set)
 {
     EngineTrail* t = &g_Trails[player];
     t->set = set;
     t->craft = craft;
     t->visible = 1;
-    t->minSpeed = *(const f32*)(g_GameConfig + 0x70);
-    t->maxSpeed = *(const f32*)(g_GameConfig + 0x74);
+    t->minSpeed = g_GameConfig->unk_70;
+    t->maxSpeed = g_GameConfig->unk_74;
     if (set->count == 0)
         return;
     t->always = gsys_malloc(set->count * 4, 0);
@@ -181,7 +181,7 @@ static void DeleteWith(EngineTrail* t, u32* ids, u8 flag)
 
 static ObjId CraftId(const EngineTrail* t)
 {
-    return *(const ObjId*)(*(u8* P32*)(t->craft + 0x6C) + 0x2F8);
+    return *(const ObjId*)(*(u8* P32*)((u8*)t->craft + 0x6C) + 0x2F8);
 }
 
 // The trails of the boost (flag 2) and of level 3 (flag 4).
@@ -234,10 +234,10 @@ void __thiscall EngineTrail_Update(u8 player, f32 dt)
             t->applied = t->want;
         }
         if (coloured) {
-            f32 speed = *(const f32*)(*(u8* P32*)(t->craft + 0x6C) + 0x78);
+            f32 speed = *(const f32*)(*(u8* P32*)((u8*)t->craft + 0x6C) + 0x78);
             long double top = t->maxSpeed;
             u8 boost = 0;
-            switch (*(const u32*)(t->craft + 0x118)) {
+            switch (t->craft->type) {
             case 1:
             case 4:
                 boost = top * 0.75f < speed;
@@ -289,9 +289,17 @@ void __fastcall EngineGlow_Jitter(s16 (*dst)[4], const s16 (*src)[4], u32 range)
 }
 RE_HOOK(0x004D0890, EngineGlow_Jitter);
 
+// The flicker of each craft model.
+typedef struct EngineFlicker {
+    const char* P32 model;              // the list ends at NULL
+    u16 sizes[2];                   // +04 idle, fast
+} EngineFlicker;
+
+#define k_Flickers          ((const EngineFlicker*)RE_ADDR(0x005322C8))
+
 static s16 (*VertsOf(const ModelObjectName* o))[4]
 {
-    return *(s16 (* P32*)[4])((const u8*)o->object + 0x24);
+    return o->object->verts;
 }
 
 EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
@@ -301,58 +309,54 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     EngineGlow* g = gsys_malloc(sizeof *g, 0);
     memset(g, 0, sizeof *g);
     g->inst = inst;
-    const struct {
-        const char* P32 model;
-        u16 sizes[2];
-    }* tables = (const void*)RE_ADDR(0x005322C8);
     u32 table = 0;
-    while (tables[table].model != NULL && strcmp((const char*)inst->def, tables[table].model) != 0)
+    while (k_Flickers[table].model != NULL && strcmp((const char*)inst->def, k_Flickers[table].model) != 0)
         table++;
     g->table = (u16)table;
     HalObject* P32 own;
     ModelObjectName* o = Model_GetObject(inst, (const char*)RE_ADDR(0x00532014), NULL);      // "chrome"
     if (o != NULL)
-        *(u32*)((u8*)o->object + 8) |= 8;
+        o->object->flags |= HALOBJ_CACHE;
     o = Model_GetObject(inst, (const char*)RE_ADDR(0x00532544), NULL);                       // "wnd_a"
     if (o != NULL)
-        *(u32*)((u8*)o->object + 8) |= 8;
+        o->object->flags |= HALOBJ_CACHE;
     for (u32 i = 0; i < NOZZLES_PER_GLOW; i++) {
         char name[16];
         crt_sprintf(name, (const char*)RE_ADDR(0x0053253C), 'a' + i);        // "eng_%c"
         o = Model_GetObject(inst, name, &own);
         g->engines[i] = o;
         if (o != NULL) {
-            if (*(const u8*)((const u8*)o->object + 8) & 0x10)
+            if (o->object->flags & HALOBJ_CACHED)
                 hal_UncacheObject(o->object);
-            *(u32*)((u8*)g->engines[i]->object + 8) |= 0x100108;
+            g->engines[i]->object->flags |= HALOBJ_UNLIT | HALOBJ_CACHE | 0x100;
             hal_MemCopy(g->original[i], VertsOf(g->engines[i]), 0x80);
-            *(u32*)((u8*)own + 8) |= 0x100000;
+            own->flags |= HALOBJ_UNLIT;
         }
         crt_sprintf(name, (const char*)RE_ADDR(0x00532534), 'a' + i);        // "glw_%c"
         o = Model_GetObject(inst, name, &own);
         g->glows[i].object = o;
         if (o != NULL) {
             EngineFlame* f = &g->glows[i].flame;
-            if (*(const u8*)((const u8*)o->object + 8) & 0x10)
+            if (o->object->flags & HALOBJ_CACHED)
                 hal_UncacheObject(o->object);
-            *(u32*)((u8*)g->glows[i].object->object + 8) |= 0x100108;
+            g->glows[i].object->object->flags |= HALOBJ_UNLIT | HALOBJ_CACHE | 0x100;
             s16 (*verts)[4] = VertsOf(g->glows[i].object);
             f->count = 4;
             hal_MemCopy(f->original, verts, 0x20);
             f->verts = verts;
             for (int c = 0; c < 3; c++)
                 f->centre[c] = (s16)((verts[0][c] + verts[1][c] + verts[2][c] + verts[3][c]) >> 2);
-            *(u32*)((u8*)own + 8) |= 0x100000;
-            *(u32*)((u8*)own + 0x10) = 0;
+            own->flags |= HALOBJ_UNLIT;
+            own->lights = NULL;
         }
     }
-    u8* craft = (u32)player < 2 ? (&g_GameConfig)[player] : NULL;
+    CraftVars* craft = (u32)player < 2 ? (&g_GameConfig)[player] : NULL;
     g->craft = craft;
-    g->speed = *(const f32*)(*(u8* P32*)(craft + 0x6C) + 0x78);
+    g->speed = *(const f32*)(*(u8* P32*)((u8*)craft + 0x6C) + 0x78);
     g->length = 1.0f;
-    g->cruise = *(const f32*)(g_GameConfig + 0x70);
-    g->top = *(const f32*)(g_GameConfig + 0x74);
-    u32 type = *(const u32*)(craft + 0x118);
+    g->cruise = g_GameConfig->unk_70;
+    g->top = g_GameConfig->unk_74;
+    u32 type = craft->type;
     const EngineSet* set;
     if (type == 2)
         set = (const EngineSet*)((g_Unk_543074 & 0x80000) ? RE_ADDR(0x0051BC40) : RE_ADDR(0x0051BBF0));
@@ -368,7 +372,7 @@ RE_HOOK(0x004D0910, EngineGlow_Create);
 // Stretches the flames with the speed and turns them a little with the craft.
 void __fastcall EngineGlow_Stretch(EngineGlow* g, const HalVec3* velocity, f32 dt)
 {
-    u32 type = *(const u32*)(g->craft + 0x118);
+    u32 type = g->craft->type;
     const FlameParams* p;
     if (type == 2)
         p = (const FlameParams*)((g_Unk_543074 & 0x80000) ? RE_ADDR(0x00532478) : RE_ADDR(0x00532360));
@@ -411,8 +415,8 @@ void __fastcall EngineGlow_Stretch(EngineGlow* g, const HalVec3* velocity, f32 d
             corner[k].z = (f32)((long double)(f->original[k][2] - f->centre[2]) * scale);
         }
         f32 angle = 0.0f;
-        if (*(const u32*)(g->craft + 0x118) != 0xB) {
-            const HalVec3* up = (const HalVec3*)(*(u8* P32*)(g->craft + 0x6C) + 0x18);
+        if (g->craft->type != 0xB) {
+            const HalVec3* up = (const HalVec3*)(*(u8* P32*)((u8*)g->craft + 0x6C) + 0x18);
             angle = (f32)((long double)hal_VecDot(k_ForwardAxis, up) * 90.0f);
         }
         HalVec3 axis, out;
@@ -433,16 +437,16 @@ RE_HOOK(0x004D10D0, EngineGlow_Stretch);
 // The size of the flicker for a speed.
 static u32 FlickerSize(EngineGlow* g, const HalVec3* velocity)
 {
-    const u16* sizes = (const u16*)RE_ADDR(0x005322CC) + g->table * 4;   // {idle, fast} of each model
+    const u16* sizes = k_Flickers[g->table].sizes;
     if (g_LoopFlags & 0x1000) {
         if (g_LoopFlags & 0x2000)
             return (u16)(s32)((long double)sizes[1] * 4.0f);
         return sizes[0];
     }
     f32 speed = (f32)hal_VecLength(velocity);
-    f32 cruise = *(const f32*)(g_GameConfig + 0x70);
-    f32 mid = *(const f32*)(g_GameConfig + 0x78);
-    f32 top = *(const f32*)(g_GameConfig + 0x74);
+    f32 cruise = g_GameConfig->unk_70;
+    f32 mid = g_GameConfig->unk_78;
+    f32 top = g_GameConfig->unk_74;
     if (speed < cruise)
         return sizes[0];
     if (speed > top)
@@ -470,7 +474,7 @@ void __fastcall EngineGlow_Update(EngineGlow* g, const HalVec3* velocity, f32 dt
             EngineGlow_Jitter(VertsOf(g->engines[i]), (const s16 (*)[4])g->original[i], size);
         g->next = (u16)(i + 1);
     }
-    if ((g_LoopFlags & 0x1000) || g_GameConfig == NULL || (*(const u32*)(g_GameConfig + 0x120) & 0x800000) == 0x800000)
+    if ((g_LoopFlags & 0x1000) || g_GameConfig == NULL || (g_GameConfig->unk_120 & 0x800000) == 0x800000)
         return;
     u8 engaged = Ctrl_IsActionPressed(0, 0xC) != 0;
     if (!engaged && g_Analog[2] > 0.1f) {
@@ -481,10 +485,10 @@ void __fastcall EngineGlow_Update(EngineGlow* g, const HalVec3* velocity, f32 dt
         if (!g->boosting) {
             EngineTrail_SetOn(0, 1);
             if (!(g->quiet < 0.5f)) {
-                u32 type = *(const u32*)(g->craft + 0x118);
+                u32 type = g->craft->type;
                 g->quiet = 0.0f;
                 u32 sound = type >= 1 && type <= 3 ? 0x60 : type == 9 ? 0x5F : 0x5E;
-                Sfx_PlayAt(*(const HalVec3* P32*)(g->craft + 0x6C), sound);
+                Sfx_PlayAt(*(const HalVec3* P32*)((u8*)g->craft + 0x6C), sound);
             }
             g->boosting = 1;
         }
