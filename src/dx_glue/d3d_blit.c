@@ -52,8 +52,8 @@ RE_HOOK(0x00412540, hal_BlitExpandAlphaPlane);
 static inline u8 nib8(u8 n) { return (u8)(n | (n << 4)); }
 
 // 00412C60 (fastcall, ecx dst, edx dstW, stack dstH, src, srcW, srcH, planeMode, alpha; ret 0x18): I4 colour plus a
-// separate alpha plane to AI88 (byte 0 intensity, byte 1 alpha). Quirk kept: the expanded alpha plane has srcW bytes per row but is read with a stride of srcW rounded up
-// to even.
+// separate alpha plane to AI88 (byte 0 intensity, byte 1 alpha). Quirk kept: the expanded alpha plane has srcW bytes per
+// row but is read with a stride of srcW rounded up to even.
 void* __fastcall hal_BlitI4AlphaPlaneToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 srcW, u16 srcH, u32 planeMode,
                                             const BlitAlpha* alpha)
 {

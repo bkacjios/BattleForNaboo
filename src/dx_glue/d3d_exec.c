@@ -285,7 +285,8 @@ static inline void BeginView(void)
     if (g_d3d.borderBottom)
         d3d_ClearBorders(0, (u16)(g_halModeHeight - g_d3d.borderBottom - 1), g_halWidth, g_halModeHeight);
     if (g_d3d.useZBuffer)
-        SetRS(D3DRENDERSTATE_ZENABLE, (((const D3DDEVICEDESC7*)g_d3d.caps)->dpcTriCaps.dwRasterCaps & D3DPRASTERCAPS_WBUFFER) ? 2 : 1);
+        SetRS(D3DRENDERSTATE_ZENABLE,
+              (((const D3DDEVICEDESC7*)g_d3d.caps)->dpcTriCaps.dwRasterCaps & D3DPRASTERCAPS_WBUFFER) ? 2 : 1);
     d3d_SetDepthState(1, 1);
     SetRS(D3DRENDERSTATE_TEXTUREPERSPECTIVE, 1);
     SetRS(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
