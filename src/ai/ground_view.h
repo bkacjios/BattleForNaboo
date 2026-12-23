@@ -4,6 +4,7 @@
 #pragma once
 #include "main/gameloop.h"
 #include "hal/hal.h"
+#include "world/ground.h"
 
 enum { OUTLINE_POINTS = 5, OUTLINE_ORDER = 6 };
 
@@ -19,7 +20,7 @@ _Static_assert(__builtin_offsetof(GroundOutline, points) == 0x28, "GroundOutline
 _Static_assert(__builtin_offsetof(GroundOutline, uv) == 0x64, "GroundOutline");
 
 void __fastcall Ground_DrawView(DrawView* views);
-void __fastcall Ground_ClipPyramid(const u8* camera, HalVec3* out);
+void __fastcall Ground_ClipPyramid(const ModelCamera* camera, HalVec3* out);
 void __fastcall Ground_Outline(HalVec3* points, s32* order, s32* spans);
-void __fastcall Ground_Window(u8* draw, const HalVec3* points, const s32* order, const s32* spans, f32 (*uv)[2],
+void __fastcall Ground_Window(GroundNode* draw, const HalVec3* points, const s32* order, const s32* spans, f32 (*uv)[2],
                            u32 pass);

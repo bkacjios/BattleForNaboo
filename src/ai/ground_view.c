@@ -7,10 +7,10 @@
 typedef struct DrawSpan {
     s16 first, last;
 } DrawSpan;
-void __fastcall Terrain_FindSpans(const u8* draw, const s32* outline, const f32 (*points)[2]);
-void __thiscall Terrain_DrawGround(const u8* draw, f32 dt);
+void __fastcall Terrain_FindSpans(const GroundNode* draw, const s32* outline, const f32 (*points)[2]);
+void __thiscall Terrain_DrawGround(const GroundNode* draw, f32 dt);
 
-#define g_Map                   RE_GLOBAL(0x00543120, u8* P32)        // GroundMap
+#define g_Map                   RE_GLOBAL(0x00543120, GroundMap* P32)
 #define g_WaterChain            RE_GLOBAL(0x00549E70, HalDLChain)  // the water has a list of its own
 #define g_GroundDL              RE_GLOBAL(0x00549ED4, u8* P32)
 #define g_Time                  RE_GLOBAL(0x00543040, f32)
@@ -20,7 +20,7 @@ void __thiscall Terrain_DrawGround(const u8* draw, f32 dt);
 #define g_MapOriginX            RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginY            RE_GLOBAL(0x00543138, f32)
 #define g_MapOriginZ            RE_GLOBAL(0x0054313C, f32)
-#define g_LevelSky              RE_GLOBAL(0x00543140, HalNode)    // the ground's node, its data and object follow
+#define g_LevelSky              RE_GLOBAL(0x00543140, GroundNode)
 #define g_Columns               RE_ARRAY(0x00549E30, DrawSpan)    // [2] columns the view covers in all
 #define g_Unk_549E3C            RE_GLOBAL(0x00549E3C, f32)        // the time the vector below is for
 #define g_EyeX                  RE_GLOBAL(0x00549E48, f32)        // the camera, in squares
@@ -39,8 +39,8 @@ void __thiscall Terrain_DrawGround(const u8* draw, f32 dt);
 #define g_ScriptVecTime         RE_GLOBAL(0x00549F00, f32)
 
 RE_FUNC(0x00472E30, void, __cdecl, Ground_Unk_472E30, (void));
-RE_FUNC(0x0047C7D0, void, __fastcall, Ground_BeginDraw, (u8* draw, u8* P32* dl, HalDLChain* chain, u32 pass));
-RE_FUNC(0x0047CB80, void, __fastcall, Ground_EndDraw, (u8* view, u8* P32* node, u8* P32* dl, HalDLChain* chain));
+RE_FUNC(0x0047C7D0, void, __fastcall, Ground_BeginDraw, (GroundNode* draw, u8* P32* dl, HalDLChain* chain, u32 pass));
+RE_FUNC(0x0047CB80, void, __fastcall, Ground_EndDraw, (DrawView* view, HalNode* node, u8* P32* dl, HalDLChain* chain));
 
 enum { WATER_FRAMES = 12 };
 #define SQUARE_PER_UNIT  0.25f       // a square of the map is four units
@@ -53,7 +53,7 @@ static s32 Ground_Floor(f32 x)
 
 void __fastcall Ground_DrawView(DrawView* views)
 {
-    const f32 seconds = RE_AT((const u8*)views + 0x290, f32);
+    const f32 seconds = ((const DrawMsg*)views)->dt;
     f32* frame = (f32*)&g_GroundMem;
     long double advanced = (long double)seconds * 10.0f + *frame;
     *frame = hal_Rounded(advanced);
@@ -64,25 +64,25 @@ void __fastcall Ground_DrawView(DrawView* views)
         g_Pulse = (f32)((Ai_Fsin((long double)*frame * 0.5) + 1.0f) * 0.5f);
 
     GroundOutline o;
-    u8* draw = (u8*)&g_LevelSky;
-    Ground_ClipPyramid((const u8*)views->camera, o.points);
+    GroundNode* draw = &g_LevelSky;
+    Ground_ClipPyramid(views->camera, o.points);
     Ground_Outline(o.points, o.order, o.spans);
     Ground_Window(draw, o.points, o.order, o.spans, o.uv, pass);
     Terrain_FindSpans(draw, o.spans, (const f32 (*)[2])o.uv);
-    Terrain_DrawGround(draw, RE_AT((const u8*)views + 0x290, f32));
-    Ground_EndDraw((u8*)views, (u8* P32*)draw, &g_GroundDL, &g_WaterChain);
+    Terrain_DrawGround(draw, ((const DrawMsg*)views)->dt);
+    Ground_EndDraw(views, &draw->node, &g_GroundDL, &g_WaterChain);
 }
 RE_HOOK(0x0046F750, Ground_DrawView);
 
 // The eye and the four far corners of the camera. Where the corners are all below or all above the layer of the
 // clouds and the eye is inside it, they are moved along their edges to the layer's edge.
-void __fastcall Ground_ClipPyramid(const u8* camera, HalVec3* out)
+void __fastcall Ground_ClipPyramid(const ModelCamera* camera, HalVec3* out)
 {
-    const u8* map = g_Map;
-    const f32 low = hal_Rounded(((long double)RE_AT(map + 0x14, f32) - (long double)RE_AT(map + 0x20, f32) * 128.0f));
-    const f32 high = hal_Rounded(((long double)RE_AT(map + 0x20, f32) * 127.0f + RE_AT(map + 0x14, f32)));
-    const HalVec3* apex = (const HalVec3*)(camera + 0x80);
-    const HalVec3* corners = (const HalVec3*)(camera + 0x8c);
+    const GroundMap* map = g_Map;
+    const f32 low = hal_Rounded(((long double)map->origin.y - (long double)map->scale.y * 128.0f));
+    const f32 high = hal_Rounded(((long double)map->scale.y * 127.0f + map->origin.y));
+    const HalVec3* apex = &camera->eye;
+    const HalVec3* corners = camera->corners;
     s32 below = 0, above = 0;
     for (s32 i = 0; i < 4; i++) {
         if (!(corners[i].y >= low))
@@ -191,7 +191,7 @@ RE_HOOK(0x0046FA50, Ground_Outline);
 
 // Moves the map's origin for a shake of the script, finds the columns of squares under the outline, and starts
 // the display list of the ground.
-void __fastcall Ground_Window(u8* draw, const HalVec3* points, const s32* order, const s32* spans, f32 (*uv)[2],
+void __fastcall Ground_Window(GroundNode* draw, const HalVec3* points, const s32* order, const s32* spans, f32 (*uv)[2],
                            u32 pass)
 {
     if (g_Unk_549E7C) {
@@ -211,12 +211,12 @@ void __fastcall Ground_Window(u8* draw, const HalVec3* points, const s32* order,
         g_Unk_549E50.x = 0.0f;
     }
 
-    HalVec3* origin = (HalVec3*)(g_Map + 0x10);
+    HalVec3* origin = &g_Map->origin;
     *origin = g_MapOriginCopy;
     origin->x = hal_Rounded((long double)g_Unk_549E50.x + origin->x);
     origin->y = hal_Rounded(((long double)g_Unk_549E50.y + origin->y));
     origin->z = hal_Rounded(((long double)g_Unk_549E50.z + origin->z));
-    origin = (HalVec3*)(g_Map + 0x10);
+    origin = &g_Map->origin;
     g_MapOriginX = -origin->x;
     g_MapOriginY = -origin->y;
     g_MapOriginZ = -origin->z;
@@ -248,24 +248,23 @@ void __fastcall Ground_Window(u8* draw, const HalVec3* points, const s32* order,
             column = (s16)Ground_Floor(uv[i][0]);
         g_Columns[0].last = column;
     }
-    const s32 last = (s32)RE_AT(g_Map, u16) - 1;
+    const s32 last = (s32)g_Map->cols - 1;
     g_Columns[0].last = column;
     if (!(column < last))
         g_Columns[0].last = (s16)last;
     Ground_Unk_472E30();
 
-    HalNodeData* nodeData = (HalNodeData*)(draw + 0x10);
-    HalObject* object = (HalObject*)(draw + 0x44);
-    nodeData->objects = object;
-    const f32* scale = (const f32*)(g_Map + 0x1c);
+    HalNodeData* nodeData = &draw->data;
+    nodeData->objects = &draw->object;
+    const f32* scale = &g_Map->scale.x;
     hal_MtxSetScale(&nodeData->local, (f32)((long double)scale[0] * 4.0f), (f32)((long double)scale[1] * 4.0f),
                     (f32)((long double)scale[2] * 4.0f));
-    const u8* map = g_Map;
-    const f32 z = (f32)((long double)g_EyeCellZ * RE_AT(map + 0x24, f32) * 4.0f + RE_AT(map + 0x18, f32));
-    const f32 y = (f32)((long double)RE_AT(map + 0x14, f32) - (long double)RE_AT(map + 0x20, f32) * 128.0f);
-    const f32 x = (f32)((long double)g_EyeCellX * RE_AT(map + 0x1c, f32) * 4.0f + RE_AT(map + 0x10, f32));
+    const GroundMap* map = g_Map;
+    const f32 z = (f32)((long double)g_EyeCellZ * map->scale.z * 4.0f + map->origin.z);
+    const f32 y = (f32)((long double)map->origin.y - (long double)map->scale.y * 128.0f);
+    const f32 x = (f32)((long double)g_EyeCellX * map->scale.x * 4.0f + map->origin.x);
     hal_MtxAddTranslation(&nodeData->local, x, y, z);
-    HalNode* node = (HalNode*)draw;
+    HalNode* node = &draw->node;
     node->data = nodeData;
     node->children = NULL;
     node->prev = NULL;
