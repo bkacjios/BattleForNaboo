@@ -131,7 +131,9 @@ typedef struct LevelFile {
     u32 unk_48[2];
     u32 numById;                /* +0x50 */
     LevelActor * P32* P32 byId;          /* +0x54 every record by id - 1; offsets from the file */
-    u32 unk_58;
+    u32 numCutscenes;           /* +0x58 */
+    struct Cutscene * P32 cutscenes; /* +0x5c */
+    u32 songs;                  /* +0x60 offset of the songs to load, u16 each, 0xffff ends them */
 } LevelFile;
 
 // Lists of the records waiting to be spawned.

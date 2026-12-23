@@ -13,7 +13,7 @@
 #define g_FFEffectSerial RE_GLOBAL(0x0053C520, s32)
 #define FF_SLOTS 16
 _Static_assert(sizeof(GsysJoystick) == 0x4774, "joystick stride");
-_Static_assert(offsetof(GsysJoystick, ffAvailable) == 0x4768, "joystick");
+_Static_assert(offsetof(GsysJoystick, objects.ffAvailable) == 0x4768, "joystick");
 _Static_assert(sizeof(GsysFFEffectSlot) == 12, "ff slot");
 
 
@@ -95,8 +95,8 @@ RE_HOOK(0x004249D0, gsys_FFCreateDefaultEffect);
 // Quirk: the 12 byte data block leaks when no slot is free.
 int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params)
 {
-    if (joystick < g_JoystickCount && g_Joysticks[joystick].ffAvailable != 0 && g_FFDisabled == 0) {
-        GsysFFEffectData* data = ((GsysFFEffectData*)(gsys_malloc(0xc, 0)));
+    if (joystick < g_JoystickCount && g_Joysticks[joystick].objects.ffAvailable != 0 && g_FFDisabled == 0) {
+        GsysFFEffectData* data = ((GsysFFEffectData*)(gsys_malloc(sizeof(GsysFFEffectData), 0)));
         if (data != NULL) {
             int slot = gsys_FFAllocEffectSlot();
             if (slot != -1) {
@@ -109,7 +109,7 @@ int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params)
                 eff.size = 0x34;
                 eff.flags = 0x22;
                 eff.duration = (u32)data->params[0] * 1000;
-                void* fx = g_Joysticks[joystick].ffEffect;
+                void* fx = g_Joysticks[joystick].objects.ffEffect;
                 if (((SetParametersFn)(VT(fx, 0x18)))(fx, &eff, 0x20000001) == 0)
                     return g_FFEffects[slot].id;
                 gsys_FFFreeEffectSlot(g_FFEffects[slot].id);
@@ -127,10 +127,10 @@ RE_HOOK(0x00424AB0, gsys_FFPlayEffect);
 // Stop the DI effect behind a slot if it is still playing.
 static void StopSlotEffect(GsysFFEffectData* data)
 {
-    void* fx = g_Joysticks[data->joystick].ffEffect;
+    void* fx = g_Joysticks[data->joystick].objects.ffEffect;
     u32 status;
     if (((StatusFn)(VT(fx, 0x24)))(fx, &status) == 0 && (status & 1)) {
-        fx = g_Joysticks[data->joystick].ffEffect;
+        fx = g_Joysticks[data->joystick].objects.ffEffect;
         ((VoidFn)(VT(fx, 0x20)))(fx);
     }
 }
@@ -183,7 +183,7 @@ void __fastcall gsys_FFReapFinished(u32 unused)
     (void)unused;
     for (int i = 0; i < FF_SLOTS; i++) {
         if (g_FFEffects[i].id != -1 && g_FFEffects[i].persistent == 0) {
-            void* fx = g_Joysticks[g_FFEffects[i].data->joystick].ffEffect;
+            void* fx = g_Joysticks[g_FFEffects[i].data->joystick].objects.ffEffect;
             u32 status;
             if (((StatusFn)(VT(fx, 0x24)))(fx, &status) == 0 && (status & 1) == 0)
                 gsys_FFFreeEffectSlot(g_FFEffects[i].id);
@@ -192,13 +192,12 @@ void __fastcall gsys_FFReapFinished(u32 unused)
 }
 RE_HOOK(0x00424F30, gsys_FFReapFinished);
 
-// Release() the default effect. `p` points at GsysJoystick.objectCount (+0x264),
-// So p+0x4504 = ffAvailable and p+0x4508 = ffEffect.
-void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, u8* p)
+// Release() the default effect.
+void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, GsysJoystickObjects* objects)
 {
     (void)unused;
-    if (p[0x4504] != 0) {
-        void* fx = *((void* P32*)(p + 0x4508));
+    if (objects->ffAvailable != 0) {
+        void* fx = objects->ffEffect;
         ((VoidFn)(VT(fx, 0x8)))(fx);
     }
 }

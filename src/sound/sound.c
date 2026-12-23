@@ -28,7 +28,7 @@ typedef struct SongInfo {
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_GameConfig        RE_ARRAY(0x0054C700, u8* P32)
+#define g_GameConfig        RE_ARRAY(0x0054C700, CraftVars* P32)
 
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
 #define g_MoveSounds        RE_ARRAY(0x00522774, MoveSound)
@@ -335,11 +335,11 @@ RE_HOOK(0x00455720, Sound_UpdateReverb);
 // Gives the player's craft's engine sound the reverb (first level only).
 void __fastcall Sound_ReverbOnCraft(u32 player)
 {
-    const u8* vars = player < 2 ? g_GameConfig[player] : NULL;
-    u8* craft = (u8*)(uintptr_t)(u32)((const CraftVars*)vars)->unk_6c;
-    if (craft[0x118] != 0 && g_StartLevel == 1) {
+    const CraftVars* vars = player < 2 ? g_GameConfig[player] : NULL;
+    const CraftObj* craft = vars->obj;
+    if (craft->emitterOn != 0 && g_StartLevel == 1) {
         u8 reverb = g_Reverb;
-        sndFXReverb(sndCheckEmitter((const SND_EMITTER*)(craft + 0x88)), reverb);
+        sndFXReverb(sndCheckEmitter(&craft->emitter), reverb);
     }
 }
 RE_HOOK(0x00455850, Sound_ReverbOnCraft);

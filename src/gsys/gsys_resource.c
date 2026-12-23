@@ -427,7 +427,6 @@ static GsysMsg* WaitReply(u32 thread)
 }
 
 // Load a top-level directory ("data", "data2"); returns group 0..3 or -1.
-// Root directory records are 0x20 bytes: name (NUL-terminated) at +0, data offset at +0x1c.
 s32 __stdcall gsys_RegisterResource(const char* name)
 {
     EnterCriticalSection(&g_ResCS);
@@ -435,9 +434,9 @@ s32 __stdcall gsys_RegisterResource(const char* name)
     s32 count = (s32)g_ResRootCount;
     s32 i = 0;
     if (count > 0) {
-        const u8* rec = (const u8*)g_ResRootDir;
-        for (; i < count; i++, rec += 0x20) {
-            if (strcmp((const char*)rec, name) == 0)
+        const GsysResRoot* rec = (const GsysResRoot*)g_ResRootDir;
+        for (; i < count; i++, rec++) {
+            if (strcmp(rec->name, name) == 0)
                 break;
         }
     }
@@ -446,7 +445,7 @@ s32 __stdcall gsys_RegisterResource(const char* name)
         LeaveCriticalSection(&g_ResCS);
         return -1;
     }
-    u32 base = *((u32*)((u8*)g_ResRootDir + i * 0x20 + 0x1c));
+    u32 base = ((const GsysResRoot*)g_ResRootDir)[i].offset;
 
     int g = 0;
     while (g < 4 && g_ResGroups[g].used != 0)

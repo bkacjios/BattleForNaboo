@@ -89,17 +89,65 @@ typedef enum GsysPadButton {
     PAD_UP = 0x1000, PAD_RIGHT = 0x2000, PAD_DOWN = 0x4000, PAD_LEFT = 0x8000   /* Ctrl_GetPovButtons */
 } GsysPadButton;
 
+/* DIDEVICEINSTANCEA in the size of DirectX 3. */
+typedef struct GsysDiInstance {
+    u32  size;           /* +0x000 */
+    u8   guid[16];       /* +0x004 of the device */
+    u8   guidProduct[16];
+    u32  devType;        /* +0x024 the second byte is the sub type */
+    char instanceName[0x104]; /* +0x028 */
+    char productName[0x104];  /* +0x12c */
+} GsysDiInstance;       /* 0x230 */
+_Static_assert(sizeof(GsysDiInstance) == 0x230, "GsysDiInstance");
+
+/* DIDEVCAPS. */
+typedef struct GsysDiCaps {
+    u32  size;           /* +0x00 */
+    u32  flags;          /* +0x04 0x100 = force feedback */
+    u32  devType;        /* +0x08 */
+    u32  axes;           /* +0x0c */
+    u32  buttons;        /* +0x10 */
+    u32  povs;           /* +0x14 */
+    u32  unk_18[5];
+} GsysDiCaps;           /* 0x2c */
+_Static_assert(sizeof(GsysDiCaps) == 0x2c, "GsysDiCaps");
+
+/* DIDEVICEOBJECTINSTANCEA, what EnumObjects gives. */
+typedef struct GsysDiObjectInstance {
+    u32  size;           /* +0x00 */
+    u8   guid[16];       /* +0x04 kind of the object */
+    u32  offset;         /* +0x14 in the device's data */
+    u32  type;           /* +0x18 */
+    u32  flags;          /* +0x1c */
+    char name[0x104];    /* +0x20 */
+} GsysDiObjectInstance;
+
+/* A button or an axis of a joystick. */
+typedef struct GsysJoystickObject {
+    u8   kind;           /* +0x00 1 to 7 */
+    u8   unk_01;
+    u8   flags;          /* +0x02 */
+    u8   unk_03;
+    u8   guid[16];       /* +0x04 */
+    char name[0x100];    /* +0x14 */
+} GsysJoystickObject;   /* 0x114 */
+
+/* What gsys_EnumJoystickObjects fills. */
+typedef struct GsysJoystickObjects {
+    u32  count;          /* +0x0000 */
+    GsysJoystickObject list[64]; /* +0x0004 */
+    u8   ffAvailable;    /* +0x4504 */
+    u8   unk_4505[3];
+    void * P32 ffEffect; /* +0x4508 IDirectInputEffect* (default effect) */
+} GsysJoystickObjects;  /* 0x450c */
+
 /* Per-joystick DirectInput record, 4 (count g_JoystickCount). */
 typedef struct GsysJoystick {
     void * P32 device;       /* +0x0000 IDirectInputDevice* */
     void * P32 device2;      /* +0x0004 IDirectInputDevice2* (Poll, CreateEffect) */
-    u8   instance[0x230]; /* +0x0008 DIDEVICEINSTANCEA (DX3 size): dwDevType at +0x24, product name at +0x12c */
-    u8   caps[0x2c];    /* +0x0238 DIDEVCAPS: dwFlags +4, dwButtons +0x10, dwPOVs +0x14 */
-    u32  objectCount;   /* +0x0264 filled by the EnumObjects callback */
-    u8   objects[0x4500]; /* +0x0268 */
-    u8   ffAvailable;   /* +0x4768 */
-    u8   unk_4769[3];
-    void * P32 ffEffect;     /* +0x476c IDirectInputEffect* (default effect) */
+    GsysDiInstance instance; /* +0x0008 */
+    GsysDiCaps caps;    /* +0x0238 */
+    GsysJoystickObjects objects; /* +0x0264 */
     u16  axisMask;      /* +0x4770 bit2 z, bit3 rx, bit4 ry, bit5 rz present */
     u8   lost;          /* +0x4772 1 = needs Acquire */
     u8   unk_4773;
@@ -152,9 +200,9 @@ void __cdecl gsys_InitJoysticks(void);
 void __cdecl gsys_ShutdownJoysticks(void);
 u8 __cdecl gsys_PollJoysticks(void);
 void __fastcall gsys_GetJoystickInfo(GsysJoystickInfo* out);
-s32 __stdcall gsys_EnumJoystickObjectsCb(u8* inst, void* ref);
-void __fastcall gsys_EnumJoystickObjects(void* device2, u32* objects);
-s32 __stdcall gsys_EnumJoysticksCb(u8* devInst, void* ref);
+s32 __stdcall gsys_EnumJoystickObjectsCb(const GsysDiObjectInstance* inst, void* ref);
+void __fastcall gsys_EnumJoystickObjects(void* device2, GsysJoystickObjects* objects);
+s32 __stdcall gsys_EnumJoysticksCb(const GsysDiInstance* devInst, void* ref);
 u8 __cdecl gsys_InitInput(void);
 void __cdecl gsys_ShutdownInput(void);
 void __cdecl gsys_ShutdownMouse(void);
@@ -171,7 +219,7 @@ u8 __fastcall gsys_FFStopEffect(int id);
 u8 __fastcall gsys_FFIsEffectValid(int id);
 void __fastcall gsys_FFStopAll(u32 unused);
 void __fastcall gsys_FFReapFinished(u32 unused);
-void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, u8* p);
+void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, GsysJoystickObjects* objects);
 void __cdecl gsys_InitFFEffects(void);
 void __cdecl gsys_FFShutdown(void);
 u8 __fastcall gsys_FFIsEffectActive(int id);
