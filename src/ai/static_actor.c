@@ -36,7 +36,7 @@ RE_HOOK(0x00457EA0, StaticActor_GetSlot);
 u8 __fastcall StaticActor_TakeSlot(u32 index)
 {
     LevelActor* a = g_StaticActors[index];
-    u8 next = ((const u8*)g_StaticPool)[0xe05];
+    u8 next = ((const u8*)&g_StaticPool->lru[STATIC_NUM_SLOTS + 1])[1];
     StaticSlot* slot = &g_StaticPool->slots[next];
     if (slot->actor != 0xffff) {
         ModelInst* inst = slot->inst;
@@ -68,9 +68,9 @@ void __cdecl StaticActors_Init(void)
 {
     if (g_NumStaticActors == 0)
         return;
-    g_StaticBuckets = gsys_malloc(g_NumStaticActors * 8 + 0x28, 0);
+    g_StaticBuckets = gsys_malloc(sizeof(StaticBuckets) + g_NumStaticActors * 8 + 0xc, 0);
     for (u32 i = 0; i < 4; i++) {
-        g_StaticBuckets->list[i] = (u16*)((u8*)g_StaticBuckets + (g_NumStaticActors + 1) * i * 2 + 0x1a);
+        g_StaticBuckets->list[i] = &g_StaticBuckets->phase + 1 + (g_NumStaticActors + 1) * i;
         g_StaticBuckets->list[i][0] = 0;
         g_StaticBuckets->slot[i] = (u16)i;
     }
@@ -151,10 +151,10 @@ void __cdecl StaticActors_InitTable(void)
         if (!g_LevelHasRooms) {
             long double k = 255.0f;
             if (g_HasGround) {
-                u8 ground[0x34];        // a WorldHit
-                Static_TerrainHeight(ground, s->pos.x, s->pos.z);
-                const f32* n = (const f32*)(ground + 0x10);
-                const f32* light = (const f32*)(g_Map + 0x34);
+                WorldHit ground;
+                Static_TerrainHeight(&ground, s->pos.x, s->pos.z);
+                const f32* n = &ground.normal.x;
+                const f32* light = &g_Map->lightDir.x;
                 k = ((long double)n[2] * light[2] + (long double)n[1] * light[1] + (long double)n[0] * light[0]) *
                     255.0f;
                 if (!(k >= 0.0f))
@@ -177,11 +177,11 @@ void __cdecl StaticActors_InitTable(void)
             StaticActor_Handler2A(i, STATICMSG_CREATE, a);
     }
 
-    StaticShapeCache* cache = gsys_malloc(0xf8c, 0);
+    StaticShapeCache* cache = gsys_malloc(sizeof(StaticShapeCache) + 0x40 * (sizeof(u16) + sizeof(ObstacleBox)), 0);
     g_StaticShapes = cache;
-    memset(cache, 0, 0xf8c);
+    memset(cache, 0, sizeof(StaticShapeCache) + 0x40 * (sizeof(u16) + sizeof(ObstacleBox)));
     g_StaticShapes->capacity = 0x40;
-    g_StaticShapes->stamps = (u16*)((u8*)g_StaticShapes + 0xc);
+    g_StaticShapes->stamps = (u16*)(g_StaticShapes + 1);
     g_StaticShapes->boxes = (ObstacleBox*)(g_StaticShapes->stamps + g_StaticShapes->capacity);
 }
 RE_HOOK(0x00458C80, StaticActors_InitTable);
@@ -441,10 +441,10 @@ void __fastcall StaticActors_Sort(u32 which, const HalVec3* eye)
 RE_HOOK(0x0045A060, StaticActors_Sort);
 
 // Damage to the static actor that a damage message's hit names.
-void __fastcall StaticActor_DamageFromHit(u8* msg)
+void __fastcall StaticActor_DamageFromHit(DamageMsg* msg)
 {
-    const u16* hit = *(const u16* P32*)(msg + 0x18);
-    StaticActor_Damage(hit[1] | 0x80000000, msg);
+    const CollideHit* hit = msg->hit;
+    StaticActor_Damage(hit->room | 0x80000000, msg);
 }
 RE_HOOK(0x0045A240, StaticActor_DamageFromHit);
 
@@ -592,16 +592,16 @@ static inline void ShadeColour(u8* colour, long double k)
 }
 
 // The light of a static actor, into its bytes +0x44..+0x47: from the room's colours, or from the slope of the ground.
-void __fastcall StaticActor_Shade(u8* actor, const HalVec3* pos, u16 room)
+void __fastcall StaticActor_Shade(LevelActor* actor, const HalVec3* pos, u16 room)
 {
-    u8* colour = actor + 0x44;
+    u8* colour = actor->colour;
     if (g_LevelHasRooms) {
-        if (room >= *(u16*)(*(u8* P32*)g_LevelData + 0x14)) {
+        if (room >= g_LevelData->header->numRooms) {
             colour[0] = g_ShadeBase[0];
             colour[1] = g_ShadeBase[1];
             colour[2] = g_ShadeBase[2];
         } else {
-            const u8* r = *(u8* P32*)((u8*)g_LevelData + 0x10) + room * 0x40;
+            const u8* r = (const u8*)&g_LevelData->rooms[room];   // two colours, at +5 and +8
             for (s32 c = 0; c < 3; c++) {
                 s32 v = (r[8 + c] + r[5 + c] + 0x20) * g_ShadeBase[c] / 255;
                 colour[c] = (u8)(v > 0xff ? 0xff : v);
@@ -612,10 +612,10 @@ void __fastcall StaticActor_Shade(u8* actor, const HalVec3* pos, u16 room)
     }
     long double k = 255.0f;
     if (g_HasGround) {
-        u8 ground[0x34];        // a WorldHit
-        Static_TerrainHeight(ground, pos->x, pos->z);
-        const f32* n = (const f32*)(ground + 0x10);
-        const f32* light = (const f32*)(g_Map + 0x34);
+        WorldHit ground;
+        Static_TerrainHeight(&ground, pos->x, pos->z);
+        const f32* n = &ground.normal.x;
+        const f32* light = &g_Map->lightDir.x;
         k = ((long double)n[2] * light[2] + (long double)n[1] * light[1] + (long double)n[0] * light[0]) * 255.0f;
         if (!(k >= 0.0f))
             k = 0.0f;
@@ -690,7 +690,7 @@ static inline void HideWreck(StaticActor* s, const LevelActor* a, ModelInst* ins
     s->flags &= 0xe0;
     if (Model_ShowShadow(inst)) {
         s->flags |= STATICF_DRAWN;
-        if (((const SceneryFields*)((const u8*)a + 0x64))->keepSolid != 0)
+        if (((const SceneryActor*)a)->keepSolid != 0)
             s->flags |= STATICF_SOLID;
         ModelGlow_Free(inst);
     }
@@ -701,11 +701,11 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
 {
     StaticActor* s = &g_StaticTable[index];
     LevelActor* a = g_StaticActors[index];
-    const SceneryFields* f = (const SceneryFields*)((const u8*)a + 0x64);
+    const SceneryActor* f = (const SceneryActor*)a;
     switch (msg) {
     case STATICMSG_CREATE: {
         s->flags |= STATICF_DAMAGE;
-        u32 ref = ((const SceneryFields*)((const u8*)data + 0x64))->flagRef;
+        u32 ref = ((const SceneryActor*)data)->flagRef;
         u32 condition = 0;
         if (ref != 0 && (ref & 0xffff) != 0xffff)
             condition = (ref & 0xffff0000) == 0x20000 ? (ref & 0x7f) : (ref & 0x7f) + 0x80;
@@ -753,7 +753,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
     }
     case STATICMSG_DRAW: {
         StaticSlot* slot = &g_StaticPool->slots[a->unk_49[0] - 1];
-        long double left = (long double)slot->timer - *(const f32*)((const u8*)data + 0x290);
+        long double left = (long double)slot->timer - ((const DrawMsg*)data)->dt;
         slot->timer = hal_Rounded(left);
         if (left > 0.0f)
             return 1;
@@ -761,7 +761,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         return 1;
     }
     case STATICMSG_DAMAGE: {
-        u8* damage = data;
+        DamageMsg* damage = data;
         if (a->value <= 0)
             return 1;
         const ModelDef* def = s->model;
@@ -778,7 +778,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         }
         f32 volume = hal_Rounded((long double)sizes[2] * sizes[1] * sizes[0] * 0.001f);
         Fx_Damage_4D8920(damage, def->scrollSet);
-        a->value -= *(const u16*)(damage + 0xa);
+        a->value -= damage->damage;
         if (a->value <= 0) {
             s->flags &= ~STATICF_DAMAGE;
             u8 slot = a->unk_49[0];
@@ -787,8 +787,8 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 s->flags |= STATICF_UPDATE;
             }
             a->flags |= ACTOR_WRECKED;
-            if (f->script != 0)
-                Script_Run((ScriptBlock*)((u8*)a + f->script), 0, (u32)a, NULL);
+            if (f->head.condition.script != 0)
+                Script_Run((ScriptBlock*)((u8*)a + f->head.condition.script), 0, (u32)a, NULL);
             if (f->keepSolid == 0)
                 s->flags &= ~STATICF_SOLID;
             if (f->explosion != 3) {
@@ -796,7 +796,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                                     (const HalVec3*)sizes, f->explosion, a);
             } else {
                 // By a player: the upper bytes of the flag are the message's address.
-                u32 by = *(const u32*)(damage + 4);
+                u32 by = damage->ownerId;
                 const u32* players = (const u32*)(&g_Players + 0x1b0);
                 u32 flag = (u32)damage & 0xffffff00;
                 if (by != 0xffff && (by == players[0] || by == players[1]))
@@ -822,7 +822,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 Cutscene_StartIntro((u8*)a);
         }
         if (s->model->scrollSet == 2)
-            *(u32*)(damage + 0x1c) = 0x72;
+            damage->sound = 0x72;
         return 1;
     }
     case STATICMSG_LOAD:

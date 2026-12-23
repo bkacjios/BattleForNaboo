@@ -38,7 +38,10 @@ typedef struct RoomDef {
     s16 max[3];                 // +1c
     s16 radius;                 // +22 in 1/256
     s16 centre[3];              // +24
-    u8  unk_2a[0x16];
+    s16 boxMin[3];              // +2a in 1/256, x z y, for static actors
+    s16 light[3];               // +30
+    s16 boxMax[3];              // +36
+    u8  unk_3c[4];
 } RoomDef;                      // 0x40
 _Static_assert(sizeof(RoomDef) == 0x40, "RoomDef");
 

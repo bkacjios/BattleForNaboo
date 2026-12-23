@@ -6,6 +6,7 @@
 #include "camera/camera.h"
 #include "main/collide.h"
 #include "main/frame.h"
+#include "main/gameloop.h"
 #include "main/glows.h"
 #include "main/sfx.h"
 #include "main/sfx_bursts.h"
@@ -83,7 +84,7 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
         Model_Draw(data, obj->inst, &s->centre, s->radius, 3);
         break;
     case 5:
-        if (RE_AT((const u8*)data + 8, u16) != 0xffff)
+        if (((const DamageMsg*)data)->kind != 0xffff)
             Sfx_DamageEffect(data, 0);
         break;
     }
@@ -275,7 +276,7 @@ RE_HOOK(0x0046CDF0, Scenery_Box);
 u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
 {
     StaticActor* st = &g_StaticTable[index];
-    LevelActor* actor = g_StaticActors[index];
+    LevelActor* actor = g_StaticActors[index];      // condition.flagRef: the wreck stays solid
     switch ((u16)msg) {
     case 6:
         Actor_LoadCraftModel(((const LevelActor*)data)->model);
@@ -287,7 +288,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
             StaticSlot* slot = StaticActor_GetSlot(index);
             if (slot != NULL && Model_ShowShadow(slot->inst)) {
                 st->flags |= 2;
-                if (RE_AT((const u8*)actor + 0x68, u32) != 0)
+                if (actor->condition.flagRef != 0)
                     st->flags |= 1;
                 ModelGlow_Free(slot->inst);
             }
@@ -306,14 +307,14 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
     }
     case 4: {
         StaticSlot* slot = StaticActor_GetSlot(index);
-        long double left = (long double)slot->timer - RE_AT((const u8*)data + 0x290, f32);
+        long double left = (long double)slot->timer - ((const DrawMsg*)data)->dt;
         slot->timer = (f32)left;
         if (left > 0.0f)
             return 1;
         st->flags &= 0xe0;
         if (Model_ShowShadow(slot->inst)) {
             st->flags |= 2;
-            if (RE_AT((const u8*)actor + 0x68, u32) != 0)
+            if (actor->condition.flagRef != 0)
                 st->flags |= 1;
             ModelGlow_Free(slot->inst);
         }
@@ -346,7 +347,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
         }
         if (actor->value <= 0)
             return 1;
-        actor->value -= RE_AT((const u8*)data + 0xa, u16);
+        actor->value -= ((const DamageMsg*)data)->damage;
         if (actor->value > 0)
             return 1;
         StaticSlot* slot = StaticActor_GetSlot(index);
@@ -355,7 +356,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
             st->flags |= 8;
         }
         actor->flags |= 0x2000;
-        if (RE_AT((const u8*)actor + 0x68, u32) == 0)
+        if (actor->condition.flagRef == 0)
             st->flags &= 0xfe;
         ObjBody box;
         Scenery_Box(StaticActor_GetSlot(index)->inst, &box);
@@ -369,7 +370,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
         else
             Scenery_Burst((f32)__builtin_sqrtl(st->radius2), &box);
         Sfx_PlayAt(&st->pos, 0x30);
-        if (RE_AT((const u8*)data + 4, u32) == g_PlayerObjIds[0])
+        if (((const DamageMsg*)data)->ownerId == g_PlayerObjIds[0])
             g_CoreHits++;
         return 1;
     }
@@ -409,12 +410,12 @@ void __stdcall Scenery_BigBurst(f32 size, const ObjBody* box)
 RE_HOOK(0x0046D5D0, Scenery_BigBurst);
 
 // A hit on a part of the core: an explosion and a glow along the hit plane.
-void __fastcall Scenery_HitSparks(const u8* damage)
+void __fastcall Scenery_HitSparks(const DamageMsg* damage)
 {
     u8 colour[4] = { 0, 0xff, 0, 0xff };
-    const u8* hit = (const u8*)(uintptr_t)RE_AT(damage + 0x18, u32);
-    Explosion_SpawnDouble((const HalVec3*)(hit + 4), (u32)(uintptr_t)colour, 0.01f);
-    long double distance = Sfx_DistanceToView((const HalVec3*)(hit + 4));
+    const ShotHit* hit = damage->hit;
+    Explosion_SpawnDouble(&hit->pos, (u32)(uintptr_t)colour, 0.01f);
+    long double distance = Sfx_DistanceToView(&hit->pos);
     f32 size = 1.0f;
     if (!(distance < 16.0f)) {
         long double s = distance * 0.0625f;
@@ -422,12 +423,12 @@ void __fastcall Scenery_HitSparks(const u8* damage)
         if (s > 6.0f)
             size = 6.0f;
     }
-    hit = (const u8*)(uintptr_t)RE_AT(damage + 0x18, u32);
+    hit = damage->hit;
     ObjBody body;
-    body.frame.pos = *(const HalVec3*)(hit + 4);
-    body.frame.fwd.x = -RE_AT(hit + 0x10, f32);
-    body.frame.fwd.y = -RE_AT(hit + 0x14, f32);
-    body.frame.fwd.z = -RE_AT(hit + 0x18, f32);
+    body.frame.pos = hit->pos;
+    body.frame.fwd.x = -hit->normal.x;
+    body.frame.fwd.y = -hit->normal.y;
+    body.frame.fwd.z = -hit->normal.z;
     Sfx_PerpendicularVector(&body.frame.up, &body.frame.fwd);
     body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
     Frame_Orthonormalize(&body.frame);

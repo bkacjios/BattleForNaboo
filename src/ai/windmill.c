@@ -39,7 +39,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         else
             List_Insert(g_HitList[0], obj);
         List_Insert(g_FadingList, obj);
-        StaticActor_Shade((u8*)m->actor, &m->actor->pos, 0xffff);
+        StaticActor_Shade(m->actor, &m->actor->pos, 0xffff);
         Model_SetColor(m->inst, m->actor->colour);
         m->emitterOn = 0;
         const ModelDef* def = ((const ModelInst*)obj->inst)->def;
