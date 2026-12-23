@@ -4,6 +4,7 @@
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/debris.h"
+#include "main/gameloop.h"
 #include "main/hal_helper.h"
 #include "main/random.h"
 #include "main/frame_step.h"
@@ -40,10 +41,9 @@ typedef struct DebrisBit {
 _Static_assert(sizeof(DebrisBit) == 0x2c, "DebrisBit");
 
 typedef struct DebrisPuff {
-    u32 node[4];                    // the draw list entry: next, prev, children, data
-    void* P32 object;                   // +10
-    HalMatrix matrix;               // +14
-    u8 obj[0x50];                   // +44
+    HalNode node;                   // the draw list entry
+    HalNodeData data;               // +10
+    HalObject obj;                  // +44 its prims: the bits
     HalVec3 pos;                    // +94
     u8 head;                        // +a0 first bit, 0xff: none
     u8 unk_a1[3];
@@ -60,17 +60,22 @@ typedef struct Debris {
     u16 bitMaterial;                // +b90
     u8 delay;                       // +b92 bits left before another puff may start
     u8 current;                     // +b93
-    u32 sheetNode[4];               // +b94
-    void* P32 sheetObject;              // +ba4
-    HalMatrix sheetMatrix;          // +ba8
-    u8 sheetObj[0x50];              // +bd8
-    u32 sheetList[4];               // +c28
-    u8 quads[64][0x28];             // +c38
+    HalNode sheetNode;              // +b94
+    HalNodeData sheetData;          // +ba4
+    HalObject sheetObj;             // +bd8
+    HalMesh sheetMesh;              // +c28
+    HalQuad quads[64];              // +c38
     s16 verts[81][4];               // +1638
     f32 sheetScale;                 // +18c0
     f32 sheetHeight;                // +18c4
 } Debris;                           // 0x18c8
 _Static_assert(sizeof(Debris) == 0x18c8, "Debris");
+
+// A tile of the resource; the next starts at a multiple of four after it.
+typedef struct DebrisTile {
+    u32 size;                       // without itself
+    HalTexInfo tex;                 // +04 followed by the pixels, its pointers are offsets in the file
+} DebrisTile;
 
 void __cdecl Debris_LoadSheet(void)
 {
@@ -85,20 +90,20 @@ void __cdecl Debris_LoadSheet(void)
     u16 materials[64];
     u32 offset = 0;
     for (int i = 0; i < 64; i++) {
-        u8* entry = data + offset;
+        DebrisTile* tile = (DebrisTile*)(data + offset);
         if (g_TileKinds[i] == 0) {
             materials[i] = 0;
         } else {
-            HalTexInfo* tex = (HalTexInfo*)(entry + 4);
+            HalTexInfo* tex = &tile->tex;
             Bitmap_Relocate(tex, (u32)(uintptr_t)tex);
-            *(u32*)(entry + 0x34) |= 0x80000000;
+            tex->flags |= 0x80000000;
             HalMaterial material;
             crt_sprintf(material.name, (const char*)RE_ADDR(0x005322AC), i);     // "npl%d"
-            *(char* P32*)(entry + 0x28) = material.name;
+            tex->name = material.name;
             material.flags = 1;
             materials[i] = hal_MaterialCreateAuto(&material, tex, 0);
         }
-        offset += (*(u32*)entry + 7) & ~3u;
+        offset += (tile->size + 7) & ~3u;
     }
     gsys_free(data);
 
@@ -114,38 +119,38 @@ void __cdecl Debris_LoadSheet(void)
     for (int row = 0; row < 8; row++) {
         for (int col = 0; col < 8; col++) {
             int i = row * 8 + col;
-            u8* q = d->quads[i];
-            *(u32*)q = 0xC;
-            *(u32*)(q + 4) = 0x0A0C9005;
-            *(u32*)(q + 8) = 0;
+            HalQuad* q = &d->quads[i];
+            q->flags = HALPOLY_TEXTURED | HALPOLY_QUAD;
+            q->layout = 0x0A0C9005;
+            q->material = 0;
             if (g_TileKinds[i] == 0)
-                q[1] |= 1;
+                q->flags |= HALPOLY_SKIP;
             if (g_TileKinds[i] == 1)
-                *(u32*)q |= 2;
-            *(u16*)(q + 0x14) = 0;
-            *(u32*)(q + 8) = (u32)materials[i] << 16;
-            *(u16*)(q + 0x16) = 0;
-            *(u16*)(q + 0xC) = (u16)(col + row * 9);
-            *(u16*)(q + 0xE) = (u16)(col + row * 9 + 1);
-            *(u16*)(q + 0x10) = (u16)(col + row * 9 + 10);
-            *(u16*)(q + 0x12) = (u16)(col + row * 9 + 9);
-            *(u16*)(q + 0x18) = 0x1000;
-            *(u16*)(q + 0x1A) = 0;
-            *(u16*)(q + 0x1C) = 0x1000;
-            *(u16*)(q + 0x1E) = 0x1000;
-            *(u16*)(q + 0x20) = 0;
-            *(u16*)(q + 0x22) = 0x1000;
-            memset(q + 0x24, 0xFF, 4);
+                q->flags |= HALPOLY_TRANS;
+            q->uv[0][0] = 0;
+            q->material = (u32)materials[i] << 16;
+            q->uv[0][1] = 0;
+            q->index[0] = (u16)(col + row * 9);
+            q->index[1] = (u16)(col + row * 9 + 1);
+            q->index[2] = (u16)(col + row * 9 + 10);
+            q->index[3] = (u16)(col + row * 9 + 9);
+            q->uv[1][0] = 0x1000;
+            q->uv[1][1] = 0;
+            q->uv[2][0] = 0x1000;
+            q->uv[2][1] = 0x1000;
+            q->uv[3][0] = 0;
+            q->uv[3][1] = 0x1000;
+            memset(q->rgba, 0xFF, 4);
         }
     }
-    d->sheetNode[3] = (u32)(uintptr_t)&d->sheetObject;
-    d->sheetObject = d->sheetObj;
-    *(u32*)(d->sheetObj + 8) = 0x170008;
-    *(void* P32*)(d->sheetObj + 0x24) = d->verts;
-    *(u16*)(d->sheetObj + 0x48) = 81;
-    *(void* P32*)(d->sheetObj + 0x20) = d->sheetList;
-    d->sheetList[2] = (u32)(uintptr_t)d->quads;
-    d->sheetList[3] = 64;
+    d->sheetNode.data = &d->sheetData;
+    d->sheetData.objects = &d->sheetObj;
+    d->sheetObj.flags = 0x170008;
+    d->sheetObj.verts = d->verts;
+    d->sheetObj.numVerts = 81;
+    d->sheetObj.prims = &d->sheetMesh;
+    d->sheetMesh.polys = (u32*)d->quads;
+    d->sheetMesh.numPolys = 64;
     d->sheetScale = 50.0f;
     d->sheetHeight = 70.0f;
     if (g_StartLevel == 0x10)
@@ -173,10 +178,10 @@ void __cdecl Debris_Init(void)
     d->freeCount = BITS;
     for (int i = 0; i < EMITTERS; i++) {
         DebrisPuff* puff = &d->puffs[i];
-        puff->node[3] = (u32)(uintptr_t)&puff->object;
-        puff->object = puff->obj;
-        *(u32*)(puff->obj + 8) = 0x40160000;
-        *(u32*)(puff->obj + 0x20) = 0;
+        puff->node.data = &puff->data;
+        puff->data.objects = &puff->obj;
+        puff->obj.flags = 0x40160000;
+        puff->obj.prims = NULL;
         puff->head = NONE;
     }
     d->delay = 0;
@@ -238,8 +243,8 @@ void __fastcall Debris_Update(ModelView* views)
             d->delay = 10;
             puff = &d->puffs[next];
             puff->pos = frame->pos;
-            hal_MtxSetScale(&puff->matrix, 16.0f, 16.0f, 16.0f);
-            hal_MtxAddTranslation(&puff->matrix, puff->pos.x, puff->pos.y, puff->pos.z);
+            hal_MtxSetScale(&puff->data.local, 16.0f, 16.0f, 16.0f);
+            hal_MtxAddTranslation(&puff->data.local, puff->pos.x, puff->pos.y, puff->pos.z);
         }
     }
 #ifdef RE_ENHANCEMENTS
@@ -257,11 +262,11 @@ void __fastcall Debris_Update(ModelView* views)
 #ifdef RE_ENHANCEMENTS
     u16 step = (u16)Frame_Count(33, g_FrameSteps);
 #else
-    u16 step = (u16)(s32)((long double)*(const f32*)((const u8*)views + 0x290) * 1000.0f);
+    u16 step = (u16)(s32)((long double)((const DrawMsg*)views)->dt * 1000.0f);
 #endif
     for (int i = 0; i < EMITTERS; i++) {
         puff = &d->puffs[i];
-        DebrisBit* P32* chain = (DebrisBit* P32*)(puff->obj + 0x20);
+        DebrisBit* P32* chain = (DebrisBit* P32*)&puff->obj.prims;
         *chain = NULL;
         u32 previous = NONE;
         for (u32 index = puff->head; index != NONE; index = d->nextOf[index]) {
@@ -298,8 +303,8 @@ void __fastcall Debris_Update(ModelView* views)
             previous = index;
         }
         if (*chain != NULL && g_LoopMode != 7) {
-            puff->node[0] = (u32)(uintptr_t)views->lists[1];
-            views->lists[1] = (HalNode*)puff->node;
+            puff->node.next = views->lists[1];
+            views->lists[1] = &puff->node;
         }
     }
 
@@ -307,9 +312,9 @@ void __fastcall Debris_Update(ModelView* views)
     f32 y = (f32)((long double)camera->y * RE_GLOBAL(0x0051B954, f32) + d->sheetHeight);
     f32 scale = d->sheetScale;
     f32 x = camera->x, z = camera->z;
-    hal_MtxSetScale(&d->sheetMatrix, scale, scale, scale);
-    hal_MtxAddTranslation(&d->sheetMatrix, x, y, z);
-    d->sheetNode[0] = (u32)(uintptr_t)views->lists[1];
-    views->lists[1] = (HalNode*)d->sheetNode;
+    hal_MtxSetScale(&d->sheetData.local, scale, scale, scale);
+    hal_MtxAddTranslation(&d->sheetData.local, x, y, z);
+    d->sheetNode.next = views->lists[1];
+    views->lists[1] = &d->sheetNode;
 }
 RE_HOOK(0x004D02F0, Debris_Update);

@@ -3,10 +3,24 @@
 #pragma once
 #include "gsys/base.h"
 
+// Three settings of a player's craft, kept while it is replaced.
+typedef struct SavedSettings {
+    u8 used;
+    u8 unk_01[3];
+    u32 unk_34;                 // +04 named after their places in the craft's variables
+    u32 unk_150;                // +08
+    u8 unk_420;                 // +0c
+    u8 unk_0d[3];
+} SavedSettings;
+_Static_assert(sizeof(SavedSettings) == 0x10, "SavedSettings");
+
+struct LightEntry;
+struct LightSet;
+
 void __cdecl Unk_4E4200_Free(void);
-void __fastcall Unk_4E4230_Clear(u8* p);
+void __fastcall Unk_4E4230_Clear(struct LightSet* set);
 void __fastcall Unk_4E4590_Clear(u8* rgb);
-void __fastcall Unk_4E4A20_Link(u8* e);
+void __fastcall Unk_4E4A20_Link(struct LightEntry* e);
 void __cdecl Unk_4E4A70_Reset(void);
 void __cdecl Unk_4E6340_ClearSet(void);
 void __fastcall Unk_4E6370_AddToSet(u32 value);

@@ -3,6 +3,7 @@
 #include "re/hook.h"
 #include "main/death.h"
 #include "main/frame.h"
+#include "craft/craft_vars.h"
 #include "main/model.h"
 #include "sound/sound.h"
 #include "world/l3d.h"
@@ -10,8 +11,7 @@
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
-#define g_GameConfig g_PlayerCraft[0]
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define k_HalfPi            RE_GLOBAL(0x0051B610, double)
 #define k_Pi                RE_GLOBAL(0x0051A968, double)
 #define k_TwoPi             RE_GLOBAL(0x0051A958, double)
@@ -80,11 +80,11 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
         if (phase > 1.0f)
             m->swing = (f32)(phase - 2.0f);
         off += sinl((long double)m->swing * k_Pi) * m->def->swingSize;
-        const HalVec3* home = (const HalVec3*)((const u8*)m->def + 0x10);
+        const HalVec3* home = &((const LevelActor*)m->def)->pos;
         long double y = home->y - off;
         m->frame.pos.y = (f32)y;
 
-        const f32* player = *(const f32* P32 const*)(g_GameConfig + 0x6C);
+        const f32* player = *(const f32* P32 const*)((u8*)g_GameConfig + 0x6C);
         f32 dx = hal_Rounded((f32)((long double)player[0] - m->frame.pos.x));
         long double dy = player[1] - y;
         long double dz = (long double)player[2] - m->frame.pos.z;
@@ -123,7 +123,7 @@ static void Update(GameObj* obj, PowerUpMem* m, f32 dt)
 static void Draw(PowerUpMem* m, ModelView* views)
 {
     const ModelNode* d = m->nodeDef;
-    HalMatrix* matrix = (HalMatrix*)(*(u8* P32*)((u8*)m->node + 0xC) + 4);
+    HalMatrix* matrix = &m->node->node.data->local;
     hal_MtxIdentity(matrix);
     if (d->flags & 1)
         hal_MtxAddTranslation(matrix, -d->pivot.x, -d->pivot.y, -d->pivot.z);
@@ -140,7 +140,7 @@ static void Draw(PowerUpMem* m, ModelView* views)
         hal_MtxAddTranslation(matrix, d->offset.x, d->offset.y, d->offset.z);
     else if (d->flags & 1)
         hal_MtxAddTranslation(matrix, d->pivot.x, d->pivot.y, d->pivot.z);
-    Frame_ToMatrix((HalMatrix*)((u8*)m->inst + 0x24), &m->frame, m->scale);
+    Frame_ToMatrix(&m->inst->nodes[0].draw.local, &m->frame, m->scale);
     Model_Draw(views, m->inst, NULL, m->radius, 3);
 }
 
@@ -154,10 +154,9 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
     case 1: {
         obj->flags |= 0x840;
         obj->frame = &m->frame;
-        const u8* rec = data;
-        const f32* rot = (const f32*)(rec + 0x1C);
-        Frame_SetRotation(&m->frame, rot[0], rot[1], rot[2]);
-        m->frame.pos = *(const HalVec3*)(rec + 0x10);
+        const LevelActor* rec = data;
+        Frame_SetRotation(&m->frame, rec->euler.x, rec->euler.y, rec->euler.z);
+        m->frame.pos = rec->pos;
         m->velocity = (HalVec3){ 0.0f, 0.0f, 0.0f };
         m->frames = 0;
         m->def = data;
@@ -166,7 +165,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         obj->inst = inst;
         inst->flags |= 0x10;
         inst->flags |= 8;
-        f32 size = ((const f32*)(rec + 0x28))[0];
+        f32 size = rec->scale.x;
         m->scale = (f32)((long double)*(const f32*)&m->inst->def->unk_3c * size);
         m->bobTime = 0.0f;
         m->bobSize = m->def->bobSize;
@@ -177,7 +176,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         m->angle = 0.0f;
         m->pulse = 0.0f;
         m->taken = 0;
-        Frame_ToMatrix((HalMatrix*)((u8*)inst + 0x24), &m->frame, m->scale);
+        Frame_ToMatrix(&inst->nodes[0].draw.local, &m->frame, m->scale);
         m->radius = (f32)((long double)*(const f32*)&m->inst->def->unk_3c * size * m->inst->def->drawScale);
         List_Insert(g_FadingList, obj);
         m->node = NULL;
@@ -187,7 +186,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         return 1;
     }
     case 2:
-        *(u16*)((u8*)m->def + 6) = 0xFFFF;
+        ((LevelActor*)m->def)->unk_06 = 0xFFFF;
         if (!m->taken)
             Spawn_AddToGrid((LevelActor*)m->def);
         Model_FreeInst(m->inst);

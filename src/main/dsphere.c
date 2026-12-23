@@ -13,12 +13,11 @@
 #include "main/sfx_local.h"
 #include "musyx/lib.h"
 #include "weapons/explosions.h"
+#include "weapons/shot.h"
 #include "world/l3d.h"
 
-RE_VAR(0x00559958, u8* P32, g_DsphereModel);
-RE_VAR_DEF(0x00559958, 4, u8* P32, g_DsphereModel);
-RE_VAR(0x00559954, u8* P32, g_DspherePool);
-RE_VAR_DEF(0x00559954, 4, u8* P32, g_DspherePool);
+RE_VAR(0x00559958, ModelDef* P32, g_DsphereModel);
+RE_VAR_DEF(0x00559958, 4, ModelDef* P32, g_DsphereModel);
 #define g_SlotTimes        RE_ARRAY(0x005597D0, DsphereHit)
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
@@ -35,6 +34,59 @@ u32 __fastcall sndFXPanning(u32 vid, u8 pan);
 #define DSPHERE_HANDLER    RE_CODE(0x00402536)
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
+
+enum { DS_OPENING_WAITS = 1, DS_GROWING, DS_UP, DS_SHRINKING, DS_BURSTING };
+
+enum {
+    DSF_RIPPLES = 0x01,     // hits are showing
+    DSF_ACTOR = 0x02,       // made from a level actor
+    DSF_LINKED = 0x04,      // and follows the actor it is linked to
+    DSF_OPEN = 0x08,        // asked to grow
+    DSF_CLOSE = 0x10,       // asked to shrink
+};
+
+typedef struct DsphereFx {
+    u32 target;             // ObjId it surrounds, 0xffff for an actor's
+    FxInst inst;            // +04
+    ObjBody body;           // +a8
+    LevelActor* P32 actor;      // +d8
+    HalVec3 offset;         // +dc from the linked object
+    u8 state;               // +e8 DS_
+    u8 flags;               // +e9 DSF_
+    u8 alpha;               // +ea
+    u8 unk_eb;
+    s16 hp;                 // +ec negative: takes no damage
+    u8 ripples[4];          // +ee 1 + pool index, 0: free
+    u8 unk_f2[2];
+    f32 grow;               // +f4 0 to 1
+    f32 radius;             // +f8
+    f32 scale;              // +fc
+    f32 phase;              // +100 of the wobble
+    f32 flash;              // +104 an angle
+    f32 fade;               // +108
+} DsphereFx;                // 0x10c
+
+_Static_assert(__builtin_offsetof(DsphereFx, body) == 0xa8 && sizeof(DsphereFx) == 0x10c, "dsphere");
+
+typedef struct Ripple {
+    FxLink link;
+    u8 used;                // +94
+    u8 unk_95[3];
+    f32 life;               // +98 1 to 0
+    HalVec3 offset;         // +9c from the sphere's centre
+} Ripple;                   // 0xa8
+
+RE_VAR(0x00559954, Ripple* P32, g_DspherePool);     // [4]
+RE_VAR_DEF(0x00559954, 4, Ripple* P32, g_DspherePool);
+
+_Static_assert(sizeof(Ripple) == 0xa8, "ripple");
+
+// The level actor of a sphere, type 0x27.
+typedef struct DsphereActor {
+    LevelActor head;
+    u32 unk_7c;
+    u32 link;               // +80 id of the actor it follows, 0 or 0xffff: none
+} DsphereActor;
 
 // Takes the first free one of the six slots.
 void __fastcall Dsphere_AddHit(u32 id)
@@ -53,19 +105,19 @@ RE_HOOK(0x004DDB60, Dsphere_AddHit);
 void __cdecl Dsphere_Init(void)
 {
     Model_LoadPackage("feds/dsphere", NULL, 1, 0x100000, 0, 0, 0);
-    g_DsphereModel = (u8*)Model_FindSimple("dsphere");
-    *(u32*)(g_DsphereModel + 0x64) = 0;
-    u8* hit = (u8*)Model_FindSimple("dsphit");
-    g_DspherePool = gsys_malloc(4 * 0xA8, 0);
-    u8* e = g_DspherePool;
-    for (s32 i = 0; i < 4; i++, e += 0xA8) {
-        __builtin_memset(e, 0, 0xA8);
-        *(u8* P32*)(e + 0xC) = e + 0x10;
-        *(u8* P32*)(e + 0x10) = e + 0x44;
-        *(u32*)(e + 0x48) = *(u32*)(*(u8* P32*)(hit + 0x18) + 4);
-        *(u32*)(e + 0x4C) = 4;
-        *(u32*)(e + 0x50) = 1;
-        hal_ClearObjectViewFlags((HalObject*)(e + 0x44));
+    g_DsphereModel = Model_FindSimple("dsphere");
+    g_DsphereModel->shapes = NULL;
+    ModelDef* hit = Model_FindSimple("dsphit");
+    g_DspherePool = gsys_malloc(4 * sizeof(Ripple), 0);
+    Ripple* e = g_DspherePool;
+    for (s32 i = 0; i < 4; i++, e++) {
+        __builtin_memset(e, 0, sizeof(Ripple));
+        e->link.unk_0c = &e->link.object;
+        e->link.object = &e->link.obj;
+        e->link.obj.source = hit->lods[0]->objects[0];
+        e->link.obj.flags = HALOBJ_INSTANCE;
+        e->link.obj.renderFlags = HALOBJR_COLOUR;
+        hal_ClearObjectViewFlags(&e->link.obj);
     }
 }
 RE_HOOK(0x004DDD90, Dsphere_Init);
@@ -84,7 +136,7 @@ ObjId __thiscall Dsphere_Create(ObjId parent, u32 arg)
 RE_HOOK(0x004DDE60, Dsphere_Create);
 
 // The state of the sphere, or NULL if id is not one.
-static u8* Dsphere_Get(ObjId id)
+static DsphereFx* Dsphere_Get(ObjId id)
 {
     if (id == 0xFFFF)
         return NULL;
@@ -96,49 +148,49 @@ static u8* Dsphere_Get(ObjId id)
 
 void __fastcall Dsphere_SetPos(ObjId id, const HalVec3* pos)
 {
-    u8* d = Dsphere_Get(id);
+    DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
-        *(HalVec3*)(d + 0xA8) = *pos;
+        d->body.frame.pos = *pos;
 }
 RE_HOOK(0x004DDED0, Dsphere_SetPos);
 
 void __fastcall Dsphere_SetFlag8(ObjId id)
 {
-    u8* d = Dsphere_Get(id);
+    DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
-        d[0xE9] = (u8)((d[0xE9] & ~0x10) | 8);
+        d->flags = (u8)((d->flags & ~DSF_CLOSE) | DSF_OPEN);
 }
 RE_HOOK(0x004DDF20, Dsphere_SetFlag8);
 
 void __fastcall Dsphere_SetFlag10(ObjId id)
 {
-    u8* d = Dsphere_Get(id);
+    DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
-        d[0xE9] = (u8)((d[0xE9] & ~8) | 0x10);
+        d->flags = (u8)((d->flags & ~DSF_OPEN) | DSF_CLOSE);
 }
 RE_HOOK(0x004DDF60, Dsphere_SetFlag10);
 
 void __fastcall Dsphere_SetUnkEC(ObjId id, u16 value)
 {
-    u8* d = Dsphere_Get(id);
+    DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
-        *(u16*)(d + 0xEC) = value;
+        *(u16*)&d->hp = value;
 }
 RE_HOOK(0x004DDFA0, Dsphere_SetUnkEC);
 
 u8 __fastcall Dsphere_IsState2Or3(ObjId id)
 {
-    u8* d = Dsphere_Get(id);
-    return d != NULL && (d[0xE8] == 3 || d[0xE8] == 2);
+    DsphereFx* d = Dsphere_Get(id);
+    return d != NULL && (d->state == DS_UP || d->state == DS_GROWING);
 }
 RE_HOOK(0x004DDFE0, Dsphere_IsState2Or3);
 
 void __thiscall Dsphere_SetValue(ObjId id, u32 value)
 {
-    u8* d = Dsphere_Get(id);
+    DsphereFx* d = Dsphere_Get(id);
     if (d != NULL) {
-        *(u32*)(d + 0x108) = value;
-        d[0xC] |= 0x10;
+        *(u32*)&d->fade = value;
+        *(u8*)&d->inst.flags |= INSTF_NORAY;
     }
 }
 RE_HOOK(0x004DE020, Dsphere_SetValue);
@@ -189,50 +241,7 @@ RE_HOOK(0x004DDBD0, Dsphere_UpdateSounds);
 
 // ---- the sphere ----
 
-enum { DS_OPENING_WAITS = 1, DS_GROWING, DS_UP, DS_SHRINKING, DS_BURSTING };
-
-enum {
-    DSF_RIPPLES = 0x01,     // hits are showing
-    DSF_ACTOR = 0x02,       // made from a level actor
-    DSF_LINKED = 0x04,      // and follows the actor it is linked to
-    DSF_OPEN = 0x08,        // asked to grow
-    DSF_CLOSE = 0x10,       // asked to shrink
-};
-
-typedef struct DsphereFx {
-    u32 target;             // ObjId it surrounds, 0xffff for an actor's
-    FxInst inst;            // +04
-    ObjBody body;           // +a8
-    LevelActor* P32 actor;      // +d8
-    HalVec3 offset;         // +dc from the linked object
-    u8 state;               // +e8 DS_
-    u8 flags;               // +e9 DSF_
-    u8 alpha;               // +ea
-    u8 unk_eb;
-    s16 hp;                 // +ec negative: takes no damage
-    u8 ripples[4];          // +ee 1 + pool index, 0: free
-    u8 unk_f2[2];
-    f32 grow;               // +f4 0 to 1
-    f32 radius;             // +f8
-    f32 scale;              // +fc
-    f32 phase;              // +100 of the wobble
-    f32 flash;              // +104 an angle
-    f32 fade;               // +108
-} DsphereFx;                // 0x10c
-
-_Static_assert(__builtin_offsetof(DsphereFx, body) == 0xa8 && sizeof(DsphereFx) == 0x10c, "dsphere");
-
-typedef struct Ripple {
-    FxLink link;
-    u8 used;                // +94
-    u8 unk_95[3];
-    f32 life;               // +98 1 to 0
-    HalVec3 offset;         // +9c from the sphere's centre
-} Ripple;                   // 0xa8
-
-_Static_assert(sizeof(Ripple) == 0xa8, "ripple");
-
-static void SphereCreate(GameObj* obj, const u8* data)
+static void SphereCreate(GameObj* obj, const void* data)
 {
     DsphereFx* fx = gsys_malloc(sizeof(DsphereFx), 0);
     obj->mem = fx;
@@ -244,9 +253,9 @@ static void SphereCreate(GameObj* obj, const u8* data)
     fx->phase = 0.0f;
     fx->fade = 0.0f;
     fx->hp = -1;
-    obj->inst = Model_InitSimpleInst((ModelDef*)g_DsphereModel, (ModelInst*)&fx->inst);
+    obj->inst = Model_InitSimpleInst(g_DsphereModel, (ModelInst*)&fx->inst);
     fx->inst.obj.renderFlags |= 0x11;
-    memset((u8*)&fx->inst + 0x68, 0xFF, 3);
+    memset(&fx->inst.obj.unk_14, 0xFF, 3);
     Frame_SetRotation(&fx->body.frame, 0.0f, 0.0f, 0.0f);
     fx->body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
     obj->frame = &fx->body.frame;
@@ -257,12 +266,12 @@ static void SphereCreate(GameObj* obj, const u8* data)
         fx->actor = actor;
         fx->target = 0xFFFF;
         fx->radius = hal_Rounded((long double)actor->scale.x * 300.0f);
-        fx->hp = *(const s16*)(data + 0x78);
+        fx->hp = *(const s16*)&actor->condition.value;
         fx->body.frame.pos = actor->pos;
-        u32 link = *(const u32*)(data + 0x80);
+        u32 link = ((const DsphereActor*)actor)->link;
         if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
             // Quirk: no test for a missing linked actor.
-            const LevelActor* other = L3d_GetById(*(const u16*)(data + 0x80));
+            const LevelActor* other = L3d_GetById((u16)link);
 #ifdef RE_FIXES
             if (other == NULL)
                 other = actor;
@@ -274,8 +283,9 @@ static void SphereCreate(GameObj* obj, const u8* data)
         }
         fx->flags |= DSF_ACTOR;
     } else {
-        fx->target = *(const u32*)(data + 0x1c);
-        fx->radius = *(const f32*)(data + 0x20);
+        const DsphereParams* p = data;
+        fx->target = p->parent;
+        fx->radius = *(const f32*)&p->arg;
     }
     if (fx->target != 0xFFFF) {
         const GameObj* target = Obj_Get(fx->target);
@@ -293,13 +303,13 @@ static void SphereScale(DsphereFx* fx)
     long double pulse = (__builtin_cosl((long double)fx->grow * 6.2831854820251465) + 1.0f) * 0.5f;
     pulse *= 1.0f - (long double)fx->grow;
     pulse *= fx->radius;
-    fx->scale = hal_Rounded((fx->radius - pulse) * *(const f32*)(g_DsphereModel + 0x3c) * 0.0033333332f);
+    fx->scale = hal_Rounded((fx->radius - pulse) * *(const f32*)&g_DsphereModel->unk_3c * 0.0033333332f);
 }
 
 // The object of the actor this one is linked to, or NULL. known: 0 if the link names no actor.
 static GameObj* LinkedObject(const DsphereFx* fx, u8* known)
 {
-    const LevelActor* other = L3d_GetById(*(const u16*)((const u8*)fx->actor + 0x80));
+    const LevelActor* other = L3d_GetById((u16)((const DsphereActor*)fx->actor)->link);
     *known = other != NULL;
     if (other == NULL || other->objId == 0xFFFF)
         return NULL;
@@ -311,7 +321,7 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
     GameObj* target = NULL;
     if (fx->flags & DSF_ACTOR) {
         if (fx->state == DS_OPENING_WAITS) {
-            u32 link = *(const u32*)((const u8*)fx->actor + 0x80);
+            u32 link = ((const DsphereActor*)fx->actor)->link;
             u8 ready = 1;
             if (link != 0 && (link & 0xFFFF) != 0xFFFF) {
                 u8 known;
@@ -415,7 +425,7 @@ static void SphereUpdate(GameObj* obj, DsphereFx* fx, const f32* dt)
         long double fade = fx->fade - (long double)*dt * 30.0f;
         fx->fade = hal_Rounded(fade);
         if (!(fade > 0.0f)) {
-            fx->inst.unk_00[8] &= ~0x10;
+            *(u8*)&fx->inst.flags &= ~INSTF_NORAY;
             fx->fade = 0.0f;
         }
     }
@@ -433,7 +443,7 @@ static void SphereDraw(GameObj* obj, DsphereFx* fx, ModelView* view)
     }
     obj->inst = &fx->inst;
     s32 wave = (s32)(__builtin_cosl((long double)fx->flash) * -63.0f);
-    ((u8*)&fx->inst)[0x6b] = (u8)(fx->alpha - (u8)wave);
+    ((u8*)&fx->inst.obj.unk_14)[3] = (u8)(fx->alpha - (u8)wave);
     HalMatrix* m = &fx->inst.matrix;
     hal_MtxSetScale(m, fx->scale, fx->scale, fx->scale);
     hal_MtxRotateY(m, hal_Rounded(__builtin_sinl((long double)fx->phase * 4.141592741012573) * 5.0f));
@@ -466,18 +476,18 @@ s32 __fastcall Dsphere_Handler(GameObj* obj, s32 msg, void* data)
         break;
     case 5:       // damaged
         if (fx->hp > 0) {
-            const u8* damage = data;
+            const DamageMsg* damage = data;
             if (Dsphere_AddRipple(fx->ripples, &fx->body.frame.pos, fx->radius, damage))
                 fx->flags |= DSF_RIPPLES;
             if (fx->hp < 0) {
                 fx->flash = 0.0f;
             } else if (fx->hp > 0) {
                 fx->flash = 0.0f;
-                fx->hp = (s16)(fx->hp - *(const u16*)(damage + 0xa));
+                fx->hp = (s16)(fx->hp - damage->damage);
                 if (fx->hp <= 0)
                     fx->state = DS_BURSTING;
             }
-            if (*(const u32*)(damage + 0x18) != 0)
+            if (damage->hit != NULL)
                 Sfx_DamageEffect(damage, 0);
         }
         break;
@@ -489,9 +499,9 @@ RE_HOOK(0x004DE060, Dsphere_Handler);
 // ---- the ripples ----
 
 // A ripple on the sphere towards the hit of a damage message. 0 without a hit or a free slot.
-u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const u8* damage)
+u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const DamageMsg* damage)
 {
-    const u8* hit = *(const u8* P32 const*)(damage + 0x18);
+    const ShotHit* hit = damage->hit;
     if (hit == NULL)
         return 0;
     int left = 4;
@@ -501,7 +511,7 @@ u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, co
     }
     if (left <= 0)
         return 0;
-    Ripple* e = (Ripple*)g_DspherePool;
+    Ripple* e = g_DspherePool;
     left = 4;
     while (left > 0 && e->used != 0) {
         left--;
@@ -510,11 +520,11 @@ u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, co
     if (left <= 0)
         return 0;
     *slots = (u8)(5 - left);
-    hit = *(const u8* P32 const*)(damage + 0x18);
+    hit = damage->hit;
     ObjFrame frame;
-    frame.fwd.x = hal_Rounded((long double)*(const f32*)(hit + 4) - center->x);
-    frame.fwd.y = hal_Rounded((long double)*(const f32*)(hit + 8) - center->y);
-    frame.fwd.z = hal_Rounded((long double)*(const f32*)(hit + 0xc) - center->z);
+    frame.fwd.x = hal_Rounded((long double)hit->pos.x - center->x);
+    frame.fwd.y = hal_Rounded((long double)hit->pos.y - center->y);
+    frame.fwd.z = hal_Rounded((long double)hit->pos.z - center->z);
     hal_VecNormalize(&frame.fwd);
     frame.up = (HalVec3){0.0f, 1.0f, 0.0f};
     if (__builtin_fabsf(frame.fwd.y) > 0.8999999761581421)
@@ -540,7 +550,7 @@ u8 __fastcall Dsphere_UpdateRipples(u8* slots, const f32* dt)
     for (int i = 0; i < 4; i++) {
         if (slots[i] == 0)
             continue;
-        Ripple* e = (Ripple*)g_DspherePool + (slots[i] - 1);
+        Ripple* e = g_DspherePool + (slots[i] - 1);
         long double life = (long double)e->life - step;
         e->life = hal_Rounded(life);
         if (!(life > 0.0f)) {
@@ -548,7 +558,7 @@ u8 __fastcall Dsphere_UpdateRipples(u8* slots, const f32* dt)
             slots[i] = 0;
             continue;
         }
-        u8* color = (u8*)e + 0x58;
+        u8* color = (u8*)&e->link.obj.unk_14;
         color[2] = 0xFF;
         color[1] = 0xFF;
         color[0] = 0xFF;
@@ -564,7 +574,7 @@ void __fastcall Dsphere_DrawRipples(u8* slots, const HalVec3* pos, void* view)
     for (int i = 0; i < 4; i++) {
         if (slots[i] == 0)
             continue;
-        Ripple* e = (Ripple*)g_DspherePool + (slots[i] - 1);
+        Ripple* e = g_DspherePool + (slots[i] - 1);
         e->link.matrix.t.x = hal_Rounded((long double)e->offset.x + pos->x);
         e->link.matrix.t.y = hal_Rounded((long double)e->offset.y + pos->y);
         e->link.matrix.t.z = hal_Rounded((long double)e->offset.z + pos->z);

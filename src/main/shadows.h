@@ -26,7 +26,7 @@ typedef struct Shadow {
     HalNodeData nodeData;   // +030 local.t is where the shadow is
     HalObject obj;          // +064
     HalMesh mesh;           // +0b4
-    u8 quads[4][0x28];      // +0c4
+    HalQuad quads[4];       // +0c4
     HalVec3 verts[9];       // +164 a 3 by 3 grid
 } Shadow;                   // 0x1d0
 _Static_assert(sizeof(Shadow) == 0x1d0, "Shadow");

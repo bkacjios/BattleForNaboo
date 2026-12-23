@@ -4,6 +4,7 @@
 #include "gsys/gsys.h"
 #include "main/frame.h"
 #include "main/hal_helper.h"
+#include "main/light_set.h"
 #include "main/room.h"
 #include "main/texpool.h"
 #include "dx_glue/screen_size.h"
@@ -24,10 +25,10 @@ RE_VAR_DEF(0x00544914, 4, RoomLevel* P32, g_LevelData);
 #define g_BorderBottom    RE_GLOBAL(0x005215C6, u16)
 #define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
 RE_VAR(0x00543E20, u8* P32, g_StreamBuffer);
-RE_VAR(0x0055B618, u8* P32, g_LightSet);
+RE_VAR(0x0055B618, LightSet* P32, g_LightSet);
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
 #define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)                  // [3]
-#define g_MaterialSlots   RE_ARRAY(0x00604D02, u16)                 // texture handle of a material, stride 0x24 bytes
+#define g_halMaterials    RE_ARRAY(0x00604D00, HalMaterial)
 #define g_halTexRecords   RE_ARRAY(0x00594920, const u16* P32)
 #define g_DrawCount       RE_GLOBAL(0x00532D6C, u8)
 #define g_LastDrawCount   RE_GLOBAL(0x00532D6D, u8)
@@ -91,7 +92,7 @@ RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* obj));
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004E4A70, void, __cdecl, Unk_4E4A70_Reset, (void));
-RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (u8* set, DrawView* views));
+RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (LightSet* set, DrawView* views));
 RE_FUNC(0x004E4650, u8, __fastcall, LightSet_ReachesRoom, (const RoomDef* room));
 RE_FUNC(0x004E5020, void, __stdcall, Unk_4E5020, (f32 dt));
 
@@ -276,7 +277,7 @@ void __fastcall Room_BuildPoly(RoomLevel* level, u32* P32* out, u32 surface, u32
         if (TexPool_IsTransparent(slot))
             *transparent = 1;
         material = TexPool_GetMaterial(slot);
-        const u16* texture = g_halTexRecords[g_MaterialSlots[material * 18]];
+        const u16* texture = g_halTexRecords[g_halMaterials[material].texture];
         scaleU = hal_Rounded(64.0L / texture[3]);
         scaleV = hal_Rounded(64.0L / texture[4]);
     }
@@ -916,7 +917,7 @@ static void DrawRoom(RoomCache* cache, u32 room, const RoomDef* def, const RoomR
     u8 lit = def->flags & ROOMF_LIT ? 1 : LightSet_ReachesRoom(def);
     RoomLevel* level = g_LevelData;
     HalObject* obj = &level->objects[id];
-    obj->lights = *(struct HalLight* P32*)(g_LightSet + 0x1754);
+    obj->lights = g_LightSet->more;
     if (lit)
         obj->renderFlags &= ~8u;
     else

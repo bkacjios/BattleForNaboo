@@ -8,16 +8,22 @@
 #define g_ScrollSets     RE_ARRAY(0x00559960, FxScrollSet)   // [4]
 #define g_Unk_5599ac     RE_GLOBAL(0x005599AC, u32)
 #define g_Unk_5599b0     RE_GLOBAL(0x005599B0, u32)
-#define g_MaterialSlots  RE_ARRAY(0x00604D02, u16)       // texture slot of a material, stride 0x24 bytes
-RE_VAR(0x005448EC, u8* P32, g_Unk_5448ec);   // records of 0x28 bytes
-RE_VAR_DEF(0x005448EC, 4, u8* P32, g_Unk_5448ec);
+#define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)
+RE_VAR(0x005448EC, TexRecord* P32, g_Unk_5448ec);
+RE_VAR_DEF(0x005448EC, 4, TexRecord* P32, g_Unk_5448ec);
 
-// The meshes: nodes are chained by their first word; a tree node has its next sibling at +8 and at +c the list head.
-static void SetItemByte17(u8* item, u8 value)
+// The alpha of the objects' colours.
+static void SetObjectsByte17(HalObject* objects, u8 value)
 {
-    for (u8* p = *(u8* P32*)(**(u8* P32* P32*)(item + 0x1C) + 4); p != NULL; p = *(u8* P32*)p)
-        p[0x17] = value;
-    FxScroll_SetNodesByte17(item + 0x10, value, 1);
+    for (HalObject* o = objects; o != NULL; o = o->next)
+        ((u8*)&o->unk_14)[3] = value;
+}
+
+// The objects of the instance and those of its model.
+static void SetItemByte17(ModelInst* item, u8 value)
+{
+    SetObjectsByte17(item->nodes[0].node.data->objects->source, value);
+    FxScroll_SetNodesByte17(&item->nodes[0].node, value, 1);
 }
 
 void __fastcall FxScroll_GetOffset(u32* a, u32* b)
@@ -31,19 +37,18 @@ RE_HOOK(0x004DEDD0, FxScroll_GetOffset);
 void __fastcall FxScroll_SetAlpha(u8 alpha)
 {
     for (int i = 0; i < 16; i++) {
-        u8* item = g_ScrollSets[3].items[i];
+        ModelInst* item = g_ScrollSets[3].items[i];
         if (item != NULL)
             SetItemByte17(item, alpha);
     }
 }
 RE_HOOK(0x004DEDF0, FxScroll_SetAlpha);
 
-void __fastcall FxScroll_SetNodesByte17(u8* node, u8 value, u8 all)
+void __fastcall FxScroll_SetNodesByte17(HalNode* node, u8 value, u8 all)
 {
     while (node != NULL) {
-        for (u8* p = **(u8* P32* P32*)(node + 0xC); p != NULL; p = *(u8* P32*)p)
-            p[0x17] = value;
-        node = *(u8* P32*)(node + 8);
+        SetObjectsByte17(node->data->objects, value);
+        node = node->children;
         if (all == 0)
             break;
     }
@@ -63,7 +68,7 @@ void __cdecl FxScroll_Shutdown(void)
 RE_HOOK(0x004DEEB0, FxScroll_Shutdown);
 
 // Creates the material of set 1-4 and resets the set's animation. 0xffff for another number.
-u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, u32* tex, u16 set)
+u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, HalTexInfo* tex, u16 set)
 {
     static void(__fastcall* P32 const init[4])(FxScrollSet*) = {
         FxScroll_InitSet1, FxScroll_InitSet2, FxScroll_InitSet3, FxScroll_InitSet4,
@@ -71,9 +76,9 @@ u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, u32* tex, u16 se
     u32 i = set - 1u;
     if (i > 3)
         return 0xFFFF;
-    tex[0x30 / 4] |= 0x10000000;
-    tex[1] = tex[0];
-    u16 material = hal_MaterialCreateAuto(desc, (const HalTexInfo*)tex, 0);
+    tex->flags |= 0x10000000;
+    tex->mip[1] = tex->mip[0];
+    u16 material = hal_MaterialCreateAuto(desc, tex, 0);
     g_ScrollSets[i].material = material;
     init[i](&g_ScrollSets[i]);
     return material;
@@ -127,7 +132,7 @@ RE_HOOK(0x004DF0E0, FxScroll_InitSet4);
 
 // The model code calls these two through its own declarations.
 void __fastcall FxScroll_AddDef(void* def, u32 set);
-void __fastcall FxScroll_AddInst(void* def, u8* inst, u16 set);
+void __fastcall FxScroll_AddInst(void* def, ModelInst* inst, u16 set);
 
 // Empty in the released game.
 void __fastcall FxScroll_AddDef(void* def, u32 set)
@@ -138,56 +143,56 @@ void __fastcall FxScroll_AddDef(void* def, u32 set)
 RE_HOOK(0x004DF120, FxScroll_AddDef);
 
 // Adds a new model instance to set 1-4 and gives its meshes the flags and alpha of the set.
-void __fastcall FxScroll_AddInst(void* def, u8* inst, u16 set)
+void __fastcall FxScroll_AddInst(void* def, ModelInst* inst, u16 set)
 {
     (void)def;
     u32 i = set - 1u;
     if (i > 3)
         return;
     FxScroll_AddItem(&g_ScrollSets[i], inst);
-    u32* list = *(u32* P32*)(**(u8* P32* P32*)(inst + 0x1C) + 4);
+    HalObject* list = inst->nodes[0].node.data->objects->source;
     if (list != NULL)
         FxScroll_SetListFlags(list, 0x9000000, 0xFC00000, 0x400, 0);
-    FxScroll_SetNodesFlags(inst + 0x10, 0, 0, 0x400, 0);
-    FxScroll_SetNodesByte1C(inst + 0x10, i == 1 ? 0xC0 : 0x80, 1);
+    FxScroll_SetNodesFlags(&inst->nodes[0].node, 0, 0, 0x400, 0);
+    FxScroll_SetNodesByte1C(&inst->nodes[0].node, i == 1 ? 0xC0 : 0x80, 1);
     if (i == 3)
         FxScroll_SetAlpha(0x80);
 }
 RE_HOOK(0x004DF140, FxScroll_AddInst);
 
-void __fastcall FxScroll_SetNodesByte1C(u8* node, u8 value, u8 all)
+void __fastcall FxScroll_SetNodesByte1C(HalNode* node, u8 value, u8 all)
 {
     while (node != NULL) {
-        for (u8* p = **(u8* P32* P32*)(node + 0xC); p != NULL; p = *(u8* P32*)p)
-            p[0x1C] = value;
-        node = *(u8* P32*)(node + 8);
+        for (HalObject* o = node->data->objects; o != NULL; o = o->next)
+            *(u8*)&o->unk_1c = value;
+        node = node->children;
         if (all == 0)
             break;
     }
 }
 RE_HOOK(0x004DF2F0, FxScroll_SetNodesByte1C);
 
-// Changes the flag words at +8 and +c of every element of a list.
-void __fastcall FxScroll_SetListFlags(u32* list, u32 set1, u32 clear1, u32 set2, u32 clear2)
+// Changes the flags and the render flags of every object of a list.
+void __fastcall FxScroll_SetListFlags(HalObject* list, u32 set1, u32 clear1, u32 set2, u32 clear2)
 {
-    for (; list != NULL; list = (u32*)(uintptr_t)list[0]) {
-        list[2] = (list[2] & ~clear1) | set1;
-        list[3] = (list[3] & ~clear2) | set2;
+    for (; list != NULL; list = list->next) {
+        list->flags = (list->flags & ~clear1) | set1;
+        list->renderFlags = (list->renderFlags & ~clear2) | set2;
     }
 }
 RE_HOOK(0x004DF330, FxScroll_SetListFlags);
 
-void __fastcall FxScroll_SetNodesFlags(u8* node, u32 set1, u32 clear1, u32 set2, u32 clear2)
+void __fastcall FxScroll_SetNodesFlags(HalNode* node, u32 set1, u32 clear1, u32 set2, u32 clear2)
 {
-    for (; node != NULL; node = *(u8* P32*)(node + 8)) {
-        u32* list = **(u32* P32* P32*)(node + 0xC);
+    for (; node != NULL; node = node->children) {
+        HalObject* list = node->data->objects;
         if (list != NULL)
             FxScroll_SetListFlags(list, set1, clear1, set2, clear2);
     }
 }
 RE_HOOK(0x004DF380, FxScroll_SetNodesFlags);
 
-void __fastcall FxScroll_AddItem(FxScrollSet* set, u8* item)
+void __fastcall FxScroll_AddItem(FxScrollSet* set, ModelInst* item)
 {
     if (set->count >= 16)
         return;
@@ -201,13 +206,13 @@ void __fastcall FxScroll_AddItem(FxScrollSet* set, u8* item)
 }
 RE_HOOK(0x004DF3D0, FxScroll_AddItem);
 
-void __fastcall FxScroll_RemoveFromSet(u32 unused, u8* item, u16 set)
+void __fastcall FxScroll_RemoveFromSet(u32 unused, ModelInst* item, u16 set)
 {
     FxScroll_RemoveItem(&g_ScrollSets[set - 1], item);      // 1-4, as FxScroll_AddInst
 }
 RE_HOOK(0x004DF410, FxScroll_RemoveFromSet);
 
-void __fastcall FxScroll_RemoveItem(FxScrollSet* set, u8* item)
+void __fastcall FxScroll_RemoveItem(FxScrollSet* set, ModelInst* item)
 {
     if (set->count == 0)
         return;
@@ -227,8 +232,8 @@ void __stdcall FxScroll_Update(f32 dt)
         FxScrollSet* set = &g_ScrollSets[i];
         if (set->material == 0 || set->count == 0)
             continue;
-        u16 slot = g_MaterialSlots[set->material * 0x12];
-        if (*(u32*)(g_Unk_5448ec + slot * 0x28 + 0xC) == 0)
+        u16 slot = g_halMaterials[set->material].texture;
+        if (g_Unk_5448ec[slot].unk_0c == 0)
             continue;
         switch (i) {
         case 0: FxScroll_UpdateSet1(set, dt); break;

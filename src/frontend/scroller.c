@@ -28,10 +28,23 @@ RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 
 enum {
     CRAFT = 11, SHIPS = 2, LOOPS = 4, GLYPHS = 101,
-    ROW_SIZE = 0x38, OBJECT_SIZE = 0x54,
     TEXT_CRAWL = 0x8A, SEEN_CRAWL = 0x41,
     STATE_LOGO_START = 0, STATE_LOGO = 1, STATE_TEXT = 2, STATE_SINK = 3, STATE_SHIPS = 4
 };
+
+// A letter: a mesh of one quad.
+typedef struct CrawlRow {
+    HalMesh mesh;
+    HalQuad quad;                   // +0x10
+} CrawlRow;
+_Static_assert(sizeof(CrawlRow) == 0x38, "CrawlRow");
+
+// A line of the text.
+typedef struct CrawlLine {
+    HalObject obj;
+    f32* P32 verts;                     // +0x50 also in obj
+} CrawlLine;
+_Static_assert(sizeof(CrawlLine) == 0x54, "CrawlLine");
 
 // One of the two things of the start: the words "Star Wars" and the logo.
 typedef struct CrawlShip {
@@ -73,8 +86,8 @@ _Static_assert(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 RE_VAR(0x00556C78, u16* P32, g_GlyphMaterials);
 RE_VAR_DEF(0x00556C78, 4, u16* P32, g_GlyphMaterials);
 #define g_SoundRamp         RE_GLOBAL(0x00556C7C, f32)
-RE_VAR(0x00556BE8, u8* P32, g_Rows);
-RE_VAR_DEF(0x00556BE8, 4, u8* P32, g_Rows);
+RE_VAR(0x00556BE8, CrawlRow* P32, g_Rows);
+RE_VAR_DEF(0x00556BE8, 4, CrawlRow* P32, g_Rows);
 #define g_LastListenerPos   RE_GLOBAL(0x005560C0, HalVec3)
 #define g_CrawlMatrix       RE_GLOBAL(0x005560D0, HalMatrix)
 #define g_LabelName             RE_ARRAY(0x005560A0, char)
@@ -92,7 +105,7 @@ RE_VAR_DEF(0x00556BE8, 4, u8* P32, g_Rows);
 #define g_TextTableLoaded   RE_GLOBAL(0x0054303C, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-RE_VAR(0x0054C4B8, u8* P32, g_Level);
+RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
 
 // The object of a craft or ship model: they have one node.
 static HalObject* ModelObject(ModelInst* inst)
@@ -121,20 +134,19 @@ void __fastcall Scroller_InitRow(HalMesh* row, u16 material, f32 x, f32 y, f32 w
 {
     row->next = NULL;
     row->unk_04 = 0;
-    u32* poly = (u32*)(row + 1);
-    row->polys = poly;
+    HalQuad* quad = &((CrawlRow*)row)->quad;
+    row->polys = (u32*)quad;
     row->numPolys = 1;
-    u16* p = (u16*)poly;
-    poly[0] = 0x8E;
-    poly[1] = 0x0A0C9005;
-    poly[2] = (u32)material << 16;
-    p[6] = (u16)first;
-    p[7] = (u16)(first + 1);
-    p[8] = (u16)(first + 3);
-    p[9] = (u16)(first + 2);
+    quad->flags = 0x8E;
+    quad->layout = 0x0A0C9005;
+    quad->material = (u32)material << 16;
+    quad->index[0] = (u16)first;
+    quad->index[1] = (u16)(first + 1);
+    quad->index[2] = (u16)(first + 3);
+    quad->index[3] = (u16)(first + 2);
     static const u16 uv[8] = { 0, 0, 0xFC0, 0, 0xFC0, 0xFC0, 0, 0xFC0 };
-    memcpy(p + 10, uv, sizeof uv);
-    poly[9] = 0xFFFFFFFF;
+    memcpy(quad->uv, uv, sizeof uv);
+    memset(quad->rgba, 0xFF, 4);
 
     for (u32 j = 0; j < 2; j++) {
         const long double vy = ((long double)j - 0.5f) * height + y;
@@ -204,7 +216,7 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
     for (u16 i = 0; i < strlen((const char*)text); i++)
         if (text[i] != '\n' && text[i] != '*')
             letters++;
-    g_Rows = gsys_malloc(letters * ROW_SIZE, 0);
+    g_Rows = gsys_malloc(letters * sizeof(CrawlRow), 0);
     memset(data, 0, sizeof *data);
 
     const u8* p = text;
@@ -215,19 +227,19 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
     u8 spaces[256];                 // Quirk: the original has room for 16, then they run into the vertices
     u8 c;
     do {
-        HalObject* obj = gsys_malloc(OBJECT_SIZE, 0);
+        CrawlLine* line = gsys_malloc(sizeof(CrawlLine), 0);
+        HalObject* obj = &line->obj;
         const u8* lineStart = p;
         const u32 firstLetter = used;
         for (;;) {
             u32 n = 0;              // vertices of the line
             f32 x = 0.0f, scaleX = 1.0f, scaleY = 1.0f;
             u8 numSpaces = 0, centre = 0;
-            f32* P32* kept = (f32* P32*)((u8*)obj + 0x50);
-            memset(obj, 0, OBJECT_SIZE);
+            memset(line, 0, sizeof(CrawlLine));
             obj->flags = 0x160009;
             obj->renderFlags = 1;
             obj->unk_14 = g_CrawlColour[0] | g_CrawlColour[1] << 8 | g_CrawlColour[2] << 16 | (u32)g_CrawlColour[3] << 24;
-            u8* row = g_Rows + used * ROW_SIZE;
+            CrawlRow* row = &g_Rows[used];
             for (;;) {
                 c = *p++;
                 if (c == '\n' || c == 0 || p == wrap || (x > 7.7f && c == ' '))
@@ -246,12 +258,12 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
                     scaleY = 0.76923078f;
                     x = -0.0652173758f;
                 } else {
-                    Scroller_InitRow((HalMesh*)row, Scroller_GetGlyphMaterial(c), x, total, scaleX, scaleY, verts[n], n);
-                    Scroller_AddRow(obj, (HalMesh*)row);
+                    Scroller_InitRow(&row->mesh, Scroller_GetGlyphMaterial(c), x, total, scaleX, scaleY, verts[n], n);
+                    Scroller_AddRow(obj, &row->mesh);
                     n += 4;
                     const u8 w = Scroller_GetGlyphWidth(c);
                     used++;
-                    row += ROW_SIZE;
+                    row++;
                     x = hal_Rounded((long double)w * scaleX * 0.015625f + x);
                 }
             }
@@ -260,7 +272,7 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
             if (n != 0) {
                 f32* v = gsys_malloc(n * 12, 0);
                 obj->verts = v;
-                *kept = v;
+                line->verts = v;
                 hal_MemCopy(v, verts, n * 12);
                 obj->numVerts = (u16)n;
             }
@@ -268,7 +280,7 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
             if (n == 0)
                 break;
 
-            f32* v = *kept;
+            f32* v = line->verts;
             const long double end = (long double)Scroller_GetGlyphWidth(0) * scaleX * 0.015625f + v[3 * (n - 4)];
             if (!centre) {
                 long double extra = 8.7f - end;
@@ -445,13 +457,13 @@ void __cdecl Scroller_StartFlyBy(void)
         ship->inst = Model_CreateInst(Hangar_ParseLabel(ship->name), NULL);
         const LevelActor* actor = L3d_FindByName(ship->name + 1);
         ship->actor = (LevelActor*)actor;
-        memcpy(&ship->pos, (const u8*)actor + 0x10, sizeof ship->pos);
-        memcpy(&ship->rot, (const u8*)actor + 0x1C, sizeof ship->rot);
-        const f32* scale = (const f32*)((const u8*)actor + 0x28);
-        const f32 size = *(const f32*)((const u8*)ship->inst->def + 0x3C);
-        ship->scale.x = (f32)((long double)size * scale[0]);
-        ship->scale.y = (f32)((long double)size * scale[1]);
-        ship->scale.z = (f32)((long double)size * scale[2]);
+        memcpy(&ship->pos, &actor->pos, sizeof ship->pos);
+        memcpy(&ship->rot, &actor->euler, sizeof ship->rot);
+        const HalVec3* scale = &actor->scale;
+        const f32 size = *(const f32*)&ship->inst->def->unk_3c;
+        ship->scale.x = (f32)((long double)size * scale->x);
+        ship->scale.y = (f32)((long double)size * scale->y);
+        ship->scale.z = (f32)((long double)size * scale->z);
         Place(&ship->inst->nodes[0].draw.local, ship->scale, ship->rot, ship->pos.x, ship->pos.y, ship->pos.z);
     }
 
@@ -472,7 +484,7 @@ void __cdecl Scroller_StartFlyBy(void)
         HalObject* obj = ModelObject(craft->inst);
         obj->renderFlags |= 1;
         memset(&obj->unk_14, 0xFF, 4);
-        const CrawlPath* path = ((const CrawlPath* P32 const*)*(u8* P32*)(g_Level + 0x1C))[i];
+        const CrawlPath* path = ((const CrawlPath* P32 const*)g_Level->paths)[i];
         craft->path.numPoints = path->numPoints;
         craft->path.knots = (const f32*)path->knots;
         craft->path.offset = path->knots[path->numPoints - 2];
@@ -537,7 +549,7 @@ static void Fly(CrawlCraft* craft, u8* done)
 {
     ModelInst* inst = craft->inst;
     HalMatrix* m = &inst->nodes[0].draw.local;
-    const f32 size = hal_Rounded((long double)*(const f32*)((const u8*)inst->def + 0x3C) * 0.001f);
+    const f32 size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * 0.001f);
     const f32 t = hal_Rounded((long double)g_MenuDelta * 0.083333336f + craft->t);
     craft->t = t;
     if (t > 0.8f)

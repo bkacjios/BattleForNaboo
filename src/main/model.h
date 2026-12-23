@@ -123,7 +123,13 @@ typedef struct ModelDef {
     f32    sphereRadius2;       // +54
     HalVec3 sphereCentre;       // +58
     ModelShape* P32 shapes;         // +64
-    u8     unk_68[0x18];
+    union {
+        u8 unk_68[0x18];
+        struct {
+            HalVec3 boxLow;     // +68 corners of the box round the model
+            HalVec3 boxHigh;    // +74
+        };
+    };
 } ModelDef;                     // 0x80
 _Static_assert(sizeof(ModelDef) == 0x80, "ModelDef");
 _Static_assert(__builtin_offsetof(ModelDef, shapes) == 0x64, "ModelDef");
@@ -146,6 +152,13 @@ typedef struct ModelInst {
     ModelInstNode nodes[1]; // +10, then the HalObjects
 } ModelInst;
 
+// An instance with one node and its object in one block.
+typedef struct ModelSimpleInst {
+    ModelInst inst;
+    HalObject object;       // +54
+} ModelSimpleInst;          // 0xa4
+_Static_assert(sizeof(ModelSimpleInst) == 0xa4, "ModelSimpleInst");
+
 typedef struct ModelDirEntry {
     u16   next;             // in the bucket or the free list, 0xffff = end
     u16   pad_02;
@@ -161,7 +174,7 @@ typedef struct ModelCamera {
 } ModelCamera;
 
 typedef struct ModelView {
-    u32 unk_00;
+    HalView* P32 view;
     ModelCamera* P32 camera;    // NULL ends the views
     HalNode* P32 lists[80];
 } ModelView;                // 0x148

@@ -4,19 +4,22 @@
 #include "re/hook.h"
 #include "main/sfx_bursts.h"
 #include "main/frame.h"
+#include "main/gameloop.h"
 #include "main/glows.h"
 #include "main/light_set.h"
 #include "main/random.h"
 #include "main/searchlight.h"
 #include "main/sfx.h"
 #include "musyx/lib.h"
+#include "weapons/shot.h"
 #include "world/l3d.h"
+#include "world/move.h"
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 
-RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (u8* shade, const HalVec3* pos, u16 sector));
+RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (LevelActor* actor, const HalVec3* pos, u16 sector));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (ModelInst* inst, const u8* color));
 RE_FUNC(0x004684A0, void, __fastcall, Node_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
@@ -64,13 +67,13 @@ static LevelActor* ActorOf(SearchlightDef* def)
 
 static HalMatrix* NodeMatrix(ModelInstNode* node)
 {
-    return (HalMatrix*)(*(u8* P32*)((u8*)node + 0xC) + 4);
+    return &node->node.data->local;
 }
 
 // The matrix a node has in the model.
 static void ResetNode(ModelInstNode* node, const ModelNode* def)
 {
-    memcpy(NodeMatrix(node), (const u8*)def + 0x14, sizeof(HalMatrix));
+    memcpy(NodeMatrix(node), &def->draw.local, sizeof(HalMatrix));
 }
 
 // Explosion, smoke and debris. The last two parameters are pushed by the caller and not read.
@@ -86,11 +89,11 @@ void __fastcall Searchlight_Explode(const HalVec3* pos, ModelInst* inst, u32 unu
 RE_HOOK(0x004F01B0, Searchlight_Explode);
 
 // Sparks where a shot struck.
-void __fastcall Searchlight_Sparks(GameObj* obj, const u8* hit)
+void __fastcall Searchlight_Sparks(GameObj* obj, const ShotHit* hit)
 {
     if (hit != NULL) {
         const ModelInst* inst = obj->inst;
-        Sfx_SpawnBurstSphere((const HalVec3*)(hit + 4), NULL, 0.8f, 1.0f, 2.0f, 0.5f, inst->unk_0e, 25.0f);
+        Sfx_SpawnBurstSphere(&hit->pos, NULL, 0.8f, 1.0f, 2.0f, 0.5f, inst->unk_0e, 25.0f);
     }
 }
 RE_HOOK(0x004F0290, Searchlight_Sparks);
@@ -109,10 +112,10 @@ void __thiscall Searchlight_Aim(SearchlightMem* m, f32 dt)
         move.x = (f32)((long double)beam.fwd.x * 100.0f);
         move.y = (f32)((long double)beam.fwd.y * 100.0f);
         move.z = (f32)((long double)beam.fwd.z * 100.0f);
-        u8 hit[0x34];
-        if (Ground_HitSegment(&beam.pos, &move, hit, 0xFF)) {
-            f32 share = *(const f32*)(hit + 0x1C);
-            m->length = *(const f32*)(hit + 0x20);
+        WorldHit hit;
+        if (Ground_HitSegment(&beam.pos, &move, &hit, 0xFF)) {
+            f32 share = hit.t;
+            m->length = hit.dist;
             m->target = (f32)(1.0f - (long double)share * 0.5f);
         } else {
             m->length = 100.0f;
@@ -185,15 +188,15 @@ static void Update(GameObj* obj, SearchlightMem* m, const f32* dt)
     ResetNode(m->node1, m->nodeDef1);
     s = Swing(&m->time1, def->period1, &m->up1);
     Searchlight_TurnNode(m->nodeDef1, m->node1, (f32)(s * def->size1 + def->low1), 1);
-    Frame_ToMatrix((HalMatrix*)((u8*)m->inst + 0x24), &m->frame, m->scale);
+    Frame_ToMatrix(&m->inst->nodes[0].draw.local, &m->frame, m->scale);
     if (!Spawn_IsNear(&m->frame.pos))
         Obj_Delete(obj->id);
 }
 
-static void Damage(GameObj* obj, SearchlightMem* m, const u8* hit)
+static void Damage(GameObj* obj, SearchlightMem* m, const DamageMsg* msg)
 {
-    Searchlight_Sparks(obj, *(const u8* P32 const*)(hit + 0x18));
-    ActorOf(m->def)->value -= *(const u16*)(hit + 0xA);
+    Searchlight_Sparks(obj, msg->hit);
+    ActorOf(m->def)->value -= msg->damage;
     if (ActorOf(m->def)->value > 0)
         return;
     if (m->sounding) {
@@ -202,7 +205,7 @@ static void Damage(GameObj* obj, SearchlightMem* m, const u8* hit)
     }
     Model_ShowShadow(m->inst);
     ActorOf(m->def)->flags |= 0x2000;
-    u32 owner = *(const u32*)(hit + 4);
+    u32 owner = msg->ownerId;
     u8 byPlayer = 0;
     if (owner != 0xFFFF) {
         for (int i = 0; i < 2; i++) {
@@ -235,14 +238,14 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
             List_Insert(g_HitList, obj);
         List_Insert(g_FadingList, obj);
         SearchlightDef* def = m->def;
-        Shade_Sample((u8*)def, &ActorOf(def)->pos, 0xFFFF);
-        Model_SetColor(m->inst, (const u8*)m->def + 0x44);
+        Shade_Sample(ActorOf(def), &ActorOf(def)->pos, 0xFFFF);
+        Model_SetColor(m->inst, (const u8*)&ActorOf(m->def)->unk_44);
         m->sounding = 0;
         ModelInst* model = obj->inst;
         long double size = (long double)*(const f32*)&model->def->unk_3c * ActorOf(m->def)->scale.x;
         m->scale = (f32)size;
         m->radius = (f32)(size * model->def->drawScale);
-        model->lodDist = (f32*)((u8*)m->def + 0x50);
+        model->lodDist = ActorOf(m->def)->range;
         def = m->def;
         m->time1 = 0.0f;
         if (def->random1)
@@ -264,11 +267,11 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         m->flicker = (f32)((long double)Random_Float() * 0.5f);
         m->length = 100.0f;
         m->brightness = 1.0f;
-        const f32* rot = (const f32*)((const u8*)data + 0x1C);
-        Frame_SetRotation(&m->frame, rot[0], rot[1], rot[2]);
-        m->frame.pos = *(const HalVec3*)((const u8*)data + 0x10);
+        const LevelActor* actor = data;
+        Frame_SetRotation(&m->frame, actor->euler.x, actor->euler.y, actor->euler.z);
+        m->frame.pos = actor->pos;
         m->velocity = (HalVec3){ 0.0f, 0.0f, 0.0f };
-        Frame_ToMatrix((HalMatrix*)((u8*)m->inst + 0x24), &m->frame, m->scale);
+        Frame_ToMatrix(&m->inst->nodes[0].draw.local, &m->frame, m->scale);
         return 1;
     }
     case 2:
@@ -284,7 +287,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
     case 4: {
         ModelView* views = data;
         if (Model_Draw(views, obj->inst, NULL, m->radius, 3) && !(ActorOf(m->def)->flags & 0x2000)) {
-            Searchlight_Aim(m, *(const f32*)((const u8*)views + 0x290));
+            Searchlight_Aim(m, ((const DrawMsg*)views)->dt);
             ModelGlow_Draw(views, m->inst);
         }
         return 1;

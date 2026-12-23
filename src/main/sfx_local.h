@@ -1,6 +1,7 @@
 // Parameters and variables of the effect objects.
 // ghidra: 100
 #pragma once
+#include "main/model.h"
 #include "main/particle.h"
 
 // Where an expanding effect sits: its frame and the scale of each axis.
@@ -114,7 +115,7 @@ typedef struct DebrisParams {
 
 typedef struct DebrisFx {
     ObjBody body;           // frame and velocity
-    u8* P32 inst;               // +30 model, or NULL: smoke only
+    ModelInst* P32 inst;        // +30 or NULL: smoke only
     HalVec3 axis;           // +34 of the tumbling
     f32 spin;               // +40 degrees per second
     f32 sinceBounce;        // +44
@@ -136,7 +137,7 @@ _Static_assert(sizeof(TerrainHit) == 0x34, "TerrainHit");
 
 typedef struct WaterSprayFx {
     ObjBody body;
-    u8* P32 inst;               // +30 "wtrspray"
+    ModelInst* P32 inst;        // +30 "wtrspray"
     HalVec3 scale;          // +34
     u8 color[4];            // +40
     f32 radius;             // +44
@@ -155,12 +156,30 @@ typedef struct WaterSprayFx {
 // The head of an effect that draws one primitive: FxInst from its link on.
 typedef struct FxLink {
     void* P32 next;             // link in FxView.instances
-    u32 unk_04, unk_08;
+    void* P32 unk_04;
+    void* P32 unk_08;
     HalObject* P32* P32 unk_0c;     // &object
     HalObject* P32 object;
     HalMatrix matrix;       // +14
     HalObject obj;          // +44
 } FxLink;                   // 0x94
+
+// What the quads of the glows are made of.
+typedef struct GlowTable {
+    s16 dirs[128][4];       // [3]: two bytes, each 0, 4, 8 or 12
+    s16 points[128][4];     // +400 of random length
+    u8 colors[4][4];        // +800
+    u16 uv[4][2];           // +810
+} GlowTable;                // 0x820
+_Static_assert(sizeof(GlowTable) == 0x820, "GlowTable");
+
+// What the balls of quads are made of.
+typedef struct BurstQuads {
+    s16 dirs[256][4];       // [3]: 0
+    u8 color[4];            // +800
+    u16 uv[2];              // +804
+} BurstQuads;               // 0x808
+_Static_assert(sizeof(BurstQuads) == 0x808, "BurstQuads");
 
 // The textured primitive of a glow.
 typedef struct GlowPrim {
@@ -284,8 +303,19 @@ typedef struct QupaGroup {
     void* P32 ages;             // +0c
     void* P32 velocities;       // +10
     void* P32 extra;            // +14
-    u8 particles[0x100];    // +18
+    s16 particles[32][4];   // +18
 } QupaGroup;                // 0x118
+
+// The first state of the streams.
+typedef struct QupaTable {
+    QupaGroup groups[4];
+    s16 ages[4][32][4];     // +460
+    s16 velocities[32][4];  // +860
+    s16 extra[32][4];       // +960
+    u16 uv[2];              // +a60
+    u8 unk_a64[0xfc];
+} QupaTable;                // 0xb60
+_Static_assert(sizeof(QupaTable) == 0xb60, "QupaTable");
 
 typedef struct QupaPrim {
     u32 type;               // 0x10a3
@@ -308,7 +338,7 @@ typedef struct QupaFx {
     u8 unk_cc[0x28];
     ObjBody body;           // +f4
     QupaGroup groups[4];    // +124
-    u8 ages[4][0x100];      // +584
+    s16 ages[4][32][4];     // +584
     HalVec3 scale;          // +984
     f32 rate;               // +990
     f32 unk_994;            // 10
@@ -333,7 +363,7 @@ typedef struct ChunkParams {
 
 typedef struct ChunkFx {
     ObjBody body;
-    void* P32 inst;             // +30
+    ModelInst* P32 inst;        // +30
     HalVec3 axis;           // +34
     f32 spin;               // +40 degrees per second
     f32 unk_44, unk_48;

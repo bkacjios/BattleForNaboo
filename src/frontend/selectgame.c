@@ -46,8 +46,8 @@ enum { ANIM_GLOW = 6, MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY
 RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
-RE_VAR(0x00556EE0, u8* P32, g_Wheel);
-#define WHEEL_SPEED         (*(const f32*)(g_Wheel + 0x12f4))
+RE_VAR(0x00556EE0, Wheel* P32, g_Wheel);
+#define WHEEL_SPEED         (g_Wheel->speed)
 #define g_SelectGamePictures RE_ARRAY(0x00530108, Picture)      // [16]
 #define g_SelectGameRects   RE_ARRAY(0x005302A0, MenuRect)      // [10]
 #define g_SelectGameAnims   RE_ARRAY(0x00530340, MenuAnim)      // [7]

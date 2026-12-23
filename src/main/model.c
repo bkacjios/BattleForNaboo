@@ -45,11 +45,11 @@ RE_FUNC(0x004A36A0, void, __fastcall, Model_PrepareUnk40, (ModelDef* def));
 RE_FUNC(0x004DF120, void, __fastcall, FxScroll_AddDef, (ModelDef* def, u32 set));   // empty in the released game
 RE_FUNC(0x004DF140, void, __fastcall, FxScroll_AddInst, (ModelDef* def, ModelInst* inst, u16 set));
 
-enum { SIMPLE_INST_SIZE = 0xA4, NUM_SIMPLE = 0x60, NUM_SPHERES = 0x80 };
+enum { SIMPLE_INST_SIZE = sizeof(ModelSimpleInst), NUM_SIMPLE = 0x60, NUM_SPHERES = 0x80 };
 
 static HalObject* SimpleObject(ModelInst* inst)
 {
-    return (HalObject*)((u8*)inst + 0x54);
+    return &((ModelSimpleInst*)inst)->object;
 }
 
 // ---------------------------------------------------------------- directory
@@ -486,7 +486,7 @@ ModelInst* __fastcall Model_CloneSingleInst(const char* name)
         return NULL;
     HalObject* src = def->lods[0]->objects[0];
     u32 size = ((u32*)src)[-1];
-    ModelInst* inst = gsys_malloc(size + 0x54, 0);
+    ModelInst* inst = gsys_malloc(size + sizeof(ModelInst), 0);
     HalObject* obj = SimpleObject(inst);
     hal_MemCopy(obj, src, ((u32*)src)[-1]);
 
@@ -580,7 +580,7 @@ void __fastcall Model_FreeInst(ModelInst* inst)
 {
     ModelDef* def = inst->def;
     if (def->scrollSet != 0)
-        FxScroll_RemoveFromSet((u32)def, (u8*)inst, def->scrollSet);
+        FxScroll_RemoveFromSet((u32)def, inst, def->scrollSet);
     if (!(inst->flags & (INSTF_CLONE | INSTF_NOREF)) && !(def->flags & (MODELF_STREAMED | MODELF_KEEP))) {
         def->refCount--;
         if (def->refCount == 0)

@@ -6,6 +6,7 @@
 #include "re/hook.h"
 #include "re/junk.h"
 #include "gsys/gsys.h"
+#include "main/model.h"
 #include "main/object.h"
 
 RE_VAR(0x00543C5C, u16* P32, g_NewObjs);   // nodes of the objects created in this frame
@@ -490,7 +491,7 @@ void __fastcall Obj_Move(GameObj* obj, const HalVec3* dir, f32 scale)
     pos->z = scale * dir->z + pos->z;
     if (g_LevelHasRooms && obj->inst != NULL) {
         HalVec3 to = { pos->x, pos->y - 1.0f, pos->z };
-        u16* room = (u16*)((u8*)obj->inst + 0xe);
+        u16* room = &((ModelInst*)obj->inst)->unk_0e;
         World_TrackRoom(*room, &from, &to, room, 0, 0, 1);
     }
 }

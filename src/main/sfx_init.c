@@ -16,14 +16,14 @@
 RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 #define g_ShockModelNames  RE_ARRAY(0x00532550, const char* P32)
-RE_VAR(0x005587AC, u8* P32[4], g_ShockModels);
-RE_VAR_DEF(0x005587AC, 0x10, u8* P32[4], g_ShockModels);
+RE_VAR(0x005587AC, ModelDef* P32[4], g_ShockModels);
+RE_VAR_DEF(0x005587AC, 0x10, ModelDef* P32[4], g_ShockModels);
 RE_VAR(0x005587BC, HalObject* P32[20], g_ShockFrames);
 RE_VAR_DEF(0x005587BC, 0x50, HalObject* P32[20], g_ShockFrames);
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
-RE_VAR(0x00559720, u8* P32, g_WaterModel);
-RE_VAR_DEF(0x00559720, 4, u8* P32, g_WaterModel);
-RE_VAR(0x0055986C, u8* P32, g_WakeModel);
+RE_VAR(0x00559720, ModelDef* P32, g_WaterModel);
+RE_VAR_DEF(0x00559720, 4, ModelDef* P32, g_WaterModel);
+RE_VAR(0x0055986C, ModelDef* P32, g_WakeModel);
 #define g_WaterFrames      RE_ARRAY(0x00559730, u16)
 RE_VAR(0x005598BC, HalObject* P32[6], g_WaterCopies);
 RE_VAR_DEF(0x005598BC, 0x18, HalObject* P32[6], g_WaterCopies);
@@ -32,15 +32,30 @@ RE_VAR(0x005598D4, HalObject* P32[6], g_WakeCopies);
 #define g_DustForce        RE_GLOBAL(0x00559870, ParticleForce)
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_SplashForce      RE_GLOBAL(0x00559898, ParticleForce)
-RE_VAR(0x00558590, u8* P32, g_GlowData);
-RE_VAR_DEF(0x00558590, 4, u8* P32, g_GlowData);
+RE_VAR(0x00558590, GlowTable* P32, g_GlowData);
+RE_VAR_DEF(0x00558590, 4, GlowTable* P32, g_GlowData);
 
 // The strip of seven polygons that all effects of one kind share.
-#define g_StripLink        RE_ARRAY(0x00558598, u32)
-#define g_StripMatrix      RE_GLOBAL(0x005585AC, HalMatrix)
-#define g_StripObject      RE_GLOBAL(0x005585DC, HalObject)
-#define g_StripMesh        RE_ARRAY(0x0055862C, u32)
-#define g_StripPolys       RE_ARRAY(0x0055863C, u8)
+typedef struct StripPoly {
+    u32 flags;                  // HALPOLY_
+    u32 layout;
+    u32 material;               // +08 in the upper half
+    u16 index[4];               // +0c
+    s16 uv[4][2];               // +14
+    u8 rgba[4][4];              // +24
+} StripPoly;                    // 0x34
+
+typedef struct Strip {
+    HalNode node;
+    HalNodeData data;           // +10
+    HalObject object;           // +44
+    HalMesh mesh;               // +94
+    StripPoly polys[7];         // +a4
+} Strip;
+_Static_assert(__builtin_offsetof(Strip, polys) == 0xa4, "Strip");
+_Static_assert(sizeof(Strip) == 0x210, "Strip");
+
+#define g_Strip            RE_GLOBAL(0x00558598, Strip)
 
 #define g_GlowStamp        RE_GLOBAL(0x00559318, u32)
 #define g_GlowFrameFreeCount   RE_GLOBAL(0x0055931C, u16)
@@ -87,46 +102,46 @@ void __cdecl Sfx_Init(void)
     if (g_StartLevel == 0x14)
         Model_LoadPackage("genrc/sfx2", NULL, 0, 0, 0, 0, 0);
     for (s32 i = 0; i < 4; i++)
-        g_ShockModels[i] = (u8*)Model_FindSimple(g_ShockModelNames[i]);
+        g_ShockModels[i] = Model_FindSimple(g_ShockModelNames[i]);
     Sfx_CreateColorCopies(g_ShockFrames, g_ShockModelNames[2], g_ExplosionFrames, 0x14);
-    g_StripLink[2] = 0;
-    g_StripLink[1] = 0;
-    g_StripLink[0] = 0;
-    g_StripLink[4] = (u32)(uintptr_t)&g_StripObject;
-    hal_MtxIdentity(&g_StripMatrix);
-    g_StripObject.next = NULL;
-    g_StripObject.source = NULL;
-    g_StripObject.flags = 0x100000;
-    g_StripObject.renderFlags = 0;
-    g_StripObject.lights = NULL;
-    g_StripObject.prims = g_StripMesh;
-    g_StripObject.verts = NULL;
-    g_StripObject.normals = NULL;
-    g_StripObject.numVerts = 0x10;
-    hal_ClearObjectViewFlags(&g_StripObject);
+    g_Strip.node.children = NULL;
+    g_Strip.node.prev = NULL;
+    g_Strip.node.next = NULL;
+    g_Strip.data.objects = &g_Strip.object;
+    hal_MtxIdentity(&g_Strip.data.local);
+    g_Strip.object.next = NULL;
+    g_Strip.object.source = NULL;
+    g_Strip.object.flags = 0x100000;
+    g_Strip.object.renderFlags = 0;
+    g_Strip.object.lights = NULL;
+    g_Strip.object.prims = &g_Strip.mesh;
+    g_Strip.object.verts = NULL;
+    g_Strip.object.normals = NULL;
+    g_Strip.object.numVerts = 0x10;
+    hal_ClearObjectViewFlags(&g_Strip.object);
     u32 material = (u32)g_ParticleTex[17] << 16;
-    g_StripMesh[1] = 0;
-    g_StripMesh[0] = 0;
-    g_StripMesh[2] = (u32)(uintptr_t)g_StripPolys;
-    g_StripMesh[3] = 0;
-    u8* e = g_StripPolys;
-    for (s32 v = 0x6000; v > -0x1000; v -= 0x1000, e += 0x34) {
+    g_Strip.mesh.unk_04 = 0;
+    g_Strip.mesh.next = NULL;
+    g_Strip.mesh.polys = (u32*)g_Strip.polys;
+    g_Strip.mesh.numPolys = 0;
+    StripPoly* e = g_Strip.polys;
+    for (s32 v = 0x6000; v > -0x1000; v -= 0x1000, e++) {
         s16 upper = (s16)((v + 0x1000) / 7);
         s16 lower = (s16)(v / 7);
-        *(u32*)(e + 8) = material;
-        *(u32*)e = 0x9E;
-        *(u32*)(e + 4) = 0x0D0C9005;
-        *(u16*)(e + 0x20) = 0;
-        *(s16*)(e + 0x1A) = upper;
-        *(s16*)(e + 0x16) = upper;
-        *(u16*)(e + 0x14) = 0;
-        e[0x24] = 0xFF;
-        *(s16*)(e + 0x22) = lower;
-        *(s16*)(e + 0x1E) = lower;
-        *(u16*)(e + 0x1C) = 0x1000;
-        *(u16*)(e + 0x18) = 0x1000;
-        for (s32 i = 0x25; i < 0x34; i++)
-            e[i] = 0xFF;
+        e->material = material;
+        e->flags = 0x9E;
+        e->layout = 0x0D0C9005;
+        e->uv[3][0] = 0;
+        e->uv[1][1] = upper;
+        e->uv[0][1] = upper;
+        e->uv[0][0] = 0;
+        e->rgba[0][0] = 0xFF;
+        e->uv[3][1] = lower;
+        e->uv[2][1] = lower;
+        e->uv[2][0] = 0x1000;
+        e->uv[1][0] = 0x1000;
+        for (s32 i = 1; i < 16; i++)
+            ((u8*)e->rgba)[i] = 0xFF;
     }
     g_Unk559324 = 0;
     Sfx_InitPools();
@@ -134,9 +149,9 @@ void __cdecl Sfx_Init(void)
     Secondary_InitPalette();
 
     // Vertices of the glows: 128 directions, then the same number with a random length.
-    g_GlowData = gsys_malloc(0x820, 0);
-    s16* unit = (s16*)g_GlowData;
-    s16* scaled = (s16*)(g_GlowData + 0x400);
+    g_GlowData = gsys_malloc(sizeof(GlowTable), 0);
+    s16* unit = g_GlowData->dirs[0];
+    s16* scaled = g_GlowData->points[0];
     for (s32 n = 0; n < 0x80; n++, unit += 4, scaled += 4) {
         HalVec3 v;
         v.x = RandomComponent(0x1FF);
@@ -161,12 +176,12 @@ void __cdecl Sfx_Init(void)
     }
     // Four grey vertex colours and four texture coordinates.
     for (s32 i = 0; i < 4; i++) {
-        g_GlowData[0x802 + i * 4] = (u8)(0xFF - (Random_Next() & 0x3F));
-        g_GlowData[0x801 + i * 4] = g_GlowData[0x802 + i * 4];
-        g_GlowData[0x800 + i * 4] = g_GlowData[0x801 + i * 4];
-        g_GlowData[0x803 + i * 4] = 0xFF;
-        *(u16*)(g_GlowData + 0x812 + i * 4) = (u16)(0x7FFF - (Random_Next() & 0x7FF));
-        *(u16*)(g_GlowData + 0x810 + i * 4) = *(u16*)(g_GlowData + 0x812 + i * 4);
+        g_GlowData->colors[i][2] = (u8)(0xFF - (Random_Next() & 0x3F));
+        g_GlowData->colors[i][1] = g_GlowData->colors[i][2];
+        g_GlowData->colors[i][0] = g_GlowData->colors[i][1];
+        g_GlowData->colors[i][3] = 0xFF;
+        g_GlowData->uv[i][1] = (u16)(0x7FFF - (Random_Next() & 0x7FF));
+        g_GlowData->uv[i][0] = g_GlowData->uv[i][1];
     }
 }
 RE_HOOK(0x004D5810, Sfx_Init);
@@ -188,10 +203,10 @@ void __cdecl Sfx_InitWater(void)
     g_SmokeForce.accel.y = (f32)((double)g_Gravity * 0.5f);
     Sfx_InitBurstQuads();
     Model_LoadPackage("genrc/wtrspr", NULL, 0, 0, 0, 0, 0);
-    g_WaterModel = (u8*)Model_FindSimple("wtrspray");
+    g_WaterModel = Model_FindSimple("wtrspray");
     Texture_LoadSet("genrc/wtrspr_ANM", "waterspray", g_WaterFrames, 0, 0, NULL);
     Sfx_CreateColorCopies(g_WaterCopies, "wtrspray", g_WaterFrames, 6);
-    g_WakeModel = (u8*)Model_FindSimple("wake");
+    g_WakeModel = Model_FindSimple("wake");
     Sfx_CreateColorCopies(g_WakeCopies, "wake", g_WaterFrames, 6);
     g_WaterLoaded = 1;
     if (g_StartLevel == 1 || g_StartLevel == 0xF)

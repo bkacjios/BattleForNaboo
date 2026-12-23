@@ -2,6 +2,7 @@
 // ghidra: 101
 #pragma once
 #include "main/object.h"
+#include "weapons/shot.h"
 
 // A sound of the fireworks show, started when its time comes and faded across the speakers.
 typedef struct DsphereDef {
@@ -40,6 +41,6 @@ u8 __fastcall Dsphere_IsState2Or3(ObjId id);
 void __thiscall Dsphere_SetValue(ObjId id, u32 value);
 void __fastcall Dsphere_UpdateSounds(f32 dt);
 s32 __fastcall Dsphere_Handler(GameObj* obj, s32 msg, void* data);
-u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const u8* damage);
+u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const DamageMsg* damage);
 u8 __fastcall Dsphere_UpdateRipples(u8* slots, const f32* dt);
 void __fastcall Dsphere_DrawRipples(u8* slots, const HalVec3* pos, void* view);

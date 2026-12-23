@@ -2,6 +2,7 @@
 // ghidra: 105
 #pragma once
 #include "hal/hal.h"
+#include "world/l3d.h"
 
 typedef struct CutsceneEvent {
     f32 time;               // +00 -1 = at the end
@@ -55,7 +56,7 @@ typedef struct Cutscene {
 } Cutscene;                 // 0x58
 _Static_assert(sizeof(Cutscene) == 0x58, "Cutscene");
 
-void __fastcall Cutscene_StartIntro(u8* obj);
+void __fastcall Cutscene_StartIntro(LevelActor* actor);
 void __stdcall Cutscene_UpdateIntro(f32 dt);
 void __stdcall Cutscene_UpdateBar(f32 rate);
 u8 __fastcall Cutscene_PlayLine(u32 cutscene, u8 done);

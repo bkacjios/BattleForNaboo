@@ -6,15 +6,15 @@
 #include "main/fx_misc.h"
 #include "main/light_set.h"
 #include "main/frame_step.h"
+#include "world/ground.h"
 
 RE_VAR(0x0055B618, LightSet* P32, g_LightSet);
 RE_VAR_DEF(0x0055B618, 4, LightSet* P32, g_LightSet);
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const u8* P32)
-RE_VAR(0x00544914, const u8* P32, g_LevelData);
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
-#define g_GameConfig g_PlayerCraft[0]
+#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap* P32)
+RE_VAR(0x00544914, const RoomLevel* P32, g_LevelData);
+#define g_GameConfig        RE_GLOBAL(0x0054C700, u8* P32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 RE_VAR(0x0054CA94, const u8* P32, g_WeaponLightsPal);
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
@@ -29,7 +29,7 @@ void __fastcall Terrain_AddLight(const GroundLight* light);
 // ghidra: off
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Probe, (void* hit, f32 x, f32 z));
 // ghidra: on
-RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (u8* shade, const HalVec3* pos, u16 sector));
+RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (LevelActor* actor, const HalVec3* pos, u16 sector));
 
 static f32 Min1(long double v)
 {
@@ -40,8 +40,9 @@ LightSet* __cdecl LightSet_Create(void)
 {
     LightSet* set = gsys_malloc(sizeof(LightSet), 0);
     memset(set, 0, sizeof(LightSet));
+    HalLight* lights = set->near;
     for (int i = 0; i < 7; i++)
-        ((HalLight*)((u8*)set + 0x450))[i].type = 4;
+        lights[i].type = 4;
     set->sentinel.type = 0;
     set->sentinel.color = (HalVec3){ 1.0f, 1.0f, 1.0f };
     set->ambient.type = 0;
@@ -57,8 +58,8 @@ LightSet* __cdecl LightSet_Create(void)
         set->entries[i].prev = i != 0 ? &set->entries[(s32)(i - 1)] : NULL;
         set->entries[i].next = i < LIGHTSET_ENTRIES - 1 ? &set->entries[i + 1] : NULL;
     }
-    for (int i = 0; i < 30; i++)
-        ((HalLight*)((u8*)set + 0x450))[i].type = 4;
+    for (int i = 0; i < 30; i++)            // Quirk: from the first, so the last seven copies are left out
+        lights[i].type = 4;
     set->numCopies = 0;
     set->freeList = &set->entries[0];
     set->used = NULL;
@@ -147,25 +148,24 @@ void __fastcall LightSet_Add(LightSet* set, LightState* state, const HalVec3* po
 }
 RE_HOOK(0x004E45B0, LightSet_Add);
 
-// Whether any light of the frame reaches the sprite.
-u8 __fastcall LightSet_Touches(const HalSprite* sprite)
+// Whether any light of the frame reaches the room.
+u8 __fastcall LightSet_Touches(const RoomDef* room)
 {
     const LightSet* set = g_LightSet;
     s32 n = set->count;
     if (n <= 0)
         return 0;
-    const u8* s = (const u8*)sprite;
-    f32 x = hal_Rounded((long double)*(const s16*)(s + 0x24) * 0.00390625f);
-    f32 y = hal_Rounded((long double)*(const s16*)(s + 0x26) * 0.00390625f);
-    f32 z = hal_Rounded((long double)*(const s16*)(s + 0x28) * 0.00390625f);
-    long double radius = (long double)*(const s16*)(s + 0x22) * 0.005859375f;
+    f32 x = hal_Rounded((long double)room->centre[0] * 0.00390625f);
+    f32 y = hal_Rounded((long double)room->centre[1] * 0.00390625f);
+    f32 z = hal_Rounded((long double)room->centre[2] * 0.00390625f);
+    long double radius = (long double)room->radius * 0.005859375f;
     f32 r2 = hal_Rounded(radius * radius);
-    const u8* ground = *(const u8* P32 const*)g_LevelData;
+    const RoomHeader* header = g_LevelData->header;
     for (s32 i = 0; i < n; i++) {
         const LightRecord* r = &set->records[i];
-        long double lx = (long double)r->pos.x * (double)0.1f + *(const f32*)(ground + 0x40);
-        f32 ly = hal_Rounded((long double)r->pos.z * (double)0.1f + *(const f32*)(ground + 0x44));
-        f32 lz = hal_Rounded(*(const f32*)(ground + 0x48) - (long double)r->pos.y * (double)0.1f);
+        long double lx = (long double)r->pos.x * (double)0.1f + header->origin.x;
+        f32 ly = hal_Rounded((long double)r->pos.z * (double)0.1f + header->origin.y);
+        f32 lz = hal_Rounded(header->origin.z - (long double)r->pos.y * (double)0.1f);
         long double dx = x - lx, dy = (long double)y - ly, dz = (long double)z - lz;
         if ((long double)r->range * r->range + r2 > dz * dz + dy * dy + dx * dx)
             return 1;
@@ -233,7 +233,7 @@ static void LinkEntry(LightEntry* e)
     e->state.unk_02 = 0xFF;
     e->state.unk_03 = 1;
     e->state.mark = g_LightMark;
-    Unk_4E4A20_Link((u8*)e);
+    Unk_4E4A20_Link(e);
 }
 
 static u8 AddColoured(const HalVec3* pos, const u32* rgb, f32 range, u32 owner, u32 flags, f32 ground)
@@ -409,20 +409,16 @@ void __stdcall LightSet_Animate(f32 dt)
 RE_HOOK(0x004E5020, LightSet_Animate);
 
 // The colour a model takes from where it stands: the room's light, or the sun on the ground below.
-void __fastcall Light_RoomColour(const u8* room, u8* rgb, const HalVec3* pos)
+void __fastcall Light_RoomColour(const RoomDef* room, u8* rgb, const HalVec3* pos)
 {
     if (!g_LevelHasRooms) {
         long double shade = 255.0f;
         if (g_HasGround && pos != NULL) {
-            struct {
-                u8 unk_00[0x10];
-                HalVec3 normal;
-                u8 unk_1c[0x18];
-            } hit;                                  // a WorldHit
+            WorldHit hit;
             Terrain_Probe(&hit, pos->x, pos->z);
-            const f32* sun = (const f32*)(g_Terrain + 0x34);
-            shade = ((long double)hit.normal.z * sun[2] + (long double)hit.normal.y * sun[1] +
-                     (long double)hit.normal.x * sun[0]) * 255.0f;
+            const HalVec3* sun = &g_Terrain->lightDir;
+            shade = ((long double)hit.normal.z * sun->z + (long double)hit.normal.y * sun->y +
+                     (long double)hit.normal.x * sun->x) * 255.0f;
             if (shade < 0.0f)
                 shade = 0.0f;
         }
@@ -437,7 +433,7 @@ void __fastcall Light_RoomColour(const u8* room, u8* rgb, const HalVec3* pos)
         rgb[2] = (u8)(s32)((long double)set->ambient.color.z * 255.0f);
     } else {
         for (int i = 0; i < 3; i++) {
-            s32 v = room[8 + i] + room[5 + i] + 0x20;
+            s32 v = room->unk_08[i] + room->colour[i] + 0x20;
             rgb[i] = v >= 0xFF ? 0xFF : (u8)v;
         }
     }
@@ -446,37 +442,37 @@ RE_HOOK(0x004E5280, Light_RoomColour);
 
 // Moves a model's colour toward that of its surroundings, at `dt` of the range per call; 0 = at once. Returns whether
 // its objects changed.
-u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3* pos, u8* shade)
+u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3* pos, LevelActor* actor)
 {
+    u8* shade = (u8*)&actor->unk_44;
     if (dt != 0.0f && !g_LevelHasRooms) {
-        if (shade != NULL) {
-            rgb[0] = shade[0x44];
-            rgb[1] = shade[0x45];
-            rgb[2] = shade[0x46];
+        if (actor != NULL) {
+            rgb[0] = shade[0];
+            rgb[1] = shade[1];
+            rgb[2] = shade[2];
         }
         return 0;
     }
     u8 col[3];
     if (inst->def->flags & MODELF_NORMALS) {
         col[0] = col[1] = col[2] = 0xFF;
-    } else if (shade != NULL && pos != NULL) {
-        Shade_Sample(shade, pos, 0xFFFF);
-        col[0] = shade[0x44];
-        col[1] = shade[0x45];
-        col[2] = shade[0x46];
+    } else if (actor != NULL && pos != NULL) {
+        Shade_Sample(actor, pos, 0xFFFF);
+        col[0] = shade[0];
+        col[1] = shade[1];
+        col[2] = shade[2];
     } else {
-        const u8* room = NULL;
+        const RoomDef* room = NULL;
         if (g_LevelHasRooms) {
             u16 r = inst->unk_0e;
-            const u8* level = *(const u8* P32 const*)g_LevelData;
-            if (r < *(const u16*)(level + 0x14))
-                room = *(const u8* P32 const*)(g_LevelData + 0x10) + r * 0x40;
+            if (r < g_LevelData->header->numRooms)
+                room = &g_LevelData->rooms[r];
         }
         Light_RoomColour(room, col, pos);
-        if (shade != NULL) {
-            shade[0x44] = col[0];
-            shade[0x45] = col[1];
-            shade[0x46] = col[2];
+        if (actor != NULL) {
+            shade[0] = col[0];
+            shade[1] = col[1];
+            shade[2] = col[2];
         }
     }
     if (dt > 0.0f) {
@@ -636,12 +632,11 @@ void __stdcall Craft_UpdateLighting(f32 dt)
 {
     LightSet* set = g_LightSet;
     u8* craft = *(u8* P32*)(g_GameConfig + 0x6C);
-    const u8* room = NULL;
+    const RoomDef* room = NULL;
     if (g_LevelHasRooms) {
-        u16 r = *(const u16*)(*(const u8* P32 const*)(craft + 0x30) + 0xE);
-        const u8* level = *(const u8* P32 const*)g_LevelData;
-        if (r < *(const u16*)(level + 0x14))
-            room = *(const u8* P32 const*)(g_LevelData + 0x10) + r * 0x40;
+        u16 r = (*(const ModelInst* P32 const*)(craft + 0x30))->unk_0e;
+        if (r < g_LevelData->header->numRooms)
+            room = &g_LevelData->rooms[r];
     }
     HalVec3 pos = *(const HalVec3*)craft;
     if (g_LevelHasRooms && room != NULL) {
@@ -654,16 +649,16 @@ void __stdcall Craft_UpdateLighting(f32 dt)
             ((f32*)(craft + 0x19C))[i] = Min1(in[i]);
         if (g_LevelHasRooms) {
             HalVec3 dir;
-            if (room[1] & 4) {
-                dir.x = hal_Rounded((long double)*(const s16*)(room + 0x30) * 0.00390625f - pos.x);
-                dir.y = hal_Rounded((long double)hal_Rounded((long double)*(const s16*)(room + 0x32) * 0.00390625f) -
+            if (room->flags & ROOMF_UNK_4) {
+                dir.x = hal_Rounded((long double)room->light[0] * 0.00390625f - pos.x);
+                dir.y = hal_Rounded((long double)hal_Rounded((long double)room->light[1] * 0.00390625f) -
                                     pos.y);
-                dir.z = hal_Rounded((long double)hal_Rounded((long double)*(const s16*)(room + 0x34) * 0.00390625f) -
+                dir.z = hal_Rounded((long double)hal_Rounded((long double)room->light[2] * 0.00390625f) -
                                     pos.z);
             } else {
-                dir.x = hal_Rounded((long double)*(const s16*)(room + 0x24) * 0.00390625f - pos.x);
+                dir.x = hal_Rounded((long double)room->centre[0] * 0.00390625f - pos.x);
                 dir.y = 0.0f;
-                dir.z = hal_Rounded((long double)hal_Rounded((long double)*(const s16*)(room + 0x26) * 0.00390625f) -
+                dir.z = hal_Rounded((long double)hal_Rounded((long double)room->centre[1] * 0.00390625f) -
                                     pos.z);
                 hal_VecNormalize(&dir);
                 dir.y = -1.0f;

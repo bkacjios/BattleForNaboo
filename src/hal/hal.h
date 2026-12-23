@@ -132,6 +132,17 @@ enum {
     HALPOLY_STRIP     = 0x0800      /* a strip of quads */
 };
 
+/* A flat shaded quad record. */
+typedef struct HalQuad {
+    u32  flags;                 /* +0x00 HALPOLY_* */
+    u32  layout;                /* +0x04 0x0a0c9005 */
+    u32  material;              /* +0x08 in the upper half */
+    u16  index[4];              /* +0x0c */
+    s16  uv[4][2];              /* +0x14 in 1/4096 */
+    u8   rgba[4];               /* +0x24 */
+} HalQuad;                      /* 0x28 */
+_Static_assert(sizeof(HalQuad) == 0x28, "HalQuad");
+
 /* HalSprite.flags */
 enum {
     HALSPR_ROTATE    = 0x0001,      /* by angle */

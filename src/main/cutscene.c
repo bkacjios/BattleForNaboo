@@ -3,7 +3,10 @@
 #include <string.h>
 #include "re/hook.h"
 #include "ai/ai.h"
+#include "ai/ai_move.h"
+#include "ai/static_actor.h"
 #include "camera/camera.h"
+#include "craft/craft_vars.h"
 #include "craft/secondary.h"
 #include "frontend/queue.h"
 #include "main/controller.h"
@@ -39,18 +42,18 @@
 #define g_PlayerLives       RE_GLOBAL(0x0054C710, s32)
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
-RE_VAR(0x0054C4B8, u8* P32, g_Level);
-RE_VAR_DEF(0x0054C4B8, 4, u8* P32, g_Level);
+RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
+RE_VAR_DEF(0x0054C4B8, 4, LevelFile* P32, g_Level);
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
-RE_VAR(0x005499AC, u8* P32, g_StaticTable);   // 0x1c each, +0x16 state bits
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
-#define g_GameConfig g_PlayerCraft[0]
+RE_VAR(0x005499AC, StaticActor* P32, g_StaticTable);
+#define g_StaticStates g_StaticTable
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_Players           ((void*)RE_ADDR(0x0054C558))
-#define g_Camera            ((u8*)RE_ADDR(0x00548928))                // player 0, slot 0
-#define g_CraftModel        RE_ARRAY(0x0052B7C0, u32)        // [craft]
-#define g_CraftModel2       RE_GLOBAL(0x0052B7D8, u32)
-#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, u32)
-#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, u32)
+#define g_Camera            ((Camera*)RE_ADDR(0x00548928))            // player 0, slot 0
+#define g_CraftModel        RE_ARRAY(0x0052B7C0, char* P32)        // [craft]
+#define g_CraftModel2       RE_GLOBAL(0x0052B7D8, char* P32)
+#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, char* P32)
+#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, char* P32)
 #define g_LineCutscenes     RE_ARRAY(0x0051B6ED, s8)         // [level][7], -1 ends
 #define g_LineSounds        RE_ARRAY(0x0051B775, u8)         // [level][7]
 #define g_IntroDeath        RE_GLOBAL(0x0051B75D, s8)
@@ -81,10 +84,10 @@ RE_VAR_DEF(0x0055B708, 4, Cutscene* P32, c_Current);
 #define c_BarHeight         RE_GLOBAL(0x0055B6C8, s32)
 #define c_PathAt            RE_GLOBAL(0x0055B658, f32)
 #define c_PathId            RE_GLOBAL(0x0055B6E0, u16)
-RE_VAR(0x0055B674, LevelActor* P32, c_PathActor);
-RE_VAR_DEF(0x0055B674, 4, LevelActor* P32, c_PathActor);
-RE_VAR(0x0055B668, LevelActor* P32, c_NextActor);
-RE_VAR_DEF(0x0055B668, 4, LevelActor* P32, c_NextActor);
+RE_VAR(0x0055B674, AiPathDef* P32, c_PathActor);
+RE_VAR_DEF(0x0055B674, 4, AiPathDef* P32, c_PathActor);
+RE_VAR(0x0055B668, AiPathDef* P32, c_NextActor);
+RE_VAR_DEF(0x0055B668, 4, AiPathDef* P32, c_NextActor);
 #define c_Spline            RE_GLOBAL(0x0055B6D0, SplineSet)
 #define c_SplineLength      RE_GLOBAL(0x0055B6D8, f32)
 #define c_Point             RE_GLOBAL(0x0055B678, SplinePoint)
@@ -113,25 +116,26 @@ RE_FUNC(0x004C6C10, u8, __fastcall, Voice_IsBusy, (u32 line));
 RE_FUNC(0x004C6CB0, void, __fastcall, Voice_Play, (u32 line));
 RE_FUNC(0x004D1680, void, __fastcall, Unk_4D1680, (u32 a));
 
-static u16 U16(const void* p, u32 at)
-{
-    return *(const u16*)((const u8*)p + at);
-}
+// A level actor of type 0x2c.
+typedef struct CraftActor {
+    LevelActor head;
+    u32 unk_7c;
+    u32 craft;              // +80 from 0
+} CraftActor;
 
 static u8* StaticState(const LevelActor* actor)
 {
-    u32 obj = *(const u32*)((const u8*)actor + 0x38);
-    return g_StaticTable + (obj & 0x7FFFFFFF) * 0x1c + 0x16;
+    return &g_StaticStates[actor->objId & 0x7FFFFFFF].flags;
 }
 
 static u32 ActorObj(const LevelActor* actor)
 {
-    return *(const u32*)((const u8*)actor + 0x38);
+    return actor->objId;
 }
 
 static u32 ActorFlags(const LevelActor* actor)
 {
-    return *(const u32*)((const u8*)actor + 0x3c);
+    return actor->flags;
 }
 
 // Hides the two flags of a static actor's state that are kept in its high bits, or shows them.
@@ -147,13 +151,13 @@ static void ShowStatic(u8* state)
 }
 
 // The level intro: looks from the player's craft for four seconds, under a bar.
-void __fastcall Cutscene_StartIntro(u8* obj)
+void __fastcall Cutscene_StartIntro(LevelActor* actor)
 {
     if (g_Unk542A1F || g_InCutscene || (g_LoopFlags & 0x5000))
         return;
-    Obj_Get(*(u32*)(obj + 0x38));       // the original does not use the result
+    Obj_Get(actor->objId);              // the original does not use the result
     g_Unk542A1F = 1;
-    Camera_StartWatch(0, *(u32*)(obj + 0x38), 0, NULL);
+    Camera_StartWatch(0, actor->objId, 0, NULL);
     c_Intro = 4.0f;
     s32 h = Screen_GetHeight();
     s32 v = h * 170 / 224;
@@ -284,12 +288,12 @@ RE_HOOK(0x004E6880, Script_FindEndCommand);
 // At the end of the camera's path, picks the next one whose conditions hold (or stays). Always 1.
 u32 __cdecl Cutscene_NextPath(void)
 {
-    const u32* e = (const u32*)((const u8*)c_PathActor + 0x5c);
+    const AiPathBranch* e = c_PathActor->branches;
     u8 pass = 0;
-    for (s32 i = 0; i < 4; i++, e += 5) {
-        if (e[4] == 0 || (e[4] & 0xFFFF) == 0xFFFF)
+    for (s32 i = 0; i < 4; i++, e++) {
+        if (e->pathId == 0 || (e->pathId & 0xFFFF) == 0xFFFF)
             continue;
-        u32 flag = e[0];
+        u32 flag = e->flagRef;
         if (flag != 0 && (flag & 0xFFFF) != 0xFFFF) {
             s32 n = (flag & 0xFFFF0000) == 0x20000 ? (s32)(flag & 0x7F) : (s32)(flag & 0x7F) + 0x80;
             if (n != 0) {
@@ -303,11 +307,11 @@ u32 __cdecl Cutscene_NextPath(void)
                 pass = 1;
             }
         }
-        u32 counter = e[1];
+        u32 counter = e->counterRef;
         if (counter != 0 && (counter & 0xFFFF) != 0xFFFF && (counter & 0xFFFF0000) == 0x30000 && (counter & 0x7F)) {
             s32 v = RE_ARRAY(0x00542D54, s32)[counter & 0x7F];
-            s32 want = (s32)e[3];
-            switch (e[2]) {
+            s32 want = e->count;
+            switch (e->op) {
             case 0: pass = v >= want; break;
             case 1: pass = v > want; break;
             case 2: pass = v == want; break;
@@ -317,7 +321,7 @@ u32 __cdecl Cutscene_NextPath(void)
         }
         if (!pass)
             continue;
-        c_NextActor = L3d_GetById((u16)e[4]);
+        c_NextActor = (AiPathDef*)L3d_GetById((u16)e->pathId);
         if (c_NextActor != NULL)
             return 1;
         pass = 0;
@@ -327,17 +331,17 @@ u32 __cdecl Cutscene_NextPath(void)
 }
 RE_HOOK(0x004E6910, Cutscene_NextPath);
 
-static void SetPath(LevelActor* actor)
+static void SetPath(AiPathDef* actor)
 {
     c_PathActor = actor;
-    c_Spline.numPoints = *(const s32*)((const u8*)actor + 0x1c);
-    c_Spline.knots = *(const f32* P32 const*)((const u8*)actor + 0x24);
-    c_SplineLength = (*(const f32* P32 const*)((const u8*)actor + 0x24))[*(const s32*)((const u8*)actor + 0x1c) - 2];
+    c_Spline.numPoints = actor->numPoints;
+    c_Spline.knots = actor->lengths;
+    c_SplineLength = actor->lengths[actor->numPoints - 2];
 }
 
 static void StartPath(u16 id)
 {
-    SetPath(L3d_GetById(id));
+    SetPath((AiPathDef*)L3d_GetById(id));
     c_PathAt = 0.0f;
     RE_GLOBAL(0x0055B6B8, u32) = 0;
     RE_GLOBAL(0x0055B6BC, u32) = 0xFFFFFFFF;
@@ -437,67 +441,68 @@ void __thiscall Actor_SetPathPos(u16 id, f32 at)
     LevelActor* a = L3d_GetById(id);
     if (a == NULL || (ActorFlags(a) & 0x400) || (ActorFlags(a) & 8) || ActorObj(a) == 0xFFFF)
         return;
-    u8* obj = (u8*)Obj_Get(ActorObj(a));
-    u8* o = *(u8* P32*)(obj + 0x10);
-    if (o[0x1ae] != 1)
+    GameObj* obj = Obj_Get(ActorObj(a));
+    AiRec* o = (AiRec*)(uintptr_t)obj->unk_10;
+    if (o->moveMode != 1)
         return;
-    const SplineSet* set = (const SplineSet*)(o + 0x24);
+    AiPathState* path = (AiPathState*)o->move;
+    const SplineSet* set = (const SplineSet*)&path->numPoints;
     f32 v = hal_Rounded((long double)set->knots[set->numPoints - 3] * at);
-    *(f32*)(o + 0x84) = v;
-    Spline_Eval(set, (SplinePoint*)(o + 0x30), v);
+    path->dist = v;
+    Spline_Eval(set, (SplinePoint*)&path->point, v);
 }
 RE_HOOK(0x004E6ED0, Actor_SetPathPos);
 
 void __fastcall Actor_SetShown(u16 id, u8 shown)
 {
-    u8* a = (u8*)L3d_GetById(id);
+    LevelActor* a = L3d_GetById(id);
     if (a == NULL)
         return;
-    u32 flags = *(u32*)(a + 0x3c);
+    u32 flags = a->flags;
     if (flags & 0x400)
         return;
     if (flags & 8) {
-        u8* state = StaticState((LevelActor*)a);
+        u8* state = StaticState(a);
         if (!shown)
             *state &= 0xF8;
         else
             ShowStatic(state);
         return;
     }
-    u32 oid = *(u32*)(a + 0x38);
+    u32 oid = a->objId;
     if (oid == 0xFFFF) {
         if (!shown) {
-            *(u32*)(a + 0x3c) = flags | 0x200;
+            a->flags = flags | 0x200;
             return;
         }
-        *(u32*)(a + 0x3c) = flags & ~0x200u;
-        if (Actor_CheckCondition((LevelActor*)a)) {
-            Actor_Spawn((LevelActor*)a);
-            if (*(u32*)(a + 0x38) != 0xFFFF) {
-                u8* obj = (u8*)Obj_Get(*(u32*)(a + 0x38));
-                if (a[3] >= 0x80) {
-                    u8* o = *(u8* P32*)(obj + 0x10);
+        a->flags = flags & ~0x200u;
+        if (Actor_CheckCondition(a)) {
+            Actor_Spawn(a);
+            if (a->objId != 0xFFFF) {
+                GameObj* obj = Obj_Get(a->objId);
+                if (a->owner >= 0x80) {
+                    AiRec* o = (AiRec*)(uintptr_t)obj->unk_10;
                     if (o != NULL)
-                        *(u32*)(o + 8) &= ~2u;
+                        o->flags &= ~2u;
                 }
             }
         }
         return;
     }
-    u8* obj = (u8*)Obj_Get(oid);
+    GameObj* obj = Obj_Get(oid);
     if (!shown) {
-        obj[0x18] |= 0x20;
-        *(u32*)(a + 0x3c) |= 0x200;
+        *(u8*)&obj->flags |= 0x20;
+        a->flags |= 0x200;
     } else {
-        *(u16*)(obj + 0x18) &= 0xFFDF;
-        *(u32*)(a + 0x3c) &= ~0x200u;
+        obj->flags &= 0xFFDF;
+        a->flags &= ~0x200u;
     }
 }
 RE_HOOK(0x004E6F50, Actor_SetShown);
 
 u32 __cdecl Cutscene_Count(void)
 {
-    return *(u32*)(g_Level + 0x58);
+    return g_Level->numCutscenes;
 }
 RE_HOOK(0x004E7090, Cutscene_Count);
 
@@ -510,14 +515,14 @@ static void Scale10(f32* v)
 // Turns the offsets of the level's cutscenes into pointers, scales their positions and marks their actors.
 u8 __cdecl Cutscene_Relocate(void)
 {
-    u8* level = g_Level;
-    if (*(u32*)(level + 0x58) == 0)
+    LevelFile* level = g_Level;
+    if (level->numCutscenes == 0)
         return 0;
     c_Unk654 = 0;
-    *(u32*)(level + 0x5c) += (u32)level;
+    *(u32*)&level->cutscenes += (u32)level;
     for (u32 i = 0; i < Cutscene_Count(); i++) {
-        u8* base = *(u8* P32*)(g_Level + 0x5c);
-        Cutscene* c = (Cutscene*)(base + i * sizeof(Cutscene));
+        Cutscene* base = g_Level->cutscenes;
+        Cutscene* c = &base[i];
         u32 b = (u32)base;
         c->shownA = (u16*)((u8*)c->shownA + b);
         c->events = (CutsceneEvent*)((u8*)c->events + b);
@@ -537,7 +542,7 @@ u8 __cdecl Cutscene_Relocate(void)
         for (u32 j = 0; j < c->numA; j++) {
             u16 id = c->shownA[j];
             if (id > 0)
-                (*(u8* P32* P32*)(g_Level + 0x54))[id - 1][3] = 0x80;
+                g_Level->byId[id - 1]->owner = 0x80;
         }
         for (u32 k = 0; k < c->numKeys; k++) {
             CutsceneKey* key = &c->keys[k];
@@ -567,8 +572,9 @@ void __cdecl Cutscene_ClearStage(void)
 {
     if (!g_InCutscene || c_Current == NULL)
         return;
-    u8* state = g_StaticTable + 0x16;
-    for (u32 i = 0; i < g_NumStaticActors; i++, state += 0x1c) {
+    StaticActor* s = g_StaticStates;
+    for (u32 i = 0; i < g_NumStaticActors; i++, s++) {
+        u8* state = &s->flags;
         u8 c = *state & 0x1F;
         *state = c;
         if (c & 1)
@@ -581,51 +587,51 @@ void __cdecl Cutscene_ClearStage(void)
             *state = c | 0x80;
         *state &= 0xF8;
     }
-    u8* level = g_Level;
-    for (u32 i = 0; i < *(u32*)level; i++, level = g_Level) {
-        u8* a = (*(u8* P32* P32*)(level + 4))[i];
-        u32 oid = *(u32*)(a + 0x38);
-        if (oid == 0xFFFF || oid == g_PlayerObjIds[0] || (a[0x3c] & 8))
+    LevelFile* level = g_Level;
+    for (u32 i = 0; i < level->numActors; i++, level = g_Level) {
+        LevelActor* a = level->actors[i];
+        u32 oid = a->objId;
+        if (oid == 0xFFFF || oid == g_PlayerObjIds[0] || (a->flags & 8))
             continue;
         if (Obj_Get(oid) != NULL)
-            Obj_Delete(*(u32*)((*(u8* P32* P32*)(g_Level + 4))[i] + 0x38));
-        *(u32*)((*(u8* P32* P32*)(g_Level + 4))[i] + 0x38) = 0xFFFF;
+            Obj_Delete(g_Level->actors[i]->objId);
+        g_Level->actors[i]->objId = 0xFFFF;
     }
     static const u32 lists[2] = { 0xb, 0xc };
     for (int k = 0; k < 2; k++) {
         u32 next;
         for (ObjId id = List_First(g_ObjLists[lists[k]], &next); id != 0xFFFF; id = List_Next(&next)) {
-            u8* obj = (u8*)Obj_Get(id);
-            Obj_Delete(*(u32*)(obj + 0x14));
+            GameObj* obj = Obj_Get(id);
+            Obj_Delete(obj->id);
         }
     }
 }
 RE_HOOK(0x004E73F0, Cutscene_ClearStage);
 
 // Spawns an actor if it is not there and may be, and wakes it if it belongs to the cutscene.
-static void Bring(u8* a)
+static void Bring(LevelActor* a)
 {
-    Actor_Spawn((LevelActor*)a);
-    u32 oid = *(u32*)(a + 0x38);
+    Actor_Spawn(a);
+    u32 oid = a->objId;
     if (oid == 0xFFFF)
         return;
-    u8* obj = (u8*)Obj_Get(oid);
-    if (a[3] >= 0x80) {
-        u8* o = *(u8* P32*)(obj + 0x10);
+    GameObj* obj = Obj_Get(oid);
+    if (a->owner >= 0x80) {
+        AiRec* o = (AiRec*)(uintptr_t)obj->unk_10;
         if (o != NULL)
-            *(u32*)(o + 8) &= ~2u;
+            o->flags &= ~2u;
     }
 }
 
-static void Dress(u8* a)
+static void Dress(LevelActor* a)
 {
-    u32 craft = *(u32*)(g_GameConfig + 0x118);
-    if (U16(a, 0) == 0x2c) {
-        *(u32*)(a + 0x80) = craft - 1;
+    u32 craft = g_GameConfig->type;
+    if (a->type == 0x2c) {
+        ((CraftActor*)a)->craft = craft - 1;
     } else if ((g_Unk543074 & 0x80000) && craft == 2) {
-        *(u32*)(a + 0x4c) = g_StartLevel == 5 ? g_CraftModelAlt5 : g_CraftModelAlt;
+        a->model = g_StartLevel == 5 ? g_CraftModelAlt5 : g_CraftModelAlt;
     } else {
-        *(u32*)(a + 0x4c) = g_CraftModel[craft];
+        a->model = g_CraftModel[craft];
     }
 }
 
@@ -638,31 +644,31 @@ void __cdecl Cutscene_Setup(void)
     for (u32 i = 0; i < c->numA; i++, c = c_Current) {
         u16 id = c->shownA[i];
         if (id > 0) {
-            u8* a = (u8*)L3d_GetById(id);
-            a[3] |= 0x81;
-            if (a[0x3c] & 8)
-                ShowStatic(StaticState((LevelActor*)a));
+            LevelActor* a = L3d_GetById(id);
+            a->owner |= 0x81;
+            if (a->flags & 8)
+                ShowStatic(StaticState(a));
         }
     }
     for (u32 i = 0; i < c->numB; i++, c = c_Current) {
         u16 id = c->shownB[i];
         if (id > 0) {
-            u8* a = (u8*)L3d_GetById(id);
-            if (a[0x3c] & 8)
-                ShowStatic(StaticState((LevelActor*)a));
+            LevelActor* a = L3d_GetById(id);
+            if (a->flags & 8)
+                ShowStatic(StaticState(a));
         }
     }
     if (c->playerActor > 0) {
-        Dress((u8*)L3d_GetById(c->playerActor));
+        Dress(L3d_GetById(c->playerActor));
         c = c_Current;
     }
     for (u32 i = 0; i < c->numC; i++, c = c_Current) {
-        u8* a = (u8*)L3d_GetById(c->wingmen[i]);
-        if (g_StartLevel == 3 && *(u32*)(g_GameConfig + 0x118) == 9) {
-            if (U16(a, 0) == 0x2c)
-                *(u32*)(a + 0x80) = 5;
+        LevelActor* a = L3d_GetById(c->wingmen[i]);
+        if (g_StartLevel == 3 && g_GameConfig->type == 9) {
+            if (a->type == 0x2c)
+                ((CraftActor*)a)->craft = 5;
             else
-                *(u32*)(a + 0x4c) = g_CraftModel2;
+                a->model = g_CraftModel2;
         } else {
             Dress(a);
         }
@@ -674,15 +680,15 @@ void __cdecl Cutscene_Setup(void)
     }
     if (!found) {
         for (u32 i = 0; i < c->numA; i++, c = c_Current) {
-            u8* a = (u8*)L3d_GetById(c->shownA[i]);
-            if (*(u32*)(a + 0x38) == 0xFFFF && !(a[0x3c] & 8) && Actor_CheckCondition((LevelActor*)a))
+            LevelActor* a = L3d_GetById(c->shownA[i]);
+            if (a->objId == 0xFFFF && !(a->flags & 8) && Actor_CheckCondition(a))
                 Bring(a);
         }
         for (u32 i = 0; i < c->numB; i++, c = c_Current) {
-            u8* a = (u8*)L3d_GetById(c->shownB[i]);
-            u32 flags = *(u32*)(a + 0x3c);
-            if (!(flags & 0x400) && *(u32*)(a + 0x38) == 0xFFFF && !(flags & 8) &&
-                Actor_CheckCondition((LevelActor*)a))
+            LevelActor* a = L3d_GetById(c->shownB[i]);
+            u32 flags = a->flags;
+            if (!(flags & 0x400) && a->objId == 0xFFFF && !(flags & 8) &&
+                Actor_CheckCondition(a))
                 Bring(a);
         }
     }
@@ -701,8 +707,8 @@ void __cdecl Cutscene_Setup(void)
         c_PathActor = NULL;
     u16 target = c_Current->target;
     if (target > 0) {
-        u8* a = (u8*)L3d_GetById(target);
-        if (*(u32*)(a + 0x38) == 0xFFFF && !(a[0x3c] & 8) && Actor_CheckCondition((LevelActor*)a))
+        LevelActor* a = L3d_GetById(target);
+        if (a->objId == 0xFFFF && !(a->flags & 8) && Actor_CheckCondition(a))
             Bring(a);
     }
     target = c_Current->target;
@@ -717,7 +723,7 @@ void __cdecl Cutscene_Setup(void)
     }
     Camera_SetTarget(0, 0, obj);
     c_TargetObj = obj;
-    Camera_FindRoom((Camera*)g_Camera);
+    Camera_FindRoom(g_Camera);
     c_Skippable = Cutscene_PlayLine(g_InCutscene, 0);
     c_Ready = 1;
 }
@@ -745,14 +751,14 @@ static void Respawn(void)
     g_Unk54381C = n;
     if (g_PlayerLives == 0)
         GameLoop_RequestEnd(0);
-    u8* cfg = g_GameConfig;
-    u8* craft = *(u8* P32*)(cfg + 0x6C);
+    CraftVars* cfg = g_GameConfig;
+    u8* craft = *(u8* P32*)((u8*)cfg + 0x6C);
     HalVec3 pos = *(HalVec3*)craft;
     HalQuat* quat = (HalQuat*)(craft + 0x68);
     HalQuat saved = *quat;
     Players_Unk_48B710(g_Players, 0);
-    *(u32*)(craft + 0x334) = *(u32*)(cfg + 0x9C);
-    *(u32*)(craft + 0x338) = *(u32*)(cfg + 0x98);
+    *(u32*)(craft + 0x334) = *(u32*)&cfg->unk_9C;
+    *(u32*)(craft + 0x338) = *(u32*)&cfg->unk_98;
     *(HalVec3*)craft = pos;
     *quat = saved;
     // only a quaternion longer than one is normalized
@@ -764,9 +770,10 @@ static void Respawn(void)
         for (int i = 0; i < 4; i++)
             q[i] = (f32)(inv * q[i]);
     }
-    struct {
+    union {
         HalMatrix m;
-        u8 more[0x20];
+        WorldHit hit;
+        u8 size[0x50];
     } t;
     hal_QuatToMtx(quat, &t.m);
     const f32* m = (const f32*)&t.m;
@@ -784,12 +791,12 @@ static void Respawn(void)
     hal_VecCross(side, up, fwd);
     hal_VecNormalize(side);
     Mtx_GetAngles(&t.m, (HalVec3*)(craft + 0x50));
-    u8* model = *(u8* P32*)(craft + 0x30);
+    ModelInst* model = *(ModelInst* P32*)(craft + 0x30);
     if (model != NULL)
-        Frame_ToMatrix((HalMatrix*)(*(u8* P32*)(model + 0x1C) + 4), (const ObjFrame*)craft, *(f32*)(craft + 0x30C));
+        Frame_ToMatrix(&model->nodes[0].node.data->local, (const ObjFrame*)craft, *(f32*)(craft + 0x30C));
     Hud_Reset();
     *(f32*)(craft + 0x12C) = (f32)Craft_Ground(craft, &t);
-    memcpy(craft + 0x120, (const u8*)&t + 0x10, 12);
+    memcpy(craft + 0x120, &t.hit.normal, 12);
     Secondary_StopAll();
     Secondary_InitFromConfig(0, 0);
     Sound_SnapListener();
@@ -804,7 +811,7 @@ void __fastcall Cutscene_Start(u32 n)
     g_InCutscene = (u8)n + 1;
     g_NoSky = 0;
     g_Unk543858 = 7;
-    Cutscene* c = (Cutscene*)(*(u8* P32*)(g_Level + 0x5c)) + n;
+    Cutscene* c = g_Level->cutscenes + n;
     c_Time = 0.0f;
     c_Current = c;
     c_SavedTime = g_Time;
@@ -864,14 +871,14 @@ void __fastcall Cutscene_Start(u32 n)
 }
 RE_HOOK(0x004E7C30, Cutscene_Start);
 
-static void Remove(u8* a)
+static void Remove(LevelActor* a)
 {
-    u32 oid = *(u32*)(a + 0x38);
+    u32 oid = a->objId;
     if (oid == 0xFFFF)
         return;
     if (Obj_Get(oid) != NULL)
-        Obj_Delete(*(u32*)(a + 0x38));
-    *(u32*)(a + 0x38) = 0xFFFF;
+        Obj_Delete(a->objId);
+    a->objId = 0xFFFF;
 }
 
 void __cdecl Cutscene_End(void)
@@ -887,26 +894,27 @@ void __cdecl Cutscene_End(void)
     for (u32 i = 0; i < c->numA; i++, c = c_Current) {
         u16 id = c->shownA[i];
         if (id > 0) {
-            u8* a = (u8*)L3d_GetById(id);
-            u8 kept = a[2];
-            a[3] = 0x80;
-            if (kept == 0 && !(a[0x3c] & 8))
+            LevelActor* a = L3d_GetById(id);
+            u8 kept = a->state;
+            a->owner = 0x80;
+            if (kept == 0 && !(a->flags & 8))
                 Remove(a);
         }
     }
     for (u32 i = 0; i < c->numB; i++, c = c_Current) {
         u16 id = c->shownB[i];
         if (id > 0) {
-            u8* a = (u8*)L3d_GetById(id);
-            u32 flags = *(u32*)(a + 0x3c);
-            if (a[2] == 0 && !(flags & 8)) {
-                *(u32*)(a + 0x3c) = flags & ~0x200u;
+            LevelActor* a = L3d_GetById(id);
+            u32 flags = a->flags;
+            if (a->state == 0 && !(flags & 8)) {
+                a->flags = flags & ~0x200u;
                 Remove(a);
             }
         }
     }
-    u8* state = g_StaticTable + 0x16;
-    for (u32 i = 0; i < g_NumStaticActors; i++, state += 0x1c) {
+    StaticActor* s = g_StaticStates;
+    for (u32 i = 0; i < g_NumStaticActors; i++, s++) {
+        u8* state = &s->flags;
         u8 b = *state & 0xF8;
         *state = b;
         if (b & 0x20)
@@ -968,7 +976,7 @@ void __stdcall Cutscene_Update(f32 dt)
     }
     if (g_Unk548F48 || !g_InCutscene)
         return;
-    HalVec3* eye = (HalVec3*)g_Camera;
+    HalVec3* eye = &g_Camera->body.frame.pos;
     HalVec3 start = *eye;
     Input_Poll();
     if (!(c_Left > 0.0f)) {
@@ -1073,7 +1081,7 @@ void __stdcall Cutscene_Update(f32 dt)
         if (PathEnd() < c_PathAt) {
             if (Cutscene_NextPath()) {
                 f32 over = hal_Rounded((long double)c_PathAt - PathEnd());
-                LevelActor* a = c_NextActor;
+                AiPathDef* a = c_NextActor;
                 c_NextActor = NULL;
                 c_PathAt = over;
                 SetPath(a);
@@ -1085,16 +1093,16 @@ void __stdcall Cutscene_Update(f32 dt)
         }
         HalVec3 prev = *eye;
         Spline_EvalThrough(&c_Spline, &c_Point, c_PathAt);
-        const u8* a = (const u8*)c_PathActor;
+        const AiPathDef* a = c_PathActor;
         const HalVec3* point = &c_Point.pos;
         const HalVec3* fwd = &c_Point.fwd;
         const HalVec3* up = &c_Point.up;
-        eye->x = point->x + *(const f32*)(a + 0x10);
-        eye->y = point->y + *(const f32*)(a + 0x14);
-        eye->z = point->z + *(const f32*)(a + 0x18);
-        HalVec3* camFwd = (HalVec3*)(g_Camera + 0xC);
-        HalVec3* camRight = (HalVec3*)(g_Camera + 0x18);
-        HalVec3* camVel = (HalVec3*)(g_Camera + 0x24);
+        eye->x = point->x + a->pos.x;
+        eye->y = point->y + a->pos.y;
+        eye->z = point->z + a->pos.z;
+        HalVec3* camFwd = &g_Camera->body.frame.fwd;
+        HalVec3* camRight = &g_Camera->body.frame.up;
+        HalVec3* camVel = &g_Camera->body.vel;
         *camFwd = *fwd;
         camRight->x = (f32)((long double)up->z * fwd->y - (long double)up->y * fwd->z);
         camRight->y = (f32)((long double)fwd->z * up->x - (long double)up->z * fwd->x);
@@ -1131,10 +1139,10 @@ void __stdcall Cutscene_Update(f32 dt)
                 u16 room;
                 u8 unk_2e[0x26];
             } hit;
-            if (World_HitRoom(*(u16*)(g_Camera + 0x174), &start, &move, &hit, 0x3f))
-                Camera_FindRoom((Camera*)g_Camera);
+            if (World_HitRoom(g_Camera->room, &start, &move, &hit, 0x3f))
+                Camera_FindRoom(g_Camera);
             else
-                *(u16*)(g_Camera + 0x174) = hit.room;
+                g_Camera->room = hit.room;
         }
     }
     c_Time = c_Time + dt;

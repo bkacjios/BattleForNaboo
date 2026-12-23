@@ -2,17 +2,19 @@
 // ghidra: 85
 #pragma once
 #include "hal/hal.h"
+#include "main/gameloop.h"
 #include "main/object.h"
 
-// What the draw message of the effect objects gets. The visible effects link themselves into its lists.
+// What the draw message of the effect objects gets: a DrawView. The visible effects link themselves into its lists.
 typedef struct FxView {
-    u32 unk_00;
+    HalView* P32 view;
     const HalVec3* P32 eye;     // +04
-    u8 unk_08[0xc];
+    void* P32 lists[3];
     void* P32 instances;        // +14 links through FxInst.next
-    u8 unk_18[0xb0];
+    u8 unk_18[__builtin_offsetof(DrawView, farObject.prims) - __builtin_offsetof(DrawView, lists[4])];
     HalSprite* P32 sprites;     // +c8
 } FxView;
+_Static_assert(__builtin_offsetof(FxView, sprites) == __builtin_offsetof(DrawView, farObject.prims), "FxView");
 
 // The update message of the effect objects: the time step, and for some of them the eye position after it.
 typedef struct FxUpdate {
@@ -20,12 +22,16 @@ typedef struct FxUpdate {
     const HalVec3* P32 eye;
 } FxUpdate;
 
-// The drawable part of an effect: a scene object with its matrix.
+// The drawable part of an effect: a scene object with its matrix. A ModelInst with one node, and its object.
 typedef struct FxInst {
-    u8 unk_00[0x10];
+    ModelDef* P32 def;
+    f32* P32 lodDist;
+    u16 flags;              // +08 INSTF_
+    u8 unk_0a[4];
+    u16 unk_0e;
     void* P32 next;             // +10 link in FxView.instances
-    u32 unk_14;
-    u32 unk_18;
+    void* P32 unk_14;
+    void* P32 unk_18;
     HalObject* P32* P32 unk_1c;     // +1c &object
     HalObject* P32 object;      // +20
     HalMatrix matrix;       // +24
@@ -91,8 +97,18 @@ typedef struct Particle {
     f32 life;               // +1c
     u16 flags;              // +20 PF_
     u16 unk_22;
-    ObjId child;            // +24 PF_CHILD_OBJECT; else frameCount (8.8) and framePos
-    u32 childLife;          // +28 PF_CHILD_OBJECT: life (f32); else frameSpeed and colorCount
+    union {
+        struct {            // PF_CHILD_OBJECT
+            ObjId child;    // +24
+            f32 childLife;  // +28
+        };
+        struct {
+            u16 frameCount; // +24 8.8, as the next two
+            u16 framePos;
+            u16 frameSpeed;
+            u16 colorCount;
+        };
+    };
     u16 colorPos;           // +2c 8.8
     u16 colorSpeed;
     f32 sizeSpeed;          // +30 in 1/256 per second
@@ -100,6 +116,7 @@ typedef struct Particle {
     u16* P32 frames;            // +60
     u32* P32 colors;            // +64
 } Particle;                 // 0x68
+_Static_assert(sizeof(Particle) == 0x68, "Particle");
 
 typedef struct ParticleEmitter {
     ParticleParams p;

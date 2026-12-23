@@ -38,11 +38,13 @@ typedef struct RoomDef {
     s16 max[3];                 // +1c
     s16 radius;                 // +22 in 1/256
     s16 centre[3];              // +24
-    u8  unk_2a[0x16];
+    u8  unk_2a[6];
+    s16 light[3];               // +30 in 1/256, with ROOMF_UNK_4: where the light of a craft comes from
+    u8  unk_36[0xa];
 } RoomDef;                      // 0x40
 _Static_assert(sizeof(RoomDef) == 0x40, "RoomDef");
 
-enum { ROOMF_SKY = 2, ROOMF_LIT = 8, ROOMF_BOX = 0x10 /* nothing to hit inside min..max */ };
+enum { ROOMF_SKY = 2, ROOMF_UNK_4 = 4, ROOMF_LIT = 8, ROOMF_BOX = 0x10 /* nothing to hit inside min..max */ };
 
 // "esrf"
 typedef struct RoomSurface {

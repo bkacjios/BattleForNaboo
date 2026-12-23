@@ -68,15 +68,15 @@ typedef struct TrailFx {
     HalVec3 offset;             // +34
     u32 color;                  // +40
     const u8* P32 colors;           // +44
-    u8 link[0x14];              // +48 the copy of the shared strip from here
-    HalMatrix matrix;           // +5c
-    u8 object[0x50];            // +8c
-    u8 mesh[0x10];              // +dc
+    HalNode node;               // +48 the copy of the shared strip from here
+    HalNodeData data;           // +58
+    HalObject object;           // +8c
+    HalMesh mesh;               // +dc
     TrailPrim prim[TRAIL_SEGMENTS]; // +ec
     TrailVertex vertex[TRAIL_POINTS][2]; // +258
 } TrailFx;                      // 0x2d8
 
-_Static_assert(offsetof(TrailFx, matrix) == 0x5c, "TrailFx.matrix");
+_Static_assert(offsetof(TrailFx, data.local) == 0x5c, "TrailFx.data");
 _Static_assert(offsetof(TrailFx, prim) == 0xec, "TrailFx.prim");
 _Static_assert(offsetof(TrailFx, vertex) == 0x258, "TrailFx.vertex");
 _Static_assert(sizeof(TrailFx) == 0x2d8, "TrailFx");
@@ -91,12 +91,12 @@ static void TrailCreateFx(GameObj* obj, const TrailCreate* p)
     TrailFx* fx = gsys_malloc(sizeof(TrailFx), 0);
     obj->mem = fx;
     fx->target = p->obj;
-    hal_MemCopy(fx->link, g_StripLink, TRAIL_STRIP_SIZE);
-    *(void* P32*)(fx->link + 0x0c) = fx->link + 0x10;
-    *(void* P32*)(fx->link + 0x10) = fx->object;
-    *(void* P32*)(fx->object + 0x20) = fx->mesh;
-    *(void* P32*)(fx->object + 0x24) = fx->vertex;
-    *(void* P32*)(fx->mesh + 0x08) = fx->prim;
+    hal_MemCopy(&fx->node, g_StripLink, TRAIL_STRIP_SIZE);
+    fx->node.data = &fx->data;
+    fx->data.objects = &fx->object;
+    fx->object.prims = &fx->mesh;
+    fx->object.verts = fx->vertex;
+    fx->mesh.polys = (u32*)fx->prim;
     if (p->color == NULL) {
         u8* c = (u8*)&fx->color;
         c[3] = 0x80;
@@ -175,8 +175,8 @@ static void TrailSample(TrailFx* fx, const ModelView* view, const ObjFrame* fram
 {
     if (fx->points == 0) {
         fx->pos = frame->pos;
-        hal_MtxSetScale(&fx->matrix, 4.0f, 4.0f, 4.0f);
-        hal_MtxAddTranslation(&fx->matrix, fx->pos.x, fx->pos.y, fx->pos.z);
+        hal_MtxSetScale(&fx->data.local, 4.0f, 4.0f, 4.0f);
+        hal_MtxAddTranslation(&fx->data.local, fx->pos.x, fx->pos.y, fx->pos.z);
     }
     HalVec3 at, side;
     if (fx->group >= 0) {
@@ -219,8 +219,8 @@ static void TrailSample(TrailFx* fx, const ModelView* view, const ObjFrame* fram
         fx->last.y = hal_Rounded(fx->last.y - ((long double)frame->pos.y - fx->pos.y));
         fx->last.z = hal_Rounded(fx->last.z - ((long double)frame->pos.z - fx->pos.z));
         fx->pos = frame->pos;
-        hal_MtxSetScale(&fx->matrix, 4.0f, 4.0f, 4.0f);
-        hal_MtxAddTranslation(&fx->matrix, fx->pos.x, fx->pos.y, fx->pos.z);
+        hal_MtxSetScale(&fx->data.local, 4.0f, 4.0f, 4.0f);
+        hal_MtxAddTranslation(&fx->data.local, fx->pos.x, fx->pos.y, fx->pos.z);
         for (int i = 0; i < TRAIL_POINTS * 2; i++) {
             TrailVertex* v = &fx->vertex[0][0] + i;
             v->x = (s16)(v->x - Fix(shift.x));
@@ -314,11 +314,11 @@ static void TrailDraw(TrailFx* fx, ModelView* view)
     center.z = hal_Rounded((long double)b->z * (1.0f / 64) + fx->pos.z + half.z);
     f32 radius = hal_Rounded(__builtin_sqrtl((long double)half.z * half.z + (long double)half.y * half.y
                                              + (long double)half.x * half.x));
-    if (!(u8)hal_SphereInView((const HalView*)(uintptr_t)view->unk_00, NULL, &center, radius, NULL))
+    if (!(u8)hal_SphereInView(view->view, NULL, &center, radius, NULL))
         return;
     s32 u = TRAIL_U_END;
     const u8* color = fx->colors;
-    *(s32*)(fx->mesh + 0x0c) = count;
+    fx->mesh.numPolys = (u32)count;
     s32 step = TRAIL_U_END / count;
     for (s32 i = 0; i < count; i++) {
         TrailPrim* p = &fx->prim[i];
@@ -340,8 +340,8 @@ static void TrailDraw(TrailFx* fx, ModelView* view)
             color += 4;
         }
     }
-    *(u32*)fx->link = (u32)(uintptr_t)view->lists[TRAIL_LIST];
-    view->lists[TRAIL_LIST] = (HalNode*)fx->link;
+    fx->node.next = view->lists[TRAIL_LIST];
+    view->lists[TRAIL_LIST] = &fx->node;
 }
 
 u32 __fastcall Sfx_TrailHandler(GameObj* obj, s32 msg, void* data)

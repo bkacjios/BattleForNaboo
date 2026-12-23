@@ -6,6 +6,8 @@
 #include "main/object.h"
 #include "main/random.h"
 #include "main/frame_step.h"
+#include "world/ground.h"
+#include "world/move.h"
 
 #define g_ShadowTextures  RE_ARRAY(0x00557E28, u16)         // [16] material per kind, 0xffff = not loaded
 #define g_ShadowList      RE_GLOBAL(0x005430E0, u32)
@@ -18,10 +20,10 @@ RE_FUNC(0x00484B00, void, __fastcall, Bitmap_Relocate, (void* base, void* bitmap
 RE_VAR(0x005571C0, const ObjFrame* P32, g_ShadowTransform);
 #define g_ShadowMask      RE_GLOBAL(0x00557E4C, u16)
 #define g_ShadowFrame     RE_GLOBAL(0x00557E50, u32)
-#define g_ShadowQuads     RE_ARRAY(0x00532168, u8)          // [4][0x28] the template
+#define g_ShadowQuads     RE_ARRAY(0x00532168, HalQuad)     // [4] the template
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const u8* P32)
+#define g_Terrain         RE_GLOBAL(0x00543120, const GroundMap* P32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -44,7 +46,7 @@ void __fastcall Shadow_LoadTexture(u32 kind)
     HalTexInfo* info = (HalTexInfo*)(data + 4);
     Bitmap_Relocate(info, info);
     HalMaterial material;
-    *(u32*)(data + 0x34) |= 0x20000000;
+    info->flags |= 0x20000000;
     material.flags = 1;
     material.name[0] = 0;
     g_ShadowTextures[kind] = hal_MaterialCreateAuto(&material, info, 0);
@@ -247,11 +249,13 @@ void __fastcall Shadow_InitGeometry(Shadow* shadow, u16 material)
     hal_MemCopy(shadow->quads, g_ShadowQuads, sizeof(shadow->quads));
     u32 tex = (u32)material << 16;
     for (s32 i = 3; i >= 0; i--)
-        *(u32*)(shadow->quads[i] + 8) = tex;
+        shadow->quads[i].material = tex;
     if (material == g_ShadowTextures[3]) {
         // This bitmap is half the size.
-        static const u16 halves[8] = { 0xE0, 0xE4, 0x100, 0x104, 0x130, 0x134, 0x150, 0x154 };
-        static const u16 wholes[4] = { 0x108, 0x10C, 0x158, 0x15C };
+        #define U_OF(quad, corner) __builtin_offsetof(Shadow, quads[quad].uv[corner][0])
+        static const u16 halves[8] = { U_OF(0, 2), U_OF(0, 3), U_OF(1, 0), U_OF(1, 1),
+                                       U_OF(2, 2), U_OF(2, 3), U_OF(3, 0), U_OF(3, 1) };
+        static const u16 wholes[4] = { U_OF(1, 2), U_OF(1, 3), U_OF(3, 2), U_OF(3, 3) };
         for (s32 i = 0; i < 8; i++)
             *(u16*)((u8*)shadow + halves[i]) = 0x800;
         for (s32 i = 0; i < 4; i++)
@@ -263,9 +267,9 @@ RE_HOOK(0x004CE250, Shadow_InitGeometry);
 
 void __fastcall Shadow_SetAlpha(HalMesh* mesh, u8 alpha)
 {
-    u8* quad = (u8*)mesh->polys;
-    for (u32 i = 0; i < mesh->numPolys; i++, quad += 0x28)
-        quad[0x27] = alpha;
+    HalQuad* quad = (HalQuad*)mesh->polys;
+    for (u32 i = 0; i < mesh->numPolys; i++, quad++)
+        quad->rgba[3] = alpha;
 }
 RE_HOOK(0x004CED40, Shadow_SetAlpha);
 
@@ -360,9 +364,9 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
         } else {
             pos.y = hal_Rounded(Terrain_Height2(0, pos.x, pos.z));
             long double shift = ((long double)pos.y - transform->pos.y) * shadow->sunFactor;
-            const u8* terrain = g_Terrain;
-            pos.x = hal_Rounded(shift * *(const f32*)(terrain + 0x34) + pos.x);
-            pos.z = hal_Rounded(shift * *(const f32*)(terrain + 0x3C) + pos.z);
+            const GroundMap* terrain = g_Terrain;
+            pos.x = hal_Rounded(shift * terrain->lightDir.x + pos.x);
+            pos.z = hal_Rounded(shift * terrain->lightDir.z + pos.z);
             pos.y = hal_Rounded(Terrain_Height2(0, pos.x, pos.z));
         }
     } else {
@@ -399,10 +403,10 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
             toCamera.x = (f32)((long double)camera.x - pos.x);
             toCamera.y = (f32)((long double)camera.y - pos.y);
             toCamera.z = (f32)((long double)camera.z - pos.z);
-            u32 hit[13];
+            WorldHit hit;
             u8 hidden = g_LevelHasRooms
-                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, hit, 0x20)
-                            : Ground_HitSegment(&pos, &toCamera, hit, 0x20);
+                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, &hit, 0x20)
+                            : Ground_HitSegment(&pos, &toCamera, &hit, 0x20);
             if (hidden) {
                 s32 s = shadow->strength;
                 shadow->strength = (s16)-(s < 0 ? -s : s);

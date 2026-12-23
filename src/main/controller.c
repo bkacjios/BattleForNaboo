@@ -4,6 +4,7 @@
 // actions per device, how long it has been held. An action is bound to joystick buttons (0-31, but 16 bits), mouse
 // buttons, or three keys. Joystick and mouse input can be switched off with Ctrl+J and Ctrl+M.
 #include "re/hook.h"
+#include "craft/craft_vars.h"
 #include "main/controller.h"
 #include "pc/pc_registry.h"
 #include "pc/pad.h"
@@ -31,8 +32,7 @@ typedef f32 CtrlTimerRow[CTRL_TIMERS];
 #define g_Joysticks       RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_JoyInfo         RE_ARRAY(0x005424FC, GsysJoystickInfo)
 #define g_Unk_543858      RE_GLOBAL(0x00543858, u32)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, u8* P32)
-#define g_GameConfig g_PlayerCraft[0]
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
 #define g_Timers          RE_ARRAY(0x0055D840, CtrlTimerRow)
 #define g_Analog          RE_ARRAY(0x0055D888, CtrlAnalogRow)
 #define g_Unk_55d830      RE_ARRAY(0x0055D830, u32)
@@ -288,7 +288,7 @@ void __cdecl Ctrl_LoadSettings(void)
     pad_BindFixed(g_Binds[CTRL_JOYSTICK]);
 #endif
     Ctrl_SetFixedKeys();
-    if (g_GameConfig != NULL && (*(u32*)(g_GameConfig + 0x120) & 8) == 8) {
+    if (g_GameConfig != NULL && (g_GameConfig->unk_120 & 8) == 8) {
         for (int i = 0; i < 3; i++)
             g_Binds[i][16] = 0;
     }
