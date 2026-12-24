@@ -98,11 +98,17 @@ typedef void (*HalHookFn)(void);
 enum {
     HALOBJ_FLOATVERTS = 0x00000001,
     HALOBJ_FLOATNORMALS = 0x00000002,
-    HALOBJ_UNLIT      = 0x00100000,
     HALOBJ_INSTANCE   = 0x00000004,     /* geometry belongs to HalObject.source */
     HALOBJ_CACHE      = 0x00000008,     /* keep the compiled display list */
     HALOBJ_CACHED     = 0x00000010,     /* the kept list is valid */
+    HALOBJ_POINTFILTER = 0x00008000,
+    HALOBJ_NOFOG      = 0x00010000,
+    HALOBJ_NOZWRITE   = 0x00020000,
+    HALOBJ_NOZTEST    = 0x00040000,
     HALOBJ_FIXEDDEPTH = 0x00080000,     /* drawn at fogDist */
+    HALOBJ_UNLIT      = 0x00100000,
+    HALOBJ_QUALITY_MASK = 0x01c00000,   /* index of g_halRenderModeByQuality, 0 = the default */
+    HALOBJ_QUALITY_B_MASK = 0x0e000000, /* a second index; nothing found reads it */
     HALOBJ_SPRITES    = 0x40000000,
     HALOBJ_HEIGHTMAP  = 0x00000200,
     HALOBJ_PREBUILT   = 0x80000000,     /* solidDL is ready made */
@@ -129,7 +135,8 @@ enum {
     HALPOLY_LIT       = 0x0040,
     HALPOLY_ONESIDED  = 0x0080,
     HALPOLY_SKIP      = 0x0100,
-    HALPOLY_STRIP     = 0x0800      /* a strip of quads */
+    HALPOLY_STRIP     = 0x0800,     /* a strip of quads */
+    HALPOLY_UV_TIMES_8 = 0x1000     /* in the display list */
 };
 
 /* A flat shaded quad record. */
@@ -178,7 +185,7 @@ typedef struct HalPoint {
     u8   colour;                /* +0x07 four times the entry of HalHeightmap.colours */
 } HalPoint;
 
-/* How it moves (DL opcode 0x61). */
+/* How it moves (DLOP_MOVE_POINTS). */
 typedef struct HalPointState {
     u16  age;                   /* +0x00 in 1/4096 of its life */
     u16  rate;                  /* +0x02 of its age, for a second */
@@ -192,9 +199,9 @@ typedef struct HalHeightCell {
     u32  enabled;               /* +0x00 a bit for each point */
     u32  unk_04;
     struct HalHeightCell * next; /* +0x08 */
-    HalPointState * state;       /* +0x0c  DL opcode 0x66 */
-    s16 (* velocityA)[4];        /* +0x10  DL opcode 0x64 */
-    s16 (* velocityB)[4];        /* +0x14  DL opcode 0x65 */
+    HalPointState * state;       /* +0x0c  DLOP_POINT_STATE */
+    s16 (* velocityA)[4];        /* +0x10  DLOP_VELOCITY_A */
+    s16 (* velocityB)[4];        /* +0x14  DLOP_VELOCITY_B */
     HalPoint points[32];        /* +0x18 */
 } HalHeightCell;
 RE_LAYOUT32(HalHeightCell, 0x118);
@@ -203,7 +210,18 @@ enum {
     HALHM_CELLS  = 0x0001,      /* drawn cell by cell */
     HALHM_DETAIL = 0x0002,      /* with a second set of passes first */
     HALHM_WRAP   = 0x0008,      /* points that leave wrapBox come in on the other side */
-    HALHM_RESPAWN = 0x4000      /* points begin again somewhere in respawnBox */
+    HALHM_COLOUR_BY_AGE = 0x0020,
+    HALHM_SIZE_BY_AGE   = 0x0040,
+    HALHM_VELOCITY_A    = 0x0380,   /* adds an entry of velocityA: by one of these */
+    HALHM_A_BY_AGE      = 0x0080,
+    HALHM_A_BY_STATE    = 0x0100,   /* HalPointState.velocityA */
+    HALHM_A_BY_POINT    = 0x0200,
+    HALHM_VELOCITY_B    = 0x1c00,   /* the same for velocityB */
+    HALHM_B_BY_AGE      = 0x0400,
+    HALHM_B_BY_STATE    = 0x0800,
+    HALHM_B_BY_POINT    = 0x1000,
+    HALHM_NO_AGE        = 0x2000,
+    HALHM_RESPAWN       = 0x4000    /* old points begin again somewhere in respawnBox, else they are disabled */
 };
 
 /* Geometry of a HALOBJ_HEIGHTMAP object. */
@@ -223,8 +241,8 @@ typedef struct HalHeightmap {
     HalHeightCell * cells;       /* +0x28 */
     f32  frameTime;             /* +0x2c */
     s16  velocity[4];           /* +0x30 of all points; the last is not used */
-    s16  wrapBox[8];            /* +0x38 DL opcode 0x69: x, y, z minima, then sizes */
-    s16  respawnBox[8];         /* +0x48 DL opcode 0x63: x, y, z masks, then offsets */
+    s16  wrapBox[8];            /* +0x38 DLOP_WRAP_BOX: x, y, z minima, then sizes */
+    s16  respawnBox[8];         /* +0x48 DLOP_RESPAWN_BOX: x, y, z masks, then offsets */
     u8   unk_58[8];
 } HalHeightmap;
 RE_LAYOUT32(HalHeightmap, 0x60);
@@ -300,8 +318,8 @@ typedef struct HalRectList {
 enum {
     HALBM_TRANS      = 0x0001,
     HALBM_COLOUR     = 0x0002,      /* use rgba[0] */
-    HALBM_DEPTHTEST  = 0x0004,
-    HALBM_DEPTHWRITE = 0x0008,
+    HALBM_DEPTHWRITE = 0x0004,
+    HALBM_DEPTHTEST  = 0x0008,
     HALBM_FREEPOS    = 0x0010,      /* a position and size per tile */
     HALBM_POINT      = 0x0020,
     HALBM_TILECOLOUR = 0x0040,
@@ -363,12 +381,40 @@ typedef struct HalTransEntry {
 
 // ---------------------------------------------------------------- materials
 
+/* HalMaterial.flags */
+enum {
+    HALMATF_TEXTURED = 1,
+    HALMATF_USED     = 4        /* what the first material has, which has no texture */
+};
+
 typedef struct HalMaterial {
-    u16  flags;                 /* +0x00 0 = free */
+    u16  flags;                 /* +0x00 HALMATF_*, 0 = free */
     u16  texture;               /* +0x02 texture handle */
     u8   unk_04[0x10];
     char name[16];              /* +0x14 */
 } HalMaterial;                  /* 0x24 */
+
+/* HalTexInfo.flags: the kind of the pixels in the lowest bits. */
+enum {
+    HALTEX_CI4    = 0,          /* paletted */
+    HALTEX_CI8    = 1,
+    HALTEX_RGBA16 = 2,          /* 1555 */
+    HALTEX_RGBA32 = 3,          /* RGB24 without HALTEXF_ALPHA */
+    HALTEX_I4     = 4,          /* grey, with HALTEXF_ALPHA IA44 */
+    HALTEX_I8     = 5,          /* grey, with HALTEXF_ALPHA IA88 */
+    HALTEXF_KIND_MASK    = 0x00000007,
+    HALTEXF_ENVMAP       = 0x00000040,  /* coordinates from the direction to g_d3dEnvCentre */
+    HALTEXF_WRAP_V       = 0x01000000,  /* else clamped */
+    HALTEXF_WRAP_U       = 0x02000000,
+    HALTEXF_ALPHAPLANE8  = 0x04000000,  /* the alpha is an image of its own in the next mip */
+    HALTEXF_ALPHAPLANE4  = 0x08000000,
+    HALTEXF_SINGLELEVEL  = 0x10000000,  /* mipCount is not used */
+    HALTEXF_INTENSITY_A  = 0x20000000,  /* I4 and I8: the grey is the alpha too */
+    HALTEXF_COLOURKEY    = 0x40000000,
+    HALTEXF_ALPHA        = 0x80000000,
+    HALTEXF_ALPHAPLANE   = 0x0c000000,  /* either */
+    HALTEXF_TRANSLUCENT  = 0xac000000   /* any alpha but the colour key */
+};
 
 /* Texture description given to hal_MaterialCreate. */
 typedef struct HalTexInfo {
@@ -380,7 +426,7 @@ typedef struct HalTexInfo {
     u8   mipCount;              /* +0x2c */
     u8   alphaPlaneShift;       /* +0x2d */
     u16  unk_2e;
-    u32  flags;                 /* +0x30 bits 0-2 kind, 30 colour key, 31 alpha */
+    u32  flags;                 /* +0x30 HALTEX_*, HALTEXF_* */
     u32  colourKey;             /* +0x34 */
 } HalTexInfo;
 
@@ -444,11 +490,19 @@ typedef struct HalDebugChar {
 
 // ---------------------------------------------------------------- lights (light.c)
 
-/* A light: 0 ambient, 1 directional, 2 point, 3 and 4 radial (inverse square falloff to a radius). */
+/* HalLight.type */
+enum {
+    HALLIGHT_AMBIENT      = 0,
+    HALLIGHT_DIRECTIONAL  = 1,
+    HALLIGHT_POINT        = 2,
+    HALLIGHT_RADIAL       = 3,  /* falls off with the square of the distance, up to a radius; no normals */
+    HALLIGHT_RADIAL_UNLIT = 4   /* the same, without the vertex colours */
+};
+
 typedef struct HalLight {
     struct HalLight * next;      /* +0x00 */
     struct HalLight * prev;      /* +0x04 */
-    u8   type;                  /* +0x08 */
+    u8   type;                  /* +0x08 HALLIGHT_* */
     u8   unk_09[3];
     HalVec3 pos;                /* +0x0c */
     HalVec3 dir;                /* +0x18 */

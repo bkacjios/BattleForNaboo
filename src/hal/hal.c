@@ -389,19 +389,19 @@ RE_HOOK(0x00406A90, hal_ClearSortTables);
 // index, and the view's depth range (0.2 .. 1 without a view).
 u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view)
 {
-    u16 flags = (objectFlags >> 15) & 1;
-    if (objectFlags & 0x80000)
-        flags |= 2;
-    if (!(objectFlags & 0x10000) && g_halFogEnable)
-        flags |= 4;
+    u16 flags = (objectFlags >> 15) & 1;       // HALOBJ_POINTFILTER, DLRM_POINT
+    if (objectFlags & HALOBJ_FIXEDDEPTH)
+        flags |= DLRM_FIXED_DEPTH;
+    if (!(objectFlags & HALOBJ_NOFOG) && g_halFogEnable)
+        flags |= DLRM_FOG;
     u8 quality;
-    if (objectFlags & 0x1C00000)
+    if (objectFlags & HALOBJ_QUALITY_MASK)
         quality = (u8)g_halRenderModeByQuality[(objectFlags >> 22) & 7];
     else
         quality = (u8)g_halDefaultRenderMode;
 
     dl = DLReserve(dl, 0x14);
-    dl[0] = 0x07;
+    dl[0] = DLOP_RENDER_MODE;
     *(u16*)(dl + 2) = flags;
     dl[1] = quality;
     *(f32*)(dl + 4) = g_halRenderModeFog;
@@ -464,7 +464,7 @@ void __fastcall hal_UncacheObject(HalObject* object)
 {
     g_halUncacheList[g_halUncacheCount] = object->dlBlocks;
     g_halUncacheCount++;
-    object->flags &= ~0x18u;
+    object->flags &= ~(u32)(HALOBJ_CACHE | HALOBJ_CACHED);
 }
 RE_HOOK(0x0040CF00, hal_UncacheObject);
 
@@ -617,7 +617,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
 
     HalMaterial desc;
     memcpy(desc.name, RE_ARRAY(0x0051E034, char), 12);  // "mat_default"
-    desc.flags = 4;
+    desc.flags = HALMATF_USED;
     if (hal_MaterialCreateAuto(&desc, NULL, 1) == 0xFFFF)
         return 0;
     g_halMatrixPool[0] = gsys_malloc(0xC000, 0);
@@ -846,13 +846,13 @@ void __thiscall hal_SetUnk59E858(const HalVec3* centre, f32 scale)
 }
 RE_HOOK(0x0040D8B0, hal_SetUnk59E858);
 
-// A texture with flag 30 gets flag 30 cleared and flag 29 toggled.
+// A texture with a colour key loses it, and HALTEXF_INTENSITY_A is toggled.
 void __fastcall hal_MaterialClearFlag30(u16 material)
 {
     D3DTexRecord* record = g_d3dTextures[g_halMaterials[material].texture];
     u32 flags = record->flags;
-    if (flags & 0x40000000)
-        record->flags = flags ^ 0x60000000;
+    if (flags & HALTEXF_COLOURKEY)
+        record->flags = flags ^ (HALTEXF_COLOURKEY | HALTEXF_INTENSITY_A);
 }
 RE_HOOK(0x0040D8E0, hal_MaterialClearFlag30);
 

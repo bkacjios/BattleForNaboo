@@ -14,17 +14,17 @@ RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
 #define g_halModeHeight  RE_GLOBAL(0x005F54C6, s16)
 #define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)           // [0x800]
 
-RE_VAR(0x0053A4FC, const HalMatrix44*, g_d3dProjection);   // DL opcode 6
+RE_VAR(0x0053A4FC, const HalMatrix44*, g_d3dProjection);   // DLOP_PROJECTION
 RE_VAR_DEF(0x0053A4FC, 4, const HalMatrix44*, g_d3dProjection);
 #define g_d3dClipMatrix     RE_ARRAY(0x0053A888, f32)
-RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
-RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
-RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
-RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);           // DL opcode 0x65
+RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DLOP_RESPAWN_BOX: x, y, z masks, then offsets
+RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DLOP_WRAP_BOX: x, y, z minima, then sizes
+RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);           // DLOP_VELOCITY_A: 4 s16 per entry
+RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);           // DLOP_VELOCITY_B
 #define g_d3dForceUnlit  RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
 #define g_d3dEnvMap      RE_GLOBAL(0x0059E856, u8)
-#define g_d3dBlendAlways RE_GLOBAL(0x0059E860, u8)                   // DL opcode 0x70: blend whatever opcode 0x0e says
+#define g_d3dBlendAlways RE_GLOBAL(0x0059E860, u8)                   // DLOP_BLEND_ALWAYS: blend whatever DLOP_BLEND says
 
 #define CLIP_VERTS ((D3DClipVert*)g_d3d.clipVerts)
 #define TL_VERTS   ((D3DTLVert*)g_d3d.tlVerts)
@@ -72,7 +72,7 @@ void __fastcall d3d_DrawFrameDL(u8* dl)
 }
 RE_HOOK(0x00419E90, d3d_DrawFrameDL);
 
-// DL opcode 4: viewport rectangle (inclusive) and depth range. A rectangle outside the screen is replaced by the whole
+// DLOP_VIEWPORT: viewport rectangle (inclusive) and depth range. A rectangle outside the screen is replaced by the whole
 // screen, in the command itself.
 void __fastcall d3d_SetViewport(u8* p)
 {
@@ -118,7 +118,7 @@ void __fastcall d3d_ClearBorders(u16 x0, u16 y0, u16 x1, u16 y1)
 }
 RE_HOOK(0x0041D980, d3d_ClearBorders);
 
-// DL opcode 3: {1: target, 2: depth, 3: -, then R, G, B, A}
+// DLOP_CLEAR: {1: target, 2: depth, 3: -, then R, G, B, A}
 void __fastcall d3d_Clear(const u8* p)
 {
     D3DRECT rect;
@@ -144,10 +144,10 @@ static inline void SetTSS(u32 type, u32 value)
     g_d3d.device->lpVtbl->SetTextureStageState(g_d3d.device, 0, type, value);
 }
 
-// DL opcode 7: fixed depth, filtering, fog and alpha test.
+// DLOP_RENDER_MODE: fixed depth, filtering, fog and alpha test.
 static inline void RenderMode(const u8* p)
 {
-    if (p[2] & 2) {
+    if (p[2] & DLRM_FIXED_DEPTH) {
         f32 z = F32(4);
         if (!(z >= 0.0f)) {
             g_d3d.fixedZ = 0.0f;
@@ -159,23 +159,23 @@ static inline void RenderMode(const u8* p)
             if (!(g_d3d.fixedRhw >= least))
                 g_d3d.fixedRhw = least;
         }
-        g_d3d.flags |= 1;
+        g_d3d.flags |= D3D_FLAG_FIXED_DEPTH;
     } else {
-        g_d3d.flags &= ~1u;
+        g_d3d.flags &= ~(u32)D3D_FLAG_FIXED_DEPTH;
     }
-    u8 linear = !(p[2] & 1);
+    u8 linear = !(p[2] & DLRM_POINT);
     u32 filter = linear + 1;
     SetTSS(D3DTSS_MAGFILTER, filter);
     SetTSS(D3DTSS_MINFILTER, filter);
     if (linear)
-        g_d3d.flags |= 0x40;
+        g_d3d.flags |= D3D_FLAG_LINEAR;
     else
-        g_d3d.flags &= ~0x40u;
-    if (p[2] & 4) {
-        g_d3d.flags |= 8;
+        g_d3d.flags &= ~(u32)D3D_FLAG_LINEAR;
+    if (p[2] & DLRM_FOG) {
+        g_d3d.flags |= D3D_FLAG_FOG;
         SetRS(D3DRENDERSTATE_FOGENABLE, 1);
     } else {
-        g_d3d.flags &= ~8u;
+        g_d3d.flags &= ~(u32)D3D_FLAG_FOG;
         SetRS(D3DRENDERSTATE_FOGENABLE, 0);
     }
     if (p[1] == 0)
@@ -184,38 +184,38 @@ static inline void RenderMode(const u8* p)
         SetRS(D3DRENDERSTATE_DITHERENABLE, 1);
 }
 
-// DL opcode 0x0f: the material's texture with its addressing, filtering and transparency.
+// DLOP_TEXTURE: the material's texture with its addressing, filtering and transparency.
 static inline void SetTexture(const u8* p)
 {
     u16 index = U16(2);
     D3DTexRecord* tex = g_d3dTextures[g_halMaterials[index].texture];
     g_d3d.texture = tex;
-    g_d3dEnvMap = (tex->flags >> 6) & 1;
+    g_d3dEnvMap = (tex->flags >> 6) & 1;        // HALTEXF_ENVMAP
     if (g_d3d.device->lpVtbl->SetTexture(g_d3d.device, 0, tex->surface) != 0)
         return;
 
     u32 flags = g_d3d.texture->flags;
     if (!(((const D3DDEVICEDESC7*)g_d3d.caps)->dpcTriCaps.dwTextureAddressCaps & D3DPTADDRESSCAPS_INDEPENDENTUV)) {
-        SetTSS(D3DTSS_ADDRESS, (flags & 0x3000000) ? 1 : 3);
+        SetTSS(D3DTSS_ADDRESS, (flags & (HALTEXF_WRAP_U | HALTEXF_WRAP_V)) ? 1 : 3);
     } else {
-        SetTSS(D3DTSS_ADDRESSU, (flags & 0x2000000) ? 1 : 3);
+        SetTSS(D3DTSS_ADDRESSU, (flags & HALTEXF_WRAP_U) ? 1 : 3);
         flags = g_d3d.texture->flags;
-        SetTSS(D3DTSS_ADDRESSV, (flags & 0x1000000) ? 1 : 3);
+        SetTSS(D3DTSS_ADDRESSV, (flags & HALTEXF_WRAP_V) ? 1 : 3);
     }
-    if (g_d3d.texture->flags & 0x40000000) {
+    if (g_d3d.texture->flags & HALTEXF_COLOURKEY) {
         if (g_d3d.useAlphaTest) {
             SetRS(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_GREATER);
             SetRS(D3DRENDERSTATE_ALPHATESTENABLE, 1);
         } else {
             d3d_AlphaBlendOn();
-            g_d3d.flags |= 0x20;
+            g_d3d.flags |= D3D_FLAG_KEY_BLEND;
         }
     } else if (g_d3d.useAlphaTest) {
         SetRS(D3DRENDERSTATE_ALPHAFUNC, D3DCMP_ALWAYS);
         SetRS(D3DRENDERSTATE_ALPHATESTENABLE, 0);
     } else {
         d3d_AlphaBlendOff();
-        g_d3d.flags &= ~0x20u;
+        g_d3d.flags &= ~(u32)D3D_FLAG_KEY_BLEND;
     }
     tex = g_d3d.texture;
     if (tex->mipCount == 1)
@@ -223,7 +223,7 @@ static inline void SetTexture(const u8* p)
     else
         SetTSS(D3DTSS_MIPFILTER, (g_d3d.trilinear != 0) + 2);
     tex = g_d3d.texture;
-    int v = (g_d3d.flags & 0x40) ? 1 : 0;       // the second set of scales and offsets for linear filtering
+    int v = (g_d3d.flags & D3D_FLAG_LINEAR) ? 1 : 0;       // the second set of scales and offsets for linear filtering
     memcpy(&g_d3d.uOffset, &tex->uOffset[v], 4);
     memcpy(&g_d3d.vOffset, &tex->vOffset[v], 4);
     memcpy(&g_d3d.uScale, &tex->uScale[v], 4);
@@ -231,14 +231,14 @@ static inline void SetTexture(const u8* p)
     g_d3d.material = &g_halMaterials[index];
 }
 
-// DL opcode 0x10: how texture and vertex colour combine. 0 texture only, 1 modulate colour, 2 modulate both.
+// DLOP_TEXENV: how texture and vertex colour combine. 0 texture only, 1 modulate colour, 2 modulate both.
 static inline void TextureEnv(const u8* p)
 {
     switch (p[1]) {
     case 0:
         SetTSS(D3DTSS_COLORARG1, D3DTA_TEXTURE);
         SetTSS(D3DTSS_COLOROP, D3DTOP_SELECTARG1);
-        if ((g_d3d.texture->flags & 0x40000000) || p[2]) {
+        if ((g_d3d.texture->flags & HALTEXF_COLOURKEY) || p[2]) {
             SetTSS(D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
             SetTSS(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
         }
@@ -248,11 +248,11 @@ static inline void TextureEnv(const u8* p)
         SetTSS(D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         SetTSS(D3DTSS_COLOROP, D3DTOP_MODULATE);
         u32 flags = g_d3d.texture->flags;
-        if (flags & 0x40000000) {
+        if (flags & HALTEXF_COLOURKEY) {
             SetTSS(D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
             SetTSS(D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
         } else if (p[2]) {
-            if (flags & 0xac000000) {
+            if (flags & HALTEXF_TRANSLUCENT) {
                 SetTSS(D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
                 SetTSS(D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
                 SetTSS(D3DTSS_ALPHAOP, D3DTOP_MODULATE);
@@ -274,7 +274,7 @@ static inline void TextureEnv(const u8* p)
     }
 }
 
-// DL opcode 0x11: state at the start of a view.
+// DLOP_BEGIN_VIEW: state at the start of a view.
 static inline void BeginView(void)
 {
     light_InitPool();
@@ -291,7 +291,7 @@ static inline void BeginView(void)
     SetRS(D3DRENDERSTATE_SHADEMODE, D3DSHADE_GOURAUD);
 }
 
-// DL opcode 0x60: a sprite at each vertex of a heightmap, 32 vertices per row. The sprite's colour and size come from
+// DLOP_POINTS: a sprite at each vertex of a heightmap, 32 vertices per row. The sprite's colour and size come from
 // the tables of the heightmap, indexed by the vertex's two last bytes.
 static inline void HeightmapSprites(const DLCmdPoints* c)
 {
@@ -353,7 +353,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
 
     for (;;) {
         switch (p[0]) {
-        case 0x00:                              // return
+        case DLOP_END:                          // return
             if (depth == 0) {
                 g_d3d.device->lpVtbl->EndScene(g_d3d.device);
                 hal_TimerStopRender();
@@ -363,59 +363,59 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             block = stack[depth].block;
             p = stack[depth].ret;
             break;
-        case 0x02:                              // call
+        case DLOP_CALL:
             stack[depth].block = block;
             stack[depth].ret = p + sizeof(DLCmdPointer);
             depth++;
             // fall through
-        case 0x01:                              // jump
+        case DLOP_JUMP:
             p = (u8*)PTR;
             block = hal_DLBlockFromData(p);
             break;
-        case 0x03:
+        case DLOP_CLEAR:
             d3d_Clear(p);
             p += 8;
             break;
-        case 0x04:
+        case DLOP_VIEWPORT:
             d3d_SetViewport(p);
             d3d_ApplyFog();
             p += 0x14;
             break;
-        case 0x05:                              // clip matrix = projection * modelview
+        case DLOP_LOAD_MATRIX:                  // clip matrix = projection * modelview
             hal_Mtx44MulMtx(g_d3dProjection, PTR, (HalMatrix44*)g_d3dClipMatrix);
             p += sizeof(DLCmdPointer);
             break;
-        case 0x06:
+        case DLOP_PROJECTION:
             g_d3dProjection = PTR;
             p += sizeof(DLCmdPointer);
             break;
-        case 0x07:
+        case DLOP_RENDER_MODE:
             RenderMode(p);
             p += 0x14;
             break;
-        case 0x08:                              // sort pass
+        case DLOP_SORT_PASS:
             if (p[1])
-                g_d3d.flags |= 0x10;
+                g_d3d.flags |= D3D_FLAG_SORT_PASS;
             else
-                g_d3d.flags &= ~0x10u;
+                g_d3d.flags &= ~(u32)D3D_FLAG_SORT_PASS;
             p += 4;
             break;
-        case 0x09:
+        case DLOP_DEPTH:
             d3d_SetDepthState(p[2], p[1]);
             p += 4;
             break;
-        case 0x0a:                              // no texture
+        case DLOP_MATERIAL:
             g_d3d.device->lpVtbl->SetTexture(g_d3d.device, 0, NULL);
             if (g_d3d.useAlphaTest) {
                 SetRS(D3DRENDERSTATE_ALPHATESTENABLE, 0);
             } else {
                 d3d_AlphaBlendOff();
-                g_d3d.flags &= ~0x20u;
+                g_d3d.flags &= ~(u32)D3D_FLAG_KEY_BLEND;
             }
             g_d3d.material = &g_halMaterials[U16(2)];
             p += 4;
             break;
-        case 0x0b: {                            // load vertices
+        case DLOP_VERTICES: {                   // load vertices
             const DLCmdVertices* c = (const DLCmdVertices*)p;
             d3d_TransformVertices(c->verts, c->numVerts, c->floatVerts);
             if (g_d3d.lightingOn)
@@ -423,27 +423,27 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += sizeof(DLCmdVertices);
             break;
         }
-        case 0x0c:                              // screen transform
+        case DLOP_SCREEN:
             *(u32*)&g_d3d.screenX = U32(4);
             *(u32*)&g_d3d.screenY = U32(8);
             g_d3d.halfWidth = (x87)F32(0x0c) * (x87)0.5f;
             g_d3d.halfHeight = (x87)F32(0x10) * (x87)0.5f;
             p += 0x14;
             break;
-        case 0x0d:                              // culling
+        case DLOP_CULL:
             if (p[1]) {
                 SetRS(D3DRENDERSTATE_CULLMODE, D3DCULL_CW);
-                g_d3d.flags |= 4;
+                g_d3d.flags |= D3D_FLAG_CULL;
             } else {
                 SetRS(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
-                g_d3d.flags &= ~4u;
+                g_d3d.flags &= ~(u32)D3D_FLAG_CULL;
             }
             p += 4;
             break;
-        case 0x0e: {                            // blending
+        case DLOP_BLEND: {                      // blending
             u32 mode = g_d3dBlendAlways ? 1 : p[1];
             if (mode == 0) {
-                if (!(g_d3d.flags & 0x20))
+                if (!(g_d3d.flags & D3D_FLAG_KEY_BLEND))
                     d3d_AlphaBlendOff();
             } else if (mode == 1) {
                 d3d_AlphaBlendOn();
@@ -457,118 +457,118 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 4;
             break;
         }
-        case 0x0f:
+        case DLOP_TEXTURE:
             SetTexture(p);
             p += 4;
             break;
-        case 0x10:
+        case DLOP_TEXENV:
             TextureEnv(p);
             p += 4;
             break;
-        case 0x11:
+        case DLOP_BEGIN_VIEW:
             BeginView();
             p += 4;
             break;
-        case 0x20:
+        case DLOP_TRI_G:
             d3d_OpTriG((const D3DCmdTriG*)p);
             p += 0x20;
             break;
-        case 0x21:
+        case DLOP_TRI_GT:
             d3d_OpTriGT((const D3DCmdTriGT*)p);
             p += 0x38;
             break;
-        case 0x22:                              // Quirk: shorter than the command d3d_OpTriG reads
+        case DLOP_TRI_F:                        // Quirk: shorter than the command d3d_OpTriG reads
             d3d_OpTriG((const D3DCmdTriG*)p);
             p += 0x14;
             break;
-        case 0x23:
+        case DLOP_TRI_FT:
             d3d_OpTriFT((const D3DCmdTriFT*)p);
             p += 0x2c;
             break;
-        case 0x30:
+        case DLOP_QUAD_G:
             d3d_OpQuadG((const D3DCmdQuadG*)p);
             p += 0x28;
             break;
-        case 0x31:
+        case DLOP_QUAD_GT:
             d3d_OpQuadGT((const D3DCmdQuadGT*)p);
             p += 0x48;
             break;
-        case 0x32:
+        case DLOP_QUAD_F:
             d3d_OpQuadF((const D3DCmdQuadF*)p);
             p += 0x14;
             break;
-        case 0x33:
+        case DLOP_QUAD_FT:
             d3d_OpQuadFT((const D3DCmdQuadFT*)p);
             p += 0x34;
             break;
-        case 0x40:                              // 2D rectangle
+        case DLOP_RECT2D:
             d3d_DrawRect2D(p + 0x24, 0, F32(4), F32(8), F32(0x0c), F32(0x10), F32(0x14), F32(0x18), F32(0x1c),
                            F32(0x20), 0.0f, 0.0f);
             p += 0x28;
             break;
-        case 0x50:
+        case DLOP_LIGHT:
             light_Add(&((const DLCmdLight*)p)->light, ((const DLCmdLight*)p)->viewLight);
             p += sizeof(DLCmdLight);
             break;
-        case 0x51:
+        case DLOP_POP_LIGHTS:
             light_FreeObjectLights();
             p += 4;
             break;
-        case 0x52:
+        case DLOP_LIGHTING:
             g_d3d.lightingOn = p[1];
             if (p[1])
                 light_TransformAll();
             p += 4;
             break;
-        case 0x53:
+        case DLOP_LIGHT_MATRIX:
             light_SetMatrix(PTR);
             p += sizeof(DLCmdPointer);
             break;
-        case 0x60:
+        case DLOP_POINTS:
             HeightmapSprites((const DLCmdPoints*)p);
             p += sizeof(DLCmdPoints);
             break;
-        case 0x61:
+        case DLOP_MOVE_POINTS:
             d3d_UpdateParticles((const DLCmdMovePoints*)p, &age);
             p += sizeof(DLCmdMovePoints);
             break;
-        case 0x62:
+        case DLOP_MODULATE:
             *(u32*)g_d3dModulate = U32(4);
             p += 8;
             break;
-        case 0x63:
+        case DLOP_RESPAWN_BOX:
             g_d3dRespawnBox = PTR;
             p += sizeof(DLCmdPointer);
             break;
-        case 0x64:
+        case DLOP_VELOCITY_A:
             g_d3dVelocityA = PTR;
             p += sizeof(DLCmdPointer);
             break;
-        case 0x65:
+        case DLOP_VELOCITY_B:
             g_d3dVelocityB = PTR;
             p += sizeof(DLCmdPointer);
             break;
-        case 0x66:
+        case DLOP_POINT_STATE:
             g_d3dUnk59e848 = PTR;
             p += sizeof(DLCmdPointer);
             break;
-        case 0x67:
+        case DLOP_FORCE_UNLIT:
             g_d3dForceUnlit = p[1];
             p += 4;
             break;
-        case 0x68:
+        case DLOP_NO_VIEW_LIGHTS:
             g_d3dNoViewLights = p[1];
             p += 4;
             break;
-        case 0x69:
+        case DLOP_WRAP_BOX:
             g_d3dWrapBox = PTR;
             p += sizeof(DLCmdPointer);
             break;
-        case 0x70:
+        case DLOP_BLEND_ALWAYS:
             g_d3dBlendAlways = p[4];
             p += 8;
             break;
-        case 0xff:                              // continue in the next block
+        case DLOP_NEXT_BLOCK:
             block = block->next;
             p = block->data;
             break;

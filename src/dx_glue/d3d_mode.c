@@ -145,7 +145,7 @@ u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 bor
 {
     u8 same = width == g_d3d.width;
     g_d3d.borderTop = borderTop;
-    g_d3d.flags = (vsync & 1) << 1;
+    g_d3d.flags = (vsync & 1) << 1;           // D3D_FLAG_VSYNC
     g_d3d.borderBottom = borderBottom;
     g_d3d.height = height;
     if (same && height + borderTop + borderBottom == g_d3d.modeHeight && g_d3d.bpp == (u16)bpp)
@@ -211,7 +211,7 @@ u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 bor
     }
 
     if (g_d3d.useZBuffer) {
-        g_d3d.flags |= 0x80;
+        g_d3d.flags |= D3D_FLAG_Z_AS_SCREEN;
         g_d3d.zBufferDepth = 0;
         hr = g_d3d.d3d->lpVtbl->EnumZBufferFormats(g_d3d.d3d, IID_D3DHAL,
                                                    (LPD3DENUMPIXELFORMATSCALLBACK)d3d_EnumZBufferCallback,

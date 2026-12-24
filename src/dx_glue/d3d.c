@@ -12,7 +12,6 @@
 RE_VAR(0x005FB848, HWND, g_hMainWnd);
 #define g_d3dBackLocked RE_GLOBAL(0x0053AAB9, u8)
 
-enum { D3D_FLAG_VSYNC = 2 };
 
 static inline void SetRS(D3DRENDERSTATETYPE state, u32 value)
 {
@@ -287,7 +286,7 @@ HRESULT __stdcall d3d_EnumZBufferCallback(DDPIXELFORMAT* pf, void* best)
 {
     if (pf->dwFlags & DDPF_ZBUFFER) {
         u32 depth = pf->dwZBufferBitDepth;
-        if (g_d3d.zBufferDepth < depth && (!(g_d3d.flags & 0x80) || g_d3d.bpp == depth)) {
+        if (g_d3d.zBufferDepth < depth && (!(g_d3d.flags & D3D_FLAG_Z_AS_SCREEN) || g_d3d.bpp == depth)) {
             g_d3d.zBufferDepth = depth;
             *(DDPIXELFORMAT*)best = *pf;
         }

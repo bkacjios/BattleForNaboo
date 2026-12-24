@@ -26,7 +26,7 @@ static inline u8* EmitMap(u8* dl, const HalPoint* points, u32 rows, const HalHei
 {
     dl = DLReserve(dl, sizeof(DLCmdPoints));
     DLCmdPoints* c = (DLCmdPoints*)dl;
-    c->op = 0x60;
+    c->op = DLOP_POINTS;
     c->points = points;
     c->rows = rows;
     *(u32*)c->rgba = *(const u32*)hm->rgba;
@@ -51,7 +51,7 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
     const D3DTexRecord* texture = g_d3dTextures[g_halMaterials[hm->material].texture];
     if ((u8)hm->size & 0x1f)
         return;
-    u8 trans = (texture->flags & 0xac000000) != 0;
+    u8 trans = (texture->flags & HALTEXF_TRANSLUCENT) != 0;
 
     u8* dl = hal_DLAllocBlock()->data;
     g_halDLEnd = dl + 0xfff;
@@ -86,11 +86,11 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
 
     dl = hal_EmitRenderMode(dl, obj->flags, view);
     dl = DLReserve(dl, 4);
-    dl[0] = 0x08;                               // sort pass 0
+    dl[0] = DLOP_SORT_PASS;                     // sort pass 0
     dl[1] = 0;
     dl += 4;
     dl = DLReserve(dl, 4);
-    dl[0] = 0x0D;                               // culling off
+    dl[0] = DLOP_CULL;                          // culling off
     dl[1] = 0;
     dl += 4;
     if (trans)
@@ -104,27 +104,27 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
             const s16 (*lastB)[4] = NULL;
             const HalPointState* lastState = NULL;
             if (hm->flags & HALHM_WRAP)
-                dl = EmitPointer(dl, 0x69, hm->wrapBox);
+                dl = EmitPointer(dl, DLOP_WRAP_BOX, hm->wrapBox);
             if (hm->flags & HALHM_RESPAWN)
-                dl = EmitPointer(dl, 0x63, hm->respawnBox);
+                dl = EmitPointer(dl, DLOP_RESPAWN_BOX, hm->respawnBox);
             for (const HalHeightCell* cell = hm->cells; cell != NULL; cell = cell->next) {
                 if (!cell->enabled)
                     continue;
                 if (cell->velocityA != lastA) {
-                    dl = EmitPointer(dl, 0x64, cell->velocityA);
+                    dl = EmitPointer(dl, DLOP_VELOCITY_A, cell->velocityA);
                     lastA = cell->velocityA;
                 }
                 if (cell->velocityB != lastB) {
-                    dl = EmitPointer(dl, 0x65, cell->velocityB);
+                    dl = EmitPointer(dl, DLOP_VELOCITY_B, cell->velocityB);
                     lastB = cell->velocityB;
                 }
                 if (cell->state != lastState) {
-                    dl = EmitPointer(dl, 0x66, cell->state);
+                    dl = EmitPointer(dl, DLOP_POINT_STATE, cell->state);
                     lastState = cell->state;
                 }
                 dl = DLReserve(dl, sizeof(DLCmdMovePoints));
                 DLCmdMovePoints* c = (DLCmdMovePoints*)dl;
-                c->op = 0x61;
+                c->op = DLOP_MOVE_POINTS;
                 c->points = (HalPoint*)cell->points;
                 c->state = cell->state;
                 ((u32*)c->velocity)[0] = ((const u32*)hm->velocity)[0];
@@ -142,6 +142,6 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
     } else {
         dl = EmitMap(dl, obj->verts, (u32)hm->size >> 5, hm, texture, 0xffffffff);
     }
-    dl[0] = 0x00;
+    dl[0] = DLOP_END;
 }
 RE_HOOK(0x004090A0, hal_BuildHeightmapDL);

@@ -180,16 +180,16 @@ void __fastcall d3dtex_GetPixelFormatDesc(u16 texture, HalPixelFormatDesc* out)
     u32 flags = pf->dwFlags;
     if (flags & DDPF_PALETTEINDEXED4) {
         out->bpp = 4;
-        out->type = 1;
+        out->type = HAL_TEXFORM_PAL4;
         return;
     }
     if (flags & DDPF_PALETTEINDEXED8) {
         out->bpp = 8;
-        out->type = 2;
+        out->type = HAL_TEXFORM_PAL8;
         return;
     }
     if (!(flags & DDPF_LUMINANCE)) {
-        out->type = 4;
+        out->type = HAL_TEXFORM_RGBA;
         out->bpp = (u8)pf->dwRGBBitCount;
         d3dtex_MaskToShiftBits(&out->rShift, &out->rBits, t->pf->dwRBitMask);
         d3dtex_MaskToShiftBits(&out->gShift, &out->gBits, t->pf->dwGBitMask);
@@ -197,7 +197,7 @@ void __fastcall d3dtex_GetPixelFormatDesc(u16 texture, HalPixelFormatDesc* out)
         d3dtex_MaskToShiftBits(&out->aShift, &out->aBits, t->pf->dwRGBAlphaBitMask);
         return;
     }
-    out->type = 8;
+    out->type = HAL_TEXFORM_GRAY;
     out->bpp = (u8)pf->dwRGBBitCount;
     d3dtex_MaskToShiftBits(&out->gShift, &out->gBits, t->pf->dwRBitMask);
     d3dtex_MaskToShiftBits(&out->aShift, &out->aBits, t->pf->dwRGBAlphaBitMask);
@@ -540,13 +540,13 @@ struct _DDPIXELFORMAT* __fastcall d3dtex_ChooseFormat(u16* width, u16* height, s
     u32 use;
     // Quirk: kinds 6 and 7 take the record itself for a format.
     const D3DTexFormat* e = (const D3DTexFormat*)t;
-    switch (flags & 7) {
-    case 0: use = (flags & 0xc0000000) ? D3D_FMT_P8_ALPHA : D3D_FMT_P4; break;
-    case 1: use = (flags & 0xc0000000) ? D3D_FMT_P8_KEYED : D3D_FMT_P8; break;
-    case 2: use = (flags & 0x0c000000) ? D3D_FMT_RGB1555_ALPHA : D3D_FMT_RGB1555; break;
-    case 3: use = (flags & 0x80000000) ? D3D_FMT_RGBA32 : D3D_FMT_RGB24; break;
-    case 4: use = (flags & 0xec000000) ? D3D_FMT_I4_ALPHA : D3D_FMT_I4; break;
-    case 5: use = (flags & 0xec000000) ? D3D_FMT_I8_ALPHA : D3D_FMT_I8; break;
+    switch (flags & HALTEXF_KIND_MASK) {
+    case HALTEX_CI4: use = (flags & (HALTEXF_ALPHA | HALTEXF_COLOURKEY)) ? D3D_FMT_P8_ALPHA : D3D_FMT_P4; break;
+    case HALTEX_CI8: use = (flags & (HALTEXF_ALPHA | HALTEXF_COLOURKEY)) ? D3D_FMT_P8_KEYED : D3D_FMT_P8; break;
+    case HALTEX_RGBA16: use = (flags & HALTEXF_ALPHAPLANE) ? D3D_FMT_RGB1555_ALPHA : D3D_FMT_RGB1555; break;
+    case HALTEX_RGBA32: use = (flags & HALTEXF_ALPHA) ? D3D_FMT_RGBA32 : D3D_FMT_RGB24; break;
+    case HALTEX_I4: use = (flags & (HALTEXF_TRANSLUCENT | HALTEXF_COLOURKEY)) ? D3D_FMT_I4_ALPHA : D3D_FMT_I4; break;
+    case HALTEX_I8: use = (flags & (HALTEXF_TRANSLUCENT | HALTEXF_COLOURKEY)) ? D3D_FMT_I8_ALPHA : D3D_FMT_I8; break;
     default: use = D3D_FMT_COUNT; break;
     }
     if (use != D3D_FMT_COUNT)
@@ -642,9 +642,9 @@ RE_HOOK(0x00420AB0, d3dtex_ChooseFormat);
 u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
                                     u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name)
 {
-    if ((flags & 7) == D3D_TEXKIND_P4)
+    if ((flags & HALTEXF_KIND_MASK) == HALTEX_CI4)
         memcpy(g_d3dPaletteScratch, palette, 0x30);
-    if ((flags & 7) == D3D_TEXKIND_P8)
+    if ((flags & HALTEXF_KIND_MASK) == HALTEX_CI8)
         memcpy(g_d3dPaletteScratch, palette, 0x300);
     if (oldTexture != 0xffff)
         d3dtex_FreeTexture(oldTexture);
@@ -664,11 +664,11 @@ u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, const u8* palette,
     t->flags = flags;
     t->srcW = width;
     t->srcH = height;
-    if (flags & 0x10000000)
+    if (flags & HALTEXF_SINGLELEVEL)
         t->mipCount = 1;
     else
         t->mipCount = mipCount;
-    u8 hasKey = (flags & 0x40000000) != 0;
+    u8 hasKey = (flags & HALTEXF_COLOURKEY) != 0;
     if (hasKey)
         t->colourKey = *colourKey;
 
@@ -738,8 +738,8 @@ u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, const u8* palette,
     }
 
     // A paletted source kept in another format still has a palette for the game to change.
-    u32 kind = t->flags & 7;
-    if ((kind == D3D_TEXKIND_P4 || kind == D3D_TEXKIND_P8) && !converted)
+    u32 kind = t->flags & HALTEXF_KIND_MASK;
+    if ((kind == HALTEX_CI4 || kind == HALTEX_CI8) && !converted)
         t->palIdx = d3dtex_CreateSoftPalette(0xffff, g_d3dPaletteScratch, kind ? 0x100 : 0x10);
     g_d3d.device->lpVtbl->PreLoad(g_d3d.device, *surface);
     (*surface)->lpVtbl->SetPriority(*surface, 0x7fffffff);

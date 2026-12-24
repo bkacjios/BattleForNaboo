@@ -23,8 +23,7 @@ RE_VAR_DEF(0x00539580, 4, const u8*, g_lightNormals);
 
 #define g_d3dNoViewLights    RE_GLOBAL(0x0059E855, u8)
 
-enum { LIGHT_AMBIENT = 0, LIGHT_DIRECTIONAL = 1, LIGHT_POINT = 2, LIGHT_RADIAL = 3, LIGHT_RADIAL_UNLIT = 4,
-       LIGHT_POOL_SIZE = 32 };
+enum { LIGHT_POOL_SIZE = 32 };
 
 // Vertex and normal arrays for light_ShadeVertices: f32 xyz (12 bytes) when the flag is set, else s16 xyz + pad in
 // 8.8 fixed point.
@@ -106,11 +105,11 @@ RE_HOOK(0x004113D0, light_TransformAll);
 void __fastcall light_Transform(HalLight* light, const HalMatrix* m)
 {
     switch (light->type) {
-    case LIGHT_DIRECTIONAL:
+    case HALLIGHT_DIRECTIONAL:
         hal_MtxRotateVector(m, &light->dir, &light->xf);
         hal_VecNormalize(&light->xf);
         break;
-    case LIGHT_POINT:
+    case HALLIGHT_POINT:
         hal_MtxTransformPoint(m, &light->pos, &light->xf);
         if (light->range != 0.0f) {
             HalVec3 in = {light->range, 0.0f, 0.0f};
@@ -119,8 +118,8 @@ void __fastcall light_Transform(HalLight* light, const HalMatrix* m)
             light->rangeXf = hal_VecLength(&out);
         }
         break;
-    case LIGHT_RADIAL:
-    case LIGHT_RADIAL_UNLIT: {
+    case HALLIGHT_RADIAL:
+    case HALLIGHT_RADIAL_UNLIT: {
         hal_MtxTransformPoint(m, &light->pos, &light->xf);
         // squared radius, scaled by the squared length of the matrix's first column
         x87 r2 = ((x87)m->m[0] * m->m[0] + (x87)m->m[3] * m->m[3] + (x87)m->m[6] * m->m[6])
@@ -179,7 +178,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                 const HalVec3* normal;
                 const HalVec3* vertex;
                 switch (l->type) {
-                case LIGHT_AMBIENT:
+                case HALLIGHT_AMBIENT:
                     red = hal_Rounded((x87)matR * l->color.x + red);
                     green = hal_Rounded((x87)matG * l->color.y + green);
 #ifdef RE_FIXES
@@ -189,7 +188,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
 #endif
                     break;
 
-                case LIGHT_DIRECTIONAL: {
+                case HALLIGHT_DIRECTIONAL: {
                     if (g_lightNormalsFloat) {
                         normal = (const HalVec3*)(g_lightNormals + n * 12);
                     } else {
@@ -205,7 +204,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     break;
                 }
 
-                case LIGHT_POINT: {
+                case HALLIGHT_POINT: {
                     if (g_lightNormalsFloat) {
                         normal = (const HalVec3*)(g_lightNormals + n * 12);
                     } else {
@@ -235,8 +234,8 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     break;
                 }
 
-                case LIGHT_RADIAL:
-                case LIGHT_RADIAL_UNLIT: {
+                case HALLIGHT_RADIAL:
+                case HALLIGHT_RADIAL_UNLIT: {
                     if (g_lightVertsFloat) {
                         vertex = (const HalVec3*)(g_lightVerts + *vertexIdx * 12);
                     } else {
@@ -249,7 +248,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     x87 d2 = dz * hal_Rounded(dz) + (x87)dy * dy + (x87)dx * dx;
                     if (!(d2 >= l->rangeXf)) {
                         x87 atten = 1.0f - d2 / l->rangeXf;
-                        if (l->type == LIGHT_RADIAL) {
+                        if (l->type == HALLIGHT_RADIAL) {
                             red = hal_Rounded((x87)atten * l->color.x * matR + red);
                             green = hal_Rounded((x87)atten * l->color.y * matG + green);
                             blue = hal_Rounded((x87)atten * l->color.z * matB + blue);

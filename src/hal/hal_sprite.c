@@ -61,11 +61,11 @@ static inline u8* EmitSpriteHeader(u8* dl, const HalObject* obj, const HalView* 
 {
     dl = hal_EmitRenderMode(dl, obj->flags, view);
     dl = DLReserve(dl, 4);
-    dl[0] = 0x08;                               // sort pass 0
+    dl[0] = DLOP_SORT_PASS;                     // sort pass 0
     dl[1] = 0;
     dl += 4;
     dl = DLReserve(dl, 4);
-    dl[0] = 0x0D;                               // culling off
+    dl[0] = DLOP_CULL;                          // culling off
     dl[1] = 0;
     return dl + 4;
 }
@@ -127,7 +127,7 @@ void __fastcall hal_BuildSpriteDL(const HalMatrix* modelView, HalObject* obj, co
 #endif
             }
         }
-        dl[0] = 0x00;
+        dl[0] = DLOP_END;
     } else {
         obj->solidDL = NULL;
     }
@@ -167,7 +167,7 @@ void __fastcall hal_BuildSpriteDL(const HalMatrix* modelView, HalObject* obj, co
                 n = n->next;
             } while (n != NULL);
         }
-        dl[0] = 0x00;
+        dl[0] = DLOP_END;
     } else {
         obj->transDL = NULL;
     }
@@ -278,7 +278,7 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
 
     dl = DLReserve(dl, sizeof(DLCmdVertices));
     DLCmdVertices* verts = (DLCmdVertices*)dl;
-    verts->op = 0x0B;                           // four of floats, no normals
+    verts->op = DLOP_VERTICES;                  // four of floats, no normals
     verts->floatVerts = 1;
     verts->floatNormals = 1;
     verts->verts = v;
@@ -289,7 +289,7 @@ u8* __fastcall hal_EmitSprite(u8* dl, const HalSprite* spr, const HalMatrix* mod
 
     int rotated = (spr->flags & HALSPR_ROT90) != 0;
     dl = DLReserve(dl, 0x34);
-    dl[0] = 0x33;                               // textured quad
+    dl[0] = DLOP_QUAD_FT;                       // textured quad
     *(u32*)(dl + 4) = ((spr->flags & HALSPR_TRANS) | 0x4600u) >> 7;   // the polygon flags
     *(u16*)(dl + 8) = 0;
     *(u16*)(dl + 0xa) = 1;
@@ -324,7 +324,7 @@ static inline u8* EmitRect(u8* dl, f32 x, f32 y, f32 w, f32 h, const f32* uv, u8
     *(f32*)(dl + 0x18) = uv[1];
     *(f32*)(dl + 0x1c) = uv[2];
     *(f32*)(dl + 0x20) = uv[3];
-    dl[0] = 0x40;                               // rectangle
+    dl[0] = DLOP_RECT2D;
     dl[0x24] = r;
     dl[0x25] = g;
     dl[0x26] = b;
@@ -363,26 +363,26 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
     u8* start = hal_DLAllocBlock()->data;
     g_halDLEnd = start + 0xfff;
 
-    u32 mode = 0x90000;
-    if (!(flags & HALBM_DEPTHTEST))
-        mode = 0xb0000;
+    u32 mode = HALOBJ_NOFOG | HALOBJ_FIXEDDEPTH;
     if (!(flags & HALBM_DEPTHWRITE))
-        mode |= 0x40000;
+        mode = HALOBJ_NOFOG | HALOBJ_FIXEDDEPTH | HALOBJ_NOZWRITE;
+    if (!(flags & HALBM_DEPTHTEST))
+        mode |= HALOBJ_NOZTEST;
     if (flags & HALBM_POINT)
-        mode |= 0x8000;
-    mode |= flags & 0xfc00000;
-    if (flags & (HALBM_DEPTHTEST | HALBM_DEPTHWRITE))
+        mode |= HALOBJ_POINTFILTER;
+    mode |= flags & (HALOBJ_QUALITY_MASK | HALOBJ_QUALITY_B_MASK);
+    if (flags & (HALBM_DEPTHWRITE | HALBM_DEPTHTEST))
         g_halRenderModeFog = bm->depth;
     else
         g_halRenderModeFog = -1.0f;
 
     u8* dl = hal_EmitRenderMode(start, mode, view);
     dl = DLReserve(dl, 4);
-    dl[0] = 0x0D;                               // culling off
+    dl[0] = DLOP_CULL;                          // culling off
     dl[1] = 0;
     dl += 4;
     dl = DLReserve(dl, 4);
-    dl[0] = 0x08;                               // sort pass 0
+    dl[0] = DLOP_SORT_PASS;                     // sort pass 0
     dl[1] = 0;
     dl += 4;
 
@@ -452,12 +452,12 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
             }
             y = hal_Rounded((long double)((flags & HALBM_FLIPY) ? -tileH : tileH) + y);
         }
-        dl[0] = 0x00;
+        dl[0] = DLOP_END;
         return;
     }
 
     u32 bucket = 0;
-    if (flags & (HALBM_DEPTHTEST | HALBM_DEPTHWRITE)) {
+    if (flags & (HALBM_DEPTHWRITE | HALBM_DEPTHTEST)) {
         bucket = (u32)(s32)(bm->depth * 256.0f * 0.0009765625f);
         if (bucket >= 0x20)
             bucket = 0x1f;
@@ -538,6 +538,6 @@ void __fastcall hal_EmitBitmap(HalBitmap* bm, const HalView* view)
         }
         y = hal_Rounded((long double)((flags & HALBM_FLIPY) ? -tileH : tileH) + y);
     }
-    dl[0] = 0x00;
+    dl[0] = DLOP_END;
 }
 RE_HOOK(0x0040AC80, hal_EmitBitmap);

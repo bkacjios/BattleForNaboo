@@ -16,13 +16,13 @@ RE_VAR_DEF(0x00594920, 0x2000, D3DTexRecord* [0x800], g_d3dTextures);
 RE_VAR_DEF(0x005983E0, 0x6000, D3DPaletteRec[0x800], g_d3dPalettes);
 RE_VAR_DEF(0x0059E848, 4, const void*, g_d3dUnk59e848);
 RE_VAR_DEF(0x0059E858, 4, const HalVec3*, g_d3dEnvCentre);
-RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
+RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DLOP_RESPAWN_BOX: x, y, z masks, then offsets
 RE_VAR_DEF(0x0059E840, 4, const s16*, g_d3dRespawnBox);
-RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
+RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DLOP_WRAP_BOX: x, y, z minima, then sizes
 RE_VAR_DEF(0x0059E844, 4, const s16*, g_d3dWrapBox);
-RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
+RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);           // DLOP_VELOCITY_A: 4 s16 per entry
 RE_VAR_DEF(0x0059E84C, 4, const s16*, g_d3dVelocityA);
-RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);           // DL opcode 0x65
+RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);           // DLOP_VELOCITY_B
 RE_VAR_DEF(0x0059E850, 4, const s16*, g_d3dVelocityB);
 
 u8* __fastcall d3dtex_GetPaletteData(u16 palette)
@@ -291,9 +291,8 @@ u8 d3d_IsAlphaTestSupported(void)
 }
 RE_HOOK(0x00421A30, d3d_IsAlphaTestSupported);
 
-// DL opcode 0x61: advance the particles of a heightmap cell. An old particle is moved into the respawn box, or disabled
-// (flags 0x4000 clear). flags: 0x2000 no ageing, 0x40 and 0x20 age into the two bytes, 0x380 and 0x1c00 the two
-// velocity tables (indexed by state byte, age or vertex), 8 wrap around the box. *age keeps the last computed age, which
+// DLOP_MOVE_POINTS: advance the particles of a heightmap cell. An old particle is moved into the respawn box, or disabled
+// without HALHM_RESPAWN. *age keeps the last computed age, which
 // particles without ageing use.
 void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age)
 {
@@ -302,7 +301,7 @@ void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age)
     s32 dt = cmd->dt;
     u32 mask = cmd->cell->enabled;
     s32 min[3], max[3], size[3];
-    if (cmd->flags & 8) {
+    if (cmd->flags & HALHM_WRAP) {
         for (int k = 0; k < 3; k++) {
             min[k] = g_d3dWrapBox[k];
             size[k] = g_d3dWrapBox[4 + k];
@@ -314,12 +313,12 @@ void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age)
         if (!(mask & bit))
             continue;
         s16* v = pt->pos;
-        if (!(cmd->flags & 0x2000)) {
+        if (!(cmd->flags & HALHM_NO_AGE)) {
             st->age += (u16)(((u32)st->rate * (u32)dt) >> 12);
             if (st->age >= 0x1000) {
                 do {
                     st->age += 0xf000;
-                    if (!(cmd->flags & 0x4000)) {
+                    if (!(cmd->flags & HALHM_RESPAWN)) {
                         mask &= ~bit;
                         goto next;
                     }
@@ -331,29 +330,29 @@ void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age)
                 } while (st->age >= 0x1000);
             }
             *age = st->age >> 4;
-            if (cmd->flags & 0x40)
+            if (cmd->flags & HALHM_SIZE_BY_AGE)
                 pt->size = *age & 0xfc;
-            if (cmd->flags & 0x20)
+            if (cmd->flags & HALHM_COLOUR_BY_AGE)
                 pt->colour = *age & 0xfc;
         }
         s32 at[3];
         for (int k = 0; k < 3; k++)
             at[k] = cmd->velocity[k] * dt + (s32)((u32)(s32)v[k] << 12);
         u32 flags = cmd->flags;
-        if (flags & 0x380) {
-            u32 n = (flags & 0x100) ? st->velocityA : (flags & 0x80) ? *age >> 3 : i;
+        if (flags & HALHM_VELOCITY_A) {
+            u32 n = (flags & HALHM_A_BY_STATE) ? st->velocityA : (flags & HALHM_A_BY_AGE) ? *age >> 3 : i;
             for (int k = 0; k < 3; k++)
                 at[k] += g_d3dVelocityA[n * 4 + k] * dt;
         }
         flags = cmd->flags;
-        if (flags & 0x1c00) {
-            u32 n = (flags & 0x800) ? st->velocityB : (flags & 0x400) ? *age >> 3 : i;
+        if (flags & HALHM_VELOCITY_B) {
+            u32 n = (flags & HALHM_B_BY_STATE) ? st->velocityB : (flags & HALHM_B_BY_AGE) ? *age >> 3 : i;
             for (int k = 0; k < 3; k++)
                 at[k] += g_d3dVelocityB[n * 4 + k] * dt;
         }
         for (int k = 0; k < 3; k++)
             at[k] >>= 12;
-        if (cmd->flags & 8) {
+        if (cmd->flags & HALHM_WRAP) {
             for (int k = 0; k < 3; k++) {
                 if (at[k] < min[k])
                     at[k] += size[k];

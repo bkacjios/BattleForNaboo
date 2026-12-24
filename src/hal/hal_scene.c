@@ -65,7 +65,7 @@ RE_HOOK(0x00408E80, hal_NextSortStamp);
 // Material, depth and blend commands of an opaque surface. Flag 4: no texture.
 u8* __fastcall hal_EmitSurface(u8* dl, u16 material, u32 objectFlags, u8 materialFlags)
 {
-    if ((g_halMaterials[material].flags & 1) && !(materialFlags & 4)) {
+    if ((g_halMaterials[material].flags & HALMATF_TEXTURED) && !(materialFlags & 4)) {
         dl = hal_EmitMaterial(dl, material, materialFlags);
         return hal_EmitBlendOpaque(dl, objectFlags, material, materialFlags);
     }
@@ -76,7 +76,7 @@ RE_HOOK(0x00408F00, hal_EmitSurface);
 u8* __fastcall hal_EmitSurfaceTrans(u8* dl, u16 material, u32 objectFlags, u8 materialFlags)
 {
     materialFlags |= 1;
-    if ((g_halMaterials[material].flags & 1) && !(materialFlags & 4)) {
+    if ((g_halMaterials[material].flags & HALMATF_TEXTURED) && !(materialFlags & 4)) {
         dl = hal_EmitMaterial(dl, material, materialFlags);
         return hal_EmitBlendTrans(dl, objectFlags, material, materialFlags);
     }

@@ -41,10 +41,10 @@ void __fastcall hal_EmitPolygon(u8** dlp, const u32* poly, const u16* verts, con
     u32 size, uvAt = 0;
     u8 op;
     if (form != 0) {
-        op = quad ? (textured ? 0x31 : 0x30) : (textured ? 0x21 : 0x20);
+        op = quad ? (textured ? DLOP_QUAD_GT : DLOP_QUAD_G) : (textured ? DLOP_TRI_GT : DLOP_TRI_G);
         size = quad ? 0x28 : 0x20;
     } else {
-        op = quad ? (textured ? 0x33 : 0x32) : (textured ? 0x23 : 0x22);
+        op = quad ? (textured ? DLOP_QUAD_FT : DLOP_QUAD_F) : (textured ? DLOP_TRI_FT : DLOP_TRI_F);
         size = 0x14;
     }
     if (textured) {
@@ -84,7 +84,7 @@ u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject*
     u8* dl = *dlp;
     if ((poly[0] ^ prevFlags) & HALPOLY_ONESIDED) {
         dl = DLReserve(dl, 4);
-        dl[0] = 0x0D;                                   // culling
+        dl[0] = DLOP_CULL;
         dl[1] = (u8)(~(poly[0] >> 7) & 1);
         dl += 4;
     }
@@ -200,13 +200,13 @@ static inline u8* EmitHeader(u8* dl, const HalObject* geometry, const HalView* v
 {
     dl = hal_EmitRenderMode(dl, geometry->flags, view);
     dl = DLReserve(dl, 4);
-    dl[0] = 0x52;                                       // lighting
+    dl[0] = DLOP_LIGHTING;
     dl[1] = (u8)(~(geometry->flags >> 20) & 1);
     dl += 4;
     dl = DLReserve(dl, sizeof(DLCmdVertices));
     DLCmdVertices* c = (DLCmdVertices*)dl;
-    c->op = 0x0B;
-    c->floatVerts = (u8)(geometry->flags & 1);
+    c->op = DLOP_VERTICES;
+    c->floatVerts = (u8)(geometry->flags & HALOBJ_FLOATVERTS);
     c->floatNormals = (u8)((geometry->flags >> 1) & 1);
     c->verts = geometry->verts;
     c->normals = geometry->normals;
@@ -219,13 +219,13 @@ static inline u8* EmitHeader(u8* dl, const HalObject* geometry, const HalView* v
 static inline void EmitTrailer(u8* dl)
 {
     dl = DLReserve(dl, 4);
-    dl[0] = 0x51;
+    dl[0] = DLOP_POP_LIGHTS;
     dl += 4;
     dl = DLReserve(dl, 4);
-    dl[0] = 0x52;
+    dl[0] = DLOP_LIGHTING;
     dl[1] = 0;
     dl += 4;
-    dl[0] = 0x00;
+    dl[0] = DLOP_END;
 }
 
 // Compiles `geometry` into solidDL and transDL (NULL when empty). With `queue` they are also entered into the view's
@@ -248,7 +248,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                 if (!toTrans) {
                     const HalMaterial* mat = &g_halMaterials[poly[2] >> 16];
                     hasSolid = 1;
-                    if ((mat->flags & 1) && (flags & HALPOLY_TEXTURED)) {
+                    if ((mat->flags & HALMATF_TEXTURED) && (flags & HALPOLY_TEXTURED)) {
                         // colour-keyed textures are drawn with the translucent ones
                         if (!g_halNoColourKeySplit && hal_MaterialHasFlag30(mat->texture))
                             toTrans = 1;
@@ -305,7 +305,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                 continue;
             HalSortNode* n = g_halSortKeyHeads[bucket];
             dl = DLReserve(dl, 4);
-            dl[0] = 0x08;                               // sort pass
+            dl[0] = DLOP_SORT_PASS;
             dl[1] = (u8)(bucket & 1);
             dl += 4;
             u32 mat = n->poly[2] >> 16;
@@ -357,7 +357,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                 u32 mat = n->poly[2] >> 16;
                 if (mat != last) {
                     dl = DLReserve(dl, 4);
-                    dl[0] = 0x08;
+                    dl[0] = DLOP_SORT_PASS;
                     dl[1] = (bucket & 0x200) ? 1 : 0;
                     dl += 4;
                     dl = hal_EmitSurfaceTrans(dl, (u16)mat, geometry->flags, (u8)(~n->poly[0] & 4));
