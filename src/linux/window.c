@@ -628,6 +628,13 @@ HWND WINAPI CreateWindowExA(DWORD exStyle, const char* cls, const char* title, D
         s_wantW = (int)w;
         s_wantH = (int)h;
         SDL_SetWindowMinimumSize(s_window, 640, 480);
+        extern u8 re_icon[] __attribute__((weak));          // tools/make_icon.py
+        SDL_Surface* icon = re_icon ? SDL_CreateSurfaceFrom(32, 32, SDL_PIXELFORMAT_RGBA32, re_icon, 32 * 4) : NULL;
+        if (icon) {
+            if (!SDL_SetWindowIcon(s_window, icon))
+                re_Log("window: no icon: %s", SDL_GetError());
+            SDL_DestroySurface(icon);
+        }
         SizeWindow(NULL);
         if (maximized && !s_fullscreen)
             SDL_MaximizeWindow(s_window);
