@@ -28,7 +28,7 @@ enum { LINE_TITLE, LINE_CODE, LINE_ENTER, LINE_BACK, LINE_HINT = 5, LINE_HINT_IT
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_Time              RE_GLOBAL(0x00543040, f32)
-#define g_Unk_543074   RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags   RE_GLOBAL(0x00543074, u32)
 #define g_Alphabet          ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x00531374, u32)))
 RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 RE_VAR_DATA(0x0052F230, 0x168, Picture [15], g_CodePictures,
@@ -138,14 +138,14 @@ u8 __cdecl Codes_Run(void)
 
         hal_BackendEndScene();
         Wheel_Free();
-        if (g_Unk_543074 & OPT_SHOW_GALLERY) {
+        if (g_OptionFlags & OPT_SHOW_GALLERY) {
             Menu_Close();
             Gallery_Run(0);
-            g_Unk_543074 &= ~OPT_SHOW_GALLERY;
-        } else if (g_Unk_543074 & OPT_SHOW_CREDITS) {
+            g_OptionFlags &= ~OPT_SHOW_GALLERY;
+        } else if (g_OptionFlags & OPT_SHOW_CREDITS) {
             Menu_Close();
             Credits_Run();
-            g_Unk_543074 &= ~OPT_SHOW_CREDITS;
+            g_OptionFlags &= ~OPT_SHOW_CREDITS;
         } else {
             // Quirk: the page is left without Menu_Close
             return g_CodesResult;
@@ -220,7 +220,7 @@ void __fastcall Codes_UpdateItem(u32* state)
         if (Input_Buttons(0) & (MENU_CONFIRM | 0x1000)) {
             if (Cheat_Enter(g_Code)) {
                 Menu_SoundType();
-                if (g_Unk_543074 & (OPT_SHOW_GALLERY | OPT_SHOW_CREDITS)) {
+                if (g_OptionFlags & (OPT_SHOW_GALLERY | OPT_SHOW_CREDITS)) {
                     sndVolume(0, 1500, 0xfd);
                     sndVolume(0, 1500, 0xfe);
                     *state = CODES_TEXTS;

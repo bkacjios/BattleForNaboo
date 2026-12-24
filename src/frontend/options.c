@@ -39,7 +39,7 @@ enum { ROW_PITCH = 36 };
 enum { LINE_TITLE, LINE_ITEMS, LINE_CHOSEN, LINE_EFFECTS, LINE_MUSIC, LINE_ASK, LINE_YES, LINE_NO };
 enum { ANIM_ASK_PICTURES = 19, ANIM_GLOW = 20 };
 
-#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)
 #define g_Volumes           RE_ARRAY(0x0054307C, u8)            // [3] effects, music, speech
 #define g_SliderMaterial    RE_GLOBAL(0x00555F44, u16)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
@@ -433,7 +433,7 @@ void __fastcall Options_ChooseItem(u32* state)
     case PAGE_TOGGLES:
         if (g_OptionsItem <= 3) {
             const u32 bit = g_OptionsItem + 1;
-            (&g_Unk_543074)[bit >> 5] ^= 1u << (bit & 31);
+            (&g_OptionFlags)[bit >> 5] ^= 1u << (bit & 31);
             return;
         }
         break;
@@ -446,7 +446,7 @@ void __fastcall Options_ChooseItem(u32* state)
             return;
         }
         if (g_OptionsItem <= 3) {
-            g_Unk_543074 ^= OPT_MONO;
+            g_OptionFlags ^= OPT_MONO;
             return;
         }
         break;
@@ -476,7 +476,7 @@ const char* __fastcall Options_ItemName(u32 item)
         if (item >= 4)
             return Text_Get(0xdc + item, 0);
         const u32 bit = item + 1;
-        const char* value = Text_Get((&g_Unk_543074)[bit >> 5] & (1u << (bit & 31)) ? 0x13f : 0x140, 0);
+        const char* value = Text_Get((&g_OptionFlags)[bit >> 5] & (1u << (bit & 31)) ? 0x13f : 0x140, 0);
         const char* label = Text_Get(0xdc + item, 0);
         crt_sprintf(g_ItemText, "%s %s", label, value);
         break;
@@ -484,7 +484,7 @@ const char* __fastcall Options_ItemName(u32 item)
     case PAGE_SOUND:
         if (item != 3)
             return Text_Get(0xe2 + item, 0);
-        return Text_Get(0xe8 | (g_Unk_543074 & OPT_MONO), 0);
+        return Text_Get(0xe8 | (g_OptionFlags & OPT_MONO), 0);
 #ifdef RE_MODERN_RENDERER
     case PAGE_GRAPHICS:
         return item == GRAPHICS_BACK ? Text_Get(0xe1, 0) : Graphics_ItemName(item);     // "back" of the toggles
@@ -657,7 +657,7 @@ RE_HOOK(0x004B5BF0, Options_InitTexts);
 
 void __cdecl Options_CountItems(void)
 {
-    if (g_Unk_543074 & (OPT_SHOWROOM | OPT_SHOWROOM_ART)) {
+    if (g_OptionFlags & (OPT_SHOWROOM | OPT_SHOWROOM_ART)) {
         g_HasExtraItem = 1;
         g_NumItems = MAIN_ITEMS + 1;
     } else {
@@ -821,6 +821,6 @@ void __cdecl Options_SetVolumes(void)
 {
     sndMasterVolume(g_Volumes[0], 0, 1, 0);
     sndMasterVolume(g_Volumes[1], 0, 0, 1);
-    sndOutputMode(g_Unk_543074 & OPT_MONO);
+    sndOutputMode(g_OptionFlags & OPT_MONO);
 }
 RE_HOOK(0x004B6610, Options_SetVolumes);

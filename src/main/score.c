@@ -41,7 +41,7 @@
 #define g_Menu3          RE_ARRAY(0x00531CF0, HudMenuItem)
 #define g_MusicItemFlags RE_GLOBAL(0x00531CD6, u16)
 #define g_Volumes        RE_ARRAY(0x0054307C, u8)          // [3] effects, music, speech
-#define g_Unk_543074     RE_ARRAY(0x00543074, u32)     // OPT_, more words follow
+#define g_OptionFlags    RE_GLOBAL(0x00543074, u32)    // OPT_, more words follow
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)
 #define g_LoopMode       RE_GLOBAL(0x00543858, u32)        // LOOPMODE_
 #define g_LoopRequests   RE_GLOBAL(0x00543B88, u32)
@@ -431,7 +431,7 @@ static void MenuAccept(Hud* hud, const HudMenuItem* item, s32* selectable)
         hud->state = HUD_CLOSING;
     } else if (flags & HUDITEM_OPTION) {
         s32 bit = (s16)item->arg;
-        g_Unk_543074[bit >> 5] ^= 1u << (bit & 0x1F);
+        (&g_OptionFlags)[bit >> 5] ^= 1u << (bit & 0x1F);
         hud->cheatTimer = 3;
     } else if (flags & HUDITEM_LOOPFLAG) {
         g_LoopFlags ^= 1u << ((u8)item->arg & 0x1F);
@@ -641,7 +641,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
         hud->repeat = 0.0f;
     }
 
-    if (g_Unk_543074[0] & OPT_DISPLAYS)
+    if (g_OptionFlags & OPT_DISPLAYS)
         g_LoopFlags &= ~LOOP_DISPLAYS_OFF;
     else
         g_LoopFlags |= LOOP_DISPLAYS_OFF;
@@ -774,7 +774,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             u32 on = 1;
             if (flags & HUDITEM_OPTION) {
                 s32 bit = (s16)item->arg;
-                on = (g_Unk_543074[bit >> 5] & (1u << (bit & 0x1F))) != 0;
+                on = ((&g_OptionFlags)[bit >> 5] & (1u << (bit & 0x1F))) != 0;
             } else if (flags & HUDITEM_LOOPFLAG) {
                 on = (1u << ((u8)item->arg & 0x1F)) & g_LoopFlags;
             }

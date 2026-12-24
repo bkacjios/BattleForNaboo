@@ -31,7 +31,7 @@ RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 #define g_InputLocked       RE_GLOBAL(0x00543080, u8)
 #define g_Language          RE_GLOBAL(0x00543048, u8)           // first of the 0x60 bytes of the player's settings
 #define g_Keys              RE_ARRAY(0x00543049, u8)            // [42]
-#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)          // options and cheats
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)          // options and cheats
 #define g_OptionFlags2      RE_GLOBAL(0x00543078, u32)
 #define g_Volumes           RE_ARRAY(0x0054307C, u8)            // [3] effects, music, speech
 #define g_CheatBits         RE_GLOBAL(0x00543082, u16)
@@ -450,9 +450,9 @@ RE_HOOK(0x004C6B50, Options_UnpackVolumes);
 void __cdecl Save_ApplyOptions(void)
 {
     Options_UnpackVolumes(g_Save->volumes);
-    g_Unk_543074 = g_Save->options;
+    g_OptionFlags = g_Save->options;
     hal_MemCopy(g_Keys, g_Save->keys, SAVE_KEYS);
-    g_Unk_543074 &= 0xFF | OPT_HARD;
+    g_OptionFlags &= 0xFF | OPT_HARD;
     g_OptionFlags2 &= ~1u;
 }
 RE_HOOK(0x004C69E0, Save_ApplyOptions);
@@ -461,10 +461,10 @@ RE_HOOK(0x004C69E0, Save_ApplyOptions);
 void __cdecl Save_StoreOptions(void)
 {
     const u16 volumes = Options_PackVolumes();
-    if (volumes == g_Save->volumes && g_Unk_543074 == g_Save->options && memcmp(g_Save->keys, g_Keys, SAVE_KEYS) == 0)
+    if (volumes == g_Save->volumes && g_OptionFlags == g_Save->options && memcmp(g_Save->keys, g_Keys, SAVE_KEYS) == 0)
         return;
     g_Save->volumes = volumes;
-    g_Save->options = (u8)g_Unk_543074;
+    g_Save->options = (u8)g_OptionFlags;
     hal_MemCopy(g_Save->keys, g_Keys, SAVE_KEYS);
     Save_Write(0);
 }
@@ -490,13 +490,13 @@ RE_HOOK(0x004C6DC0, Options_Clear);
 
 void __cdecl Options_SetDefaultFlags(void)
 {
-    g_Unk_543074 = (g_Unk_543074 & ~(OPT_SHOWROOM | OPT_SHOWROOM_ART)) | OPT_DEFAULTS;
+    g_OptionFlags = (g_OptionFlags & ~(OPT_SHOWROOM | OPT_SHOWROOM_ART)) | OPT_DEFAULTS;
 }
 RE_HOOK(0x004C6DF0, Options_SetDefaultFlags);
 
 void __cdecl Options_SetDefaultSound(void)
 {
-    g_Unk_543074 &= ~OPT_MONO;
+    g_OptionFlags &= ~OPT_MONO;
     g_Volumes[0] = 0x7F;
     g_Volumes[1] = 0x7F;
     g_Volumes[2] = 0x7F;
@@ -509,7 +509,7 @@ void __cdecl Options_ApplyVolumes(void)
     sndMasterVolume(g_Volumes[0], 0, 1, 0);
     sndMasterVolume(g_Volumes[1], 0, 0, 1);
     Speech_SetVolume(g_Volumes[2]);
-    sndOutputMode((u8)g_Unk_543074 & OPT_MONO);
+    sndOutputMode((u8)g_OptionFlags & OPT_MONO);
 }
 RE_HOOK(0x004C6D70, Options_ApplyVolumes);
 
@@ -583,14 +583,14 @@ u8 __fastcall Cheat_Enter(const char* code)
 {
     const s32 cheat = Cheat_Find(code);
     if (cheat >= 0 && cheat < CHEAT_RESERVED)
-        g_Unk_543074 |= OPT_OPEN_STORY << cheat;
+        g_OptionFlags |= OPT_OPEN_STORY << cheat;
     else if (cheat == 11)
-        g_Unk_543074 |= OPT_CAR;
+        g_OptionFlags |= OPT_CAR;
     else if (cheat == 12 || cheat == 13) {
-        g_Unk_543074 |= cheat == 12 ? OPT_SHOWROOM : OPT_SHOWROOM_ART;
+        g_OptionFlags |= cheat == 12 ? OPT_SHOWROOM : OPT_SHOWROOM_ART;
         Save_StoreOptions();
     } else if (cheat >= 14 && cheat <= 25)
-        g_Unk_543074 |= OPT_FAST_RELOAD << (cheat - 14);
+        g_OptionFlags |= OPT_FAST_RELOAD << (cheat - 14);
     else if (cheat == 26)
         g_OptionFlags2 |= 1;
     return cheat != -1;

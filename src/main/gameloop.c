@@ -87,7 +87,7 @@ RE_VAR_DEF(0x005438D8, 0x294, DrawMsg, g_DrawMsg);
 #define g_SecondPass      RE_GLOBAL(0x005423EC, u8)
 #define g_CutsceneDelay   RE_GLOBAL(0x00543038, f32)
 #define g_Time            RE_GLOBAL(0x00543040, f32)
-#define g_Unk_543074      RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags      RE_GLOBAL(0x00543074, u32)
 #define g_SpeechVolume      RE_GLOBAL(0x0054307E, u8)
 #define g_SelectedLevel   RE_GLOBAL(0x005430A5, u8)             // set by the menus; above 100: that much less
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)           // [21]
@@ -382,7 +382,7 @@ void __cdecl GameLoop_Init(void)
     g_LoopMode = LOOPMODE_PLAY;
     if (g_LoopFlags & LOOP_CUTSCENES)
         flags = LOOP_CUTSCENES;
-    else if (g_Unk_543074 & OPT_NO_SKIP)
+    else if (g_OptionFlags & OPT_NO_SKIP)
         flags = LOOP_NO_SKIP;
     g_LoopRequests = 0;
     g_BlankFrames = 0;

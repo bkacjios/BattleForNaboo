@@ -49,7 +49,7 @@ typedef struct LevelBoard {
 RE_CHECK_LAYOUT32(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, polys) == 0x264, "LevelBoard");
 
 #define g_Time              RE_GLOBAL(0x00543040, f32)
-#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)
 #define g_SpeechVolume      RE_GLOBAL(0x0054307E, u8)
 #define g_Medals            RE_ARRAY(0x00543088, u8)
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)           // the last one that is open
@@ -220,7 +220,7 @@ static void LoadLevelPicture(u32 slot, u32 level)
 // Left and right through the levels, choosing one or going back.
 void __fastcall SelectLevel_UpdateChoose(u32* state)
 {
-    const u32 cheats = g_Unk_543074;
+    const u32 cheats = g_OptionFlags;
     u16 last;
     if ((cheats & OPT_OPEN_STORY) && g_LastLevel < 0x10) {
         last = 15;

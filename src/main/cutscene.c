@@ -37,7 +37,7 @@
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_NoSky             RE_GLOBAL(0x0054384B, u8)
 #define g_Unk_542A1F        RE_GLOBAL(0x00542A1F, u8)
-#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)       // OPT_
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)       // OPT_
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
 #define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
 #define g_Unk_54381c        RE_GLOBAL(0x0054381C, u8)
@@ -626,7 +626,7 @@ static void Dress(LevelActor* a)
     u32 craft = g_GameConfig->type;
     if (a->type == 0x2c) {
         ((CraftActor*)a)->craft = craft - 1;
-    } else if ((g_Unk_543074 & OPT_CAR) && craft == CRAFT_GIAN) {
+    } else if ((g_OptionFlags & OPT_CAR) && craft == CRAFT_GIAN) {
         Actor_SetModel(a, g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0]);
     } else {
         Actor_SetModel(a, g_CraftModelName[craft]);
@@ -743,7 +743,7 @@ RE_HOOK(0x004E7C00, Cutscene_StartLater);
 // Puts the player's craft back after the cutscene that shows its death in the first mission.
 static void Respawn(void)
 {
-    if (!(g_Unk_543074 & OPT_ENDLESS_LIVES))
+    if (!(g_OptionFlags & OPT_ENDLESS_LIVES))
         g_PlayerLives--;
     u8 n = g_Unk_54381c - 1;
     g_Unk_54381c = n;
