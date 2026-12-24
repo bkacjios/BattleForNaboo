@@ -34,9 +34,7 @@ target_link_libraries(bfn_re PRIVATE m pthread dl)
 
 # One file for other computers, such as the Steam Deck: tools/appimage.
 option(RE_APPIMAGE "pack the program as an AppImage" OFF)
-cmake_path(GET RE_ORIGINAL_EXE PARENT_PATH game_dir)
 set(RE_APPIMAGE_GAME_DIR "${game_dir}" CACHE STRING "the folder with data.hdr and data.bin to pack, or empty")
-set(RE_LAUNCHER_EXE "${game_dir}/../BattleforNaboo.exe" CACHE FILEPATH "the original's launcher, for its icon")
 if(RE_APPIMAGE)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     target_compile_definitions(bfn_re PRIVATE RE_APPIMAGE)
