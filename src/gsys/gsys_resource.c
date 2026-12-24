@@ -24,7 +24,8 @@ RE_VAR(0x0053D018, GsysResEntry*, g_ResRootDir);
 RE_VAR_DEF(0x0053D018, 4, GsysResEntry*, g_ResRootDir);
 RE_VAR(0x0053D01C, void*, g_ResCache);
 RE_VAR_DEF(0x0053D01C, 4, void*, g_ResCache);
-#define g_ResCS          RE_GLOBAL(0x0053D020, CRITICAL_SECTION)
+RE_VAR(0x0053D020, CRITICAL_SECTION, g_ResCS);
+RE_VAR_DEF(0x0053D020, 0x18, CRITICAL_SECTION, g_ResCS);        // 40 bytes in 64-bit Windows
 #define g_ResFreeJobs    RE_GLOBAL(0x0053D038, u32)
 RE_VAR(0x0053D03C, GsysFile*, g_ResDataFile);
 RE_VAR_DEF(0x0053D03C, 4, GsysFile*, g_ResDataFile);

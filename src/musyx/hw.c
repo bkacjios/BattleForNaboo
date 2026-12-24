@@ -8,7 +8,8 @@
 #include <string.h>
 #include <windows.h>
 
-#define g_hwCritSec      RE_GLOBAL(0x0055F81C, CRITICAL_SECTION)
+RE_VAR(0x0055F81C, CRITICAL_SECTION, g_hwCritSec);
+RE_VAR_DEF(0x0055F81C, 0x18, CRITICAL_SECTION, g_hwCritSec);    // 40 bytes in 64-bit Windows
 RE_VAR(0x0055F000, HANDLE, g_dsMixSemaphore);
 #define g_hwLockDepth    RE_GLOBAL(0x0055F858, u32)
 #define g_hwRate         RE_GLOBAL(0x00628900, u32)

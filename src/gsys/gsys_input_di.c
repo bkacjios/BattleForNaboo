@@ -60,7 +60,7 @@ RE_VAR(0x0053CB34, GsysMouseState*, g_MouseStateBuf);
 RE_VAR_DEF(0x0053CB34, 4, GsysMouseState*, g_MouseStateBuf);
 RE_VAR(0x0053CB3C, GsysKeyboardState*, g_KeyboardStateBuf);
 RE_VAR_DEF(0x0053CB3C, 4, GsysKeyboardState*, g_KeyboardStateBuf);
-#define g_KeyCharCS         RE_GLOBAL(0x0053C508, CRITICAL_SECTION)
+RE_VAR(0x0053C508, CRITICAL_SECTION, g_KeyCharCS);
 #define g_KeyCharQueue      RE_ARRAY(0x0053C930, GsysKeyChar)
 #define g_KeyCharCount      RE_GLOBAL(0x0053CB38, u8)
 #define g_KeyCharQueueEnabled RE_GLOBAL(0x0053CB40, u8)

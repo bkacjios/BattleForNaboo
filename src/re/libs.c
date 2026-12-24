@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _WIN32
+#if defined _WIN32 && !defined _WIN64
 #define LIB_NAME(fn) "_" #fn
 #define STDCALL(fn, bytes) fn@bytes
 #else

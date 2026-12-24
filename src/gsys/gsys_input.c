@@ -14,7 +14,8 @@ typedef struct GsysInputTableEntry {
 
 #define g_InputTable          RE_ARRAY(0x0053C528, GsysInputTableEntry)   // [128]
 #define g_InputTableCount     RE_GLOBAL(0x0053C92C, u32)
-#define g_KeyCharCS           RE_GLOBAL(0x0053C508, CRITICAL_SECTION)
+RE_VAR(0x0053C508, CRITICAL_SECTION, g_KeyCharCS);
+RE_VAR_DEF(0x0053C508, 0x18, CRITICAL_SECTION, g_KeyCharCS);    // 40 bytes in 64-bit Windows
 #define g_KeyCharQueue        RE_ARRAY(0x0053C930, GsysKeyChar)    // 64 entries
 #define g_KeyCharCount        RE_GLOBAL(0x0053CB38, u8)
 #define g_KeyCharQueueEnabled RE_GLOBAL(0x0053CB40, u8)

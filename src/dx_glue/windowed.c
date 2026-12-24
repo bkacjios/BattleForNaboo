@@ -630,7 +630,7 @@ u32 windowed_Setup(void* hwnd)
     LONG style = GetWindowLongA(s_hwnd, GWL_STYLE);
     SetWindowLongA(s_hwnd, GWL_STYLE, (style & WS_VISIBLE) | WIN_STYLE);
     if (!s_origProc)
-        s_origProc = (WNDPROC)SetWindowLongA(s_hwnd, GWL_WNDPROC, (LONG)(LONG_PTR)WindowedProc);
+        s_origProc = (WNDPROC)SetWindowLongPtrA(s_hwnd, GWLP_WNDPROC, (LONG_PTR)WindowedProc);
 #ifdef RE_ENHANCEMENTS
     // As large as the pictures, but clearly smaller than the desktop.
     s_ownW = RE_GLOBAL(0x00542D2C, u16);    // g_ScreenWidth

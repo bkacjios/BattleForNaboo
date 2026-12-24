@@ -1,13 +1,19 @@
 # 64-bit
 
-The native Linux program for 64 bits: plain C, built by an ordinary gcc or clang, with 8-byte pointers, an ordinary heap and
-ordinary threads, at any address.
+The native Linux program and the Windows EXE for 64 bits: plain C, built by an ordinary gcc or clang, with 8-byte pointers, an
+ordinary heap and ordinary threads, at any address.
 
 ```sh
 cmake -S . -B build-linux64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-linux.cmake     # -DRE_COMPILER=clang for clang
 cmake --build build-linux64    # -> build-linux64/battle_for_naboo_re
 RE_BUILD=build-linux64 tools/run_linux.sh
+
+cmake -S . -B build-win64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-w64-mingw32.cmake -DRE_STANDALONE=ON -DRE_SDL=ON
+cmake --build build-win64      # -> build-win64/Battle for Naboo RE x64.exe
 ```
+
+The Windows EXE has no Direct3D 7, which 64-bit Windows does not have: it starts with Direct3D 11. It writes the place of a crash
+to `bfn_hooks.log`.
 
 The same source makes the 32-bit builds, where every structure still has the original's layout and most functions are the same
 machine code as before.
@@ -26,7 +32,9 @@ machine code as before.
   (`src/world/terrain_load.c`), `Package_Build` (`src/main/model.c`), `Anim_Build`, `HalTexInfo_FromFile`, `Bitmap_Native`,
   `Menu_LoadTextureSet`. The types that end in `File` describe the files. The records of the actors, zones and paths are used
   where they are; their links are read with `Record_At` (`src/world/record.h`) and functions like `Actor_Name`.
-- `long double` is a `double`, as with the original's compiler.
+- `long double` is a `double`, as with the original's compiler. The C library's `cosl` and the others have another one, so
+  `src/re/prelude.h` replaces them with `cos` and so on.
+- Windows' `CRITICAL_SECTION` is larger than in 32 bits: each is a `RE_VAR`. `long` has 32 bits there, 64 on Linux: use neither.
 
 In new code:
 

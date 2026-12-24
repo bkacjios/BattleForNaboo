@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make the standalone build's data object from an original BFN.EXE.
 
-    tools/make_image.py ORIGINAL.exe SRC_DIR OUT.S [elf|elf64]
+    tools/make_image.py ORIGINAL.exe SRC_DIR OUT.S [elf|elf64|pe64]
 
 OUT.S defines `re_image` (src/re/hook.h): the original .rdata, .data, the zeroed variables behind it and the import
 slots, in one piece, as long as they are not C variables yet (RE_VAR_DEF, RE_VAR_DATA: nothing may use those here).
@@ -14,7 +14,7 @@ linker can put it anywhere:
 
 It also defines re_fn_0xADDR for each used entry of the EXE's jump table (0x401005 and up) as a jump to our function.
 With "elf" the object is for the native Linux build: plain symbol names. "elf64" is the same for RE_64: each
-pointer is the distance from re_image, in 32 bits (RE_IMAGE_PTR). The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
+pointer is the distance from re_image, in 32 bits (RE_IMAGE_PTR). "pe64" is that for 64-bit Windows. The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
 Requires: python3 -m pip install pefile.
 """
 import glob
@@ -36,8 +36,10 @@ IMPORTS = {
 
 def main():
     elf = sys.argv[4:] in (["elf"], ["elf64"])
-    base = "-re_image" if sys.argv[4:] == ["elf64"] else ""
-    if len(sys.argv) != (5 if elf else 4):
+    pe64 = sys.argv[4:] == ["pe64"]
+    plain = elf or pe64                         # C names have no underscore in front
+    base = "-re_image" if pe64 or sys.argv[4:] == ["elf64"] else ""
+    if len(sys.argv) != (5 if plain else 4):
         sys.exit(__doc__)
     original, src, out = sys.argv[1:4]
     if not os.path.exists(original):
@@ -90,7 +92,7 @@ def main():
                             break
                         if to != start:
                             sys.exit("pointer at %#x to %#x, inside the variable %s (RE_VAR_DEF)" % (at, to, name))
-                        words[at] = ("" if elf else "_") + name + base
+                        words[at] = ("" if plain else "_") + name + base
                 count["data"] += 1
             elif to in functions or target(to) in functions:
                 words[at] = "re_fn_0x%08X%s" % (to, base)
@@ -106,7 +108,7 @@ def main():
         for i in dll.imports:
             name = (i.name or b"").decode()
             if name in IMPORTS:
-                slots[i.address] = IMPORTS[name][1:].split("@")[0] if elf else IMPORTS[name]
+                slots[i.address] = IMPORTS[name][1:].split("@")[0] if plain else IMPORTS[name]
                 seen.add(name)
     if set(IMPORTS) - seen:
         sys.exit("no import of %s" % ", ".join(sorted(set(IMPORTS) - seen)))

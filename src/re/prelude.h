@@ -48,6 +48,21 @@ int re_sscanf(const char* text, const char* format, ...);
 #define __builtin_floorl __builtin_floor
 #define __builtin_rintl __builtin_rint
 #define __builtin_powl __builtin_pow
+#include <math.h>
+#define sinl sin
+#define cosl cos
+#define tanl tan
+#define acosl acos
+#define asinl asin
+#define atanl atan
+#define atan2l atan2
+#define sqrtl sqrt
+#define fabsl fabs
+#define fmodl fmod
+#define ceill ceil
+#define floorl floor
+#define rintl rint
+#define powl pow
 #endif
 
 #ifndef _WIN32

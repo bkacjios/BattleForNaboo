@@ -63,7 +63,7 @@ void re_RegisterHook(re_HookReg* h);
 int InstallHooks(void);
 
 // Log to bfn_hooks.log (in the game's cwd) and OutputDebugString.
-void re_Log(const char* fmt, ...) __attribute__((format(printf, 1, 2)));
+void re_Log(const char* fmt, ...) __attribute__((format(__printf__, 1, 2)));
 
 #define RE_CAT2(a, b) a##b
 #define RE_CAT(a, b) RE_CAT2(a, b)

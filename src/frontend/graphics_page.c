@@ -67,7 +67,11 @@ void Graphics_Change(u32 item, int step)
 {
     switch (item) {
     case GRAPHICS_RENDERER:
+#if defined _WIN32 && !defined RE_64
         modern_SetNextApi(Turn(modern_NextApi() + 1, step, modern_ApiCount() + 1) - 1);     // -1: Direct3D 7
+#else
+        modern_SetNextApi(Turn(modern_NextApi(), step, modern_ApiCount()));
+#endif
         return;
     case GRAPHICS_DISPLAY:
         windowed_SetDisplay(Turn(windowed_Display(), step, windowed_CanSwitchMode() ? DISPLAYS : DISPLAY_FULLSCREEN));

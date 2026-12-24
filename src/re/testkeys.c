@@ -11,6 +11,24 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN64
+#define CODE_AT Rip
+#define STACK_AT Rsp
+#else
+#define CODE_AT Eip
+#define STACK_AT Esp
+#endif
+
+// Whether a word on a stack is an address in our code [lo, hi) or, in the hook build, the original's.
+static bool IsCode(uintptr_t v, uintptr_t lo, uintptr_t hi)
+{
+#ifndef RE_STANDALONE
+    if (v >= 0x401000 && v < 0x519410)
+        return true;
+#endif
+    return v >= lo && v < hi;
+}
+
 static void SendKey(int scan, bool up)
 {
     INPUT in = { .type = INPUT_KEYBOARD };
@@ -51,26 +69,26 @@ static void LogThread(DWORD id)
         return;
     MEMORY_BASIC_INFORMATION code, stack;
     CONTEXT c = { .ContextFlags = CONTEXT_CONTROL };
-    DWORD found[40];
+    uintptr_t found[40];
     int count = 0;
     VirtualQuery((void*)LogHang, &code, sizeof code);
-    DWORD lo = (DWORD)code.BaseAddress, hi = lo + (DWORD)code.RegionSize;
+    const uintptr_t lo = (uintptr_t)code.BaseAddress, hi = lo + code.RegionSize;
     // Nothing that takes a lock while the thread is stopped.
     if (SuspendThread(thread) != (DWORD)-1) {
-        if (GetThreadContext(thread, &c) && VirtualQuery((void*)c.Esp, &stack, sizeof stack)) {
-            DWORD end = (DWORD)stack.BaseAddress + (DWORD)stack.RegionSize;
-            for (DWORD p = c.Esp & ~3u; p + 4 <= end && count < 40; p += 4) {
-                DWORD v = *(DWORD*)p;
-                if ((v >= lo && v < hi) || (v >= 0x401000 && v < 0x519410))
+        if (GetThreadContext(thread, &c) && VirtualQuery((void*)c.STACK_AT, &stack, sizeof stack)) {
+            const uintptr_t end = (uintptr_t)stack.BaseAddress + stack.RegionSize;
+            for (uintptr_t p = c.STACK_AT & ~(sizeof p - 1); p + sizeof p <= end && count < 40; p += sizeof p) {
+                const uintptr_t v = *(uintptr_t*)p;
+                if (IsCode(v, lo, hi))
                     found[count++] = v;
             }
         }
         ResumeThread(thread);
     }
     CloseHandle(thread);
-    re_Log("hang: thread %lu, eip %08lX, LogHang at %p", id, c.Eip, (void*)LogHang);
+    re_Log("hang: thread %lu, at %p, LogHang at %p", id, (void*)c.CODE_AT, (void*)LogHang);
     for (int i = 0; i < count; i++)
-        re_Log("hang: stack %08lX", found[i]);
+        re_Log("hang: stack %p", (void*)found[i]);
 }
 
 static void LogHang(void)
@@ -92,14 +110,15 @@ static LONG WINAPI LogCrash(EXCEPTION_POINTERS* x)
     done = true;
     MEMORY_BASIC_INFORMATION code, stack;
     VirtualQuery((void*)LogHang, &code, sizeof code);
-    DWORD lo = (DWORD)code.BaseAddress, hi = lo + (DWORD)code.RegionSize, esp = x->ContextRecord->Esp & ~3u;
-    re_Log("crash: thread %lu, eip %08lX, LogHang at %p", GetCurrentThreadId(), x->ContextRecord->Eip, (void*)LogHang);
-    if (VirtualQuery((void*)esp, &stack, sizeof stack)) {
-        DWORD end = (DWORD)stack.BaseAddress + (DWORD)stack.RegionSize;
-        for (int n = 0; esp + 4 <= end && n < 40; esp += 4) {
-            DWORD v = *(DWORD*)esp;
-            if ((v >= lo && v < hi) || (v >= 0x401000 && v < 0x519410)) {
-                re_Log("crash: stack %08lX", v);
+    const uintptr_t lo = (uintptr_t)code.BaseAddress, hi = lo + code.RegionSize;
+    uintptr_t sp = x->ContextRecord->STACK_AT & ~(sizeof sp - 1);
+    re_Log("crash: thread %lu, at %p, LogHang at %p", GetCurrentThreadId(), (void*)x->ContextRecord->CODE_AT, (void*)LogHang);
+    if (VirtualQuery((void*)sp, &stack, sizeof stack)) {
+        const uintptr_t end = (uintptr_t)stack.BaseAddress + stack.RegionSize;
+        for (int n = 0; sp + sizeof sp <= end && n < 40; sp += sizeof sp) {
+            const uintptr_t v = *(uintptr_t*)sp;
+            if (IsCode(v, lo, hi)) {
+                re_Log("crash: stack %p", (void*)v);
                 n++;
             }
         }
@@ -131,10 +150,12 @@ void re_InstallMemoryCheck(void);
 void re_InstallTestKeys(void)
 {
     re_InstallMemoryCheck();
-    if (getenv("RE_CLOCK") != NULL) {
-        AddVectoredExceptionHandler(1, LogCrash);
+#ifndef _WIN64
+    if (getenv("RE_CLOCK") != NULL)
+#endif
+        AddVectoredExceptionHandler(1, LogCrash);     // in 64 bits always
+    if (getenv("RE_CLOCK") != NULL)
         CloseHandle(CreateThread(NULL, 0, ClockThread, NULL, 0, NULL));
-    }
     const char* env = getenv("RE_KEYS");
     if (env == NULL || *env == 0)
         return;

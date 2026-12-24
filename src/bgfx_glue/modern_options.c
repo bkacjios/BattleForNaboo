@@ -96,8 +96,8 @@ int modern_ChosenApi(void)
         s_api = modern_FindApi(v);
         if (s_api < 0 && lstrcmpiA(v, "d3d7") != 0)
             re_Log("modern: unknown renderer \"%s\", Direct3D 7 is used\n", v);
-#ifndef _WIN32
-        if (s_api < 0)                  // also "d3d7", which is only there on Windows
+#if !defined _WIN32 || defined RE_64
+        if (s_api < 0)                  // also "d3d7", which is only there on 32-bit Windows
             s_api = DEFAULT_API;
 #endif
     }

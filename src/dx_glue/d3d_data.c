@@ -1,6 +1,6 @@
 // The parts of the Direct3D 7 back end without Direct3D: palettes, what the texture records say, and the particles that the
 // display list moves. The modern renderer uses them too (bgfx_glue), and with it the native Linux build.
-#ifdef _WIN32
+#if defined _WIN32 && !defined RE_64
 #define DIRECT3D_VERSION 0x0700
 #include <ddraw.h>
 #endif
@@ -31,7 +31,7 @@ u8* __fastcall d3dtex_GetPaletteData(u16 palette)
 }
 RE_HOOK(0x0041FCF0, d3dtex_GetPaletteData);
 
-#ifdef _WIN32
+#if defined _WIN32 && !defined RE_64
 IDirectDrawPalette* __fastcall d3dtex_GetDDPalette(u16 palette)
 {
     return g_d3dPalettes[palette].ddpal;
@@ -46,7 +46,7 @@ void __fastcall d3dtex_FreePalette(u16 palette)
         return;
     gsys_free(p->rgb);
     p->rgb = NULL;
-#ifdef _WIN32
+#if defined _WIN32 && !defined RE_64
     if (p->ddpal)
         p->ddpal->lpVtbl->Release(p->ddpal);
 #endif
@@ -66,7 +66,7 @@ void __fastcall d3dtex_UploadPaletteEntries(u16 palette, u16 count)
         entries[i * 4 + 2] = p->rgb[i * 3 + 2];
         entries[i * 4 + 3] = 0;
     }
-#ifdef _WIN32
+#if defined _WIN32 && !defined RE_64
     if (p->ddpal)
         p->ddpal->lpVtbl->SetEntries(p->ddpal, 0, 0, count, (PALETTEENTRY*)entries);
 #endif
@@ -116,7 +116,7 @@ static u16 FindFreePalette(void)
     return i;
 }
 
-#ifdef _WIN32
+#if defined _WIN32 && !defined RE_64
 // Create (or fill slot `palette` with) a palette with a DirectDraw palette: 16 entries are 4 bit, anything else is
 // 8 bit. Returns the slot or 0xffff.
 u16 __fastcall d3dtex_CreatePalette(u16 palette, const u8* rgb, u16 count)
