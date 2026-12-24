@@ -65,10 +65,10 @@ static void Update(GameObj* obj, VapourMem* m, f32 dt)
 s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
 {
     VapourMem* m = obj->mem;
-    if ((u16)msg == 1) {
+    if ((u16)msg == MSG_CREATE) {
         const VapourParams* p = data;
-        m->sprite.flags = 0x300;
-        m->sprite.flags |= Random_Next() & 0x1C00;
+        m->sprite.flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
+        m->sprite.flags |= Random_Next() & (HALSPR_ROT90 | HALSPR_FLIPU | HALSPR_FLIPV);
         m->sprite.rgba = p->color;
         m->alpha = (f32)(s32)((const u8*)p)[3];
         m->sprite.material = g_PuffFrame;
@@ -92,9 +92,9 @@ s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
             m->moved = (HalVec3){ 0.0f, 0.0f, 0.0f };
         }
         List_Insert(g_FadingList, obj);
-    } else if ((u16)msg == 3) {
+    } else if ((u16)msg == MSG_UPDATE) {
         Update(obj, m, *(const f32*)data);
-    } else if ((u16)msg == 4) {
+    } else if ((u16)msg == MSG_4) {
         ModelView* views = data;
         if (Model_SphereVisibleViews(views, &m->pos, 1.0f)) {
             const HalVec3* camera = &views->camera->pos;

@@ -1,5 +1,6 @@
 #include "main/gameloop.h"
 #include "main/glows.h"
+#include "main/light_set.h"
 #include "main/object.h"
 #include "re/hook.h"
 
@@ -34,7 +35,6 @@ RE_VAR(0x00559B84, u16*, g_ParticleTex);
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 
 RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
-RE_FUNC(0x004E4AF0, void, __fastcall, Unk_4E4AF0, (const ObjFrame* frame, const u8* rgb, f32 a, u32 b, u32 c, f32 d));
 
 // Gives an instance of a model with glows a slot. Returns 0 if the model has none or no slot is left.
 u8 __fastcall ModelGlow_Alloc(ModelInst* inst)
@@ -129,7 +129,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         g_GlowCamera = Camera_Frame(0);
         UpdatePulses(((const DrawMsg*)views)->dt);
     }
-    if (inst->flags & 0x2000) {
+    if (inst->flags & INSTF_SHADOW) {
         ModelGlow_Free(inst);
         return;
     }
@@ -152,7 +152,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         u8 cached = slot->frame[i];
         if (cached != 0) {
             frame = &g_GlowFrameSlots[cached - 1].frame;
-        } else if ((inst->flags & 0x20) && g_GlowFrameFreeCount > 0) { // a still instance keeps its frames
+        } else if ((inst->flags & INSTF_KEEPSPHERE) && g_GlowFrameFreeCount > 0) { // a still instance keeps its frames
             u16 index = g_GlowFrameFree[--g_GlowFrameFreeCount];
             u8 one = (u8)(index + 1);
             slot->frame[i] = one;
@@ -188,7 +188,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         if (alpha < 4)
             continue;
 
-        sprite->flags = 0x300;
+        sprite->flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
         sprite->pivotY = 0;
         sprite->pivotX = 0;
         sprite->height = size;
@@ -207,9 +207,9 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         sprite->angle = (f32)((turn + turn) * 180.0f);
         if (set->type[i] == 0x1A) {
             if (g_LevelHasRooms)
-                Unk_4E4AF0(frame, rgb, 40.0f, 0xFFFF, 0x10, 1.0f);
+                LightSet_AddSteady(&frame->pos, (const u32*)rgb, 40.0f, 0xFFFF, LIGHTE_ONCE, 1.0f);
             else
-                Unk_4E4AF0(frame, rgb, 10.0f, 0xFFFF, 0x10, 0.7f);
+                LightSet_AddSteady(&frame->pos, (const u32*)rgb, 10.0f, 0xFFFF, LIGHTE_ONCE, 0.7f);
         }
 
         sprite->next = views[0].farObject.prims;

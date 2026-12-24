@@ -76,7 +76,7 @@ u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, HalTexInfo* tex,
     u32 i = set - 1u;
     if (i > 3)
         return 0xFFFF;
-    tex->flags |= 0x10000000;
+    tex->flags |= HALTEXF_SINGLELEVEL;
     tex->mip[1] = tex->mip[0];
     u16 material = hal_MaterialCreateAuto(desc, tex, 0);
     g_ScrollSets[i].material = material;

@@ -21,6 +21,7 @@ RE_VAR(0x005571C0, const ObjFrame*, g_ShadowTransform);
 #define g_ShadowFrame     RE_GLOBAL(0x00557E50, u32)
 #define g_ShadowQuads     RE_ARRAY(0x00532168, HalQuad)     // [4] the template
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
+#define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
@@ -44,7 +45,7 @@ void __fastcall Shadow_LoadTexture(u32 kind)
     HalTexInfo copy;
     HalTexInfo* info = Bitmap_Native(&data->tex, &copy);
     HalMaterial material;
-    info->flags |= 0x20000000;
+    info->flags |= HALTEXF_INTENSITY_A;
     material.flags = 1;
     material.name[0] = 0;
     g_ShadowTextures[kind] = hal_MaterialCreateAuto(&material, info, 0);
@@ -129,7 +130,7 @@ s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data)
 {
     ShadowObj* mem = obj->mem;
     switch (msg) {
-    case 1: {
+    case MSG_CREATE: {
         const ShadowParams* params = data;
         Shadow* shadow = Shadow_Create((u8)params->kind, params->width, params->length);
         mem->shadow = shadow;
@@ -142,10 +143,10 @@ s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data)
         Attach(obj, mem, shadow, params->transform, g_ShadowList);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         gsys_free(mem->shadow);
         break;
-    case 4:
+    case MSG_4:
         Shadow_Project(data, NULL, mem->shadow, 0xFFFF, 0);
         break;
     }
@@ -167,7 +168,7 @@ RE_HOOK(0x004CED80, ShadowObj_Create);
 // A shadow that fades out and then deletes itself. Only on the levels with this flag set; returns the object's id.
 u32 __thiscall ShadowObj_CreateFading(u16 kind, f32 x, f32 z, u32 width, u32 length, f32 rate)
 {
-    if (RE_GLOBAL(0x0054310C, u8) == 0)
+    if (g_HasGround == 0)
         return 0xFFFF;
     FadingParams params;
     params.x = x;
@@ -184,7 +185,7 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
 {
     ShadowObj* mem = obj->mem;
     switch (msg) {
-    case 1: {
+    case MSG_CREATE: {
         const FadingParams* params = data;
         mem->alpha = 1.0f;
         mem->rate = params->rate;
@@ -201,10 +202,10 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
         Attach(obj, mem, shadow, transform, g_FadingList);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         gsys_free(mem->shadow);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         double alpha = (double)mem->alpha - (double)mem->rate * *(const f32*)data;
         mem->alpha = (f32)alpha;
         if (!(alpha > 0.0))
@@ -213,7 +214,7 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
             mem->shadow->alpha = (f32)alpha;
         break;
     }
-    case 4:
+    case MSG_4:
         Shadow_Project(data, NULL, mem->shadow, 0xFFFF, 0);
         break;
     }

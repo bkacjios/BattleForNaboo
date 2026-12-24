@@ -19,7 +19,7 @@ RE_VAR_DEF(0x005598F0, 4, FireworkSparks*, g_Sparks);
 #define g_AppUnk_543418 RE_GLOBAL(0x00543418, u8)
 RE_VAR(0x00559740, FireworkState, g_Fireworks);
 RE_VAR_DEF(0x00559740, 0x8c, FireworkState, g_Fireworks);
-#define g_Unk_559718    RE_GLOBAL(0x00559718, u32)
+#define g_DsphereNext   RE_GLOBAL(0x00559718, u32)
 #define g_EntryInit     RE_ARRAY(0x0051C060, f32)       // [15] times
 #define g_EntryPitch    RE_ARRAY(0x0051C09C, f32)       // [15]
 #define g_EntryYaw      RE_ARRAY(0x0051C0D8, f32)       // [15]
@@ -95,7 +95,7 @@ RE_HOOK(0x004DC440, Fireworks_Spawn);
 
 void __cdecl Fireworks_SendMsg2000(void)
 {
-    msg_SendToList(0, 0x2000, NULL);
+    msg_SendToList(0, MSG_END_SHOW, NULL);
 }
 RE_HOOK(0x004DCA70, Fireworks_SendMsg2000);
 
@@ -130,7 +130,7 @@ RE_HOOK(0x004DCBB0, Fireworks_Init);
 
 void __cdecl Fireworks_ClearSlots(void)
 {
-    g_Unk_559718 = 0;
+    g_DsphereNext = 0;
     for (int i = 0; i < 6; i++)
         g_SlotTimes[i].time = -1.0f;
 }
@@ -204,11 +204,12 @@ static void SparkCreate(GameObj* obj, const FireworkParams* p)
     fx->body.frame.pos.y = hal_Rounded((long double)*(const f32*)&p->lift + p->pos.y);
     fx->body.frame.pos.z = p->pos.z;
     fx->link.unk_0c = &fx->link.object;
-    fx->link.obj.flags = 0x320200;
+    fx->link.obj.flags = FXOBJ_POINTS;
     fx->link.object = &fx->link.obj;
     HalHeightmap* prim = &fx->prim;
     fx->link.obj.prims = prim;
-    prim->flags = 0x4663;
+    prim->flags = HALHM_CELLS | HALHM_DETAIL | HALHM_COLOUR_BY_AGE | HALHM_SIZE_BY_AGE | HALHM_A_BY_POINT
+                  | HALHM_B_BY_AGE | HALHM_RESPAWN;
     prim->material = g_ParticleTex[14];
     prim->size = (u16)(g_SparkGroups << 5);
     prim->height = 0.01f;
@@ -284,7 +285,7 @@ s32 __fastcall Fireworks_SparkHandler(GameObj* obj, s32 msg, void* data)
             view->instances = &fx->link;
         }
         break;
-    case 0x2000:
+    case MSG_END_SHOW:
         fx->age = 1;
         break;
     }
@@ -314,7 +315,7 @@ static void BurstCreate(GameObj* obj, const FireworkBurstParams* p)
     obj->mem = fx;
     memset(fx, 0, sizeof(*fx));
     fx->link.unk_0c = &fx->link.object;
-    fx->link.obj.flags = 0x320200;
+    fx->link.obj.flags = FXOBJ_POINTS;
     fx->link.object = &fx->link.obj;
     fx->link.obj.prims = &fx->prim;
     fx->prim.flags = 0;
@@ -531,14 +532,14 @@ void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg)
         Fireworks_SpawnBurst(&body, &scale, *(const u32*)&seconds, &unused, *(const u32*)&quad, colors);
         Sfx_PlayAt(&body.frame.pos, sound);
     }
-    u32 hit = g_Unk_559718;
+    u32 hit = g_DsphereNext;
     if (!((long double)g_Fireworks.time + 4.0f < g_DsphereDefs[hit].time)) {
         do {
             // The sphere's hit keeps the record that was passed.
             const DsphereDef* passed = &g_DsphereDefs[hit];
-            g_Unk_559718 = ++hit;
+            g_DsphereNext = ++hit;
             Dsphere_AddHit(passed);
-            hit = g_Unk_559718;
+            hit = g_DsphereNext;
         } while (!((long double)g_Fireworks.time + 4.0f < g_DsphereDefs[hit].time));
     }
     Dsphere_UpdateSounds(msg->dt);

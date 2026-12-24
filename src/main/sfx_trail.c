@@ -11,7 +11,7 @@
 #include <stddef.h>
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
-#define g_Unk559324       RE_GLOBAL(0x00559324, u32)
+#define g_TrailCount       RE_GLOBAL(0x00559324, u32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 
@@ -111,7 +111,7 @@ static void TrailCreateFx(GameObj* obj, const TrailCreate* p)
     fx->phase = 0.0f;
     fx->rate = hal_Rounded(7.0f / (long double)p->count);
     List_Insert(g_FadingList, obj);
-    g_Unk559324++;
+    g_TrailCount++;
 }
 
 static void TrailUpdate(GameObj* obj, TrailFx* fx, const f32* dt)
@@ -336,19 +336,19 @@ u32 __fastcall Sfx_TrailHandler(GameObj* obj, s32 msg, void* data)
 {
     TrailFx* fx = obj->mem;
     switch ((u16)msg) {
-    case 1:
+    case MSG_CREATE:
         TrailCreateFx(obj, data);
         break;
-    case 2:
-        g_Unk559324--;
+    case MSG_DESTROY:
+        g_TrailCount--;
         break;
-    case 3:
+    case MSG_UPDATE:
         TrailUpdate(obj, fx, data);
         break;
-    case 4:
+    case MSG_4:
         TrailDraw(fx, data);
         break;
-    case 9:
+    case MSG_RELEASE:
         fx->fade = TRAIL_FADE;
         break;
     }

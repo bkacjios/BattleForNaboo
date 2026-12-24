@@ -116,7 +116,7 @@ typedef struct ModelDef {
     ModelObjectName* objectNames; // +30 objects that are not cached or streamed
     ModelLocator* locators;     // +34
     f32    radius;              // +38
-    u32    unk_3c;
+    f32    unk_3c;              // size of the model in the world, multiplied by the actor's scale
     void* unk_40;
     u16    flags;               // +44 MODELF_
     u16    unk_46;
@@ -217,7 +217,7 @@ typedef struct ModelDefFile {   // ModelDef
     u32  objectNames;       // +30
     u32  locators;          // +34
     f32  radius;            // +38
-    u32  unk_3c;
+    f32  unk_3c;
     u32  unk_40;            // an AnimDataFile (world/anim.h)
     u16  flags;             // +44 0, as the next four
     u16  unk_46;

@@ -141,7 +141,7 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         e->dead = 0;
         e->obj.next = NULL;
         e->obj.source = NULL;
-        e->obj.flags = e->p.objFlags | 0x40000000;
+        e->obj.flags = e->p.objFlags | HALOBJ_SPRITES;
         e->obj.renderFlags = 0;
         e->obj.lights = NULL;
         e->obj.unk_18 = 0;
@@ -334,7 +334,7 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
 
     p->sprite.flags = 0;
     if (e->p.flags & PF_RANDOM_FLIP)
-        p->sprite.flags |= (u16)(Random_Next() & 0x1C00);
+        p->sprite.flags |= (u16)(Random_Next() & (HALSPR_ROT90 | HALSPR_FLIPU | HALSPR_FLIPV));
     p->frames = e->p.frames;
     if (e->p.numFrames > 1) {
         p->frameCount = (u16)(e->p.numFrames << 8);
@@ -373,7 +373,7 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
         p->sizeSpeed = (f32)((double)p->sizeSpeed * 4.0f);
     }
     if (e->p.flags & PF_TRANSLUCENT)
-        p->sprite.flags |= 0x100;
+        p->sprite.flags |= HALSPR_TRANS;
     return index;
 }
 RE_HOOK(0x004E0230, Particle_Spawn);

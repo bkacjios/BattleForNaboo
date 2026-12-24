@@ -149,6 +149,9 @@ typedef struct WaterSprayFx {
     u8 flashed;             // +69
 } WaterSprayFx;
 
+// HalObject.flags of the effects that draw a HalHeightmap.
+enum { FXOBJ_POINTS = HALOBJ_HEIGHTMAP | HALOBJ_NOZWRITE | HALOBJ_UNLIT | 0x200000 };
+
 // The head of an effect that draws one primitive: FxInst from its link on. A HalNode, its HalNodeData and the object.
 typedef struct FxLink {
     void* next;             // link in FxView.instances

@@ -95,7 +95,6 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 RE_FUNC(0x004E4A70, void, __cdecl, Unk_4E4A70_Reset, (void));
 RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (LightSet* set, DrawView* views));
 RE_FUNC(0x004E4650, u8, __fastcall, LightSet_ReachesRoom, (const RoomDef* room));
-RE_FUNC(0x004E5020, void, __stdcall, Unk_4E5020, (f32 dt));
 
 void __fastcall Room_GetColour(u16 room, u8* rgb)
 {
@@ -1085,7 +1084,7 @@ HalNode* __fastcall Room_Draw(DrawView* view)
     Frame_ToMatrix(&g_RoomCamera, (const ObjFrame*)view->camera, 1.0f);
     hal_MtxInverse(&g_RoomView, &g_RoomCamera);
     g_CameraPos = &g_RoomCamera.t;
-    Unk_4E5020(*(const f32*)&view[2]);          // the time step behind the two views; Quirk: wrong for the second one
+    LightSet_Animate(*(const f32*)&view[2]);          // the time step behind the two views; Quirk: wrong for the second one
     HalNode* node = Room_FindVisible(view);
     view->view->lights = LightSet_Collect(g_LightSet, view);
     return node;

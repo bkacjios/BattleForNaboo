@@ -49,7 +49,7 @@ void* __cdecl Spray_Alloc(void)
         s->link.unk_0c = &s->link.object;
         s->link.object = &s->link.obj;
         s->link.obj.prims = &s->prim;
-        s->link.obj.flags = 0x320200;
+        s->link.obj.flags = FXOBJ_POINTS;
     }
     g_SprayPoints = gsys_malloc(SPRAY_POINTS * sizeof(SprayPoint), 0);
     Spray_RandomPoints(g_SprayPoints, SPRAY_POINTS, 0.0f, 10.0f);

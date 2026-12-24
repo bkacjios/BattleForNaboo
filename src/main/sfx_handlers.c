@@ -12,6 +12,7 @@
 #include "main/shadows.h"
 #include "hal/hal.h"
 #include "main/room.h"
+#include "weapons/explosions.h"
 #include "weapons/shot.h"
 
 #include <string.h>
@@ -42,8 +43,6 @@ RE_VAR(0x00558590, const GlowTable*, g_GlowData);
 #define g_Time             RE_GLOBAL(0x00543040, f32)
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
-RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
-RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, u32 a, u32 b));
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
@@ -189,7 +188,7 @@ s32 __fastcall Sfx_SpriteHandler(GameObj* obj, s32 msg, void* data)
         fx->sprite.rgba = 0xFFFFFFFF;
         fx->sprite.pivotY = 0;
         fx->sprite.pivotX = 0;
-        fx->sprite.flags = 0x300;
+        fx->sprite.flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
         fx->startSize = p->startSize;
         fx->aspect = p->aspect;
         fx->sprite.material = g_ParticleTex[16];
@@ -282,7 +281,7 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         inst->next = NULL;
         inst->obj.next = NULL;
         inst->obj.source = NULL;
-        inst->obj.flags = 0x49000000;
+        inst->obj.flags = HALOBJ_SPRITES | 0x09000000;
         inst->obj.renderFlags = 0;
         inst->obj.lights = NULL;
         inst->obj.prims = &s->sprite;
@@ -290,8 +289,8 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         s->sprite.pos[2] = 0;
         s->sprite.pos[1] = 0;
         s->sprite.pos[0] = 0;
-        s->sprite.flags = 0x300;
-        s->sprite.flags |= (u16)(Random_Next() & 0x1C00);
+        s->sprite.flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
+        s->sprite.flags |= (u16)(Random_Next() & (HALSPR_ROT90 | HALSPR_FLIPU | HALSPR_FLIPV));
         s->sprite.rgba = 0xFFFFFFFF;
         s->alpha = 255.0f;
         s->size = p->size;
@@ -615,7 +614,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         if (size >= 0.0 && (Random_Next() & 3) != 0) {
             d->inst = Model_CreateInst("debris1", NULL);
             d->inst->unk_0e = p->room;
-            d->size = (f32)((double)*(const f32*)&d->inst->def->unk_3c * d->size);
+            d->size = (f32)((double)d->inst->def->unk_3c * d->size);
         } else {
             // Quirk: the parameters are changed.
             if (!(d->size >= 0.0f))
@@ -1044,7 +1043,7 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         __builtin_memset(g, 0, sizeof(GlowFx));
         g->link.unk_0c = &g->link.object;
         g->link.object = &g->link.obj;
-        g->link.obj.flags = 0x320200;
+        g->link.obj.flags = FXOBJ_POINTS;
         g->link.obj.prims = &g->prim;
         g->link.obj.verts = (void*)(kind == 1 ? g_GlowData->dirs : g_GlowData->points);
         g->prim.flags = 0;
@@ -1275,8 +1274,8 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
     WorldHit hit;
     f32 height = Terrain_Probe(&hit, pos->x, pos->z);
     if (hit.unk_00 != 3) {
-        World_Unk_4A1C40(pos, 0, 0.02f, 0, -1);
-        World_Unk_4A22A0(pos, g_GlowColor, 0x3C23D70A /* 0.01f */, 0);
+        Explosion_Spawn(pos, 0, 0.02f, 0, 0xFFFFFFFF);
+        Explosion_SpawnOther(pos, g_GlowColor, 0.01f, 0.0f);
         if (id == g_PlayerObjIds[0]) {
             if (!((double)g_WakeShadowTime + 0.1f >= g_Time)) {
                 g_WakeShadowTime = g_Time;
@@ -1351,7 +1350,7 @@ void __fastcall Sfx_SurfaceBurst(const void* damage)
     body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
     Frame_Orthonormalize(&body.frame);
     Sfx_SpawnGlow(&body, &scale, 1.0f, 2.0f, NULL, 0xFFFF);
-    World_Unk_4A1C40(&body.frame.pos, 1, 0.008f, 0, -1);
+    Explosion_Spawn(&body.frame.pos, 1, 0.008f, 0, 0xFFFFFFFF);
 }
 RE_HOOK(0x004D8C90, Sfx_SurfaceBurst);
 

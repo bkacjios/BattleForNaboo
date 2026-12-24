@@ -242,7 +242,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         Model_SetColor(m->inst, ActorOf(m->def)->colour);
         m->sounding = 0;
         ModelInst* model = obj->inst;
-        long double size = (long double)*(const f32*)&model->def->unk_3c * ActorOf(m->def)->scale.x;
+        long double size = (long double)model->def->unk_3c * ActorOf(m->def)->scale.x;
         m->scale = (f32)size;
         m->radius = (f32)(size * model->def->drawScale);
         model->lodDist = ActorOf(m->def)->range;

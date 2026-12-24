@@ -17,8 +17,6 @@
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
 #define g_AppUnk_543418     RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-#define g_MaxTextureWidth   (*(const u32*)&g_d3d.caps[0x84])        // D3DDEVICEDESC7.dwMaxTextureWidth, 0 = no limit
-#define g_MaxTextureHeight  (*(const u32*)&g_d3d.caps[0x88])
 
 #define g_ModelBuckets       RE_ARRAY(0x00543C90, u16)              // [25]
 #define g_ModelCountA        RE_GLOBAL(0x00543CC2, u16)             // instances with INSTF_COUNT_A
@@ -195,8 +193,8 @@ static void AdaptTextures(HalTexInfo** textures, u32 flags)
         HalTexInfo* tex = *p;
         if (!g_HighColorTextures && !(flags & 2))
             Texture_ReduceColours(tex);
-        if (g_MaxTextureWidth != 0 && g_MaxTextureHeight != 0) {
-            while ((u32)(s16)tex->width > g_MaxTextureWidth || (u32)(s16)tex->height > g_MaxTextureHeight) {
+        if (g_d3dMaxTextureWidth != 0 && g_d3dMaxTextureHeight != 0) {
+            while ((u32)(s16)tex->width > g_d3dMaxTextureWidth || (u32)(s16)tex->height > g_d3dMaxTextureHeight) {
                 if (!Texture_HalveSize(tex)) {
                     tex->width = (u16)((s16)tex->width >> 1);
                     tex->height = (u16)((s16)tex->height >> 1);

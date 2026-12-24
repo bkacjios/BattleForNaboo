@@ -35,7 +35,7 @@ typedef struct StreamPart {
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
-#define g_Unk_54310c        RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_StreamBufferSize  RE_GLOBAL(0x00543D68, u32)
 RE_VAR(0x00543D70, u8* [16], g_StreamPages);               // [16] of 0x400 bytes: names and material ids
@@ -197,7 +197,7 @@ void __cdecl Stream_Flush(void)
             g_StreamRequest = s;
     }
     g_StreamRestart = 1;
-    if (g_Unk_54310c)
+    if (g_HasGround)
         Game_Sleep401BE0(100);
 }
 RE_HOOK(0x004349B0, Stream_Flush);

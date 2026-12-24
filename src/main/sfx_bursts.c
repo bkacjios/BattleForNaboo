@@ -146,7 +146,7 @@ RE_HOOK(0x004DA270, Sfx_SpawnBurstSphereBody);
 static void InitLink(FxLink* link, void* prim)
 {
     link->unk_0c = &link->object;
-    link->obj.flags = 0x320200;
+    link->obj.flags = FXOBJ_POINTS;
     link->object = &link->obj;
     link->obj.prims = prim;
 }
@@ -239,7 +239,7 @@ static void QupaCreate(GameObj* obj, const void* data)
     InitLink(&fx->link, &fx->prim);
     HalHeightmap* prim = &fx->prim;
     const QupaDef* def = *param;
-    prim->flags = 0x10a3;
+    prim->flags = HALHM_CELLS | HALHM_DETAIL | HALHM_COLOUR_BY_AGE | HALHM_A_BY_AGE | HALHM_B_BY_POINT;
     prim->material = g_ParticleTex[14];
 #ifdef RE_FIXES
     const u8 groups = (u8)def->groups > 4 ? 4 : (u8)def->groups;
@@ -590,12 +590,12 @@ static void ChunkCreate(GameObj* obj, const ChunkParams* p)
 #ifdef RE_FIXES
     if (inst != NULL) {
         inst->unk_0e = p->room;
-        fx->size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * fx->size);
+        fx->size = hal_Rounded((long double)inst->def->unk_3c * fx->size);
     }
 #else
     inst->unk_0e = p->room;
     // Quirk: no test for a missing model.
-    fx->size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * fx->size);
+    fx->size = hal_Rounded((long double)inst->def->unk_3c * fx->size);
 #endif
     List_Insert(g_FadingList, obj);
 }

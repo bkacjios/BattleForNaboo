@@ -4,6 +4,7 @@
 #include "hal/hal.h"
 #include "craft/secondary.h"
 #include "main/sfx_bursts.h"
+#include "main/dsphere.h"
 #include "main/hal_helper.h"
 #include "main/particle.h"
 #include "main/fireworks.h"
@@ -40,7 +41,7 @@ RE_VAR_DEF(0x00558598, 0x210, Strip, g_Strip);
 #define g_GlowStamp        RE_GLOBAL(0x00559318, u32)
 #define g_GlowFrameFreeCount   RE_GLOBAL(0x0055931C, u16)
 RE_VAR(0x00559320, u16*, g_GlowFrameFree);
-#define g_Unk559324        RE_GLOBAL(0x00559324, u32)
+#define g_TrailCount        RE_GLOBAL(0x00559324, u32)
 #define g_GlowSetCount   RE_GLOBAL(0x00559328, u32)
 #define g_GlowFree         RE_ARRAY(0x0055932C, u8)
 #define g_GlowFreeCount    RE_GLOBAL(0x00558810, u8)
@@ -48,7 +49,6 @@ RE_VAR(0x00558594, void*, g_GlowFrames);
 RE_VAR_DEF(0x00558594, 4, void*, g_GlowFrames);
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
-RE_FUNC(0x004DDD90, void, __cdecl, Sfx_Unk_4DDD90, (void));
 
 // The names of the shock waves' models: a table of four pointers to strings.
 static const char* ShockName(s32 type)
@@ -97,7 +97,7 @@ void __cdecl Sfx_Init(void)
     hal_MtxIdentity(&g_Strip.data.local);
     g_Strip.object.next = NULL;
     g_Strip.object.source = NULL;
-    g_Strip.object.flags = 0x100000;
+    g_Strip.object.flags = HALOBJ_UNLIT;
     g_Strip.object.renderFlags = 0;
     g_Strip.object.lights = NULL;
     g_Strip.object.prims = &g_Strip.mesh;
@@ -115,7 +115,7 @@ void __cdecl Sfx_Init(void)
         s16 upper = (s16)((v + 0x1000) / 7);
         s16 lower = (s16)(v / 7);
         e->material = material;
-        e->flags = 0x9E;
+        e->flags = HALPOLY_ONESIDED | HALPOLY_DECAL | HALPOLY_QUAD | HALPOLY_TEXTURED | HALPOLY_TRANS;
         e->layout = 0x0D0C9005;
         e->uv[3][0] = 0;
         e->uv[1][1] = upper;
@@ -129,9 +129,9 @@ void __cdecl Sfx_Init(void)
         for (s32 i = 1; i < 16; i++)
             ((u8*)e->rgba)[i] = 0xFF;
     }
-    g_Unk559324 = 0;
+    g_TrailCount = 0;
     Sfx_InitPools();
-    Sfx_Unk_4DDD90();
+    Dsphere_Init();
     Secondary_InitPalette();
 
     // Vertices of the glows: 128 directions, then the same number with a random length.

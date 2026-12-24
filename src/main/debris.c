@@ -90,7 +90,7 @@ void __cdecl Debris_LoadSheet(void)
         } else {
             HalTexInfo copy;
             HalTexInfo* tex = Bitmap_Native(&tile->tex, &copy);
-            tex->flags |= 0x80000000;
+            tex->flags |= HALTEXF_ALPHA;
             HalMaterial material;
             crt_sprintf(material.name, (const char*)RE_ADDR(0x005322AC), i);     // "npl%d"
             tex->name = material.name;
@@ -139,7 +139,7 @@ void __cdecl Debris_LoadSheet(void)
     }
     d->sheetNode.data = &d->sheetData;
     d->sheetData.objects = &d->sheetObj;
-    d->sheetObj.flags = 0x170008;
+    d->sheetObj.flags = HALOBJ_UNLIT | HALOBJ_NOZTEST | HALOBJ_NOZWRITE | HALOBJ_NOFOG | HALOBJ_CACHE;
     d->sheetObj.verts = d->verts;
     d->sheetObj.numVerts = 81;
     d->sheetObj.prims = &d->sheetMesh;
@@ -174,7 +174,7 @@ void __cdecl Debris_Init(void)
         DebrisPuff* puff = &d->puffs[i];
         puff->node.data = &puff->data;
         puff->data.objects = &puff->obj;
-        puff->obj.flags = 0x40160000;
+        puff->obj.flags = HALOBJ_SPRITES | HALOBJ_UNLIT | HALOBJ_NOZTEST | HALOBJ_NOZWRITE;
         puff->obj.prims = NULL;
         puff->head = NONE;
     }

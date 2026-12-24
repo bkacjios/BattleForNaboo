@@ -1,6 +1,7 @@
 // Effects: the spawn functions that pack their arguments into an object's parameters, and small helpers. The effect
 // handlers themselves are still the original ones.
 #include "re/hook.h"
+#include "camera/camera.h"
 #include "main/sfx.h"
 #include "main/sfx_local.h"
 #include "main/object.h"
@@ -10,9 +11,8 @@
 
 #include <string.h>
 
-#define g_Unk_54310c RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround RE_GLOBAL(0x0054310C, u8)
 
-RE_FUNC(0x0044C840, const HalVec3*, __fastcall, Unk_44C840, (u32 camera));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* hit, f32 x, f32 z));
 
@@ -40,13 +40,13 @@ RE_HOOK(0x004D3470, Sfx_SpawnFlashDefault);
 void __fastcall Sfx_SendMsg9(u32 id)
 {
     if (id != 0xFFFF)
-        msg_SendToList(id, 9, NULL);
+        msg_SendToList(id, MSG_RELEASE, NULL);
 }
 RE_HOOK(0x004D4520, Sfx_SendMsg9);
 
 x87_ret __fastcall Sfx_DistanceToView(const HalVec3* pos)
 {
-    const HalVec3* view = Unk_44C840(0);
+    const HalVec3* view = &Camera_Get(0)->body.frame.pos;
     HalVec3 d;
     d.x = (f32)((double)pos->x - view->x);
     d.y = (f32)((double)pos->y - view->y);
@@ -73,7 +73,7 @@ void __thiscall Sfx_SpawnBigExplosion(const HalVec3* pos, f32 size)
     Sfx_SpawnExplosionFlash(3, pos, NULL, color, (f32)((double)size * 0.1f), wide, wide, (f32)((double)size * 0.37f));
     Sfx_SpawnExplosionFlash(1, pos, NULL, color, (f32)((double)size * 0.15f), (f32)((double)size * 1.5f),
                             (f32)((double)size * 0.5f), wide);
-    if (g_Unk_54310c != 0)
+    if (g_HasGround != 0)
         Terrain_Height(NULL, pos->x, pos->z);
 }
 RE_HOOK(0x004D7DC0, Sfx_SpawnBigExplosion);
