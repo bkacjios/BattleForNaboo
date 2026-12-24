@@ -501,7 +501,7 @@ RE_HOOK(0x004DE060, Dsphere_Handler);
 // A ripple on the sphere towards the hit of a damage message. 0 without a hit or a free slot.
 u8 __fastcall Dsphere_AddRipple(u8* slots, const HalVec3* center, f32 radius, const DamageMsg* damage)
 {
-    const ShotHit* hit = damage->hit;
+    const CollideHit* hit = damage->hit;
     if (hit == NULL)
         return 0;
     int left = 4;

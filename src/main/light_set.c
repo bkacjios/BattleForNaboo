@@ -28,7 +28,6 @@ void __fastcall Terrain_AddLight(const GroundLight* light);
 // ghidra: off
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 // ghidra: on
-RE_FUNC(0x0045A8E0, void, __fastcall, StaticActor_Shade, (LevelActor* actor, const HalVec3* pos, u16 sector));
 
 static f32 Min1(long double v)
 {

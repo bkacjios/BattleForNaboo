@@ -414,7 +414,7 @@ RE_HOOK(0x0046D5D0, Scenery_BigBurst);
 void __fastcall Scenery_HitSparks(const DamageMsg* damage)
 {
     u8 colour[4] = { 0, 0xff, 0, 0xff };
-    const ShotHit* hit = damage->hit;
+    const CollideHit* hit = damage->hit;
     Explosion_SpawnDouble(&hit->pos, colour, 0.01f);
     long double distance = Sfx_DistanceToView(&hit->pos);
     f32 size = 1.0f;

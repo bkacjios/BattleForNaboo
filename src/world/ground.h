@@ -1,29 +1,10 @@
 // Sweeps against the obstacles that stand on the ground: oriented boxes, listed per map cell.
 // ghidra: 113
 #pragma once
+#include "ai/static_actor.h"
 #include "hal/hal.h"
 #include "re/hook.h"
 #include "world/move.h"
-
-// One box of an obstacle.
-typedef struct ObstacleBox {
-    HalVec3 center;             /* +0x00 */
-    HalVec3 half;               /* +0x0c half sizes along the axes */
-    HalVec3 axis[3];            /* +0x18 */
-} ObstacleBox;                  /* 0x3c */
-RE_LAYOUT(ObstacleBox, 0x3c);
-
-// A record of the obstacle table at 0x5499AC, the same as StaticActor.
-typedef struct Obstacle {
-    HalVec3 pos;                /* +0x00 of the bounding sphere */
-    f32 radius2;                /* +0x0c */
-    ModelDef* model;        /* +0x10 */
-    u16 room;                   /* +0x14 */
-    u8 flags;                   /* +0x16 bit 0: solid */
-    u8 condition;               /* +0x17 0 = always: a level flag or, from 0x80, a player count; set = gone */
-    u32 shapes;                 /* +0x18 */
-} Obstacle;                     /* 0x1c */
-RE_LAYOUT32(Obstacle, 0x1c);
 
 // A cell of the ground map: 4 x 4 squares.
 typedef struct MapCell {

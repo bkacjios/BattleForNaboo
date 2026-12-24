@@ -93,11 +93,11 @@ u32 __fastcall Sfx_SpawnSpriteDefault(const HalVec3* pos, u32 unused, f32 startS
 }
 RE_HOOK(0x004D8300, Sfx_SpawnSpriteDefault);
 
-// The point at t along the normal of a ShotHit, or the given point without one.
+// The point at t along the normal of a CollideHit, or the given point without one.
 void __fastcall Sfx_PointOnRay(const void* hit, const HalVec3* fallback, HalVec3* out, f32 t)
 {
     if (hit != NULL) {
-        const ShotHit* h = hit;
+        const CollideHit* h = hit;
         out->x = (f32)((double)t * h->normal.x + h->pos.x);
         out->y = (f32)((double)t * h->normal.y + h->pos.y);
         out->z = (f32)((double)t * h->normal.z + h->pos.z);

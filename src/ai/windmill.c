@@ -151,7 +151,7 @@ void __fastcall LevelWindmill_Break(const HalVec3* pos, ModelInst* inst, u32 pie
 RE_HOOK(0x00468110, LevelWindmill_Break);
 
 // The burst where a shot hit.
-void __fastcall LevelWindmill_HitBurst(GameObj* obj, const ShotHit* hit)
+void __fastcall LevelWindmill_HitBurst(GameObj* obj, const CollideHit* hit)
 {
     if (hit == NULL)
         return;

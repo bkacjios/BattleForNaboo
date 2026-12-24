@@ -83,6 +83,7 @@ RE_VAR(0x00555F28, MenuAnim*, g_Anims);
 RE_VAR_DEF(0x00555F28, 4, MenuAnim*, g_Anims);
 #define g_LineCount         RE_GLOBAL(0x00555F38, u32)
 RE_VAR(0x00555F40, const MenuLine*, g_Lines);
+RE_VAR_DEF(0x00555F40, 4, const MenuLine*, g_Lines);
 #define g_SliderMaterial    RE_GLOBAL(0x00555F44, u16)
 RE_VAR(0x00555F3C, u8*, g_PictureBuffer);   // colours of a tile, at 0x800 its alpha
 RE_VAR(0x00555F48, HalBitmap*, g_ScreenOverlay);

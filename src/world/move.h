@@ -6,7 +6,7 @@
 #include "main/model.h"
 #include "main/object.h"
 
-// What was hit: CollideHit and ShotHit.
+// What was hit: CollideHit.type
 enum { HITTYPE_NONE = 0, HITTYPE_LEVEL = 1 /* the ground or a room */, HITTYPE_STATIC = 2, HITTYPE_WATER = 3, HITTYPE_OBJECT = 4 };
 
 
@@ -16,7 +16,7 @@ typedef struct SphereHit {
     HalVec3 point;              /* +0x04 */
     HalVec3 normal;             /* +0x10 */
     f32 t;                      /* +0x1c */
-    f32 unk_20;                 /* +0x20 square root of the distance to the point */
+    f32 dist;                 /* +0x20 square root of the distance to the point */
 } SphereHit;
 RE_LAYOUT(SphereHit, 0x24);
 

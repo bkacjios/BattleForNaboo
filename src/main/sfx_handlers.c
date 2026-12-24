@@ -1337,7 +1337,7 @@ RE_HOOK(0x004D8750, Sfx_GetTopFace);
 // Glow and marks where something hits a surface. damage: a DamageMsg.
 void __fastcall Sfx_SurfaceBurst(const void* damage)
 {
-    const ShotHit* hit = ((const DamageMsg*)damage)->hit;
+    const CollideHit* hit = ((const DamageMsg*)damage)->hit;
     if (hit == NULL)
         return;
     ObjBody body;

@@ -7,6 +7,7 @@
 #include "main/model.h"
 #include "main/room.h"
 #include "main/frame.h"
+#include "main/hangar.h"
 #include "main/score.h"
 #include "main/shadows.h"
 #include "gsys/input.h"
@@ -36,8 +37,6 @@ RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_FallExploded     RE_GLOBAL(0x0054C9C0, u8)     // the falling craft has exploded
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_CraftModelName RE_ARRAY(0x0052B7C0, u32)     // strings by craft type
-#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, u32)     // [2] with the cheat: any level, level 5
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x00455610, void, __cdecl, Sound_SnapListener, (void));
@@ -255,10 +254,10 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     s32 sound = -1;
     obj->mem = v;
     obj->frame = &v->body.frame;
-    const u32 name = (g_OptionFlags & 0x80000) && c->craftType == CRAFT_GIAN ? g_CraftModelAlt[g_StartLevel == 5]
+    const char* const name = (g_OptionFlags & 0x80000) && c->craftType == CRAFT_GIAN ? g_CraftModelAlt[g_StartLevel == 5]
                                                               : g_CraftModelName[c->craftType];
-    Actor_LoadCraftModel(RE_IMAGE_PTR(name));
-    ModelInst* inst = Model_CreateInst(RE_IMAGE_PTR(name), NULL);
+    Actor_LoadCraftModel(name);
+    ModelInst* inst = Model_CreateInst(name, NULL);
     v->inst = inst;
     obj->inst = inst;
     inst = v->inst;
@@ -840,12 +839,12 @@ void __thiscall Players_Damage(Players* p, u32 n, DamageMsg* msg)
         return;
     }
     v->shield = (f32)(v->shield - (long double)(s32)msg->damage);
-    const ShotHit* hit = msg->hit;
+    const CollideHit* hit = msg->hit;
     if (hit && msg->kind >= 0xe && !(v->speed < c->cruiseSpeed)) {
-        if (hit->kind == HITTYPE_STATIC) {
+        if (hit->type == HITTYPE_STATIC) {
             msg->sound = 0x63;
             Players_Rumble(p, n, 7);
-        } else if (hit->kind == HITTYPE_OBJECT) {
+        } else if (hit->type == HITTYPE_OBJECT) {
             Players_Rumble(p, n, 7);
             msg->sound = 0x63;
         }
@@ -864,11 +863,11 @@ void __thiscall Players_Damage(Players* p, u32 n, DamageMsg* msg)
     if (!(v->shield > 0.0f)) {
         hit = msg->hit;
         if (hit) {
-            if ((c->statusFlags & CRAFTST_FLIES) && hit->kind == HITTYPE_STATIC) {
+            if ((c->statusFlags & CRAFTST_FLIES) && hit->type == HITTYPE_STATIC) {
                 Players_Kill(p, n, CRAFTDEATH_SCENERY, hit);
                 return;
             }
-            if (g_HasGround && (c->statusFlags & CRAFTST_GROUND) && hit->kind == HITTYPE_WATER) {
+            if (g_HasGround && (c->statusFlags & CRAFTST_GROUND) && hit->type == HITTYPE_WATER) {
                 Players_Kill(p, n, CRAFTDEATH_GROUND, hit);
                 return;
             }

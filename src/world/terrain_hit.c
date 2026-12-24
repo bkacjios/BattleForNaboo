@@ -18,7 +18,7 @@ RE_VAR(0x00543124, const u16*, g_CellLists);
 #define g_MapOriginX    RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginY    RE_GLOBAL(0x00543138, f32)
 #define g_MapOriginZ    RE_GLOBAL(0x0054313C, f32)
-RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+RE_VAR(0x005499AC, const StaticActor*, g_StaticTable);
 RE_VAR(0x00549F30, const s8*, g_QueryHeights);
 RE_VAR_DEF(0x00549F30, 4, const s8*, g_QueryHeights);
 #define g_QueryStride   RE_GLOBAL(0x00549F34, s32)
@@ -141,7 +141,7 @@ test:
 }
 RE_HOOK(0x00475790, Terrain_HitSquare);
 
-static inline u8 Obstacle_IsGone(const Obstacle* o)
+static inline u8 Obstacle_IsGone(const StaticActor* o)
 {
     const u32 c = o->condition;
     if (c == 0)
@@ -169,7 +169,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
         for (s32 k = 1; k <= g_CellLists[list]; k++) {
             const u16 entry = g_CellLists[list + k];
             const u32 index = entry & 0xfff;
-            const Obstacle* o = &g_StaticTable[index];
+            const StaticActor* o = &g_StaticTable[index];
             if (entry & came || !(o->flags & 1) || Obstacle_IsGone(o))
                 continue;
             if (!Ray_HitsSphere(&o->pos.x, pos, move))

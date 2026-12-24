@@ -24,5 +24,5 @@ RE_CHECK_LAYOUT32(__builtin_offsetof(LevelWindmill, emitterOn) == 0x8c, "LevelWi
 
 u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall LevelWindmill_Break(const HalVec3* pos, ModelInst* inst, u32 pieces, u32 byPlayer);
-void __fastcall LevelWindmill_HitBurst(GameObj* obj, const ShotHit* hit);
+void __fastcall LevelWindmill_HitBurst(GameObj* obj, const CollideHit* hit);
 void __fastcall LevelWindmill_Sound(LevelWindmill* m, const ObjBody* body, const FxUpdate* u);

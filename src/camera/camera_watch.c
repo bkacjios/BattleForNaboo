@@ -6,7 +6,7 @@
 #include "world/ground.h"
 
 #define g_CraftTime        RE_GLOBAL(0x00543100, u32)
-RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+RE_VAR(0x005499AC, const StaticActor*, g_StaticTable);
 #define g_StaticActorTable g_StaticTable
 
 // Sweeps a sphere through the rooms, but not against the object skipId.

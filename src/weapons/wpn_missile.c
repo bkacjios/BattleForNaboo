@@ -403,10 +403,10 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
         b.frame.pos = owner->frame->pos;
         const ModelInst* ownerInst = owner->inst;
         m->inst->room = ownerInst->room;
-        ShotHit hit;
+        CollideHit hit;
         u32 hitId;
         if (Shot_Sweep(ownerInst->room, &b, 1.0f, obj->id, m->ownerId, g_HitList, &hitId, 0xff, &hit)) {
-            m->inst->room = hit.room;
+            m->inst->room = hit.inRoom;
             m->type &= 0xff1f;
             m->life = 0.0f;
             m->age = 0.0f;
@@ -418,7 +418,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
             m->body.frame.pos.x = hal_Rounded((long double)back.x + m->body.frame.pos.x);
             m->body.frame.pos.y = hal_Rounded((long double)back.y + m->body.frame.pos.y);
             m->body.frame.pos.z = hal_Rounded((long double)back.z + m->body.frame.pos.z);
-            if (hit.kind != SHOTHIT_SCENERY && hit.kind != SHOTHIT_OBJECT) {
+            if (hit.type != HITTYPE_STATIC && hit.type != HITTYPE_OBJECT) {
                 m->type |= MISF_HIT;
                 Explosion_Spawn(&m->body.frame.pos, 1, 0.01f, 0, 0xffffffff);
                 return;
@@ -431,7 +431,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
             msg.damage = m->damage;
             msg.force = m->body.vel;
             msg.hit = &hit;
-            if (hit.kind == SHOTHIT_SCENERY) {
+            if (hit.type == HITTYPE_STATIC) {
                 StaticActor_DamageFromHit(&msg);
                 m->type |= MISF_SCENERY;
             } else if (hitId != 0xffff) {
@@ -439,7 +439,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
             }
             return;
         }
-        m->inst->room = hit.room;
+        m->inst->room = hit.inRoom;
     }
 
     s32 type = (s16)m->type;
@@ -532,11 +532,11 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
         }
     }
 
-    ShotHit hit;
+    CollideHit hit;
     u32 hitId;
     HalVec3* pos = &m->body.frame.pos;
     if (Shot_Sweep(m->inst->room, &m->body, dt, obj->id, m->ownerId, g_HitList, &hitId, 0xff, &hit)) {
-        if (hit.kind == SHOTHIT_SCENERY || hit.kind == SHOTHIT_OBJECT) {
+        if (hit.type == HITTYPE_STATIC || hit.type == HITTYPE_OBJECT) {
             if (m->ownerId != 0xffff && IsPlayerId(m->ownerId))
                 g_PlayerHits++;
             *pos = hit.pos;
@@ -550,7 +550,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
             msg.force.x = hal_Rounded((long double)m->body.vel.x + m->body.vel.x);
             msg.force.y = hal_Rounded((long double)m->body.vel.y + m->body.vel.y);
             msg.force.z = hal_Rounded((long double)m->body.vel.z + m->body.vel.z);
-            if (hit.kind != SHOTHIT_OBJECT)
+            if (hit.type != HITTYPE_OBJECT)
                 StaticActor_DamageFromHit(&msg);
             else if (hitId != 0xffff)
                 msg_SendToList(hitId, 5, &msg);
@@ -573,7 +573,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
     pos->x = hal_Rounded((long double)dt * m->body.vel.x + pos->x);
     pos->y = hal_Rounded((long double)dt * m->body.vel.y + pos->y);
     pos->z = hal_Rounded((long double)dt * m->body.vel.z + pos->z);
-    m->inst->room = hit.room;
+    m->inst->room = hit.inRoom;
     if (g_HasGround) {
         long double h = Ground_Height(pos, m->inst->room, 0);
         if (!(h > pos->y)) {
@@ -680,7 +680,7 @@ s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)
         if (m->type == 10) {
             const DamageMsg* hit = data;
             if (hit->hit != NULL)
-                Explosion_Spawn(&((const ShotHit*)hit->hit)->pos, 1, 0.4f, 0, 0xffffffff);
+                Explosion_Spawn(&((const CollideHit*)hit->hit)->pos, 1, 0.4f, 0, 0xffffffff);
             Sfx_PlayAt(&m->body.frame.pos, 0x3e);
             if (hit->sourceId != 0xffff)
                 Obj_Delete(hit->sourceId);

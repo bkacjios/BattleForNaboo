@@ -3,7 +3,7 @@
 #include "sound/sound.h"
 
 #include "camera/camera.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "hal/hal.h"
 #include "main/hal_helper.h"
@@ -11,7 +11,6 @@
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 RE_FUNC(0x004C6D70, void, __cdecl, Options_ApplyVolumes, (void));
-RE_FUNC(0x00488FF0, x87_ret, __fastcall, Players_GetExtent, (u32 n));
 
 typedef struct SongSlot {
     u32 id;                     // 0xffffffff is free
@@ -28,7 +27,7 @@ typedef struct SongInfo {
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_GameConfig        RE_ARRAY(0x0054C700, CraftVars*)
+
 
 #define SONG_SLOTS 16
 
@@ -342,7 +341,7 @@ RE_HOOK(0x00455720, Sound_UpdateReverb);
 // Gives the player's craft's engine sound the reverb (first level only).
 void __fastcall Sound_ReverbOnCraft(u32 player)
 {
-    const CraftVars* vars = player < 2 ? g_GameConfig[player] : NULL;
+    const CraftVars* vars = player < 2 ? g_PlayerCraft[player] : NULL;
     const CraftObj* craft = vars->obj;
     if (craft->emitterOn != 0 && g_StartLevel == 1) {
         u8 reverb = g_Reverb;

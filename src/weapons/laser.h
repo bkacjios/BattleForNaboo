@@ -56,7 +56,7 @@ typedef struct LaserModifyMsg {
     f32 coneDeg;                /* +0x14 */
 } LaserModifyMsg;
 
-void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt);
+void __fastcall Laser_Impact(GameObj* obj, const CollideHit* hit, f32 dt);
 // ghidra: off
 void __thiscall Laser_Home(LaserVars* v, f32 dt);
 // ghidra: on

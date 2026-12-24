@@ -15,17 +15,13 @@
 #define g_MapOriginX      RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ      RE_GLOBAL(0x0054313C, f32)
 #define g_HitList       RE_GLOBAL(0x005430EC, ObjId)
-RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+RE_VAR(0x005499AC, const StaticActor*, g_StaticTable);
 RE_VAR(0x0054C558, Players, g_Players);
 #define g_Obstacles g_StaticTable
 
-RE_FUNC(0x00457090, u8, __fastcall, StaticActors_HitSegment, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
-RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, u32 flags));
+RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 flags));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
-        (u32 room, const HalVec3* pos, const HalVec3* move, ShotHit* hit, u32 flags));
-RE_FUNC(0x0045A4A0, u32, __fastcall, StaticActor_First, (u32* next));
-RE_FUNC(0x0045A4F0, u32, __fastcall, StaticActor_Next, (u32* next));
-RE_FUNC(0x0045A270, void, __fastcall, StaticActor_Damage, (u32 id, DamageMsg* msg));
+        (u32 room, const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 flags));
 
 static inline void ScaleVec(HalVec3* v, f32 t)
 {
@@ -37,7 +33,7 @@ static inline void ScaleVec(HalVec3* v, f32 t)
 // Moves a shot for dt seconds. flags: 0x20 the level, 0x40 the scenery, 0x80 the objects of `list` except the two
 // given. Returns whether something is in the way; out gets the nearest, hitId the object.
 u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32 ignore2, ObjId list, u32* hitId,
-                         u32 flags, ShotHit* out)
+                         u32 flags, CollideHit* out)
 {
     const u8* visible = NULL;
     if (g_LevelHasRooms && (u16)room != 0xffff)
@@ -51,12 +47,12 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
     move.z = hal_Rounded(mz);
     if ((mz * move.z + (long double)move.y * move.y) + (long double)move.x * move.x <= 1e-07f) {
         if (out != NULL)
-            out->room = (u16)room;
+            out->inRoom = (u16)room;
         return 0;
     }
     *hitId = 0xffff;
-    ShotHit world = { 0 };
-    world.objId = 0xffff;
+    CollideHit world = { 0 };
+    world.object = 0xffff;
     u16 endRoom = (u16)room;
     f32 scale = 1.0f;           // how much of the move is left
 
@@ -69,14 +65,14 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
                 if (!(world.t > 0.0f))
                     goto clamp;
             }
-            endRoom = world.room;
+            endRoom = world.inRoom;
         }
         if ((flags & 0x40) && StaticActors_HitSegment(&pos, &move, &world, 1.0f))
             goto scenery;
     } else if (!g_HasGround) {
         if (!(flags & 0x60))
             goto objects;
-        if (g_StartLevel == 0x10 && CollideMesh_SweepSphere(&pos, &move, 0.1f, (CollideHit*)&world, 0x3F800000)) {
+        if (g_StartLevel == 0x10 && CollideMesh_SweepSphere(&pos, &move, 0.1f, &world, 0x3F800000)) {
             ScaleVec(&move, world.t);
             found = 1;
             scale = world.t;
@@ -105,7 +101,7 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
 
 scenery:
     ScaleVec(&move, world.t);
-    world.kind = SHOTHIT_SCENERY;
+    world.type = HITTYPE_STATIC;
     found = 1;
     world.t = hal_Rounded((long double)world.t * scale);
     scale = world.t;
@@ -149,7 +145,7 @@ objects:
         f32 best = 2.0f;
         u32 bestId = 0xffff;
         u8 hitObject = 0;
-        ShotHit nearest;
+        CollideHit nearest;
 
         u32 next;
         for (ObjId id = List_First(list, &next); id != 0xffff; id = List_Next(&next)) {
@@ -179,9 +175,9 @@ objects:
             if (!Model_RayTest(inst, &pos, &move, (ModelHit*)out, 1.0f) || !(out->t < best))
                 continue;
             u8 atStart = out->t == 0.0f;
-            out->objId = obj->id;
+            out->object = obj->id;
             best = out->t;
-            out->kind = SHOTHIT_OBJECT;
+            out->type = HITTYPE_OBJECT;
             nearest = *out;
             bestId = id;
             hitObject = 1;
@@ -194,7 +190,7 @@ objects:
         } else {
             *out = world;
         }
-        out->room = endRoom;
+        out->inRoom = endRoom;
         *hitId = bestId;
         return found || hitObject;
     }
@@ -202,7 +198,7 @@ objects:
 done:
     if (out != NULL) {
         *out = world;
-        out->room = endRoom;
+        out->inRoom = endRoom;
     }
     return found;
 }
@@ -254,7 +250,7 @@ void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 ski
     }
 
     for (u32 id = StaticActor_First(&next); id != 0xffff; id = StaticActor_Next(&next)) {
-        const Obstacle* rec = &g_Obstacles[id & 0xffff];
+        const StaticActor* rec = &g_Obstacles[id & 0xffff];
         const HalVec3* at = &rec->pos;
         long double dx = (long double)pos->x - at->x;
         long double dy = (long double)pos->y - at->y;

@@ -163,7 +163,7 @@ RE_HOOK(0x004D83D0, Sfx_RandomSurfacePointEx);
 void __fastcall Sfx_DamageEffect(const void* damage, u32 type)
 {
     const DamageMsg* msg = damage;
-    const ShotHit* hit = msg->hit;
+    const CollideHit* hit = msg->hit;
     if (hit == NULL)
         return;
     HalVec3 point;
@@ -219,7 +219,7 @@ void __fastcall Sfx_DamageEffect(const void* damage, u32 type)
     f32 reach = hal_Rounded(wide);
     if (wide < least)
         reach = least;
-    body.frame.pos = ((const ShotHit*)msg->hit)->pos;
+    body.frame.pos = ((const CollideHit*)msg->hit)->pos;
     Explosion_SpawnPair(&body.frame.pos, color, hal_Rounded((long double)reach * 0.02f),
                         hal_Rounded((long double)reach * 0.04f));
     Explosion_SpawnDouble(&body.frame.pos, color, hal_Rounded((long double)reach * 0.005f));

@@ -91,7 +91,7 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
 
     GameObj* owner = Obj_Get(v->ownerId);
     u32 hitId;
-    ShotHit hit;
+    CollideHit hit;
     if (!g_LevelHasRooms && !(lowType && g_HasGround)) {
         v->room = 0xffff;
     } else {
@@ -108,7 +108,7 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
             Obj_Delete(obj->id);
             return 1;
         }
-        v->room = hit.room;
+        v->room = hit.inRoom;
     }
     if (type == 1 || type == 2 || type == 4)
         v->flags |= LASERF_HOMING;
@@ -121,10 +121,10 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
     v->life = life;
     if (type != 4 && type != 5 &&
         Shot_Sweep(v->room, &v->body, life, obj->id, v->ownerId, g_HitList, &hitId, 0x47f, &hit)) {
-        if (hit.kind == SHOTHIT_SCENERY) {
-            v->sceneryId = hit.unk_02;
+        if (hit.type == HITTYPE_STATIC) {
+            v->sceneryId = hit.room;
             v->flags |= LASERF_SCENERY;
-        } else if (hit.kind == 3) {
+        } else if (hit.type == 3) {
             v->flags |= LASERF_HIT_3;
         } else {
             v->flags |= LASERF_HIT;
@@ -139,7 +139,7 @@ static s32 Laser_Update(GameObj* obj, LaserVars* v, const LaserUpdate* u)
 {
     f32 dt = u->seconds;
     u32 hitId;
-    ShotHit hit;
+    CollideHit hit;
     Laser_Home(v, dt);
 
     u8 running = 1;
@@ -156,7 +156,7 @@ static s32 Laser_Update(GameObj* obj, LaserVars* v, const LaserUpdate* u)
                 if (v->flags & LASERF_HIT_3) {
                     u32 mask = v->type == 4 || v->type == 5 ? 0x4ff : 0x9f;
                     if (Shot_Sweep(v->room, &was, 0.3f, obj->id, v->ownerId, g_HitList, &hitId, mask, &hit) &&
-                        hit.kind == SHOTHIT_OBJECT)
+                        hit.type == HITTYPE_OBJECT)
                         Laser_Impact(obj, &hit, dt);
                 }
             }
@@ -186,8 +186,8 @@ static s32 Laser_Update(GameObj* obj, LaserVars* v, const LaserUpdate* u)
     u32 mask = v->type == 4 || v->type == 5 ? 0x4ff : 0x9f;
     if (g_LevelHasRooms)
         mask |= 0x20;
-    if (Shot_Sweep(v->room, &v->body, dt, obj->id, v->ownerId, g_HitList, &hitId, mask, &hit) && hit.kind != 1 &&
-        hit.kind != 3) {
+    if (Shot_Sweep(v->room, &v->body, dt, obj->id, v->ownerId, g_HitList, &hitId, mask, &hit) && hit.type != 1 &&
+        hit.type != 3) {
         Laser_Impact(obj, &hit, dt);
         long double dx = (long double)v->body.frame.pos.x - hit.pos.x;
         long double dy = (long double)v->body.frame.pos.y - hit.pos.y;
@@ -228,15 +228,15 @@ static s32 Laser_Update(GameObj* obj, LaserVars* v, const LaserUpdate* u)
 }
 
 // What happens at the end of a bolt. Without a hit given, the path ahead is swept once more.
-void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
+void __fastcall Laser_Impact(GameObj* obj, const CollideHit* hit, f32 dt)
 {
     LaserVars* v = obj->mem;
-    ShotHit found;
+    CollideHit found;
     if (hit == NULL) {
         u32 hitId;
         if (Shot_Sweep(v->room, &v->body, hal_Rounded((long double)dt + 1.0f), 0xffff, v->ownerId, g_HitList, &hitId,
                        0x45f, &found)) {
-            v->room = found.room;
+            v->room = found.inRoom;
         } else {
             f32 x = hal_Rounded((long double)dt * v->body.vel.x);
             f32 y = hal_Rounded((long double)dt * v->body.vel.y);
@@ -245,7 +245,7 @@ void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
             found.pos.y = hal_Rounded((long double)y + v->body.frame.pos.y);
             found.pos.z = hal_Rounded((long double)z + v->body.frame.pos.z);
             found.normal = v->body.frame.fwd;
-            found.kind = 1;
+            found.type = 1;
         }
         hit = &found;
     }
@@ -259,22 +259,22 @@ void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
     msg.hit = (void*)hit;
     msg.sound = -1;
 
-    if (hit->kind == 1 || hit->kind == 3) {
+    if (hit->type == 1 || hit->type == 3) {
         ObjBody at = v->body;
         at.frame.pos = hit->pos;
         at.vel = (HalVec3){ 0.0f, g_HasGround ? -5.0f : -0.01f, 0.0f };
         const ModelInst* inst = obj->inst;
         u16 room = inst != NULL ? inst->room : 0xffff;
-        Sfx_SpawnImpact(&hit->pos, &obj->frame->fwd, v->ownerId, hit->kind, room, &at);
+        Sfx_SpawnImpact(&hit->pos, &obj->frame->fwd, v->ownerId, hit->type, room, &at);
         Sfx_PlayAt(&v->body.frame.pos, 0x39);
         return;
     }
-    if (hit->kind == SHOTHIT_SCENERY) {
+    if (hit->type == HITTYPE_STATIC) {
         msg.sound = 0x26;
         StaticActor_DamageFromHit(&msg);
-    } else if (hit->kind == SHOTHIT_OBJECT) {
+    } else if (hit->type == HITTYPE_OBJECT) {
         msg.sound = 0x26;
-        msg_SendToList(hit->objId, 5, &msg);
+        msg_SendToList(hit->object, 5, &msg);
     } else {
         return;
     }

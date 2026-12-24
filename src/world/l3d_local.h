@@ -43,7 +43,7 @@ RE_VAR(0x0054C528, SpawnNode*, g_SpawnNodes);
 #define g_SingleLevelTextures        RE_GLOBAL(0x00543419, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)      // the number of the cutscene + 1
 #define c_Skipping          RE_GLOBAL(0x0055B718, u8)      // the cutscene is being skipped
-RE_VAR(0x005499AC, Obstacle*, g_StaticTable);     // by object index
+RE_VAR(0x005499AC, StaticActor*, g_StaticTable);     // by object index
 #define g_Obstacles g_StaticTable
 RE_VAR(0x0054C558, Players, g_Players);
 #define g_PlayerCraft       g_Players.craft[0]

@@ -86,6 +86,8 @@ def main():
                 words[at] = "re_image+%#x%s" % (to - START, base)
                 for start, end, name in moved:
                     if start <= to < end:       # a table of the original's leads to a C variable
+                        if any(a <= at < b for a, b, _ in moved):   # a link inside the variables' old places: dead data
+                            break
                         if to != start:
                             sys.exit("pointer at %#x to %#x, inside the variable %s (RE_VAR_DEF)" % (at, to, name))
                         words[at] = ("" if elf else "_") + name + base

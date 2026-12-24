@@ -39,6 +39,14 @@ typedef struct SceneryActor {
 } SceneryActor;
 RE_LAYOUT(SceneryActor, 0x8c);
 
+// One box of an obstacle.
+typedef struct ObstacleBox {
+    HalVec3 center;             /* +0x00 */
+    HalVec3 half;               /* +0x0c half sizes along the axes */
+    HalVec3 axis[3];            /* +0x18 */
+} ObstacleBox;                  /* 0x3c */
+RE_LAYOUT(ObstacleBox, 0x3c);
+
 typedef struct StaticActor {
     HalVec3 pos;                /* +0x00 centre of the bounding sphere */
     f32 radius2;                /* +0x0c */

@@ -89,7 +89,7 @@ void __fastcall Searchlight_Explode(const HalVec3* pos, ModelInst* inst, u32 unu
 RE_HOOK(0x004F01B0, Searchlight_Explode);
 
 // Sparks where a shot struck.
-void __fastcall Searchlight_Sparks(GameObj* obj, const ShotHit* hit)
+void __fastcall Searchlight_Sparks(GameObj* obj, const CollideHit* hit)
 {
     if (hit != NULL) {
         const ModelInst* inst = obj->inst;

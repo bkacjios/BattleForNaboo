@@ -8,7 +8,7 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
-RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+RE_VAR(0x005499AC, const StaticActor*, g_StaticTable);
 #define g_Obstacles g_StaticTable
 RE_VAR(0x0054C558, Players, g_Players);
 #define g_PlayersObj      ((void*)&g_Players)
@@ -325,7 +325,7 @@ u8 __fastcall Segment_HitSphere(const HalVec3* from, const HalVec3* center, f32 
     if (d2 <= r2) {
         if (out != NULL) {
             out->point = *from;
-            out->unk_20 = 0.0f;
+            out->dist = 0.0f;
             out->t = 0.0f;
             out->normal = d;
             hal_VecNormalize(&out->normal);
@@ -363,7 +363,7 @@ u8 __fastcall Segment_HitSphere(const HalVec3* from, const HalVec3* center, f32 
     if (out != NULL) {
         out->point = p;
         out->t = t;
-        out->unk_20 = hal_Rounded(__builtin_sqrtl(len));
+        out->dist = hal_Rounded(__builtin_sqrtl(len));
         out->normal = Subtracted(&p, center);
         hal_VecNormalize(&out->normal);
     }

@@ -70,7 +70,7 @@ static const EngineSet* EngineSet_Get(u32 index)
         for (u32 i = 0; i < ENGINE_SETS; i++) {
             sets[i].count = s[i].count;
             if (s[i].count != 0)
-                sets[i].nozzles = &nozzles[(s[i].nozzles - 0x0051B978) / sizeof(EngineNozzleFile)];
+                sets[i].nozzles = &nozzles[(const EngineNozzleFile*)RE_IMAGE_PTR(s[i].nozzles) - n];
         }
     }
     return &sets[index];

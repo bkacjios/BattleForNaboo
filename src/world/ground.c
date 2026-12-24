@@ -4,7 +4,7 @@
 #include "ai/ai.h"
 #include "world/ground.h"
 
-RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+RE_VAR(0x005499AC, const StaticActor*, g_StaticTable);
 RE_VAR(0x00543124, const u16*, g_CellLists);   // at a cell's index: the count, then the entries
 RE_VAR_DEF(0x00543124, 4, const u16*, g_CellLists);
 #define g_MapScaleX       RE_GLOBAL(0x00543128, f32)
@@ -13,7 +13,6 @@ RE_VAR_DEF(0x00543124, 4, const u16*, g_CellLists);
 #define g_MapOriginZ      RE_GLOBAL(0x0054313C, f32)
 #define g_LevelFlags      RE_ARRAY(0x00543110, u32)            // [4]
 
-RE_FUNC(0x0045A570, s32, __fastcall, StaticActor_GetBoxes, (u32 index, const ObstacleBox** out));
 
 // Which way the map walk left a cell; a list entry with that bit was already tested in the cell before.
 enum { WALK_XNEG = 0x2000, WALK_ZNEG = 0x4000, WALK_XPOS = 0x8000, WALK_ZPOS = 0x1000 };
@@ -233,7 +232,7 @@ static inline u8 Box_Sweep(const ObstacleBox* box, const HalVec3* from, const Ha
     return 1;
 }
 
-static inline bool Obstacle_Present(const Obstacle* ob)
+static inline bool Obstacle_Present(const StaticActor* ob)
 {
     if (!(ob->flags & 1))
         return false;
@@ -304,7 +303,7 @@ static inline void SetNormal(const ObstacleBox* box, const HalVec3* step, const 
 u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT,
                              CollideHit* hit, u32 mask)
 {
-    const Obstacle* ob = &g_StaticTable[index];
+    const StaticActor* ob = &g_StaticTable[index];
     if (!Obstacle_Present(ob))
         return 0;
     long double dx = (long double)from->x - ob->pos.x;
@@ -355,7 +354,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
         for (s32 n = 1; n <= g_CellLists[list]; n++) {
             u16 entry = g_CellLists[list + n];
             u32 index = entry & 0xFFF;
-            const Obstacle* ob = &g_StaticTable[index];
+            const StaticActor* ob = &g_StaticTable[index];
             if (entry & walked)
                 continue;
             if (!Obstacle_Present(ob))

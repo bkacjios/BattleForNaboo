@@ -162,8 +162,8 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
         body.frame.up = (HalVec3){ 0.0f, 1.0f, 0.0f };
         body.vel = b->vel;
         u32 hitId = 0xffff;
-        ShotHit hit;
-        if (Shot_Sweep(0xffff, &body, dt, obj->id, b->ownerId, g_HitList, &hitId, 0xdf, &hit) && hit.kind != 1) {
+        CollideHit hit;
+        if (Shot_Sweep(0xffff, &body, dt, obj->id, b->ownerId, g_HitList, &hitId, 0xdf, &hit) && hit.type != 1) {
             if (b->ownerId != 0xffff && IsPlayerId(b->ownerId))
                 g_PlayerHits++;
             DamageMsg dmg;
@@ -173,7 +173,7 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
             dmg.damage = b->damage;
             dmg.hit = &hit;
             dmg.sound = -1;
-            if (hit.kind == SHOTHIT_SCENERY)
+            if (hit.type == HITTYPE_STATIC)
                 StaticActor_DamageFromHit(&dmg);
             else
                 msg_SendToList(hitId, 5, &dmg);

@@ -13,7 +13,6 @@ typedef u32 (__stdcall* TimeGetTimeFn)(void);
 #define g_Mouse             RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_MenuPressed       RE_ARRAY(0x00555700, u32)
 RE_VAR(0x00555F40, const MenuLine*, g_Lines);
-RE_VAR_DEF(0x00555F40, 4, const MenuLine*, g_Lines);
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_ScreenWidth       RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
