@@ -123,14 +123,6 @@ typedef struct DebrisFx {
     ObjId smoke;            // +5c
 } DebrisFx;
 
-// What the ground and room collision tests fill in.
-typedef struct TerrainHit {
-    u8 unk_00[0x10];
-    HalVec3 normal;         // +10
-    u8 unk_1c[0x18];
-} TerrainHit;               // 0x34, as CollideHit: World_HitRoom fills all of it
-RE_CHECK_LAYOUT(sizeof(TerrainHit) == 0x34, "TerrainHit");
-
 typedef struct WaterSprayFx {
     ObjBody body;
     ModelInst* inst;        // +30 "wtrspray"

@@ -7,6 +7,7 @@
 #include "main/model.h"
 #include "main/random.h"
 #include "main/sfx.h"
+#include "main/collide.h"
 #include "main/sfx_local.h"
 #include "main/sfx_emitters.h"
 #include "main/shadows.h"
@@ -33,7 +34,7 @@ RE_VAR_DEF(0x00559B88, 4, u32*, g_ParticlePal);
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 
-RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (CollideHit* hit, f32 x, f32 z));
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 RE_VAR(0x00558590, const GlowTable*, g_GlowData);
 #define g_GlowColor        RE_ARRAY(0x0054CD30, u8)
@@ -46,7 +47,7 @@ RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (CollideHit* hit
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
-        (u16 room, const HalVec3* pos, const HalVec3* move, TerrainHit* hit, u32 mask));
+        (u16 room, const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 mask));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 
@@ -646,7 +647,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         d->sinceBounce = (f32)((double)dt + d->sinceBounce);
         HalVec3* pos = &d->body.frame.pos;
         HalVec3* vel = &d->body.vel;
-        TerrainHit hit;
+        CollideHit hit;
         u8 bounce = 0;
         if (g_LevelHasRooms) {
             if (d->inst != NULL && d->inst->room != 0xFFFF) {

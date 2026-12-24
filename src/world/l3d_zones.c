@@ -186,7 +186,7 @@ void __fastcall Zone_UpdateList(void* actor, const HalVec3* pos)
         return;
     for (; *list != 0xffffffff; list++) {
         u32 entry = *list;
-        LevelZone* zone = (LevelZone*)g_Level->byId[(entry & 0xffff) - 1];
+        LevelZone* zone = (LevelZone*)g_Level->byId[(s32)(entry & 0xffff) - 1];
         ZoneBlock* block;
         switch (zone->type) {
         case ACTORTYPE_ZONE: block = &zone->blockC; break;
