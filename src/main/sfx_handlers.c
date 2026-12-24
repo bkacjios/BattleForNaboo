@@ -1,5 +1,6 @@
 // The effect objects: expanding shock waves and flashes, sprites, smoke, dust and water.
 #include "world/move.h"
+#include "craft/players.h"
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/frame.h"
@@ -39,7 +40,6 @@ RE_VAR(0x00558590, const GlowTable*, g_GlowData);
 
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_Time             RE_GLOBAL(0x00543040, f32)
-#define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
 RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));

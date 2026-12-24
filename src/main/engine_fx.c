@@ -2,6 +2,7 @@
 #include <string.h>
 #include "re/hook.h"
 #include "camera/camera.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "main/controller.h"
 #include "main/engine_fx.h"
@@ -12,7 +13,6 @@
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074        RE_GLOBAL(0x00543074, u32)         // cheats
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)         // the craft variables of each player
 #define g_Analog            RE_ARRAY(0x0055D888, f32)
 #define k_ForwardAxis       ((const HalVec3*)RE_ADDR(0x00532498))
 
@@ -39,7 +39,45 @@ typedef struct EngineTrail {
 } EngineTrail;                      // 0x24
 RE_CHECK_LAYOUT32(sizeof(EngineTrail) == 0x24, "EngineTrail");
 
-#define g_Trails            ((EngineTrail*)RE_ADDR(0x00558100))
+RE_VAR(0x00558100, EngineTrail [1], g_Trails);
+RE_VAR_DEF(0x00558100, 0x24, EngineTrail [1], g_Trails);
+
+// The sets of the craft types, and one without nozzles that a cheat gives type 2.
+enum { ENGINE_SETS = 13, ENGINE_SET_NONE = 12, ENGINE_NOZZLES = 22 };
+
+// The set in the original's data, or where pointers are not 32 bits, a copy.
+static const EngineSet* EngineSet_Get(u32 index)
+{
+#if UINTPTR_MAX > 0xffffffffu
+    typedef struct EngineNozzleFile {
+        u32 locator;
+        u8 rest[0x18];              // EngineNozzle from flags on
+    } EngineNozzleFile;
+    typedef struct EngineSetFile {
+        u8 count;
+        u8 unk_01[3];
+        u32 nozzles;
+    } EngineSetFile;
+    static EngineSet sets[ENGINE_SETS];
+    static EngineNozzle nozzles[ENGINE_NOZZLES];
+    if (nozzles[0].locator == NULL) {
+        const EngineNozzleFile* n = RE_IMAGE(0x0051B978, EngineNozzleFile);
+        for (u32 i = 0; i < ENGINE_NOZZLES; i++) {
+            nozzles[i].locator = RE_IMAGE_PTR(n[i].locator);
+            memcpy((u8*)&nozzles[i] + offsetof(EngineNozzle, flags), n[i].rest, sizeof n[i].rest);
+        }
+        const EngineSetFile* s = RE_IMAGE(0x0051BBE0, EngineSetFile);
+        for (u32 i = 0; i < ENGINE_SETS; i++) {
+            sets[i].count = s[i].count;
+            if (s[i].count != 0)
+                sets[i].nozzles = &nozzles[(s[i].nozzles - 0x0051B978) / sizeof(EngineNozzleFile)];
+        }
+    }
+    return &sets[index];
+#else
+    return (const EngineSet*)RE_ADDR(0x0051BBE0) + index;
+#endif
+}
 
 // How the flames of one craft type follow its speed.
 typedef struct FlameParams {
@@ -129,8 +167,8 @@ void __fastcall EngineTrail_Init(CraftVars* craft, u8 player, const EngineSet* s
     t->maxSpeed = g_GameConfig->unk_74;
     if (set->count == 0)
         return;
-    t->always = gsys_malloc(set->count * 4, 0);
-    t->boost = gsys_malloc(set->count * 4, 0);
+    t->always = gsys_malloc(set->count * sizeof(ObjId), 0);
+    t->boost = gsys_malloc(set->count * sizeof(ObjId), 0);
     for (int j = 0; j < 2; j++) {
         u32* ids = j == 0 ? t->always : t->boost;
         for (u8 i = 0; i < t->set->count; i++)
@@ -185,7 +223,7 @@ static ObjId CraftId(const EngineTrail* t)
 }
 
 // The trails of the boost (flag 2) and of level 3 (flag 4).
-static void CreateWide(EngineTrail* t, u8 flag, u32 colour, u8 visible)
+static void CreateWide(EngineTrail* t, u8 flag, const u32* colour, u8 visible)
 {
     for (u8 i = 0; i < t->set->count; i++) {
         const EngineNozzle* n = &t->set->nozzles[i];
@@ -227,7 +265,7 @@ void __thiscall EngineTrail_Update(u8 player, f32 dt)
                 if ((coloured || (n->flags & 0xF0)) && visible) {
                     s16 count = (u8)(s32)n->length;
                     t->always[i] = Sfx_SpawnLocatorTrail(CraftId(t), count, n->life, n->locator, 0,
-                                                         RE_ADDR(0x0051BC50) + (n->flags >> 4) * 4, 1);
+                                                         (const u32*)RE_ADDR(0x0051BC50) + (n->flags >> 4), 1);
                 }
             }
             t->state = 1;
@@ -255,7 +293,7 @@ void __thiscall EngineTrail_Update(u8 player, f32 dt)
             }
             if (boost) {
                 if (!t->boosting) {
-                    CreateWide(t, 2, RE_ADDR(0x0051BC48), visible);
+                    CreateWide(t, 2, (const u32*)RE_ADDR(0x0051BC48), visible);
                     t->boosting = 1;
                 }
             } else if (t->boosting) {
@@ -263,7 +301,7 @@ void __thiscall EngineTrail_Update(u8 player, f32 dt)
                 t->boosting = 0;
             }
             if (g_StartLevel == 3 && !t->extra) {
-                CreateWide(t, 4, RE_ADDR(0x0051BC4C), visible);
+                CreateWide(t, 4, (const u32*)RE_ADDR(0x0051BC4C), visible);
                 t->extra = 1;
             }
         }
@@ -289,13 +327,14 @@ void __fastcall EngineGlow_Jitter(s16 (*dst)[4], const s16 (*src)[4], u32 range)
 }
 RE_HOOK(0x004D0890, EngineGlow_Jitter);
 
-// The flicker of each craft model.
+// The flicker of each craft model, in the original's data.
 typedef struct EngineFlicker {
-    const char* model;              // the list ends at NULL
+    u32 model;                      // address of its name; the list ends at 0, with the sizes for any other model
     u16 sizes[2];                   // +04 idle, fast
 } EngineFlicker;
+RE_LAYOUT(EngineFlicker, 8);
 
-#define k_Flickers          ((const EngineFlicker*)RE_ADDR(0x005322C8))
+#define k_Flickers          RE_IMAGE(0x005322C8, EngineFlicker)
 
 static s16 (*VertsOf(const ModelObjectName* o))[4]
 {
@@ -310,7 +349,7 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     memset(g, 0, sizeof *g);
     g->inst = inst;
     u32 table = 0;
-    while (k_Flickers[table].model != NULL && strcmp((const char*)inst->def, k_Flickers[table].model) != 0)
+    while (k_Flickers[table].model != 0 && strcmp(inst->def->name, RE_IMAGE_PTR(k_Flickers[table].model)) != 0)
         table++;
     g->table = (u16)table;
     HalObject* own;
@@ -350,7 +389,7 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
             own->lights = NULL;
         }
     }
-    CraftVars* craft = (u32)player < 2 ? (&g_GameConfig)[player] : NULL;
+    CraftVars* craft = (u32)player < 2 ? g_PlayerCraft[player] : NULL;
     g->craft = craft;
     g->speed = craft->obj->speed;
     g->length = 1.0f;
@@ -359,9 +398,9 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     u32 type = craft->type;
     const EngineSet* set;
     if (type == 2)
-        set = (const EngineSet*)((g_Unk_543074 & 0x80000) ? RE_ADDR(0x0051BC40) : RE_ADDR(0x0051BBF0));
+        set = EngineSet_Get((g_Unk_543074 & 0x80000) ? ENGINE_SET_NONE : 2);
     else
-        set = (const EngineSet*)(RE_ADDR(0x0051BBE0) + type * 8);
+        set = EngineSet_Get(type);
     EngineTrail_Init(craft, 0, set);
     g->boosting = 0;
     g->quiet = 0.5f;

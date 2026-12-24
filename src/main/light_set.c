@@ -2,7 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "re/hook.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "main/fx_misc.h"
 #include "main/light_set.h"
@@ -13,9 +13,7 @@ RE_VAR(0x0055B618, LightSet*, g_LightSet);
 RE_VAR_DEF(0x0055B618, 4, LightSet*, g_LightSet);
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap*)
 RE_VAR(0x00544914, const RoomLevel*, g_LevelData);
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 RE_VAR(0x0054CA94, const u8*, g_WeaponLightsPal);
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
@@ -417,7 +415,7 @@ void __fastcall Light_RoomColour(const RoomDef* room, u8* rgb, const HalVec3* po
         if (g_HasGround && pos != NULL) {
             WorldHit hit;
             Terrain_Probe(&hit, pos->x, pos->z);
-            const HalVec3* sun = &g_Terrain->lightDir;
+            const HalVec3* sun = &g_Map->lightDir;
             shade = ((long double)hit.normal.z * sun->z + (long double)hit.normal.y * sun->y +
                      (long double)hit.normal.x * sun->x) * 255.0f;
             if (shade < 0.0f)

@@ -22,8 +22,9 @@ RE_VAR_DEF(0x00544914, 4, RoomLevel*, g_LevelData);
 #define g_GameThreadId    RE_GLOBAL(0x00543298, u32)
 #define g_ScreenWidth     RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight    RE_GLOBAL(0x00542D2E, u16)
-#define g_BorderTop       RE_GLOBAL(0x005215C4, u16)                // g_AppDescriptor +34
-#define g_BorderBottom    RE_GLOBAL(0x005215C6, u16)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+#define g_BorderTop       g_AppDescriptor.hal.unk_08
+#define g_BorderBottom    g_AppDescriptor.hal.unk_0a
 #define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
 RE_VAR(0x00543E20, u8*, g_StreamBuffer);
 RE_VAR(0x0055B618, LightSet*, g_LightSet);

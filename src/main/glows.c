@@ -22,7 +22,8 @@ RE_VAR_DEF(0x00559320, 4, u16*, g_GlowFrameFree);
 #define g_GlowSetCount    RE_GLOBAL(0x00559328, u32)
 #define g_GlowSlotFree    RE_ARRAY(0x0055932C, u8)
 #define g_GlowSlotFreeCount RE_GLOBAL(0x00558810, u8)
-#define g_GlowSprites     RE_ARRAY(0x00558818, HalSprite)     // [0x40]
+RE_VAR(0x00558818, HalSprite [0x40], g_GlowSprites);
+RE_VAR_DEF(0x00558818, 0xb00, HalSprite [0x40], g_GlowSprites);
 #define g_GlowSpriteCount RE_GLOBAL(0x005587A8, u32)
 RE_VAR(0x0055880C, const ObjFrame*, g_GlowCamera);
 RE_VAR_DEF(0x0055880C, 4, const ObjFrame*, g_GlowCamera);

@@ -20,7 +20,6 @@ RE_VAR_DEF(0x005598F0, 4, FireworkSparks*, g_Sparks);
 RE_VAR(0x00559740, FireworkState, g_Fireworks);
 RE_VAR_DEF(0x00559740, 0x8c, FireworkState, g_Fireworks);
 #define g_Unk_559718    RE_GLOBAL(0x00559718, u32)
-#define g_SlotTimes     RE_ARRAY(0x005597D0, f32)       // 6 slots of 0x14 bytes
 #define g_EntryInit     RE_ARRAY(0x0051C060, f32)       // [15] times
 #define g_EntryPitch    RE_ARRAY(0x0051C09C, f32)       // [15]
 #define g_EntryYaw      RE_ARRAY(0x0051C0D8, f32)       // [15]
@@ -133,7 +132,7 @@ void __cdecl Fireworks_ClearSlots(void)
 {
     g_Unk_559718 = 0;
     for (int i = 0; i < 6; i++)
-        g_SlotTimes[i * 5] = -1.0f;
+        g_SlotTimes[i].time = -1.0f;
 }
 RE_HOOK(0x004DCCE0, Fireworks_ClearSlots);
 

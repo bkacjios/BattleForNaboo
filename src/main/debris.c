@@ -2,7 +2,7 @@
 // to fifty bits share one pool.
 #include <string.h>
 #include "re/hook.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "main/debris.h"
 #include "main/gameloop.h"
@@ -12,15 +12,14 @@
 
 enum { BITS = 50, EMITTERS = 4, NONE = 0xFF };
 
-#define g_Debris            RE_GLOBAL(0x005580EC, struct Debris*)
+RE_VAR(0x005580EC, struct Debris*, g_DebrisField);
+RE_VAR_DEF(0x005580EC, 4, struct Debris*, g_DebrisField);
 #define g_BitTexture        RE_GLOBAL(0x005580F0, u16)
 #define g_BitsFreed         RE_GLOBAL(0x005580F4, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
-#define g_GameConfig g_PlayerCraft[0]          // the player's craft variables
 #define g_TileKinds         RE_ARRAY(0x00532258, u8)            // [64] 0: no texture, 1: flag 2
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
@@ -72,12 +71,6 @@ typedef struct Debris {
 } Debris;                           // 0x18c8
 RE_CHECK_LAYOUT32(sizeof(Debris) == 0x18c8, "Debris");
 
-// A tile of the resource; the next starts at a multiple of four after it.
-typedef struct DebrisTile {
-    u32 size;                       // without itself
-    HalTexInfo tex;                 // +04 followed by the pixels, its pointers are offsets in the file
-} DebrisTile;
-
 void __cdecl Debris_LoadSheet(void)
 {
     u32 size = gsys_GetResourceLength(g_LevelResGroup, (const char*)RE_ADDR(0x005322B4));     // "theeds/naboo_p"
@@ -91,12 +84,12 @@ void __cdecl Debris_LoadSheet(void)
     u16 materials[64];
     u32 offset = 0;
     for (int i = 0; i < 64; i++) {
-        DebrisTile* tile = (DebrisTile*)(data + offset);
+        BitmapRes* tile = (BitmapRes*)(data + offset);
         if (g_TileKinds[i] == 0) {
             materials[i] = 0;
         } else {
-            HalTexInfo* tex = &tile->tex;
-            Bitmap_Relocate(tex, (u32)(uintptr_t)tex);
+            HalTexInfo copy;
+            HalTexInfo* tex = Bitmap_Native(&tile->tex, &copy);
             tex->flags |= 0x80000000;
             HalMaterial material;
             crt_sprintf(material.name, (const char*)RE_ADDR(0x005322AC), i);     // "npl%d"
@@ -108,7 +101,7 @@ void __cdecl Debris_LoadSheet(void)
     }
     gsys_free(data);
 
-    Debris* d = g_Debris;
+    Debris* d = g_DebrisField;
     for (int z = 0; z < 9; z++) {
         for (int x = 0; x < 9; x++) {
             s16* v = d->verts[z * 9 + x];
@@ -163,11 +156,11 @@ void __cdecl Debris_Init(void)
 {
     g_BitTexture = Texture_LoadResource((const char*)RE_ADDR(0x005322A4), NULL, 0);      // "debris"
     if (g_StartLevel == 8 || g_StartLevel == 0x12) {
-        g_Debris = NULL;
+        g_DebrisField = NULL;
         return;
     }
     Debris* d = gsys_malloc(sizeof(Debris), 0);
-    g_Debris = d;
+    g_DebrisField = d;
     memset(d, 0, sizeof(Debris));
     d->bitMaterial = Texture_LoadResource((const char*)RE_ADDR(0x005322A4), NULL, 0);
     for (int i = 0; i < BITS; i++) {
@@ -233,7 +226,7 @@ static void NewBit(Debris* d, DebrisPuff* puff, const ObjFrame* frame)
 void __fastcall Debris_Update(ModelView* views)
 {
     const ObjFrame* frame = &g_GameConfig->obj->body.frame;
-    Debris* d = g_Debris;
+    Debris* d = g_DebrisField;
     if (d == NULL)
         return;
     DebrisPuff* puff = &d->puffs[d->current];

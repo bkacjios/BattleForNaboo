@@ -29,6 +29,7 @@ typedef struct LightState {
     u8 unk_02;              // 0 when culled
     u8 unk_03;
 } LightState;
+RE_LAYOUT(LightState, 4);
 
 // A light added for this frame.
 typedef struct LightRecord {
@@ -39,6 +40,7 @@ typedef struct LightRecord {
     u8 pad_17;
     f32 ground;             // +18 scale of the range on the ground
 } LightRecord;              // 0x1c
+RE_LAYOUT32(LightRecord, 0x1c);
 
 typedef struct LightEntry {
     u32 flags;              // +00 LIGHTE_
@@ -69,6 +71,7 @@ typedef struct GroundLight {
     u8 rgb[3];              // +10
     u8 pad_13;
 } GroundLight;              // 0x14
+RE_LAYOUT(GroundLight, 0x14);
 
 typedef struct LightSet {
     s16 count;              // +000 records

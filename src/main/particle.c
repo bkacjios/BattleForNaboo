@@ -1,6 +1,7 @@
 // Particles and their emitters. An emitter is a game object: the update message counts the particles due, the draw
 // message spawns them and moves and animates all of them.
 #include "re/hook.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
 #include "main/model.h"
@@ -18,7 +19,6 @@ RE_VAR(0x00559B88, u32*, g_ParticlePal);
 #define g_FadingList     RE_GLOBAL(0x005430D0, ObjId)
 #define g_ObjFreeTop     RE_GLOBAL(0x00543C68, s32)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
-#define g_Player         RE_GLOBAL(0x0054C708, ObjId)
 #define g_TestForce      RE_GLOBAL(0x00559B90, ParticleForce)
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -596,7 +596,7 @@ void __fastcall Particle_CreateTestEmitter(ObjId obj)
     p.vel.y = -1.0f;
     p.spreadDir = 360;
     ObjId emitter = Particle_CreateEmitter(&p);
-    ObjId parent = g_Player;
+    ObjId parent = g_PlayerObjIds[0];
     g_TestForce.isPoint = 1;
     g_TestForce.pos = (HalVec3){113.0f, 0.0f, 115.0f};
     g_TestForce.accel = (HalVec3){0.0f, 0.0f, 0.0f};

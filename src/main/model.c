@@ -1,6 +1,7 @@
 // Models: loading packages, the directory, instances, drawing and named parts. See model.h.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "dx_glue/d3d.h"
 #include "main/fx_scroll.h"
 #include "main/frame.h"
 #include "main/model.h"
@@ -16,8 +17,8 @@
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
 #define g_AppUnk_543418     RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-#define g_MaxTextureWidth   RE_GLOBAL(0x0059E76C, u32)      // 0 = no limit
-#define g_MaxTextureHeight  RE_GLOBAL(0x0059E770, u32)
+#define g_MaxTextureWidth   (*(const u32*)&g_d3d.caps[0x84])        // D3DDEVICEDESC7.dwMaxTextureWidth, 0 = no limit
+#define g_MaxTextureHeight  (*(const u32*)&g_d3d.caps[0x88])
 
 #define g_ModelBuckets       RE_ARRAY(0x00543C90, u16)              // [25]
 #define g_ModelCountA        RE_GLOBAL(0x00543CC2, u16)             // instances with INSTF_COUNT_A

@@ -1,7 +1,7 @@
 // Small pieces of several of the effect and screen systems.
 #include "re/hook.h"
 #include "gsys/gsys.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "main/fx_misc.h"
 #include "main/hangar.h"
 #include "main/hangar_engines.h"
@@ -10,12 +10,12 @@
 
 RE_VAR(0x0055B618, LightSet*, g_LightSet);
 #define g_Unk55B618 g_LightSet
-#define g_Set              RE_ARRAY(0x0055B628, u32)
+RE_VAR(0x0055B628, const LevelActor* [10], g_ActorSet);
+RE_VAR_DEF(0x0055B628, 0x28, const LevelActor* [10], g_ActorSet);
 #define g_SetCount         RE_GLOBAL(0x0055B6DC, u32)
 #define g_SetUnk           RE_GLOBAL(0x0055B66C, u32)
 #define g_Unk55B6FC        RE_GLOBAL(0x0055B6FC, u32)
 #define g_Unk55B704        RE_GLOBAL(0x0055B704, f32)
-#define g_GameConfig       RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_SavedSettings    RE_ARRAY(0x0055B8C8, SavedSettings)   // [12] by craft
 RE_VAR(0x0055D27C, HangarEngines*, g_Engines);
 #define g_Unk55D27C g_Engines
@@ -24,11 +24,8 @@ RE_VAR_DEF(0x0055D284, 4, void*, g_Unk55D284);
 
 #define g_AnnounceTimer    RE_GLOBAL(0x0055CDD4, f32)
 #define g_AnnouncePlayer   RE_GLOBAL(0x0055B988, u32)
-#define g_PlayerBlocks     RE_ARRAY(0x0055B9A8, Hangar)
 #define g_AnnounceSounds   RE_ARRAY(0x00532E00, u16)
 
-RE_FUNC(0x004E54F0, u8, __fastcall, Unk_4E54F0, (void* a, u8* rgb, f32 dt, u32 c, u32 d));
-RE_FUNC(0x004E5B30, u8, __fastcall, Unk_4E5B30, (void* a, u8 b));
 RE_FUNC(0x004EF6B0, void*, __cdecl, Unk_4EF6B0, (void));
 
 void __cdecl Unk_4E4200_Free(void)
@@ -87,23 +84,23 @@ RE_HOOK(0x004E4A70, Unk_4E4A70_Reset);
 void __cdecl Unk_4E6340_ClearSet(void)
 {
     for (s32 i = 0; i < 10; i++)
-        g_Set[i] = 0;
+        g_ActorSet[i] = NULL;
     g_SetCount = 0;
     g_SetUnk = 0;
 }
 RE_HOOK(0x004E6340, Unk_4E6340_ClearSet);
 
-void __fastcall Unk_4E6370_AddToSet(u32 value)
+void __fastcall Unk_4E6370_AddToSet(const LevelActor* actor)
 {
-    g_Set[g_SetCount] = value;
+    g_ActorSet[g_SetCount] = actor;
     g_SetCount++;
 }
 RE_HOOK(0x004E6370, Unk_4E6370_AddToSet);
 
-u8 __fastcall Unk_4E63A0_InSet(u32 value)
+u8 __fastcall Unk_4E63A0_InSet(const LevelActor* actor)
 {
     for (u32 i = 0; i < g_SetCount; i++) {
-        if (g_Set[i] == value)
+        if (g_ActorSet[i] == actor)
             return 1;
     }
     return 0;
@@ -129,9 +126,9 @@ void __cdecl Unk_4E8E30_SaveSettings(void)
     CraftVars* config = g_GameConfig;
     SavedSettings* slot = &g_SavedSettings[config->type];
     slot->used = 1;
-    slot->unk_34 = *(u32*)(*(u8**)((u8*)config + 0x6C) + 0x34);
-    slot->unk_150 = *(u32*)(*(u8**)((u8*)config + 0x6C) + 0x150);
-    slot->unk_420 = (*(u8**)((u8*)config + 0x6C))[0x420];
+    slot->unk_34 = *(const u32*)&config->obj->shield;
+    slot->unk_150 = config->obj->ammo;
+    slot->unk_420 = config->obj->recharging;
 }
 RE_HOOK(0x004E8E30, Unk_4E8E30_SaveSettings);
 
@@ -169,27 +166,27 @@ void __cdecl Unk_4EF770_Destroy(void)
 }
 RE_HOOK(0x004EF770, Unk_4EF770_Destroy);
 
-void __fastcall Unk_4E62F0_Query(void* a, u8* rgbOut, u32 b, u32 c)
+void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place, LevelActor* actor)
 {
     union {
         u32 all;
         u8 rgb[4];
     } buf;
-    buf.all = c;
-    Unk_4E54F0(a, buf.rgb, 0.0f, b, c);
+    buf.all = (u32)(uintptr_t)actor;    // Quirk: what is in the register; all of it is written over
+    Model_UpdateColour(inst, buf.rgb, 0.0f, place, actor);
     if (rgbOut != NULL) {
         rgbOut[0] = buf.rgb[0];
         rgbOut[1] = buf.rgb[1];
         rgbOut[2] = buf.rgb[2];
     }
-    Unk_4E5B30(a, 1);
+    Model_UpdateLights(inst, 1);
 }
 RE_HOOK(0x004E62F0, Unk_4E62F0_Query);
 
 // The place of a hangar.
 void __thiscall Unk_4E8FD0_CopyPlayer(u32 index, void* out)
 {
-    __builtin_memcpy(out, &g_PlayerBlocks[index], 0x30);
+    __builtin_memcpy(out, &h_Hangars[index], 0x30);
 }
 RE_HOOK(0x004E8FD0, Unk_4E8FD0_CopyPlayer);
 
@@ -199,7 +196,7 @@ void __stdcall Unk_4E9920_Announce(f32 seconds)
     double left = (double)g_AnnounceTimer - seconds;
     g_AnnounceTimer = (f32)left;
     if (!(left >= 0.0)) {
-        const Hangar* hangar = &g_PlayerBlocks[g_AnnouncePlayer];
+        const Hangar* hangar = &h_Hangars[g_AnnouncePlayer];
         u32 n = hangar->current;
         u16 sound = g_AnnounceSounds[hangar->crafts[n].craft];
         if (sound != 0)
