@@ -17,7 +17,9 @@
 ModernOptions g_modernOptions;
 
 static char s_commandLine[16];
-#ifdef _WIN32
+#if defined _WIN32 && defined RE_SDL
+enum { DEFAULT_API = 3 };       // Direct3D 11 (s_apis in modern_dev.c); if it does not start, modern_Init tries the others
+#elif defined _WIN32
 enum { DEFAULT_API = -1 };      // Direct3D 7
 #else
 enum { DEFAULT_API = 1 };       // Vulkan (s_apis in modern_dev.c)
