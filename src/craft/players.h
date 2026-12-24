@@ -70,6 +70,7 @@ typedef struct Players {
 } Players;                      /* 0x1c0 */
 RE_LAYOUT32(Players, 0x1c0);
 RE_VAR(0x0054C558, Players, g_Players);
+RE_VAR(0x0054C778, CraftVars [2], g_CraftRecords);
 #define g_PlayerCraft       g_Players.craft         // [2]
 #define g_GameConfig        g_Players.craft[0]
 #define g_PlayerObjIds      g_Players.objId         // [2]

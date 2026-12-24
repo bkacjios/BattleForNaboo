@@ -17,7 +17,6 @@
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_OnSteep        RE_GLOBAL(0x0054CA54, u8)
 #define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
 
 RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (void* msg));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
@@ -28,15 +27,6 @@ RE_FUNC(0x004A8830, u8, __fastcall, World_CrushObjects, (u16 room, ObjId id, con
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
-
-typedef struct CollideMsg {
-    u32 from, to;
-    u16 kind;
-    u16 damage;
-    HalVec3 push;
-    const WorldHit* hit;
-    s32 sound;                  // set by the receiver, below 0 for none
-} CollideMsg;
 
 u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt);
 
@@ -64,7 +54,7 @@ static inline u16* Craft_Room(CraftObj* v)
 }
 
 // Sends `msg` and plays the sound the receiver chose.
-static inline void Collide_Send(ObjId to, CollideMsg* msg, const void* at)
+static inline void Collide_Send(ObjId to, DamageMsg* msg, const void* at)
 {
     msg_SendToList(to, 5, msg);
     if (msg->sound >= 0)
@@ -86,14 +76,14 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
     HalVec3 dir = *vel;
     hal_VecNormalize(&dir);
 
-    CollideMsg msg;
-    msg.from = 0xffff;
-    msg.to = p->objId[n];
+    DamageMsg msg;
+    msg.sourceId = 0xffff;
+    msg.ownerId = p->objId[n];
     msg.kind = 0xe;
     long double head = (long double)dir.x * hit->normal.x + (long double)dir.z * hit->normal.z +
                        (long double)dir.y * hit->normal.y;
     msg.damage = (u16)(s32)(!(head >= -0.85f) ? head * -1.0f : 0.0f);
-    msg.push = Vec_Times(&v->body.vel, 20.0f);
+    msg.force = Vec_Times(&v->body.vel, 20.0f);
     msg.hit = hit;
     msg.sound = -2;
 
@@ -136,35 +126,35 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
         if (g_LevelHasRooms)
             msg.damage = 0;
     }
-    msg.to = hit->objId;
+    msg.ownerId = hit->objId;
     msg.sound = -2;
     Collide_Send(p->objId[n], &msg, &hit->pos);
 
-    AiRec* ai = (AiRec*)(uintptr_t)obj->unk_10;
+    AiRec* ai = (AiRec*)obj->unk_10;
     return !(ai && Ai_GetHealth(ai) <= 0);
 }
 
 // The damage of running into a surface of the level.
 static void Craft_Scrape(u32 n, CraftVars* c, const HalVec3* vel, WorldHit* hit, u16 damage)
 {
-    CollideMsg msg;
-    msg.from = 0xffff;
-    msg.to = hit->object;
+    DamageMsg msg;
+    msg.sourceId = 0xffff;
+    msg.ownerId = hit->object;
     msg.kind = 0x10;
     msg.damage = damage;
     if (hit->unk_00 == 1 && (c->unk_120 & 0x100))
         msg.damage = (u16)(s32)((long double)(s32)damage * 0.05f);
-    msg.push = Vec_Times(vel, -20.0f);
+    msg.force = Vec_Times(vel, -20.0f);
     msg.hit = hit;
     msg.sound = -2;
     Collide_Send(g_PlayerObjIds[n], &msg, &hit->pos);
 }
 
 // Tells the static object that was hit (once) from the other side.
-static void Craft_PushStatic(CraftObj* v, CollideMsg* msg, WorldHit* hit)
+static void Craft_PushStatic(CraftObj* v, DamageMsg* msg, WorldHit* hit)
 {
-    msg->push = Vec_Times(&msg->push, -1.0f);
-    msg->to = v->id;
+    msg->force = Vec_Times(&msg->force, -1.0f);
+    msg->ownerId = v->id;
     v->scenery = hit->object;
     msg->kind = 0xe;
     Scenery_Damage(msg);
@@ -287,12 +277,12 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
 
         if (!g_LevelHasRooms && !g_HasGround) {
             if (hit.unk_00 == 2 || (hit.unk_00 == 4 && !((long double)c->mountWeight[0] * 10.0f >= hit.volume))) {
-                CollideMsg msg;
-                msg.from = 0xffff;
-                msg.to = hit.object;
+                DamageMsg msg;
+                msg.sourceId = 0xffff;
+                msg.ownerId = hit.object;
                 msg.kind = 0x10;
                 msg.damage = 0xffff;
-                msg.push = Vec_Times(&v->body.vel, -20.0f);
+                msg.force = Vec_Times(&v->body.vel, -20.0f);
                 msg.hit = &hit;
                 msg.sound = -2;
                 Collide_Send(g_PlayerObjIds[n], &msg, v);
@@ -312,7 +302,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 const HalVec3* thing = &g_StaticTable[hit.object].pos;
                 HalVec3 below = { pos.x, hal_Rounded((long double)pos.y - 0.5f), pos.z };
                 WorldHit under;
-                if (!World_QueryStep(v->inst, (void*)p->objId[n], &below, &step, 2.0f, &under,
+                if (!World_QueryStep(v->inst, p->objId[n], &below, &step, 2.0f, &under,
                                      0x1ff)) {
                     v->body.frame.pos = below;
                     Vec_AddTo(&v->body.frame.pos, &step);
@@ -441,14 +431,14 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
 #else
                 if (scraped && damage && !wall) {
 #endif
-                    CollideMsg msg;
-                    msg.from = 0xffff;
-                    msg.to = hit.object;
+                    DamageMsg msg;
+                    msg.sourceId = 0xffff;
+                    msg.ownerId = hit.object;
                     msg.kind = 0x10;
                     msg.damage = damage;
                     if (hit.unk_00 == 1 && (c->unk_120 & 0x100))
                         msg.damage = (u16)(s32)((long double)(s32)damage * 0.05f);
-                    msg.push = Vec_Times(&vel, -20.0f);
+                    msg.force = Vec_Times(&vel, -20.0f);
                     msg.hit = &hit;
                     msg.sound = -2;
                     Collide_Send(g_PlayerObjIds[n], &msg, &hit.pos);
@@ -461,19 +451,19 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     }
                 } else if (g_LevelHasRooms && hit.unk_00 == 2 && !wall && (u32)hit.object != v->scenery) {
                     // In a level with rooms the static object is damaged by the speed, and the craft only hears it.
-                    CollideMsg msg;
+                    DamageMsg msg;
                     v->scenery = hit.object;
-                    msg.from = 0xffff;
-                    msg.to = v->id;
+                    msg.sourceId = 0xffff;
+                    msg.ownerId = v->id;
                     msg.kind = 0x10;
                     msg.damage = (u16)(s32)(__builtin_fabsl((long double)v->speed) * 2.0f);
-                    msg.push = Vec_Times(&vel, 20.0f);
+                    msg.force = Vec_Times(&vel, 20.0f);
                     msg.hit = &hit;
                     msg.sound = -2;
                     Scenery_Damage(&msg);
                     if (msg.sound >= 0)
                         Sfx_PlayAt(&hit.pos, msg.sound);
-                    msg.to = 0xffff;
+                    msg.ownerId = 0xffff;
                     msg.damage = 0;
                     Collide_Send(g_PlayerObjIds[n], &msg, &hit.pos);
                 }
@@ -570,12 +560,12 @@ done:
             && Frame_TouchHurts(n)
 #endif
         ) {
-            CollideMsg msg;
-            msg.from = 0xffff;
-            msg.to = 0xffff;
+            DamageMsg msg;
+            msg.sourceId = 0xffff;
+            msg.ownerId = 0xffff;
             msg.kind = 6;
             msg.damage = 0x64;
-            msg.push = Vec_Times(&v->body.vel, -20.0f);
+            msg.force = Vec_Times(&v->body.vel, -20.0f);
             msg.hit = NULL;
             msg.sound = -2;
             msg_SendToList(g_PlayerObjIds[n], 5, &msg);

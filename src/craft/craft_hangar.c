@@ -57,7 +57,7 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
     if (flags & 0x1000000) {
         u8 choice = Hangar_GetChoice();
         u8 other = choice == 0;
-        if (!Hangar_CraftFits((const u8*)c, other))
+        if (!Hangar_CraftFits(c, other))
             other = choice;
         v->unk_37e = choice;
         v->unk_37d = other;

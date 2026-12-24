@@ -20,15 +20,6 @@ RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
 
-typedef struct ImpactHit {
-    u32 from, to;
-    u16 kind;
-    u16 damage;
-    HalVec3 push;
-    const WorldHit* hit;
-    s32 sound;                  // set by the receiver, below 0 for none
-} ImpactHit;
-
 void __thiscall Players_Turn(Players* p, u32 n, f32 dt);
 
 // `angle` + 180 reduced to one turn, then 180 back.
@@ -130,10 +121,10 @@ static void Craft_HitSlope(Players* p, u32 n, CraftObj* v, f32 dt)
 
     if (into < -0.2f) {
         f32 damage = hal_Rounded((long double)intof * 0.006666667f * -400.0f);
-        ImpactHit msg;
+        DamageMsg msg;
         WorldHit hit;
-        msg.from = 0xffff;
-        msg.to = 0xffff;
+        msg.sourceId = 0xffff;
+        msg.ownerId = 0xffff;
         if (g_HasGround) {
             Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
             msg.hit = &hit;
@@ -144,9 +135,9 @@ static void Craft_HitSlope(Players* p, u32 n, CraftObj* v, f32 dt)
         }
         msg.damage = (u16)(s32)damage;
         msg.sound = -2;
-        msg.push.x = hal_Rounded((long double)vel->x * -20.0f);
-        msg.push.y = hal_Rounded((long double)vel->y * -20.0f);
-        msg.push.z = hal_Rounded((long double)vel->z * -20.0f);
+        msg.force.x = hal_Rounded((long double)vel->x * -20.0f);
+        msg.force.y = hal_Rounded((long double)vel->y * -20.0f);
+        msg.force.z = hal_Rounded((long double)vel->z * -20.0f);
         msg_SendToList(p->objId[n], 5, &msg);
         if (msg.sound >= 0)
             Sfx_PlayOnCraft(v, msg.sound);

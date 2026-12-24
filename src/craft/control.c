@@ -3,7 +3,6 @@
 #include "main/controller.h"
 #include "craft/players.h"
 
-#define g_Players          RE_GLOBAL(0x0054C558, Players)
 #define g_ControlPresets   RE_ARRAY(0x0052FED0, ControlPreset)
 
 static inline void SetCommon(ControlParams* p)

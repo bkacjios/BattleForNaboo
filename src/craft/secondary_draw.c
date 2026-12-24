@@ -3,7 +3,7 @@
 #include <math.h>
 #include "re/hook.h"
 #include "main/object.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 #include "dx_glue/screen_size.h"
 
@@ -15,8 +15,6 @@
 #define INV_ASPECT 0.75f
 #endif
 
-#define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
 #define g_MarkerCorners   RE_ARRAY(0x00532BB8, u8)            // [5][2] centre of each lock marker picture
 #define g_MarkerOffsets   RE_ARRAY(0x00532BC8, f32)           // [5][2] its place around the target

@@ -6,14 +6,13 @@
 #include "main/light_set.h"
 #include "main/controller.h"
 #include "sound/sound.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 #include "weapons/shot.h"
 #include "weapons/weapons.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
-#define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
 
 // Per craft type.
 #define g_AimGun         RE_ARRAY(0x0052B894, u8)             // the gun the aim is taken from
@@ -27,7 +26,6 @@
 #define g_ShotRooms      RE_ARRAY(0x0052B8E0, f32)
 #define g_ShotGround     RE_ARRAY(0x0052B970, f32)
 #define g_ShotOther      RE_ARRAY(0x0052BA00, f32)
-#define g_DamageFactor   RE_ARRAY(0x0054C698, f32)            // by player, 12 apart
 
 RE_FUNC(0x0048DEB0, void, __fastcall, Craft_GetGunFrame, (CraftVars* c, u32 gun, ObjBody* out));
 
@@ -101,7 +99,7 @@ void __fastcall Players_FirePrimary(CraftVars* c)
     if (v->target != 0xffff)
         Frame_TurnToward((ObjFrame*)&frame, &aim, fraction);
 
-    long double factor = (g_ConfigFlags & 1) ? g_DamageFactor[v->player * 12] : 1.0f;
+    long double factor = (g_Players.unk_13c & 1) ? g_Players.unk_140[v->player][0] : 1.0f;
     f32 damage = hal_Rounded(factor * g_ShotDamage[c->type]);
 
     u32 type = c->type;

@@ -40,6 +40,7 @@ typedef struct Secondary {
 RE_CHECK_LAYOUT32(sizeof(Secondary) == 0x2f8, "Secondary");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Secondary, emitter) == 0x2ac, "Secondary");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Secondary, aim) == 0x298, "Secondary");
+RE_VAR(0x0055AEF8, Secondary [2], g_Secondaries);
 
 // secondary_fire.c
 u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* out, Secondary* s, u8* listOut, f32 dt);

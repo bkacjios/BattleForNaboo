@@ -3,23 +3,22 @@
 #include "main/controller.h"
 #include "craft/players.h"
 #include "craft/craft_vars.h"
+#include "gsys/gsys.h"
+#include "world/ground.h"
 #include "world/move.h"
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
-#define g_Unk_543120       RE_GLOBAL(0x00543120, const u16*)    // height map: width, depth
+RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_Unk_543128       RE_GLOBAL(0x00543128, f32)           // map units in x
 #define g_Unk_543130       RE_GLOBAL(0x00543130, f32)           // and in z
 #define g_Unk_543134       RE_GLOBAL(0x00543134, f32)           // origin in x
 #define g_Unk_54313c       RE_GLOBAL(0x0054313C, f32)           // and in z
 #define g_Unk_543854       RE_GLOBAL(0x00543854, u32)
-#define g_Unk_54c68c       RE_GLOBAL(0x0054C68C, f32)           // highest
-#define g_Unk_54c690       RE_GLOBAL(0x0054C690, f32)           // lowest
-#define g_Players          RE_GLOBAL(0x0054C558, Players)
-#define g_CraftRecords     RE_ARRAY(0x0054C778, CraftVars)      // 2
+RE_VAR_DEF(0x0054C558, 0x1c0, Players, g_Players);
+RE_VAR_DEF(0x0054C778, 0x248, CraftVars [2], g_CraftRecords);
 #define g_Unk_54ca38       RE_ARRAY(0x0054CA38, u32)            // 2
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
@@ -45,8 +44,8 @@ static inline long double WrapNeg(long double v)
 // Quirk: the second corner takes the z bound for its x too.
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)
 {
-    const u16* map = g_Unk_543120;
-    long double w = (long double)(s32)map[0], h = (long double)(s32)map[1];
+    const GroundMap* map = g_Map;
+    long double w = (long double)(s32)map->cols, h = (long double)(s32)map->rows;
     long double right = (w - g_Unk_543134) * 4.0f / g_Unk_543128 - 10.0f;
     long double left = -(long double)g_Unk_543134 * 4.0f / g_Unk_543128 + 10.0f;
     f32 leftStored = hal_Rounded(left);
@@ -54,13 +53,13 @@ void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)
     f32 near = hal_Rounded(-(long double)g_Unk_54313c * 4.0f / g_Unk_543130 + 10.0f);
 
     lo->x = (f32)left;
-    lo->y = g_Unk_54c68c;
+    lo->y = g_Players.unk_134;
     lo->z = near;
     hi->x = far;
-    hi->y = g_Unk_54c690;
+    hi->y = g_Players.unk_138;
     hi->z = far;
     half->x = (f32)((right - leftStored) * 0.5f);
-    half->y = (f32)((long double)g_Unk_54c68c * 0.5f);
+    half->y = (f32)((long double)g_Players.unk_134 * 0.5f);
     half->z = (f32)(((long double)far - near) * 0.5f);
 }
 RE_HOOK(0x00489060, Level_GetBounds);
@@ -322,7 +321,7 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
             out->normal.z = 0.0f;
         }
         if (g_StartLevel == 0x12)
-            return g_Unk_54c690;
+            return g_Players.unk_138;
         return -690000.0f;
     }
     if (!g_HasGround) {
@@ -331,7 +330,7 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
             out->normal.y = 1.0f;
             out->normal.z = 0.0f;
         }
-        return g_Unk_54c690;
+        return g_Players.unk_138;
     }
     return Terrain_Height2(out, pos->x, pos->z);
 }
@@ -378,7 +377,7 @@ RE_HOOK(0x00489220, Players_Exit);
 
 void __cdecl Players_RegisterExit(void)
 {
-    crt_atexit((void (__cdecl*)(void))RE_CODE(0x00489220));
+    crt_atexit(Players_Exit);
 }
 RE_HOOK(0x00489200, Players_RegisterExit);
 
@@ -404,7 +403,7 @@ RE_HOOK(0x0048A490, CraftRecords_Destruct);
 
 void __cdecl CraftRecords_RegisterExit(void)
 {
-    crt_atexit((void (__cdecl*)(void))RE_CODE(0x0048A490));
+    crt_atexit(CraftRecords_Destruct);
 }
 RE_HOOK(0x0048A470, CraftRecords_RegisterExit);
 

@@ -5,18 +5,15 @@
 #include "musyx/lib.h"
 #include "weapons/weapons.h"
 #include "world/ground.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 
-#define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
 #define g_TargetLists     RE_ARRAY(0x00532C88, u16)           // object lists that can be locked, ended by 0xffff
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Options         RE_GLOBAL(0x00543074, u32)
-#define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)           // [2]
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const GroundMap*)
+RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_GridScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_GridScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_GridOriginX     RE_GLOBAL(0x00543134, f32)
@@ -39,12 +36,6 @@ RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, const HalV
 RE_FUNC(0x00455B40, void, __fastcall, Sfx_MoveEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
 RE_FUNC(0x00455990, void, __fastcall, Sound_PlayAt, (const void* at, u32 index));
 RE_FUNC(0x004F5560, u32, __fastcall, sndFXPitchBend, (u32 voice, u16 pitch));
-
-typedef struct GroundHit {
-    u32 unk_00;
-    HalVec3 pos;            // +04
-    u8 unk_10[0x24];
-} GroundHit;                // 0x34
 
 // The target ahead: the nearest object of the lockable lists within a narrow cone. A better one has to stay better for
 // two seconds before the current target is given up.
@@ -103,7 +94,7 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
                 move.x = pos.x - body->frame.pos.x;
                 move.y = pos.y - body->frame.pos.y;
                 move.z = pos.z - body->frame.pos.z;
-                GroundHit hit;
+                WorldHit hit;
                 if (Ground_HitSegment(&body->frame.pos, &move, &hit, 0xFF))
                     continue;
             }
@@ -155,7 +146,7 @@ static u8 TraceArc(HalVec3* out, const ObjBody* body, const HalVec3* start, f32 
         move.z = next.z - cur.z;
         u8 inside = 1;
         if (g_HasGround) {
-            u16 width = g_Terrain->rows;
+            u16 width = g_Map->rows;
             f32 max = hal_Rounded(((long double)width - g_GridOriginZ) * 4.0f / g_GridScaleZ - 10.0f);
             long double minX = -(long double)g_GridOriginX * 4.0f / g_GridScaleX + 10.0f;
             f32 minZ = hal_Rounded(-(long double)g_GridOriginZ * 4.0f / g_GridScaleZ + 10.0f);
@@ -163,7 +154,7 @@ static u8 TraceArc(HalVec3* out, const ObjBody* body, const HalVec3* start, f32 
             inside = !(cur.x < minX) && !(cur.z < minZ) && !(cur.x > max) && !(cur.z > max);
         }
         if (inside) {
-            GroundHit hit;
+            WorldHit hit;
             if (Ground_HitSegment(&cur, &move, &hit, 0xFF)) {
                 *out = hit.pos;
                 return 1;

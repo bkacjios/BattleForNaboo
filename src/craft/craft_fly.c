@@ -56,15 +56,14 @@ void __fastcall Vec_Add(HalVec3* v, const HalVec3* add);
 #define g_Analog         RE_ARRAY(0x0055D888, f32)            // [9]
 #define g_Joysticks      RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
-#define g_Players        RE_GLOBAL(0x0054C558, Players)
 #define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
-#define g_Map            RE_GLOBAL(0x00543120, GroundMap*)
+RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_MapScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX     RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ     RE_GLOBAL(0x0054313C, f32)
-#define g_Ceiling        RE_GLOBAL(0x0054C68C, f32)           // the highest a craft goes
-#define g_DefaultHeight  RE_GLOBAL(0x0054C690, f32)
+#define g_Ceiling        g_Players.unk_134             // the highest a craft goes
+#define g_DefaultHeight  g_Players.unk_138
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 
 void __thiscall Players_Steer(Players* p, u32 n);

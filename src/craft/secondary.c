@@ -2,20 +2,18 @@
 // secondary_fire.c and secondary_draw.c.
 #include "re/hook.h"
 #include "gsys/gsys.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 
-#define g_Secondaries   RE_ARRAY(0x0055AEF8, Secondary)     // [2]
+RE_VAR_DEF(0x0055AEF8, 0x5f0, Secondary [2], g_Secondaries);
 #define g_QupaColors    RE_ARRAY(0x00559BC4, u8)            // 8 ramps of 64 RGBA colours
 #define g_QupaRampA     RE_ARRAY(0x0055A3C4, u16)           // [64][2]
 #define g_QupaRampB     RE_ARRAY(0x0055A4C4, u16)           // [64][2]
-#define g_TextureNames  RE_ARRAY(0x00532BF0, const char*)   // [10]
-#define g_GameConfig    RE_GLOBAL(0x0054C700, CraftVars*)
-#define g_ConfigFlags   RE_GLOBAL(0x0054C694, u8)
+#define g_TextureNames  RE_ARRAY(0x00532BF0, u32)           // [10] strings
 #define g_Unk_543074    RE_GLOBAL(0x00543074, u32)
 
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
-RE_FUNC(0x00484B50, u16, __fastcall, Texture_LoadResource, (const char* name, u32 unused, u32 flags));
+RE_FUNC(0x00484B50, u16, __fastcall, Texture_LoadResource, (const char* name, void* unused, u32 flags));
 RE_FUNC(0x004F6A00, u8, __fastcall, sndRemoveEmitter, (void* emitter));
 
 void __cdecl Secondary_InitPalette(void)
@@ -105,7 +103,7 @@ u8 __fastcall Secondary_Init(u8 unit, u8 type, u8 ammo, u8 upgraded, u8 loadText
     s->target = 0xFFFF;
     if (loadTextures != 0) {
         for (int i = 0; i < 10; i++)
-            s->textures[i] = Texture_LoadResource(g_TextureNames[i], 0, 0x20000000);
+            s->textures[i] = Texture_LoadResource(RE_IMAGE_PTR(g_TextureNames[i]), NULL, 0x20000000);
     }
 
     HalBitmap* e = s->hud;
@@ -181,10 +179,10 @@ void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
     if (unit == 0) {
         switch (g_GameConfig->unk_110) {
         case 2:
-        case 3: upgraded = (g_ConfigFlags >> 2) & 1; break;
-        case 4: upgraded = (g_ConfigFlags >> 4) & 1; break;
+        case 3: upgraded = (g_Players.unk_13c >> 2) & 1; break;
+        case 4: upgraded = (g_Players.unk_13c >> 4) & 1; break;
         case 5:
-        case 8: upgraded = (g_ConfigFlags >> 3) & 1; break;
+        case 8: upgraded = (g_Players.unk_13c >> 3) & 1; break;
         }
     }
     const CraftObj* v = g_GameConfig->obj;

@@ -15,6 +15,7 @@
 #include "craft/players.h"
 #include "craft/craft_local.h"
 #include "ai/ai.h"
+#include "ai/craft_types.h"
 #include "craft/secondary.h"
 #include "camera/camera.h"
 #include "camera/camera_update.h"
@@ -35,11 +36,8 @@ RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_Unk_54c9c0     RE_GLOBAL(0x0054C9C0, u8)     // the falling craft has exploded
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
-#define g_Players        RE_GLOBAL(0x0054C558, Players)
-#define g_CraftModelName RE_ARRAY(0x0052B7C0, const char*)     // by craft type
-#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, const char*)     // [2] with the cheat: any level, level 5
+#define g_CraftModelName RE_ARRAY(0x0052B7C0, u32)     // strings by craft type
+#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, u32)     // [2] with the cheat: any level, level 5
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x00455610, void, __cdecl, Sfx_UpdateListener, (void));
@@ -54,7 +52,7 @@ RE_FUNC(0x00497090, void, __thiscall, Players_Tint, (Players* p, u32 n, f32 dt))
 RE_FUNC(0x004D0CC0, void, __fastcall, Fx_Unk4D0CC0, (struct EngineGlow* glow, const HalVec3* velocity, f32 dt));
 RE_FUNC(0x004D0910, struct EngineGlow*, __fastcall, Fx_Unk4D0910, (ModelInst* inst, u32 unused));
 RE_FUNC(0x00496D90, void, __thiscall, Players_Unk496D90, (Players* p, u32 n));
-RE_FUNC(0x00505601, void*, __cdecl, crt_new, (u32 size));
+RE_FUNC(0x00505601, void*, __cdecl, crt_new, (size_t size));
 RE_FUNC(0x004897E0, void, __thiscall, Players_SetCamDistanceBits, (Players* p, u32 bits));
 RE_FUNC(0x00489800, void, __fastcall, Players_SetCameraDistance, (Players* p));
 RE_FUNC(0x004EFA30, void, __thiscall, Players_InitRumble, (Players* p, u32 n));
@@ -63,7 +61,6 @@ RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 ki
 RE_FUNC(0x004EF9E0, void, __thiscall, Players_StopRumble, (Players* p, u32 n));
 
 #define g_Cameras        RE_ARRAY(0x00548928, Camera)       // [player * 2 + slot]
-#define g_CraftRecords   RE_ARRAY(0x0054C778, CraftVars)
 
 void __thiscall Players_Remove(Players* p, s32 n);
 CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type);
@@ -258,10 +255,10 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     s32 sound = -1;
     obj->mem = v;
     obj->frame = &v->body.frame;
-    Actor_LoadCraftModel((g_Unk_543074 & 0x80000) && c->type == 2 ? g_CraftModelAlt[g_StartLevel == 5]
-                                                                   : g_CraftModelName[c->type]);
-    ModelInst* inst = Model_CreateInst((g_Unk_543074 & 0x80000) && c->type == 2 ? g_CraftModelAlt[g_StartLevel == 5]
-                                                                                 : g_CraftModelName[c->type], NULL);
+    const u32 name = (g_Unk_543074 & 0x80000) && c->type == 2 ? g_CraftModelAlt[g_StartLevel == 5]
+                                                              : g_CraftModelName[c->type];
+    Actor_LoadCraftModel(RE_IMAGE_PTR(name));
+    ModelInst* inst = Model_CreateInst(RE_IMAGE_PTR(name), NULL);
     v->inst = inst;
     obj->inst = inst;
     inst = v->inst;
@@ -435,22 +432,22 @@ CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)
     v->scenery = 0xffff;
     v->player = n;
 
-    // The tuning function and the handler, as the jump table thunks the original stores.
-    u32 tune, handler;
+    void (__fastcall* tune)(CraftVars* cv);
+    s32 (__fastcall* handler)(GameObj* obj, s32 msg, void* data);
     switch (type) {
-    case 1:  tune = RE_CODE(0x0040128F); handler = RE_CODE(0x004021DF); break;
-    case 2:  tune = g_LevelHasRooms ? RE_CODE(0x00401384) : RE_CODE(0x00402298); handler = RE_CODE(0x00402991); break;
-    case 3:  tune = g_LevelHasRooms ? RE_CODE(0x00402A81) : RE_CODE(0x0040284C); handler = RE_CODE(0x00402B80); break;
-    case 5:  tune = RE_CODE(0x00401CD0); handler = RE_CODE(0x00402135); break;
-    case 6:  tune = RE_CODE(0x00402BE4); handler = RE_CODE(0x0040152D); break;
-    case 7:  tune = RE_CODE(0x00402DC4); handler = RE_CODE(0x004018CF); break;
-    case 8:  tune = RE_CODE(0x00402E82); handler = RE_CODE(0x0040244B); break;
-    case 9:  tune = RE_CODE(0x0040130C); handler = RE_CODE(0x00401F87); break;
-    case 10: tune = RE_CODE(0x00401C8F); handler = RE_CODE(0x004016B8); break;
-    case 11: tune = RE_CODE(0x004019A1); handler = RE_CODE(0x00402E28); break;
-    default: tune = RE_CODE(0x00402E8C); handler = RE_CODE(0x004013FC); break;   // type 4 and anything else
+    case 1:  tune = CraftTuning_Type1; handler = CraftType1_Handler; break;
+    case 2:  tune = g_LevelHasRooms ? CraftTuning_Type2 : CraftTuning_Type2B; handler = CraftType2_Handler; break;
+    case 3:  tune = g_LevelHasRooms ? CraftTuning_Type3 : CraftTuning_Type3B; handler = CraftType3_Handler; break;
+    case 5:  tune = CraftTuning_Type5; handler = CraftType5_Handler; break;
+    case 6:  tune = CraftTuning_Type6; handler = CraftType6_Handler; break;
+    case 7:  tune = CraftTuning_Type7; handler = CraftType7_Handler; break;
+    case 8:  tune = CraftTuning_Type8; handler = CraftType8_Handler; break;
+    case 9:  tune = CraftTuning_Type9; handler = CraftType9_Handler; break;
+    case 10: tune = CraftTuning_Type10; handler = CraftType10_Handler; break;
+    case 11: tune = CraftTuning_Type11; handler = CraftType11_Handler; break;
+    default: tune = CraftTuning_Type4; handler = CraftType4_Handler; break;   // type 4 and anything else
     }
-    p->craft[n]->tune = (void*)tune;
+    p->craft[n]->tune = tune;
     Players_Respawn(p, n);
     ObjId id = Obj_Create((void*)handler, p->craft[n], 4, 0x64);
     Players_SetUpModel(p, n);
@@ -719,7 +716,7 @@ void __thiscall Players_Reset(Players* p, u32 n)
     ControlParams* control = &p->control[n];
     ControlParams_SetCraft(control);
     if (c->tune)
-        ((void (__fastcall*)(CraftVars*))c->tune)(c);
+        c->tune(c);
     RE_ARRAY(0x0054CA38, u32)[n] = 0;
     ControlParams_InitForCraft(control, 0);
     if (c->unk_120 & 8)

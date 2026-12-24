@@ -15,7 +15,6 @@
 #define g_SteepNormal    RE_GLOBAL(0x0054CA48, HalVec3)
 #define g_OnSteep        RE_GLOBAL(0x0054CA54, u8)
 #define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, s32 sound));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
@@ -24,16 +23,6 @@ RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const
 RE_FUNC(0x004968B0, u8, __thiscall, Players_ApplyKnocks, (CraftObj* v, f32 dt));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const void* pos, const HalVec3* move, WorldHit* hit, u32 mask));
-
-// The damage message of a hard landing.
-typedef struct LandingHit {
-    u32 from, to;
-    u16 kind;
-    u16 damage;
-    HalVec3 push;
-    const WorldHit* hit;
-    s32 sound;                  // set by the receiver, below 0 for none
-} LandingHit;
 
 void __thiscall Players_Fall(Players* p, u32 n, f32 dt);
 void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt);
@@ -305,18 +294,18 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
         WorldHit hit;
         long double height = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
         if (hit.unk_00 == 3 && (long double)c->unk_F4 + c->unk_F4 > height - v->body.frame.pos.y) {
-            LandingHit msg;
-            msg.from = 0xffff;
-            msg.to = 0xffff;
+            DamageMsg msg;
+            msg.sourceId = 0xffff;
+            msg.ownerId = 0xffff;
             msg.kind = 0x11;
 #ifdef RE_ENHANCEMENTS
             msg.damage = (u16)Frame_Count((s32)((long double)c->unk_EC * 0.2f / FRAME_RATE), g_FrameSteps);
 #else
             msg.damage = (u16)(s32)((long double)dt * c->unk_EC * 0.2f);
 #endif
-            msg.push.x = hal_Rounded((long double)v->body.vel.x * -20.0f);
-            msg.push.y = hal_Rounded((long double)v->body.vel.y * -20.0f);
-            msg.push.z = hal_Rounded((long double)v->body.vel.z * -20.0f);
+            msg.force.x = hal_Rounded((long double)v->body.vel.x * -20.0f);
+            msg.force.y = hal_Rounded((long double)v->body.vel.y * -20.0f);
+            msg.force.z = hal_Rounded((long double)v->body.vel.z * -20.0f);
             msg.hit = &hit;
             msg.sound = -2;
             msg_SendToList(g_PlayerObjIds[n], 5, &msg);
