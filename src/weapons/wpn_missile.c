@@ -1,5 +1,6 @@
 // Missiles: the handler, warning sounds, targets, splitting into seven and steering.
 #include "re/hook.h"
+#include "ai/ai.h"
 #include "musyx/lib.h"
 #include "craft/players.h"
 #include "gsys/gsys.h"
@@ -14,18 +15,20 @@
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c     RE_GLOBAL(0x0054310C, u8)
-#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)    // 14
+#define g_WeaponModelNames RE_IMAGE(0x0052BB78, u32)        // 14, for RE_IMAGE_PTR
 #define g_ModelLodDist   RE_ADDR(0x0052BC40)
 RE_VAR(0x00559B88, u32*, g_ParticlePal);
 #define g_LaserList      RE_GLOBAL(0x005430D4, ObjId)
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_PlayerHits     RE_GLOBAL(0x00543814, u32)
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)    // 2
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerObjIds   g_Players.objId
 #define g_Listener       RE_GLOBAL(0x00549158, HalVec3)
 #define g_FlySlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_FlySlots       RE_ARRAY(0x0054CBD8, u8)     // 4
-#define g_FlyEmitters    RE_ARRAY(0x0054CAB8, SND_EMITTER)      // 4
+RE_VAR(0x0054CAB8, SND_EMITTER[4], g_FlyEmitters);
+RE_VAR_DEF(0x0054CAB8, 0x120, SND_EMITTER[4], g_FlyEmitters);
 
 // The variables of a missile object.
 typedef struct MissileVars {
@@ -91,7 +94,6 @@ static const HalVec3* const kSplitSize = (const HalVec3*)RE_ADDR(0x0052BC58);
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
 RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
-RE_FUNC(0x004438C0, s32, __fastcall, Ai_FindBestTarget, (void* query));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00455B40, void, __fastcall, Sfx_MoveEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
@@ -121,32 +123,20 @@ void __thiscall Missile_UpdateWarning(MissileVars* m, f32 dist, f32 dt)
 }
 RE_HOOK(0x0049F940, Missile_UpdateWarning);
 
-typedef struct TargetQuery {
-    HalVec3 pos, fwd;
-    f32 coneDeg;
-    f32 range;
-    u32 unk_20;                 /* 0 */
-    const u8* lists;
-    u32 unk_28;                 /* 0xffff */
-    u8 unk_2c;                  /* 1 */
-    u8 unk_2d[3];
-    u32 found[32];
-} TargetQuery;
-
 // Fills out with `count` targets, going round those found if there are fewer. Returns their number (count if it
 // filled up). Quirk: with none found, out gets whatever was on the stack.
 s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32 coneDeg, u32* out)
 {
     u8 lists[4] = { 1, 2, 3, 0xff };
-    TargetQuery q;
+    AiConeQuery q;
     q.pos = from->frame.pos;
-    q.fwd = from->frame.fwd;
+    q.dir = from->frame.fwd;
     q.coneDeg = coneDeg;
-    q.range = range;
-    q.unk_20 = 0;
+    q.maxRange = range;
+    q.minRange = 0.0f;
     q.lists = lists;
-    q.unk_28 = 0xffff;
-    q.unk_2c = 1;
+    q.ignoreId = 0xffff;
+    q.skipFlag800 = 1;
     s32 n = Ai_FindBestTarget(&q);
 #ifdef RE_FIXES
     if (n == 0)
@@ -154,10 +144,10 @@ s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32
 #endif
     if (n > 0 && n < count) {
         for (s32 i = 0; i < count - n; i++)
-            q.found[n + i] = q.found[i];
+            q.ids[n + i] = q.ids[i];
         n = count;
     }
-    hal_MemCopy(out, q.found, count * 4);
+    hal_MemCopy(out, q.ids, count * 4);
     return n;
 }
 RE_HOOK(0x0049FC80, Missile_PickTarget);
@@ -356,7 +346,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
 {
     MissileVars* m = gsys_malloc(sizeof(MissileVars), 0);
     obj->mem = m;
-    m->inst = Model_CreateInst(g_WeaponModelNames[p->type], NULL);
+    m->inst = Model_CreateInst(RE_IMAGE_PTR(g_WeaponModelNames[p->type]), NULL);
     m->inst->lodDist = (f32*)g_ModelLodDist;
     obj->frame = &m->body.frame;
     obj->inst = m->inst;
@@ -461,7 +451,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
         List_Insert(g_BombList, obj);
     const u32* color = g_ParticlePal + (type == 9 ? 80 : type > 10 && type <= 12 ? 104 : 88);
     HalVec3 dir = { 0.0f, 0.0f, -1.0f };
-    m->trail = Sfx_CreateTrail(obj->id, 0x78, 0x3f000000 /* 0.5f */, (u32)&dir, (u32)color, 0, 1);
+    m->trail = Sfx_CreateTrail(obj->id, 0x78, 0x3f000000 /* 0.5f */, &dir, color, 0, 1);
 }
 
 static void Missile_Explode(GameObj* obj, MissileVars* m)

@@ -12,7 +12,8 @@
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_PlayerHits     RE_GLOBAL(0x00543814, u32)
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)    // 2
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerObjIds   g_Players.objId
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
 RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (DamageMsg* msg));

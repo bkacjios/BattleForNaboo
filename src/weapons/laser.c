@@ -17,9 +17,9 @@
 #define g_LaserList      RE_GLOBAL(0x005430D4, ObjId)   // types 0, 1 and above 5
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)   // types 2 to 5, with the bombs
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)      // 2
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerObjIds   g_Players.objId
 
-#define g_Debris         RE_GLOBAL(0x0054CCB8, DebrisState*)
 #define g_PlayerHits     RE_GLOBAL(0x00543814, u32)
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
