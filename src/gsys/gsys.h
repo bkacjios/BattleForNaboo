@@ -470,7 +470,7 @@ typedef struct AppSoundConfig {
 
 typedef struct AppHalConfig {
     u32 unk_00;                  /* +0x00 bit 0: wait for the vertical retrace */
-    u32 flags;                   /* +0x04 1 no joysticks, 2 they centre themselves, bit 31 goes to ddraw_Init */
+    u32 flags;                   /* +0x04 1 no force feedback, 2 joysticks centre themselves, bit 31 goes to ddraw_Init */
     u16 unk_08;                  /* +0x08 black lines above and below the picture */
     u16 unk_0a;                  /* +0x0a */
     u8  videoDevice;             /* +0x0c index in VideoDeviceList, 0xff = default */
