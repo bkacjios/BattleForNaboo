@@ -2,6 +2,7 @@
 // ghidra: 91
 #pragma once
 #include "hal/hal.h"
+#include "world/record.h"
 
 typedef u32 ObjId;
 
@@ -24,21 +25,25 @@ typedef struct LevelActor {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char * name;                 /* +0x0c */
+    RecordRef name;             /* +0x0c text (Actor_Name) */
     HalVec3 pos;                /* +0x10 */
     HalVec3 euler;              /* +0x1c degrees */
     HalVec3 scale;              /* +0x28 */
-    char * data_34;              /* +0x34 the zones that watch it (Zone_UpdateList) */
+    RecordRef watchers;         /* +0x34 (Actor_Watchers) the zones that watch it (Zone_UpdateList) */
     u32 objId;                  /* +0x38 0xffff: none */
     u32 flags;                  /* +0x3c ACTOR_ */
     s32 value;                  /* +0x40 */
     u8 colour[4];               /* +0x44 */
     u8 unk_48;                  /* +0x48 */
     u8 unk_49[3];
-    char * model;                /* +0x4c */
+    RecordRef model;            /* +0x4c its name (Actor_Model) */
     f32 range[5];               /* +0x50 distances, squared when loaded */
     ActorCondition condition;   /* +0x64 for the types Actor_GetCondition lists */
 } LevelActor;
+RE_LAYOUT(LevelActor, 0x80);
+static inline char* Actor_Name(const void* actor) { return Record_At(actor, ((const LevelActor*)actor)->name); }
+static inline char* Actor_Model(const LevelActor* actor) { return Record_At(actor, actor->model); }
+static inline u32* Actor_Watchers(const LevelActor* actor) { return Record_At(actor, actor->watchers); }
 
 // The points of a path (L3d_GetList).
 typedef struct LevelPathList {
@@ -73,14 +78,14 @@ typedef struct LevelZone {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char * name;                 /* +0x0c */
+    RecordRef name;             /* +0x0c text (Actor_Name) */
     HalVec3 pos;                /* +0x10 centre of a sphere, lowest corner of a box */
     union {
         f32 radius;             /* +0x1c */
-        f32 (* planes)[4];       /* normal and distance */
+        RecordRef planes;       /* normal and distance (Zone_Planes) */
     };
     u32 unk_20;
-    u16 * nodes;                 /* +0x24 the tree of planes; type 0xf: then the outline */
+    RecordRef nodes;            /* +0x24 (Zone_Nodes) the tree of planes; type 0xf: then the outline */
     union {                     /* +0x28 */
         ZoneBlock blockC;       /* type 0xc */
         struct {
@@ -100,7 +105,9 @@ typedef struct LevelZone {
         } e;                    /* types 0xe and 0xf */
     };
 } LevelZone;
-RE_LAYOUT32(LevelZone, 0x78);
+RE_LAYOUT(LevelZone, 0x78);
+static inline f32 (*Zone_Planes(const LevelZone* zone))[4] { return Record_At(zone, zone->planes); }
+static inline u16* Zone_Nodes(const LevelZone* zone) { return Record_At(zone, zone->nodes); }
 
 enum {
     ACTOR_DATA_4C = 0x002,          // +0x4c is not an offset to a model name

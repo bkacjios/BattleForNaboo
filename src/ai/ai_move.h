@@ -24,13 +24,13 @@ typedef struct AiPathDef {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char* name;                 /* +0x0c */
+    RecordRef name;             /* +0x0c (Actor_Name) */
     HalVec3 pos;                /* +0x10 origin of the spline points */
     s32 numPoints;              /* +0x1c */
     u32 unk_20;
-    f32* lengths;               /* +0x24 as many floats; [n - 2] the speed, [n - 3] the length */
+    RecordRef lengths;          /* +0x24 (Path_Lengths) as many floats; [n - 2] the speed, [n - 3] the length */
     s32 numEvents;              /* +0x28 */
-    AiPathEvent* events;        /* +0x2c */
+    RecordRef events;           /* +0x2c (Path_Events) */
     u32 users;                  /* +0x30 head of the list in g_AiPathUsers, 0xffff none */
     u8  unk_34[0x10];
     u32 endCounterRef;          /* +0x44 counter added to at the end */
@@ -41,6 +41,8 @@ typedef struct AiPathDef {
     u32 noBranch;               /* +0x58 */
     AiPathBranch branches[4];   /* +0x5c */
 } AiPathDef;
+static inline f32* Path_Lengths(const AiPathDef* path) { return Record_At(path, path->lengths); }
+static inline AiPathEvent* Path_Events(const AiPathDef* path) { return Record_At(path, path->events); }
 
 // The level actor's path block (Actor_GetBlock4822E0).
 typedef struct AiPathBlock {
