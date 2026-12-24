@@ -386,7 +386,7 @@ u32 __fastcall Actor_SceneryHandler(GameObj* obj, u32 msg, LevelActor* actor)
         if (v->inst != NULL)
             Model_FreeInst(v->inst);
         break;
-    case MSG_4:                 // draw; data is the view
+    case MSG_DRAW:                 // draw; data is the view
         Model_Draw((ModelView*)actor, v->inst, NULL, 0.5f, 3);
         break;
     }

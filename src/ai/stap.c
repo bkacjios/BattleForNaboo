@@ -27,7 +27,7 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
         obj->inst = Model_CreateInst("stap", NULL);
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x * 1.1f;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->scale.x * 1.1f;
         s->scale = (f32)scale;
         s->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)(g_StartLevel == 0x14 ? g_StapLodDists14 : g_StapLodDists);
@@ -46,7 +46,7 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, s->scale);
-        Unk_4E62F0_Query(obj->inst, s->colour, obj->frame, s->ai->actor);
+        Model_InitLighting(obj->inst, s->colour, obj->frame, s->ai->actor);
         break;
     }
     case MSG_DESTROY:
@@ -67,7 +67,7 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         }
         break;
-    case MSG_4: {
+    case MSG_DRAW: {
         const f32 scale = s->scale;
         const f32 far = (f32)((long double)scale * (g_StartLevel == 0x14 ? 0.5f : 3.5f));
         if (!Model_DrawFrame(data, obj->inst, obj->frame, scale, far, 3)) {
@@ -85,9 +85,9 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
                 long double y = (long double)pos->y - eye->y;
                 long double z = (long double)pos->z - eye->z;
                 if (!(x * x + y * y + z * z >= inst->lodDist[4]))
-                    GroundShadow_Project(data, obj->frame, s->shadow, inst->unk_0e);
+                    GroundShadow_Project(data, obj->frame, s->shadow, inst->room);
             } else {
-                GroundShadow_Project(data, obj->frame, s->shadow, inst->unk_0e);
+                GroundShadow_Project(data, obj->frame, s->shadow, inst->room);
             }
         }
         break;
@@ -123,8 +123,8 @@ void __fastcall AiStap_Init(GameObj* obj, void* unused, void* param)
     (void)unused;
     (void)param;
     AiStap* s = obj->mem;
-    ((AiRec*)obj->unk_10)->flags |= AIF_DODGES;
-    Ai_InitFromActor(obj->unk_10, AiStap_Fire, 0, 200.0f, 450.0f, 0.0f);
+    ((AiRec*)obj->ai)->flags |= AIF_DODGES;
+    Ai_InitFromActor(obj->ai, AiStap_Fire, 0, 200.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
     s->state = STAP_FLYING;
     s->unk_64 = 1.0f;
@@ -140,7 +140,7 @@ void __fastcall AiStap_AlarmNear(AiStap* s)
         const GameObj* o = Obj_Get(near[i]);
         if (o == NULL)
             continue;
-        AiRec* ai = o->unk_10;
+        AiRec* ai = o->ai;
         if (ai == NULL)
             continue;
         ai->threat = hal_Rounded((long double)ai->threat + 0.5f);

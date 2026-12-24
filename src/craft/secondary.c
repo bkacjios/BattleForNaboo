@@ -98,8 +98,8 @@ u8 __fastcall Secondary_Init(u8 unit, u8 type, u8 ammo, u8 upgraded, u8 loadText
     s->ammoShown = ammo;
     s->ammo = ammo;
     s->upgraded = upgraded;
-    s->unk_005 = (g_Unk_543074 >> 4) & 1;
-    s->unk_006 = 0;
+    s->showSights = (g_Unk_543074 >> 4) & 1;
+    s->fireOnRelease = 0;
     s->target = 0xFFFF;
     if (loadTextures != 0) {
         for (int i = 0; i < 10; i++)
@@ -155,11 +155,11 @@ void __fastcall Secondary_Reset(Secondary* s)
     case SECONDARY_HOMING_MISSILE:
     case SECONDARY_HOMING_TORPEDO:
         s->locked = 0;
-        s->unk_289 = 0;
+        s->tapped = 0;
         break;
     case SECONDARY_BOMB:
     case SECONDARY_LOBBED_BOMB:
-        s->unk_289 = 1;
+        s->tapped = 1;
         s->locked = 0;
         break;
     default:
@@ -167,7 +167,7 @@ void __fastcall Secondary_Reset(Secondary* s)
         break;
     }
     s->state = SECST_IDLE;
-    s->unk_024 = 1.0f;
+    s->alphaScale = 1.0f;
 }
 RE_HOOK(0x004E1570, Secondary_Reset);
 
@@ -177,16 +177,16 @@ void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
 {
     u8 upgraded = unit;
     if (unit == 0) {
-        switch (g_GameConfig->unk_110) {
+        switch (g_GameConfig->secondaryType) {
         case SECONDARY_MISSILE:
-        case SECONDARY_HOMING_MISSILE: upgraded = (g_Players.unk_13c >> UPGRADE_MISSILES) & 1; break;
-        case SECONDARY_BOMB: upgraded = (g_Players.unk_13c >> UPGRADE_BOMBS) & 1; break;
+        case SECONDARY_HOMING_MISSILE: upgraded = (g_Players.upgrades >> UPGRADE_MISSILES) & 1; break;
+        case SECONDARY_BOMB: upgraded = (g_Players.upgrades >> UPGRADE_BOMBS) & 1; break;
         case SECONDARY_TORPEDO:
-        case SECONDARY_HOMING_TORPEDO: upgraded = (g_Players.unk_13c >> UPGRADE_TORPEDOES) & 1; break;
+        case SECONDARY_HOMING_TORPEDO: upgraded = (g_Players.upgrades >> UPGRADE_TORPEDOES) & 1; break;
         }
     }
     const CraftObj* v = g_GameConfig->obj;
-    Secondary_Init(unit, (u8)g_GameConfig->unk_110, (u8)v->ammo, upgraded, (u8)loadTextures);
+    Secondary_Init(unit, (u8)g_GameConfig->secondaryType, (u8)v->ammo, upgraded, (u8)loadTextures);
 }
 RE_HOOK(0x004E1630, Secondary_InitFromConfig);
 

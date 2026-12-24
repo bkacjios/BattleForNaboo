@@ -50,8 +50,8 @@ RE_VAR_DEF(0x005FB700, 4, u8*, g_halFrameDLTail);               // unwritten slo
 #define g_halViewRectG     RE_GLOBAL(0x005F550B, u8)
 #define g_halViewRectB     RE_GLOBAL(0x005F550C, u8)
 #define g_halViewRectOn    RE_GLOBAL(0x005F550E, u8)
-RE_VAR(0x005394F8, HalRectList*, g_halClearRects);
-RE_VAR_DEF(0x005394F8, 4, HalRectList*, g_halClearRects);
+RE_VAR(0x005394F8, ClearRectList*, g_halClearRects);
+RE_VAR_DEF(0x005394F8, 4, ClearRectList*, g_halClearRects);
 RE_VAR(0x00539540, HANDLE, g_halRenderSemaphore);
 RE_VAR_DEF(0x00539540, 4, HANDLE, g_halRenderSemaphore);
 #define g_AppActive        RE_GLOBAL(0x005FB870, u8)
@@ -168,8 +168,8 @@ RE_HOOK(0x0040A710, hal_RenderView);
 u8* __fastcall hal_EmitViewClear(u8* dl, u8 flagA, u8 flagB)
 {
     s16 rect[4];
-    HalRectList one;
-    HalRectList* list = g_halClearRects;
+    ClearRectList one;
+    ClearRectList* list = g_halClearRects;
     if (list == NULL) {
         rect[0] = g_halClipX0;
         rect[1] = (s16)(g_halClipY0 - g_halTopBorder);
@@ -235,7 +235,7 @@ static inline u8* EmitEntry(u8* dl, const HalMatrix* modelView, const HalMatrix*
                             u8* const* list)
 {
     dl = EmitPointer(dl, DLOP_LOAD_MATRIX, modelView != NULL ? (const void*)modelView : (const void*)g_halIdentity);
-    if (obj->renderFlags & HALOBJR_UNK8) {
+    if (obj->renderFlags & HALOBJR_UNLIT) {
         dl = DLReserve(dl, 4);
         dl[0] = DLOP_FORCE_UNLIT;
         dl[1] = 1;
@@ -252,7 +252,7 @@ static inline u8* EmitEntry(u8* dl, const HalMatrix* modelView, const HalMatrix*
         dl = EmitPointer(dl, DLOP_LIGHT_MATRIX, viewToModel);
         dl = hal_EmitObjectLights(dl, obj);
     }
-    dl = EmitValue(dl, DLOP_MODULATE, (obj->renderFlags & HALOBJR_COLOUR) ? obj->unk_14 : g_halDefaultColour);
+    dl = EmitValue(dl, DLOP_MODULATE, (obj->renderFlags & HALOBJR_COLOUR) ? obj->colour : g_halDefaultColour);
     dl = EmitValue(dl, DLOP_BLEND_ALWAYS, (obj->renderFlags & HALOBJR_LATE) ? 1 : 0);
     return EmitPointer(dl, DLOP_CALL, *list);
 }

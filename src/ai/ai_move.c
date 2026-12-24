@@ -8,7 +8,7 @@
 u8 __fastcall AiMove_StartFromActor(AiRec* ai, LevelActor* actor)
 {
     f32 scale = g_LevelHasRooms ? 1.0f : 10.0f;
-    const AiPathBlock* b = Actor_GetBlock4822E0(actor);
+    const AiPathBlock* b = Actor_GetPathBlock(actor);
     if (b == NULL)
         return 0;
     if (!AiMove_StartPathById(ai, b->pathId, hal_Rounded((long double)scale * b->speed), b->start,
@@ -44,7 +44,7 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
                                u8 reset)
 {
     AiPathState* m = PATH(ai);
-    ai->moveMode2 = AIMOVE_PATH;
+    ai->lastMoveMode = AIMOVE_PATH;
     ai->moveMode = AIMOVE_PATH;
     m->path = path;
     m->next = NULL;
@@ -191,7 +191,7 @@ void __fastcall AiMove_Hit(AiRec* ai, const DamageMsg* msg)
     ObjFrame* src = Obj_GetFrame(msg->ownerId);
     if (src == NULL)
         return;
-    const AiDodgeBlock* b = Actor_GetBlock4823A0(ai->actor);
+    const AiDodgeBlock* b = Actor_GetDodgeBlock(ai->actor);
     if (b == NULL)
         return;
     HalVec3 v = Ai_Delta(&src->pos, &ai->body.frame.pos);
@@ -309,7 +309,7 @@ u8 __fastcall AiMove_SetMode(AiRec* ai, u8 mode)
         ai->body.vel.z = 0.0f;
         break;
     case AIMOVE_PATH:
-        if (ai->moveMode2 != AIMOVE_PATH) {
+        if (ai->lastMoveMode != AIMOVE_PATH) {
             (void)AiMove_SetMode(ai, AIMOVE_NONE);
             return 0;
         }

@@ -69,6 +69,6 @@ void __cdecl Menu_AnimateOut(void);
 u8 __fastcall Menu_Animate(u32 anim, f32* out, f32 scale);
 
 // The shadow of the chosen text glows.
-#define TEXT_GLOW(line)     (g_Texts[line]->unk_2c[8])
+#define TEXT_GLOW(line)     (g_Texts[line]->cornerRgba[8])
 
 u8 __cdecl Title_Run(void);

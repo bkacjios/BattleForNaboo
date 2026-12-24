@@ -106,10 +106,10 @@ static void PlaceWeaponIcon(Hud* hud, u32 scaled)
     HudSprite* icon = &hud->sprites[4];
     Hud_SetSprite(hud, 4, &hud->weaponIcon, NULL, -97.0f, -194.0f, 0.44f, scaled);
     icon->flags |= SPRITE_SHOWN;
-    memcpy(hud->colors[4], &g_WeaponColours[hud->unk_815], 4);
+    memcpy(hud->colors[4], &g_WeaponColours[hud->weaponColour], 4);
     f32 x = Floor(icon->x);
     icon->y = Floor(icon->y) + 1.0f;
-    icon->x = (f32)g_WeaponOffsets[hud->unk_814 * 2 + (g_LowMemory ? 0 : 1)] + x;
+    icon->x = (f32)g_WeaponOffsets[hud->weaponIconIndex * 2 + (g_LowMemory ? 0 : 1)] + x;
 }
 
 static void LoadHalo(Hud* hud, u32 which, const char* name, f32 x)
@@ -169,7 +169,7 @@ static void Create(GameObj* obj)
     hud->pictures[1] = 0xffff;
     hud->pictures[2] = 0xffff;
     g_PictureTiles = hud->pictures;
-    hud->craftType = PlayerCraft(hud)->type;
+    hud->craftType = PlayerCraft(hud)->craftType;
     strcpy(name, g_CraftPictures[hud->craftType]);
     u32 scaled = Hud_CopyName(name, NULL, 0) != 0;
     Menu_LoadTextureSet(name, 1, 1, 0, 0, 0x800);
@@ -194,9 +194,9 @@ static void Create(GameObj* obj)
 
     // The secondary weapon.
     Hud_ChooseCraftIcons(hud);
-    sprintf(name, "ov/%s", g_WeaponPictures[hud->unk_814]);
+    sprintf(name, "ov/%s", g_WeaponPictures[hud->weaponIconIndex]);
     scaled = Hud_CopyName(name, NULL, 0) != 0;
-    u32 tile = hud->unk_814 == 5 ? 2 : 1;
+    u32 tile = hud->weaponIconIndex == 5 ? 2 : 1;
     Menu_LoadTextureSet(name, 1, 1, tile, tile, 0x800);
     hud->weaponIcon = g_PictureTiles[tile];
     PlaceWeaponIcon(hud, scaled);
@@ -247,7 +247,7 @@ static void Destroy(Hud* hud)
 static void UpdateIcons(Hud* hud)
 {
     char name[20];
-    s32 type = PlayerCraft(hud)->type;
+    s32 type = PlayerCraft(hud)->craftType;
     if (hud->craftType != type) {
         hud->craftType = type;
         strcpy(name, g_CraftPictures[type]);
@@ -259,15 +259,15 @@ static void UpdateIcons(Hud* hud)
 
     Hud now;
     Hud_ChooseCraftIcons(&now);
-    if (now.unk_815 != hud->unk_815) {
-        hud->unk_815 = now.unk_815;
-        memcpy(hud->colors[4], &g_WeaponColours[hud->unk_815], 4);
+    if (now.weaponColour != hud->weaponColour) {
+        hud->weaponColour = now.weaponColour;
+        memcpy(hud->colors[4], &g_WeaponColours[hud->weaponColour], 4);
     }
-    if (now.unk_814 != hud->unk_814) {
-        hud->unk_814 = now.unk_814;
-        sprintf(name, "ov/%s", g_WeaponPictures[hud->unk_814]);
+    if (now.weaponIconIndex != hud->weaponIconIndex) {
+        hud->weaponIconIndex = now.weaponIconIndex;
+        sprintf(name, "ov/%s", g_WeaponPictures[hud->weaponIconIndex]);
         u32 scaled = Hud_CopyName(name, NULL, 0) != 0;
-        u32 tile = hud->unk_814 == 5 ? 2 : 1;
+        u32 tile = hud->weaponIconIndex == 5 ? 2 : 1;
         Menu_LoadTextureSet(name, hud->pictures[tile] == 0xffff, 1, tile, tile, 0x800);
         hud->weaponIcon = hud->pictures[tile];
         PlaceWeaponIcon(hud, scaled);
@@ -404,7 +404,7 @@ static void Draw(Hud* hud, ModelView* views)
                     continue;
                 if (i == 1 && hud->livesTime == 0xffff)
                     continue;
-                if (i == 3 && hud->unk_814 == 4)    // no limited weapon
+                if (i == 3 && hud->weaponIconIndex == 4)    // no limited weapon
                     continue;
                 HudSprite* s = &hud->sprites[i];
                 memcpy(s->color, hud->colors[i], 3);
@@ -432,13 +432,13 @@ s32 __fastcall Hud_Handler(GameObj* obj, u16 event, void* data)
     case MSG_UPDATE:
         Update(hud, data);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         Draw(hud, data);
         break;
     case HUDMSG_WIPE:       // start a wipe
         hud->wipe = 1.0f;
         hud->wipeSpeed = *(const f32*)data;
-        hud->unk_816 = Random_Next() & 1;
+        hud->wipeBit = Random_Next() & 1;
         break;
     case HUDMSG_SHOW_LIVES: // show the lives
         hud->sprites[1].indices = &hud->digits[g_PlayerLives];

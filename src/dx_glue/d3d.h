@@ -250,8 +250,8 @@ RE_VAR(0x005906A0, DDrawState, g_ddraw);
 #define g_ddrawVendorId       RE_AT(g_ddraw.ident + 0x408, u32)  // dwVendorId
 
 // What the display list and the game set for the whole back end.
-RE_VAR(0x0059E848, const void*, g_d3dUnk59e848);        // DLOP_POINT_STATE
-RE_VAR(0x0059E858, const HalVec3*, g_d3dEnvCentre);     // of the environment map (hal_SetUnk59E858)
+RE_VAR(0x0059E848, const void*, g_d3dPointState);        // DLOP_POINT_STATE
+RE_VAR(0x0059E858, const HalVec3*, g_d3dEnvCentre);     // of the environment map (hal_SetEnvMapCentre)
 #define g_d3dEnvScale RE_GLOBAL(0x0059E85C, f32)
 
 // d3d.c

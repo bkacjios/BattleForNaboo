@@ -13,14 +13,14 @@
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_ScriptRadius      RE_GLOBAL(0x00548550, f32)         // of the commands naming an actor, 0: its group
 #define g_StatsByte15       RE_GLOBAL(0x0054381D, u8)
-#define g_Unk_5438C9        RE_GLOBAL(0x005438C9, u8)
-#define g_Unk_5438CA        RE_GLOBAL(0x005438CA, u8)
-#define g_Unk_549E3C        RE_GLOBAL(0x00549E3C, f32)         // the time the vector below is for
-#define g_Unk_549E50        RE_ARRAY(0x00549E50, u32)          // [3]
-#define g_Unk_549E7C        RE_GLOBAL(0x00549E7C, u8)
-#define g_ScriptVec         RE_ARRAY(0x00549E88, u32)          // [3]
-#define g_ScriptVecOld      RE_ARRAY(0x00549EA0, u32)          // [3]
-#define g_ScriptVecTime     RE_GLOBAL(0x00549F00, f32)
+#define g_ObjectiveNew        RE_GLOBAL(0x005438C9, u8)
+#define g_ObjectiveHidden        RE_GLOBAL(0x005438CA, u8)
+#define g_GroundShiftEnd        RE_GLOBAL(0x00549E3C, f32)         // the time the vector below is for
+#define g_GroundShift        RE_ARRAY(0x00549E50, u32)          // [3]
+#define g_GroundShifts        RE_GLOBAL(0x00549E7C, u8)
+#define g_GroundShiftTo         RE_ARRAY(0x00549E88, u32)          // [3]
+#define g_GroundShiftFrom      RE_ARRAY(0x00549EA0, u32)          // [3]
+#define g_GroundShiftStart     RE_GLOBAL(0x00549F00, f32)
 #define g_BorderFromTime    RE_GLOBAL(0x00543B74, f32)
 #define g_BorderFrom        RE_ARRAY(0x00543B84, u8)           // [3]
 #define g_BorderTo          RE_ARRAY(0x00543848, u8)           // [3]
@@ -126,7 +126,7 @@ RE_HOOK(0x00440200, Script_If_Health);
 
 u8 __fastcall Script_If_Config118(const u8* cmd)
 {
-    u32 value = (u32)g_GameConfig->type;
+    u32 value = (u32)g_GameConfig->craftType;
     if (cmd[3] > 10)
         return 0;
     return value == (u32)cmd[3] + 1;
@@ -205,10 +205,10 @@ u8 __fastcall Script_SetMode48(const u8* cmd, const void* unused, LevelActor* ac
         switch (cmd[4]) {
         case 0:
         case 1:
-            a->unk_48 = 0;
+            a->alert = 0;
             break;
         case 2:
-            a->unk_48 = 3;
+            a->alert = 3;
             break;
         }
         if (a->type == ACTORTYPE_BDROID || a->type == ACTORTYPE_DROIDEKA)
@@ -287,11 +287,11 @@ u8 __fastcall Script_Spawn(const u8* cmd, const void* unused, LevelActor* actor)
 RE_HOOK(0x004408A0, Script_Spawn);
 
 // The commands below hand the whole record to the objects (Ai_HandleMessage). The same code six times.
-u8 __fastcall Script_Send_440920(const u8* cmd, const void* a, LevelActor* actor)
+u8 __fastcall Script_SetTarget(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
-RE_HOOK(0x00440920, Script_Send_440920);
+RE_HOOK(0x00440920, Script_SetTarget);
 
 u8 __fastcall Script_SendToObjects(const u8* cmd, u16 id, const void* unused, LevelActor* actor)
 {
@@ -394,7 +394,7 @@ u8 __fastcall Script_Requeue(const u8* cmd, const void* unused, LevelActor* acto
 }
 RE_HOOK(0x00440C40, Script_Requeue);
 
-u8 __fastcall Script_SetCondition18(const u8* cmd, const void* unused, LevelActor* actor)
+u8 __fastcall Script_SetSide(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -404,58 +404,58 @@ u8 __fastcall Script_SetCondition18(const u8* cmd, const void* unused, LevelActo
         ActorCondition* cond = Actor_GetCondition(a);
         if (cond == NULL)
             continue;
-        cond->aiMode = cmd[4];
+        cond->side = cmd[4];
         if (a->objId != 0xffff && Obj_Get(a->objId) != NULL)
             Ai_HandleMessage(a->objId, cmd);
     }
     return 0;
 }
-RE_HOOK(0x00440D10, Script_SetCondition18);
+RE_HOOK(0x00440D10, Script_SetSide);
 
-u8 __fastcall Script_SetByte48(const u8* cmd, const void* unused, LevelActor* actor)
+u8 __fastcall Script_SetAlert(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--) {
         LevelActor* a = found[i];
-        a->unk_48 = cmd[4];
+        a->alert = cmd[4];
         if (a->objId != 0xffff && Obj_Get(a->objId) != NULL)
             Ai_HandleMessage(a->objId, cmd);
     }
     return 0;
 }
-RE_HOOK(0x00440DB0, Script_SetByte48);
+RE_HOOK(0x00440DB0, Script_SetAlert);
 
-u8 __fastcall Script_Send_440E40(const u8* cmd, const void* a, LevelActor* actor)
+u8 __fastcall Script_Fire(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
-RE_HOOK(0x00440E40, Script_Send_440E40);
+RE_HOOK(0x00440E40, Script_Fire);
 
-u8 __fastcall Script_Send_440E70(const u8* cmd, const void* a, LevelActor* actor)
+u8 __fastcall Script_DroidekaShots(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
-RE_HOOK(0x00440E70, Script_Send_440E70);
+RE_HOOK(0x00440E70, Script_DroidekaShots);
 
-u8 __fastcall Script_Send_440EA0(const u8* cmd, const void* a, LevelActor* actor)
+u8 __fastcall Script_SetSpeed(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
-RE_HOOK(0x00440EA0, Script_Send_440EA0);
+RE_HOOK(0x00440EA0, Script_SetSpeed);
 
-u8 __fastcall Script_Send_440ED0(const u8* cmd, const void* a, LevelActor* actor)
+u8 __fastcall Script_SetHeight(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
-RE_HOOK(0x00440ED0, Script_Send_440ED0);
+RE_HOOK(0x00440ED0, Script_SetHeight);
 
-u8 __fastcall Script_Send_440F00(const u8* cmd, const void* a, LevelActor* actor)
+u8 __fastcall Script_SetNextPath(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
-RE_HOOK(0x00440F00, Script_Send_440F00);
+RE_HOOK(0x00440F00, Script_SetNextPath);
 
 u8 __fastcall Script_EndLevel(const u8* cmd)
 {
@@ -501,12 +501,12 @@ u8 __fastcall Script_If_Random(const u8* cmd)
 }
 RE_HOOK(0x00441070, Script_If_Random);
 
-u8 __fastcall Script_Call_4410B0(const u8* cmd)
+u8 __fastcall Script_SetFog(const u8* cmd)
 {
     Unk_478010(cmd);
     return 0;
 }
-RE_HOOK(0x004410B0, Script_Call_4410B0);
+RE_HOOK(0x004410B0, Script_SetFog);
 
 u8 __fastcall Script_Cutscene(const u8* cmd)
 {
@@ -524,31 +524,31 @@ u8 __fastcall Script_CutsceneDelayed(const u8* cmd)
 }
 RE_HOOK(0x00441100, Script_CutsceneDelayed);
 
-u8 __fastcall Script_Call_441130(const u8* cmd)
+u8 __fastcall Script_SetPathPos(const u8* cmd)
 {
     Unk_4E6ED0(Cmd_U16(cmd, 2), Cmd_F32(cmd, 4));
     return 0;
 }
-RE_HOOK(0x00441130, Script_Call_441130);
+RE_HOOK(0x00441130, Script_SetPathPos);
 
-u8 __fastcall Script_Call_441150(const u8* cmd)
+u8 __fastcall Script_ShowActor(const u8* cmd)
 {
     Unk_4E6F50(Cmd_U16(cmd, 2), cmd[4]);
     return 0;
 }
-RE_HOOK(0x00441150, Script_Call_441150);
+RE_HOOK(0x00441150, Script_ShowActor);
 
 u8 __fastcall Script_SetVector(const u8* cmd)
 {
-    g_ScriptVecOld[0] = g_ScriptVec[0];
-    g_ScriptVecOld[1] = g_ScriptVec[1];
-    g_ScriptVecOld[2] = g_ScriptVec[2];
-    g_ScriptVec[0] = Cmd_U32(cmd, 4);
-    g_ScriptVec[1] = Cmd_U32(cmd, 8);
-    g_ScriptVec[2] = Cmd_U32(cmd, 0xc);
-    g_ScriptVecTime = g_Time;
-    g_Unk_549E7C = 1;
-    g_Unk_549E3C = hal_Rounded((long double)g_Time + Cmd_F32(cmd, 0x10));
+    g_GroundShiftFrom[0] = g_GroundShiftTo[0];
+    g_GroundShiftFrom[1] = g_GroundShiftTo[1];
+    g_GroundShiftFrom[2] = g_GroundShiftTo[2];
+    g_GroundShiftTo[0] = Cmd_U32(cmd, 4);
+    g_GroundShiftTo[1] = Cmd_U32(cmd, 8);
+    g_GroundShiftTo[2] = Cmd_U32(cmd, 0xc);
+    g_GroundShiftStart = g_Time;
+    g_GroundShifts = 1;
+    g_GroundShiftEnd = hal_Rounded((long double)g_Time + Cmd_F32(cmd, 0x10));
     return 0;
 }
 RE_HOOK(0x00441170, Script_SetVector);
@@ -570,18 +570,18 @@ RE_HOOK(0x004411F0, Script_FadeBorder);
 u8 __fastcall Script_ClearVector(const u8* cmd)
 {
     (void)cmd;
-    g_ScriptVec[2] = 0;
-    g_ScriptVec[1] = 0;
-    g_ScriptVec[0] = 0;
-    g_ScriptVecOld[2] = 0;
-    g_ScriptVecOld[1] = 0;
-    g_ScriptVecOld[0] = 0;
-    g_Unk_549E50[2] = 0;
-    g_Unk_549E50[1] = 0;
-    g_Unk_549E50[0] = 0;
-    g_Unk_549E3C = 0.0f;
-    g_ScriptVecTime = 0.0f;
-    g_Unk_549E7C = 0;
+    g_GroundShiftTo[2] = 0;
+    g_GroundShiftTo[1] = 0;
+    g_GroundShiftTo[0] = 0;
+    g_GroundShiftFrom[2] = 0;
+    g_GroundShiftFrom[1] = 0;
+    g_GroundShiftFrom[0] = 0;
+    g_GroundShift[2] = 0;
+    g_GroundShift[1] = 0;
+    g_GroundShift[0] = 0;
+    g_GroundShiftEnd = 0.0f;
+    g_GroundShiftStart = 0.0f;
+    g_GroundShifts = 0;
     return 0;
 }
 RE_HOOK(0x00441270, Script_ClearVector);
@@ -621,13 +621,13 @@ u8 __fastcall Script_Explosion(const u8* cmd)
 }
 RE_HOOK(0x00441310, Script_Explosion);
 
-u8 __fastcall Script_Set_55B654(const u8* cmd)
+u8 __fastcall Script_KeepBar(const u8* cmd)
 {
     (void)cmd;
     g_Unk_55B654 = 1;
     return 0;
 }
-RE_HOOK(0x00441450, Script_Set_55B654);
+RE_HOOK(0x00441450, Script_KeepBar);
 
 u8 __fastcall Script_NoSky(const u8* cmd)
 {
@@ -667,7 +667,7 @@ u8 __fastcall Script_HideBorder(const u8* cmd)
 }
 RE_HOOK(0x004414E0, Script_HideBorder);
 
-u8 __fastcall Script_Call_48D9C0(const u8* cmd, const void* unused, LevelActor* actor)
+u8 __fastcall Script_RestartPlayer(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     (void)actor;
@@ -675,19 +675,19 @@ u8 __fastcall Script_Call_48D9C0(const u8* cmd, const void* unused, LevelActor* 
         Unk_48D9C0(&g_Players, 0, L3d_GetById(Cmd_U16(cmd, 2)));
     return 0;
 }
-RE_HOOK(0x00441510, Script_Call_48D9C0);
+RE_HOOK(0x00441510, Script_RestartPlayer);
 
 // b3 = 1 turns flag 0x40 of the config's +0x120 on (and starts sound 30), else off.
-u8 __fastcall Script_SetMode120(const u8* cmd)
+u8 __fastcall Script_SetShieldRegen(const u8* cmd)
 {
     if (g_GameConfig->obj->recharging == 0) {
         CraftVars* config = g_GameConfig;
         if (cmd[3] == 1) {
-            config->unk_120 |= CRAFTST_RECHARGES;
+            config->statusFlags |= CRAFTST_RECHARGES;
             config = g_GameConfig;
-            config->unk_F0 = hal_Rounded((long double)config->unk_EC * 0.06f);
+            config->shieldRegen = hal_Rounded((long double)config->maxShield * 0.06f);
         } else {
-            config->unk_120 &= ~(u32)CRAFTST_RECHARGES;
+            config->statusFlags &= ~(u32)CRAFTST_RECHARGES;
         }
     }
     if (cmd[3] == 1)
@@ -696,14 +696,14 @@ u8 __fastcall Script_SetMode120(const u8* cmd)
         Unk_455E60();
     return 0;
 }
-RE_HOOK(0x00441550, Script_SetMode120);
+RE_HOOK(0x00441550, Script_SetShieldRegen);
 
-u8 __fastcall Script_Set_54C6F8(const u8* cmd)
+u8 __fastcall Script_SetRestartPoint(const u8* cmd)
 {
-    g_Players.saved[0] = (const CraftPoint*)L3d_GetById(Cmd_U16(cmd, 2));
+    g_Players.restartPoint[0] = (const CraftPoint*)L3d_GetById(Cmd_U16(cmd, 2));
     return 0;
 }
-RE_HOOK(0x004415E0, Script_Set_54C6F8);
+RE_HOOK(0x004415E0, Script_SetRestartPoint);
 
 u8 __fastcall Script_If_Lives(const u8* cmd)
 {
@@ -715,25 +715,25 @@ u8 __fastcall Script_If_Lives(const u8* cmd)
 }
 RE_HOOK(0x00441610, Script_If_Lives);
 
-u8 __fastcall Script_SetBits5438C9(const u8* cmd)
+u8 __fastcall Script_ShowObjective(const u8* cmd)
 {
     if (g_LoopFlags & 0x8000)
         return 0;
     u8 bit = (u8)(1u << (cmd[2] & 31));
     if (cmd[3] == 2)
-        g_Unk_5438C9 |= bit;
+        g_ObjectiveNew |= bit;
     else if (cmd[3] == 0)
-        g_Unk_5438CA |= bit;
+        g_ObjectiveHidden |= bit;
     else if (cmd[3] == 1)
-        g_Unk_5438CA &= (u8)~bit;
+        g_ObjectiveHidden &= (u8)~bit;
     return 0;
 }
-RE_HOOK(0x00441660, Script_SetBits5438C9);
+RE_HOOK(0x00441660, Script_ShowObjective);
 
 u8 __fastcall Script_AddToSet(const u8* cmd)
 {
     if (!(g_LoopFlags & 0x10000) && !(g_LoopFlags & 0x8000))
-        Unk_4E6370_AddToSet(L3d_GetById(Cmd_U16(cmd, 2)));
+        ActorSet_Add(L3d_GetById(Cmd_U16(cmd, 2)));
     return 0;
 }
 RE_HOOK(0x004416F0, Script_AddToSet);

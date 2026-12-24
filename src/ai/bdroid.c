@@ -21,7 +21,7 @@
 #include "main/frame_step.h"
 
 #define g_FrameCount            RE_GLOBAL(0x00542D28, u32)
-#define g_Unk_543100            RE_GLOBAL(0x00543100, f32)        // seconds since the craft appeared
+#define g_CraftTime            RE_GLOBAL(0x00543100, f32)        // seconds since the craft appeared
 #define g_LowMemory             RE_GLOBAL(0x00543418, u8)
 #define g_BdroidCacheCount      RE_GLOBAL(0x00549BB8, u8)         // poses of the walk made this frame
 #define g_BdroidFidgeting       RE_GLOBAL(0x00549BB9, u8)         // droids in view that move while idle
@@ -75,7 +75,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
             if (actor->red && (s32)Actor_LoadCraftModel("bdroidred") > 0) {
                 const ModelDef* plain = Model_Find("bdroid");
                 ModelDef* red = Model_Find("bdroidred");
-                red->unk_40 = plain->unk_40;
+                red->anim = plain->anim;
             }
         } else if ((s32)Actor_LoadCraftModel("bdroid_st") > 0) {
             // The frame of the figures' first locator, as the bits of its floats.
@@ -128,7 +128,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         b->ai->body.vel.x = 0.0f;
         {
             const ModelInst* inst = b->inst;
-            long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x * 1.2f;
+            long double scale = (long double)*(const f32*)&inst->def->scale * actor->head.scale.x * 1.2f;
             b->scale = (f32)scale;
             b->radius = (f32)(scale * inst->def->drawScale);
             Frame_ToMatrix(&b->inst->nodes[0].node.data->local, &b->ai->body.frame, b->scale);
@@ -137,7 +137,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         List_Insert(g_ObjLists[1], obj);
         List_Insert(g_HitList[0], obj);
         Ai_UpdateRoom(b->ai);
-        Unk_4E62F0_Query(obj->inst, b->colour, obj->frame, b->ai->actor);
+        Model_InitLighting(obj->inst, b->colour, obj->frame, b->ai->actor);
         const u32 behaviour = actor->behaviour;
         AiBdroid_SetState(b, behaviour == 1 ? BDROID_WALK : behaviour == 2 ? BDROID_AIM : BDROID_IDLE);
         GroundShadow* shadow = GroundShadow_Create(1, 1, Handler_Bits(1.0f), Handler_Bits(1.0f), 0);
@@ -184,7 +184,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         Frame_ToMatrixScaled(&b->inst->nodes[0].node.data->local, &b->ai->body.frame, &scale);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* view = data;
         if (Model_Draw(view, b->inst, NULL, b->radius, 3)) {
             if (b->state == BDROID_STILL) {
@@ -246,7 +246,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
                     near = !(x * x + y * y + z * z >= inst->lodDist[4]);
                 }
                 if (near)
-                    GroundShadow_Project(view, obj->frame, shadow, inst->unk_0e);
+                    GroundShadow_Project(view, obj->frame, shadow, inst->room);
             }
             b->drawn = 1;
         } else {
@@ -393,7 +393,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
         b->spread = 1.0f;
         b->wait = (f32)((long double)r * 3.0517578e-05f);
         b->ai->alert = 3;
-        b->ai->actor->unk_48 = 3;
+        b->ai->actor->alert = 3;
         break;
     }
     case BDROID_FLINCH: {
@@ -536,7 +536,7 @@ u8 __fastcall AiBdroid_Update(AiBdroid* b, const FxUpdate* u)
             else
                 angle = (long double)b->turn - (long double)b->turnLeft * b->turn;
             Bdroid_Swing(b, (f32)angle);
-        } else if (g_Unk_543100 > 1.0f) {
+        } else if (g_CraftTime > 1.0f) {
             long double wait = (long double)b->wait - u->seconds;
             b->wait = (f32)wait;
             if (!(wait > 0.0f))
@@ -654,14 +654,14 @@ void __fastcall AiBdroid_Burst(GameObj* obj, const HalVec3* pos, f32 radius, u32
         if ((Random_Next() & 7) == 3) {
             HalVec3 vel;
             Sfx_RandomDownDirFrom(&vel, NULL, (f32)(Random_Float() * 5.0f + 10.0f), 0x28, 0xa, 0, 0);
-            Sfx_SpawnDebris(pos, &vel, 40.0f, 0.4f, 0.4f, ((const ModelInst*)obj->inst)->unk_0e);
+            Sfx_SpawnDebris(pos, &vel, 40.0f, 0.4f, 0.4f, ((const ModelInst*)obj->inst)->room);
         }
         break;
     case 2: {
         Sfx_SpawnExplosionCluster(pos, 3, 1.0f, 5, 0.01f, 0.02f);
         HalVec3 vel;
         Sfx_RandomDownDirFrom(&vel, NULL, (f32)(Random_Float() * 5.0f + 10.0f), 0xf, 5, 0, 0);
-        Sfx_SpawnDebris(pos, &vel, 60.0f, 0.7f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e);
+        Sfx_SpawnDebris(pos, &vel, 60.0f, 0.7f, 0.5f, ((const ModelInst*)obj->inst)->room);
         break;
     }
     case 3:
@@ -673,7 +673,7 @@ void __fastcall AiBdroid_Burst(GameObj* obj, const HalVec3* pos, f32 radius, u32
             p.x = hal_Rounded(p.x * f + pos->x);
             p.y = hal_Rounded(p.y * f + pos->y);
             p.z = hal_Rounded(p.z * f + pos->z);
-            Sfx_SpawnBurstSphere(&p, NULL, 1.0f, 3.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+            Sfx_SpawnBurstSphere(&p, NULL, 1.0f, 3.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->room, -1.0f);
         }
         break;
     case 4:
@@ -778,7 +778,7 @@ void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, DamageMsg* hit)
         p.x = hal_Rounded((long double)p.x + body->frame.pos.x);
         p.y = hal_Rounded((long double)p.y + body->frame.pos.y);
         p.z = hal_Rounded((long double)p.z + body->frame.pos.z);
-        wall = World_HitRoom(((const ModelInst*)obj->inst)->unk_0e, &p, &d, NULL, 0xff) != 0;
+        wall = World_HitRoom(((const ModelInst*)obj->inst)->room, &p, &d, NULL, 0xff) != 0;
     }
     const u8 thrown = wall || !(power >= 20.0f) || (!(power >= 25.0f) && (s8)(Random_Next() & 0x7f) < 0x3f);
     if (thrown) {
@@ -831,10 +831,10 @@ u8 __thiscall AiBdroid_Slide(AiBdroid* b, f32 dt)
     to.z = hal_Rounded((long double)from.z + step.z);
     CollideHit hit;
     if (g_LevelHasRooms) {
-        if (World_HitRoom(((const ModelInst*)obj->inst)->unk_0e, &from, &step, &hit, 0xff))
+        if (World_HitRoom(((const ModelInst*)obj->inst)->room, &from, &step, &hit, 0xff))
             return 1;
         ModelInst* placed = obj->inst;
-        World_TrackRoom(placed->unk_0e, &from, &to, &placed->unk_0e, 0.0f, &centre, 1);
+        World_TrackRoom(placed->room, &from, &to, &placed->room, 0.0f, &centre, 1);
     }
     if (StaticActors_HitSegment(&from, &step, &hit, 1.0f))
         return 1;

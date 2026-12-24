@@ -149,7 +149,7 @@ void __fastcall Explosion_SpawnSmall(const HalVec3* pos)
     p.pos = pos;
     p.size = 0.05f;
     p.kind = 0;
-    p.unk_14 = 0;
+    p.wait = 0;
     Spawn(RE_CODE(0x0040161D), &p);
 }
 RE_HOOK(0x004A1BF0, Explosion_SpawnSmall);
@@ -170,8 +170,8 @@ static inline void SpawnSized(const HalVec3* pos, u8 flash, f32 size, u32 a, u32
         size = (f32)((long double)size * 0.33f);
     p.size = size;
     p.size2 = size;
-    p.unk_14 = a;
-    p.unk_18 = b;
+    p.wait = a;
+    p.sound = b;
     p.kind = kind;
     Spawn(RE_CODE(0x0040161D), &p);
 }
@@ -271,8 +271,8 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
         v->sprite.width = v->sprite.height = RandomSize(p->size);
         v->pos = *p->pos;
         v->frame = 0.0f;
-        v->wait = RE_AT(&p->unk_14, f32);
-        v->sound = p->unk_18;
+        v->wait = RE_AT(&p->wait, f32);
+        v->sound = p->sound;
         v->flash = p->kind != 0;
         List_Insert(g_FadingList, obj);
         break;
@@ -294,7 +294,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         if (v->wait > 0.0f)
             break;
         ModelView* view = data;
@@ -372,7 +372,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
         }
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* view = data;
         if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
             break;
@@ -429,7 +429,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         // Quirk: the wait also runs down while it is drawn.
         ModelView* view = data;
         long double wait = (long double)v->wait - ((const DrawMsg*)data)->dt;
@@ -459,7 +459,7 @@ void __cdecl Explosions_Init(void)
         r->data.objects = &r->object;
         r->object.flags = 0x100108;
         r->object.renderFlags = 0x11;
-        r->object.unk_14 = 0xffffffff;
+        r->object.colour = 0xffffffff;
         r->object.prims = &r->mesh;
         r->object.verts = r->vertex;
         r->object.numVerts = 6;

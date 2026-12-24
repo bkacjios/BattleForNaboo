@@ -345,7 +345,7 @@ u32 __fastcall Sfx_TrailHandler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE:
         TrailUpdate(obj, fx, data);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         TrailDraw(fx, data);
         break;
     case MSG_RELEASE:

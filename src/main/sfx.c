@@ -37,12 +37,12 @@ u32 __fastcall Sfx_SpawnFlashDefault(const HalVec3* pos, const HalVec3* up, cons
 }
 RE_HOOK(0x004D3470, Sfx_SpawnFlashDefault);
 
-void __fastcall Sfx_SendMsg9(u32 id)
+void __fastcall Sfx_ReleaseTrail(u32 id)
 {
     if (id != 0xFFFF)
         msg_SendToList(id, MSG_RELEASE, NULL);
 }
-RE_HOOK(0x004D4520, Sfx_SendMsg9);
+RE_HOOK(0x004D4520, Sfx_ReleaseTrail);
 
 x87_ret __fastcall Sfx_DistanceToView(const HalVec3* pos)
 {
@@ -121,7 +121,7 @@ void __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread
 }
 RE_HOOK(0x004D8720, Sfx_RandomSurfacePointLocal);
 
-u32 __fastcall Sfx_Spawn_4DA3A0(const QupaDef* def, u16 room)
+u32 __fastcall Sfx_SpawnQupa(const QupaDef* def, u16 room)
 {
     struct {
         const QupaDef* def;
@@ -129,10 +129,10 @@ u32 __fastcall Sfx_Spawn_4DA3A0(const QupaDef* def, u16 room)
     } params = {def, room};
     return Obj_Create((void*)RE_CODE(0x004DA3A0), &params, 4, 100);
 }
-RE_HOOK(0x004DA360, Sfx_Spawn_4DA3A0);
+RE_HOOK(0x004DA360, Sfx_SpawnQupa);
 
 // size and unk_08: the bits of f32 values.
-u32 __fastcall Sfx_Spawn_4DB630(const HalVec3* pos, const HalVec3* vel, u32 c, u32 size, u32 unk_08)
+u32 __fastcall Sfx_SpawnChunk(const HalVec3* pos, const HalVec3* vel, u32 c, u32 size, u32 unk_08)
 {
     ChunkParams params;
     params.pos = pos;
@@ -143,10 +143,10 @@ u32 __fastcall Sfx_Spawn_4DB630(const HalVec3* pos, const HalVec3* vel, u32 c, u
     params.room = 0xFFFF;
     return Obj_Create((void*)RE_CODE(0x004DB630), &params, 1, 15);
 }
-RE_HOOK(0x004DB5C0, Sfx_Spawn_4DB630);
+RE_HOOK(0x004DB5C0, Sfx_SpawnChunk);
 
 // delay: the bits of an f32.
-u32 __fastcall Sfx_Spawn_4DBA10(u32 kind, const HalVec3* pos, u32 delay, const HalVec3* up, const HalVec3* side,
+u32 __fastcall Sfx_SpawnTimed(u32 kind, const HalVec3* pos, u32 delay, const HalVec3* up, const HalVec3* side,
                                 const ObjBody* body)
 {
     TimedParams params;
@@ -158,7 +158,7 @@ u32 __fastcall Sfx_Spawn_4DBA10(u32 kind, const HalVec3* pos, u32 delay, const H
     params.body = body;
     return Obj_Create((void*)RE_CODE(0x004DBA10), &params, 1, 100);
 }
-RE_HOOK(0x004DB9A0, Sfx_Spawn_4DBA10);
+RE_HOOK(0x004DB9A0, Sfx_SpawnTimed);
 
 x87_ret __thiscall Sfx_GroundHeight(u8 alternate, f32 x, f32 z)
 {

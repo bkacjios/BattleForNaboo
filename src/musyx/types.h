@@ -73,7 +73,7 @@ typedef struct SPEECH_SLOT {
 typedef struct SND_SAMPLE_INFO {
     u32 info;            /* 0x00 rate (24 bit) | base key << 24 */
     void * addr;          /* 0x04 PCM16 data */
-    u32 extraData;       /* 0x08 the sample to start at */
+    u32 start;       /* 0x08 the sample to start at */
     u32 length;          /* 0x0c samples */
     u32 loop;            /* 0x10 */
     u32 loopLength;      /* 0x14 0 = one shot */
@@ -514,7 +514,7 @@ typedef enum SynthVoiceFlags {
     VOICE_VIBRATO     = 0x4000,
     VOICE_VIB_MODW    = 0x8000,    /* vibrato depth follows the modulation wheel */
     VOICE_ENVELOPE    = 0x10000,
-    VOICE_FLAG_20000  = 0x20000,   /* opcode 0x35 */
+    VOICE_KEEP_WHEEL  = 0x20000,   /* opcode 0x35 */
     VOICE_LEGATO      = 0x40000,   /* retuned to a new note */
     VOICE_WAIT_SAMPLE = 0x80000,
     /* the macro chose the controllers of a destination (MCMD_*_SELECT) */

@@ -50,7 +50,7 @@ static inline long double Vec_Length(const HalVec3* v)
 
 static inline u16* Craft_Room(CraftObj* v)
 {
-    return &v->inst->unk_0e;
+    return &v->inst->room;
 }
 
 // Sends `msg` and plays the sound the receiver chose.
@@ -63,7 +63,7 @@ static inline void Collide_Send(ObjId to, DamageMsg* msg, const void* at)
 
 static inline u8 Craft_IsDying(const CraftVars* c)
 {
-    return (c->unk_120 & CRAFTST_DYING) || (c->unk_120 & CRAFTST_EXPLODED);
+    return (c->statusFlags & CRAFTST_DYING) || (c->statusFlags & CRAFTST_EXPLODED);
 }
 
 // The craft has flown into an object with a body (hit type 4): damages both, and throws the object off.
@@ -92,7 +92,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
     if (!(moving[0] < 0.0f || moving[0] > 0.0f) && !(moving[1] < 0.0f || moving[1] > 0.0f) &&
         !(moving[2] < 0.0f || moving[2] > 0.0f)) {
         msg.damage = 0;
-    } else if (obj->unk_10) {
+    } else if (obj->ai) {
         const HalVec3* nrm = &hit->normal;
         long double s = (long double)nrm->z * moving[2] + (long double)nrm->y * moving[1] +
                         (long double)nrm->x * moving[0];
@@ -115,7 +115,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
     }
     Collide_Send(hit->object, &msg, &hit->pos);
 
-    if (c->unk_120 & CRAFTST_FLIES) {
+    if (c->statusFlags & CRAFTST_FLIES) {
         if (msg.damage < 10)
             msg.damage = 10;
     } else {
@@ -130,7 +130,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
     msg.sound = -2;
     Collide_Send(p->objId[n], &msg, &hit->pos);
 
-    AiRec* ai = (AiRec*)obj->unk_10;
+    AiRec* ai = (AiRec*)obj->ai;
     return !(ai && Ai_GetHealth(ai) <= 0);
 }
 
@@ -142,7 +142,7 @@ static void Craft_Scrape(u32 n, CraftVars* c, const HalVec3* vel, CollideHit* hi
     msg.ownerId = hit->room;
     msg.kind = DAMAGE_SCRAPE;
     msg.damage = damage;
-    if (hit->type == HITTYPE_LEVEL && (c->unk_120 & CRAFTST_WATER))
+    if (hit->type == HITTYPE_LEVEL && (c->statusFlags & CRAFTST_WATER))
         msg.damage = (u16)(s32)((long double)(s32)damage * 0.05f);
     msg.force = Vec_Times(vel, -20.0f);
     msg.hit = hit;
@@ -177,7 +177,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
     CollideHit hit;
     __builtin_memset(&hit, 0, sizeof hit);
     Model_GetBoundingSphere(v->inst);
-    c->unk_120 &= ~(u32)CRAFTST_TOUCHING;
+    c->statusFlags &= ~(u32)CRAFTST_TOUCHING;
 
     u32 iter = 0;
     while (iter < 4) {
@@ -197,7 +197,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
         end.x = hal_Rounded((long double)step.x + end.x);
         end.y = hal_Rounded((long double)step.y + end.y);
         end.z = hal_Rounded((long double)step.z + end.z);
-        if (!g_LevelHasRooms && (c->unk_120 & CRAFTST_OUT_OF_BOUNDS))
+        if (!g_LevelHasRooms && (c->statusFlags & CRAFTST_OUT_OF_BOUNDS))
             goto free_move;
 
         if (g_HasGround) {
@@ -209,16 +209,16 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             }
         }
 
-        if (!Craft_Sweep(c, &pos, &step, &hit, g_LevelHasRooms && (c->unk_120 & CRAFTST_FLIES) ? 0xff : 0x1ff)) {
+        if (!Craft_Sweep(c, &pos, &step, &hit, g_LevelHasRooms && (c->statusFlags & CRAFTST_FLIES) ? 0xff : 0x1ff)) {
             g_OnSteep = 0;
             u8 found = 0;
-            if (g_HasGround && (c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_WATER) &&
-                !(c->unk_120 & CRAFTST_UNDER_BRIDGE)) {
+            if (g_HasGround && (c->statusFlags & CRAFTST_GROUND) && !(c->statusFlags & CRAFTST_WATER) &&
+                !(c->statusFlags & CRAFTST_UNDER_BRIDGE)) {
                 CollideHit ground;
                 f32 height = hal_Rounded(Terrain_Height2(&ground, end.x, end.z));
                 HalVec3 normal = Vec_Times(&ground.normal, -1.0f);
                 if (ground.type == 1 && normal.y >= 0.8f &&
-                    (long double)c->unk_F4 + c->unk_F4 > (long double)height - pos.y) {
+                    (long double)c->hoverHeight + c->hoverHeight > (long double)height - pos.y) {
                     normal.y = 0.0f;
                     if (!(__builtin_fabsl((long double)normal.x) < 9.999999747378752e-06 &&
                           __builtin_fabsl((long double)normal.z) < 9.999999747378752e-06)) {
@@ -232,7 +232,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     }
                 }
             } else {
-                if (!(c->unk_120 & CRAFTST_WATER))
+                if (!(c->statusFlags & CRAFTST_WATER))
                     goto free_track;
                 if (Craft_ProbeGround(v, &vel, &hit.normal) &&
                     (long double)vel.x * hit.normal.x + (long double)hit.normal.y * vel.y +
@@ -263,7 +263,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             hit.normal.y = 0.0f;
             hal_VecNormalize(&hit.normal);
         }
-        if ((c->unk_120 & CRAFTST_WATER) && hit.normal.y > 0.0f && (hit.t < 0.0f || hit.t > 0.0f) &&
+        if ((c->statusFlags & CRAFTST_WATER) && hit.normal.y > 0.0f && (hit.t < 0.0f || hit.t > 0.0f) &&
             __builtin_fabsl((long double)hit.normal.x) > 9.999999747378752e-05 &&
             __builtin_fabsl((long double)hit.normal.z) > 9.999999747378752e-05) {
             hit.normal.y = 0.0f;
@@ -341,15 +341,15 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 goto rooms_hit;
         } else {
         rooms_hit:
-            if ((c->unk_120 & CRAFTST_GROUND) && hit.type == HITTYPE_LEVEL && v->speed >= c->unk_78)
+            if ((c->statusFlags & CRAFTST_GROUND) && hit.type == HITTYPE_LEVEL && v->speed >= c->cruiseSpeed)
                 Players_Rumble(p, n, 7);
         }
 
         u8 wall = 0;
-        if ((c->unk_120 & CRAFTST_GROUND) && hit.type == HITTYPE_STATIC && !(hit.normal.y > -0.9f))
+        if ((c->statusFlags & CRAFTST_GROUND) && hit.type == HITTYPE_STATIC && !(hit.normal.y > -0.9f))
             wall = 1;
         else
-            c->unk_120 |= CRAFTST_TOUCHING;
+            c->statusFlags |= CRAFTST_TOUCHING;
 
         if (hit.t > 0.0f) {
             // Moves up to the surface.
@@ -385,7 +385,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 f32 angle = hal_Rounded(__builtin_fabsl((long double)Math_Acos((f32)-facing) * 57.29578f));
                 u16 damage = 0;
                 u8 scraped = 0;
-                if (c->unk_120 & CRAFTST_FLIES) {
+                if (c->statusFlags & CRAFTST_FLIES) {
                     if (angle > 45.0f)
                         angle = 45.0f;
                     long double k = (long double)angle * 0.022222223f;
@@ -393,7 +393,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                         k = 1.0f;
                     k = 1.0f - k;
                     if (angle > 15.0f)
-                        k *= (long double)speed / c->unk_74;
+                        k *= (long double)speed / c->maxSpeed;
                     if (k > 1.0f)
                         k = 1.0f;
                     if (hit.type != 4 && !(k >= 0.2f))
@@ -405,20 +405,20 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 } else if (!g_LevelHasRooms) {
                     u16 type = hit.type;
                     u8 light = type != 4;
-                    if ((c->unk_120 & CRAFTST_GROUND) && type == 2)
+                    if ((c->statusFlags & CRAFTST_GROUND) && type == 2)
                         light = hit.normal.y > -0.9f;       // no damage for flying under it
-                    if (light && speed > c->unk_78 && !(angle > 45.0f)) {
+                    if (light && speed > c->cruiseSpeed && !(angle > 45.0f)) {
                         long double k = (long double)angle * 0.022222223f;
                         if (k > 1.0f)
                             k = 1.0f;
-                        k = ((long double)speed / c->unk_74) * (1.0f - k);
+                        k = ((long double)speed / c->maxSpeed) * (1.0f - k);
                         if (k > 1.0f)
                             k = 1.0f;
                         damage = (u16)(s32)(k * 102.4f);
                         scraped = 1;
                     } else if (g_StartLevel == 0xe && type == 4 && hit.object != 0xffff) {
                         GameObj* obj = Obj_Get(hit.object);
-                        if (obj && obj->unk_10 && obj->inst && ((ModelInst*)obj->inst)->def->unk_40 &&
+                        if (obj && obj->ai && obj->inst && ((ModelInst*)obj->inst)->def->anim &&
                             Model_GetBoundingSphere(obj->inst)[3] > 100.0f) {
                             damage = 5;
                             scraped = 1;
@@ -438,7 +438,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     msg.ownerId = hit.room;
                     msg.kind = DAMAGE_SCRAPE;
                     msg.damage = damage;
-                    if (hit.type == HITTYPE_LEVEL && (c->unk_120 & CRAFTST_WATER))
+                    if (hit.type == HITTYPE_LEVEL && (c->statusFlags & CRAFTST_WATER))
                         msg.damage = (u16)(s32)((long double)(s32)damage * 0.05f);
                     msg.force = Vec_Times(&vel, -20.0f);
                     msg.hit = &hit;
@@ -475,12 +475,12 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
 #else
                 slid = Vec_Times(&slid, 0.99f);
 #endif
-                if (!g_LevelHasRooms && !(c->unk_120 & CRAFTST_GROUND) &&
+                if (!g_LevelHasRooms && !(c->statusFlags & CRAFTST_GROUND) &&
                     !(__builtin_fabsl((long double)hit.normal.y) >= 0.800000011920929)) {
                     f32 sign = hit.normal.y > 0.0f ? 1.0f : -1.0f;
                     long double s = v->speed;
-                    if ((long double)c->unk_70 > s)
-                        s = c->unk_70;
+                    if ((long double)c->minSpeed > s)
+                        s = c->minSpeed;
                     slid.y = (f32)(sign * s);
                     v->levelTime = 0.3f;
                 }
@@ -517,7 +517,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             vel.y = hal_Rounded((long double)cy * along);
             vel.z = hal_Rounded((long double)cz * along);
         }
-        if ((c->unk_120 & CRAFTST_GROUND) && !((long double)start.x * vel.x + (long double)start.z * vel.z +
+        if ((c->statusFlags & CRAFTST_GROUND) && !((long double)start.x * vel.x + (long double)start.z * vel.z +
                                       (long double)start.y * vel.y >=
                                   0.0f))
             goto blocked;
@@ -550,10 +550,10 @@ done:
         v->body.frame.pos = pos;
         v->body.vel = vel;
     }
-    if (!(c->unk_120 & CRAFTST_TOUCHING)) {
+    if (!(c->statusFlags & CRAFTST_TOUCHING)) {
         v->rammed = 0xffff;
         v->scenery = 0xffff;
-    } else if (!(c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
+    } else if (!(c->statusFlags & CRAFTST_GROUND) && !(c->statusFlags & CRAFTST_OUT_OF_BOUNDS)) {
         // Pressed against something and nearly stopped.
         if (!((long double)v->body.vel.x * v->body.vel.x + (long double)v->body.vel.y * v->body.vel.y +
                   (long double)v->body.vel.z * v->body.vel.z >=
@@ -577,7 +577,7 @@ done:
         return bits != 0;
 
     long double speed = (long double)v->body.vel.x * v->body.vel.x + (long double)v->body.vel.z * v->body.vel.z;
-    if (!(g_LevelHasRooms && (c->unk_120 & CRAFTST_GROUND)) && !(c->unk_120 & CRAFTST_WATER))
+    if (!(g_LevelHasRooms && (c->statusFlags & CRAFTST_GROUND)) && !(c->statusFlags & CRAFTST_WATER))
         speed += (long double)v->body.vel.y * v->body.vel.y;
     v->speed = hal_Rounded(__builtin_sqrtl(speed));
 
@@ -606,7 +606,7 @@ done:
         }
         HalVec3 side;
         hal_VecCross(&side, &v->body.frame.up, fwd);
-        if (g_LevelHasRooms || (c->unk_120 & CRAFTST_GROUND))
+        if (g_LevelHasRooms || (c->statusFlags & CRAFTST_GROUND))
             hal_VecCross(fwd, &side, &v->body.frame.up);
         else
             hal_VecCross(up, fwd, &side);

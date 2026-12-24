@@ -24,7 +24,7 @@ static inline u32 Handler_Bits(f32 f)
 // Into the list of the hit lists and the object list of the actor's mode (0..3).
 static inline void Handler_Enlist(GameObj* obj, u32 moving)
 {
-    switch (Ai_GetMode(obj->unk_10)) {
+    switch (Ai_GetSide(obj->ai)) {
     case SIDE_FRIEND:
         List_Insert(g_ObjLists[4], obj);
         List_Insert(g_HitList[2], obj);

@@ -145,7 +145,7 @@ RE_HOOK(0x004DA270, Sfx_SpawnBurstSphereBody);
 // The parts every one-primitive effect sets up.
 static void InitLink(FxLink* link, void* prim)
 {
-    link->unk_0c = &link->object;
+    link->data = &link->object;
     link->obj.flags = FXOBJ_POINTS;
     link->object = &link->obj;
     link->obj.prims = prim;
@@ -164,8 +164,8 @@ s32 __fastcall Sfx_BurstSphereHandler(GameObj* obj, s32 msg, void* data)
         fx->prim.flags = 0;
         fx->link.obj.verts = g_BurstQuads->dirs;
         fx->prim.size = p->count;
-        fx->prim.unk_1c = 1;
-        fx->prim.unk_1e = 1;
+        fx->prim.numColours = 1;
+        fx->prim.numSizes = 1;
         fx->prim.material = g_ParticleTex[15];
         fx->prim.colours = (const u8 (*)[4])&g_BurstQuads->color;
         fx->prim.sizes = (const u16 (*)[2])&g_BurstQuads->uv;
@@ -202,7 +202,7 @@ s32 __fastcall Sfx_BurstSphereHandler(GameObj* obj, s32 msg, void* data)
         fx->body.vel.y = hal_Rounded((long double)fx->gravity * *dt + fx->body.vel.y);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         FxView* view = data;
         long double s = __builtin_sinl((long double)fx->time * 1.5707963705062866);
         f32 wave = hal_Rounded(s);
@@ -239,7 +239,7 @@ static void QupaCreate(GameObj* obj, const void* data)
     InitLink(&fx->link, &fx->prim);
     HalHeightmap* prim = &fx->prim;
     const QupaDef* def = *param;
-    prim->flags = HALHM_CELLS | HALHM_DETAIL | HALHM_COLOUR_BY_AGE | HALHM_A_BY_AGE | HALHM_B_BY_POINT;
+    prim->flags = HALHM_CELLS | HALHM_MOVE | HALHM_COLOUR_BY_AGE | HALHM_A_BY_AGE | HALHM_B_BY_POINT;
     prim->material = g_ParticleTex[14];
 #ifdef RE_FIXES
     const u8 groups = (u8)def->groups > 4 ? 4 : (u8)def->groups;
@@ -247,13 +247,13 @@ static void QupaCreate(GameObj* obj, const void* data)
 #else
     prim->size = (u16)(def->groups << 5);
 #endif
-    memcpy(&prim->width, &def->colorB, 4);
-    memcpy(&prim->height, &def->colorB, 4);
+    memcpy(&prim->width, &def->pointSize, 4);
+    memcpy(&prim->height, &def->pointSize, 4);
     memcpy(prim->rgba, def->color, 4);
     prim->colours = (const u8 (*)[4])g_QupaColors;
     prim->sizes = (const u16 (*)[2])&g_QupaData->uv;
-    prim->unk_1c = 0x40;
-    prim->unk_1e = 1;
+    prim->numColours = 0x40;
+    prim->numSizes = 1;
     prim->maxHeight = def->size;
     prim->cells = (HalHeightCell*)fx->groups;
     prim->maxWidth = hal_Rounded((long double)def->size * 1.3333334f);
@@ -329,7 +329,7 @@ s32 __fastcall Sfx_QupaHandler(GameObj* obj, s32 msg, void* data)
         fx->prim.frameTime = hal_Rounded((long double)fx->rate * *(const f32*)data);
         break;
     }
-    case MSG_4:
+    case MSG_DRAW:
         if (fx->age == 0) {
             FxView* view = data;
             Frame_ToMatrixScaled(&fx->link.matrix, &fx->body.frame, &fx->scale);
@@ -417,7 +417,7 @@ static void SparkShower(const HalVec3* pos)
         v.z = hal_Rounded(v.z * speed);
         f32 size = hal_Rounded((long double)Random_Float() * 10.0f + 5.0f);
         f32 one = 1.0f;
-        Sfx_Spawn_4DB630(pos, &v, 0, *(const u32*)&size, *(const u32*)&one);
+        Sfx_SpawnChunk(pos, &v, 0, *(const u32*)&size, *(const u32*)&one);
         LoopSound s = Loud(7);
         Sound_Add3d(pos, &s);
         s.fxId = 3;
@@ -466,7 +466,7 @@ static void Blast(const HalVec3* pos)
 
 static void Timed(u32 kind, const HalVec3* pos, f32 delay, const HalVec3* up)
 {
-    Sfx_Spawn_4DBA10(kind, pos, *(const u32*)&delay, up, NULL, NULL);
+    Sfx_SpawnTimed(kind, pos, *(const u32*)&delay, up, NULL, NULL);
 }
 
 // The stages of the largest explosion, about the camera's direction.
@@ -542,7 +542,7 @@ static void LogoExplosion(void)
         }
         LoopSound s = Loud(3);
         Sound_Add3d(&c, &s);
-        Sfx_Spawn_4DBA10(8, &c, 0, &half, &side, (const ObjBody*)obj->frame);
+        Sfx_SpawnTimed(8, &c, 0, &half, &side, (const ObjBody*)obj->frame);
         break;
     }
 }
@@ -578,9 +578,9 @@ static void ChunkCreate(GameObj* obj, const ChunkParams* p)
     hal_VecNormalize(&fx->axis);
     fx->gravity = 20.0f;
     fx->drag = 0.0f;
-    fx->unk_48 = 0.5f;
+    fx->bounce = 0.5f;
     fx->life = 2.0f;
-    fx->unk_44 = 0.0f;
+    fx->sinceBounce = 0.0f;
     fx->size = hal_Rounded((long double)p->size * 0.33333334f);
     char name[20];
     strcpy(name, (const char*)RE_ADDR(0x00532B10));    // "sw_crap_X"
@@ -589,13 +589,13 @@ static void ChunkCreate(GameObj* obj, const ChunkParams* p)
     fx->inst = inst;
 #ifdef RE_FIXES
     if (inst != NULL) {
-        inst->unk_0e = p->room;
-        fx->size = hal_Rounded((long double)inst->def->unk_3c * fx->size);
+        inst->room = p->room;
+        fx->size = hal_Rounded((long double)inst->def->scale * fx->size);
     }
 #else
-    inst->unk_0e = p->room;
+    inst->room = p->room;
     // Quirk: no test for a missing model.
-    fx->size = hal_Rounded((long double)inst->def->unk_3c * fx->size);
+    fx->size = hal_Rounded((long double)inst->def->scale * fx->size);
 #endif
     List_Insert(g_FadingList, obj);
 }
@@ -640,7 +640,7 @@ s32 __fastcall Sfx_ChunkHandler(GameObj* obj, s32 msg, void* data)
         Frame_Orthonormalize(&fx->body.frame);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelInst* inst = fx->inst;
         if (inst != NULL) {
             Frame_ToMatrix(&inst->nodes[0].draw.local, &fx->body.frame, fx->size);

@@ -50,7 +50,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         obj->inst = Model_CreateInst(Flapper_Name(f->kind), NULL);
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->head.scale.x;
         f->scale = (f32)scale;
         f->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)actor->head.range;
@@ -76,7 +76,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         if (!AiFlapper_Update(f, data) || !Ai_CheckDespawn(f->ai))
             Obj_Delete(obj->id);
         break;
-    case MSG_4: {
+    case MSG_DRAW: {
         f32 far = (f32)((long double)f->scale + f->scale);
         if (!Model_DrawFrame(data, obj->inst, obj->frame, f->scale, far, 3))
             break;
@@ -119,7 +119,7 @@ void __fastcall AiFlapper_Init(GameObj* obj, void* unused, void* param)
     (void)unused;
     (void)param;
     AiFlapper* f = obj->mem;
-    Ai_InitFromActor(obj->unk_10, AiFlapper_Fire, 0, 100.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(obj->ai, AiFlapper_Fire, 0, 100.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
     f->state = FLAPPER_ALIVE;
     f->phase = 0.0f;

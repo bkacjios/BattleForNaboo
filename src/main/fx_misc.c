@@ -25,31 +25,31 @@ RE_VAR_DEF(0x0055D284, 4, void*, g_SprayPool);
 #define g_AnnouncePlayer   RE_GLOBAL(0x0055B988, u32)
 #define g_AnnounceSounds   RE_ARRAY(0x00532E00, u16)
 
-void __cdecl Unk_4E4200_Free(void)
+void __cdecl LightSet_Free(void)
 {
     if (g_LightSet != NULL)
         gsys_free(g_LightSet);
     g_LightSet = NULL;
 }
-RE_HOOK(0x004E4200, Unk_4E4200_Free);
+RE_HOOK(0x004E4200, LightSet_Free);
 
-void __fastcall Unk_4E4230_Clear(LightSet* set)
+void __fastcall LightSet_Clear(LightSet* set)
 {
     set->count = 0;
     set->unk_fc0 = 0;
 }
-RE_HOOK(0x004E4230, Unk_4E4230_Clear);
+RE_HOOK(0x004E4230, LightSet_Clear);
 
-void __fastcall Unk_4E4590_Clear(u8* rgb)
+void __fastcall Rgb_Clear(u8* rgb)
 {
     rgb[0] = 0;
     rgb[2] = 0;
     rgb[1] = 0;
 }
-RE_HOOK(0x004E4590, Unk_4E4590_Clear);
+RE_HOOK(0x004E4590, Rgb_Clear);
 
 // Puts an entry at the head of the used list.
-void __fastcall Unk_4E4A20_Link(LightEntry* e)
+void __fastcall LightSet_LinkEntry(LightEntry* e)
 {
     LightEntry* head = g_LightSet->used;
     if (head != NULL)
@@ -60,10 +60,10 @@ void __fastcall Unk_4E4A20_Link(LightEntry* e)
     g_LightSet->used = e;
     g_LightSet->numEntries++;
 }
-RE_HOOK(0x004E4A20, Unk_4E4A20_Link);
+RE_HOOK(0x004E4A20, LightSet_LinkEntry);
 
 // All 32 entries back on the free list.
-void __cdecl Unk_4E4A70_Reset(void)
+void __cdecl LightSet_ResetEntries(void)
 {
     LightSet* set = g_LightSet;
     LightEntry* e = set->entries;
@@ -76,25 +76,25 @@ void __cdecl Unk_4E4A70_Reset(void)
     set->numEntries = 0;
     set->freeList = set->entries;
 }
-RE_HOOK(0x004E4A70, Unk_4E4A70_Reset);
+RE_HOOK(0x004E4A70, LightSet_ResetEntries);
 
-void __cdecl Unk_4E6340_ClearSet(void)
+void __cdecl ActorSet_Clear(void)
 {
     for (s32 i = 0; i < 10; i++)
         g_ActorSet[i] = NULL;
     g_ActorSetCount = 0;
     g_IntroTime = 0.0f;
 }
-RE_HOOK(0x004E6340, Unk_4E6340_ClearSet);
+RE_HOOK(0x004E6340, ActorSet_Clear);
 
-void __fastcall Unk_4E6370_AddToSet(const void* actor)
+void __fastcall ActorSet_Add(const void* actor)
 {
     g_ActorSet[g_ActorSetCount] = actor;
     g_ActorSetCount++;
 }
-RE_HOOK(0x004E6370, Unk_4E6370_AddToSet);
+RE_HOOK(0x004E6370, ActorSet_Add);
 
-u8 __fastcall Unk_4E63A0_InSet(const void* actor)
+u8 __fastcall ActorSet_Has(const void* actor)
 {
     for (u32 i = 0; i < g_ActorSetCount; i++) {
         if (g_ActorSet[i] == actor)
@@ -102,68 +102,68 @@ u8 __fastcall Unk_4E63A0_InSet(const void* actor)
     }
     return 0;
 }
-RE_HOOK(0x004E63A0, Unk_4E63A0_InSet);
+RE_HOOK(0x004E63A0, ActorSet_Has);
 
-void __cdecl Unk_4E6600_Reset(void)
+void __cdecl Cutscene_ResetBars(void)
 {
     g_BarHeightTo = 0.0f;
     g_BarHeight = 0.0f;
 }
-RE_HOOK(0x004E6600, Unk_4E6600_Reset);
+RE_HOOK(0x004E6600, Cutscene_ResetBars);
 
-void __stdcall Unk_4E6630_Set(f32 value)
+void __stdcall Cutscene_SetBars(f32 value)
 {
     g_BarHeightTo = value;
 }
-RE_HOOK(0x004E6630, Unk_4E6630_Set);
+RE_HOOK(0x004E6630, Cutscene_SetBars);
 
 // Remembers three settings of the current player.
-void __cdecl Unk_4E8E30_SaveSettings(void)
+void __cdecl Craft_SaveSettings(void)
 {
     CraftVars* config = g_GameConfig;
-    SavedSettings* slot = &g_SavedSettings[config->type];
+    SavedSettings* slot = &g_SavedSettings[config->craftType];
     slot->used = 1;
-    slot->unk_34 = *(const u32*)&config->obj->shield;
-    slot->unk_150 = config->obj->ammo;
-    slot->unk_420 = config->obj->recharging;
+    slot->shield = *(const u32*)&config->obj->shield;
+    slot->ammo = config->obj->ammo;
+    slot->recharging = config->obj->recharging;
 }
-RE_HOOK(0x004E8E30, Unk_4E8E30_SaveSettings);
+RE_HOOK(0x004E8E30, Craft_SaveSettings);
 
-void __cdecl Unk_4E8EA0_RestoreSettings(void)
+void __cdecl Craft_RestoreSettings(void)
 {
-    const SavedSettings* slot = &g_SavedSettings[g_GameConfig->type];
+    const SavedSettings* slot = &g_SavedSettings[g_GameConfig->craftType];
     if (slot->used == 0)
         return;
-    *(u32*)&g_GameConfig->obj->shield = slot->unk_34;
-    g_GameConfig->obj->ammo = slot->unk_150;
-    g_GameConfig->obj->recharging = slot->unk_420;
+    *(u32*)&g_GameConfig->obj->shield = slot->shield;
+    g_GameConfig->obj->ammo = slot->ammo;
+    g_GameConfig->obj->recharging = slot->recharging;
 }
-RE_HOOK(0x004E8EA0, Unk_4E8EA0_RestoreSettings);
+RE_HOOK(0x004E8EA0, Craft_RestoreSettings);
 
-void __cdecl Unk_4EF480_SetFlag(void)
+void __cdecl HangarEngines_Close(void)
 {
     if (g_Engines != NULL)
         g_Engines->closing = 1;
 }
-RE_HOOK(0x004EF480, Unk_4EF480_SetFlag);
+RE_HOOK(0x004EF480, HangarEngines_Close);
 
-void __cdecl Unk_4EF740_Create(void)
+void __cdecl Spray_Init(void)
 {
     if (g_SprayPool != NULL)
         gsys_free(g_SprayPool);
     g_SprayPool = Spray_Alloc();
 }
-RE_HOOK(0x004EF740, Unk_4EF740_Create);
+RE_HOOK(0x004EF740, Spray_Init);
 
-void __cdecl Unk_4EF770_Destroy(void)
+void __cdecl Spray_Shutdown(void)
 {
     if (g_SprayPool != NULL)
         gsys_free(g_SprayPool);
     g_SprayPool = NULL;
 }
-RE_HOOK(0x004EF770, Unk_4EF770_Destroy);
+RE_HOOK(0x004EF770, Spray_Shutdown);
 
-void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place, const void* actor)
+void __fastcall Model_InitLighting(ModelInst* inst, u8* rgbOut, const void* place, const void* actor)
 {
     union {
         u32 all;
@@ -178,17 +178,17 @@ void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place,
     }
     Model_UpdateLights(inst, 1);
 }
-RE_HOOK(0x004E62F0, Unk_4E62F0_Query);
+RE_HOOK(0x004E62F0, Model_InitLighting);
 
 // The place of a hangar.
-void __thiscall Unk_4E8FD0_CopyPlayer(u32 index, void* out)
+void __thiscall Hangar_GetPlace(u32 index, void* out)
 {
     __builtin_memcpy(out, &h_Hangars[index], 0x30);
 }
-RE_HOOK(0x004E8FD0, Unk_4E8FD0_CopyPlayer);
+RE_HOOK(0x004E8FD0, Hangar_GetPlace);
 
 // Says the line for the player's current entry every 30 seconds, and runs the speech.
-void __stdcall Unk_4E9920_Announce(f32 seconds)
+void __stdcall Hangar_Announce(f32 seconds)
 {
     double left = (double)g_AnnounceTimer - seconds;
     g_AnnounceTimer = (f32)left;
@@ -202,4 +202,4 @@ void __stdcall Unk_4E9920_Announce(f32 seconds)
     }
     Speech_Update(seconds);
 }
-RE_HOOK(0x004E9920, Unk_4E9920_Announce);
+RE_HOOK(0x004E9920, Hangar_Announce);

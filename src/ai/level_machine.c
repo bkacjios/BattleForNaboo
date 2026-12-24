@@ -58,7 +58,7 @@ static inline u8 Machine_HasRipples(const AiMachine* m)
 static inline u32 Machine_Room(const GameObj* obj)
 {
     const ModelInst* inst = obj->inst;
-    return inst != NULL ? inst->unk_0e : 0xffff;
+    return inst != NULL ? inst->room : 0xffff;
 }
 
 static inline void Machine_PlayDeath(const GameObj* obj, const AiMachine* m)
@@ -96,7 +96,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
                 m->cls = 0;
         }
         inst = obj->inst;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->scale.x;
         m->scale = (f32)scale;
         m->radius = (f32)(scale * inst->def->drawScale);
         m->farScale = m->animated ? 0.0f : ((const AiMachineActor*)data)->farScale;
@@ -136,7 +136,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         }
         inst = obj->inst;
         Frame_ToMatrix(&inst->nodes[0].node.data->local, obj->frame, m->scale);
-        Unk_4E62F0_Query(obj->inst, m->colour, NULL, NULL);
+        Model_InitLighting(obj->inst, m->colour, NULL, NULL);
         m->callout.set = -1;
         m->shadow = NULL;
         m->structure = 0;
@@ -212,7 +212,7 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         }
         return 1;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* view = data;
         u8 seen;
         if (m->farScale > 0.0f) {
@@ -226,13 +226,13 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         if (m->shadow != NULL) {
             if (!seen && g_LevelHasRooms)
                 return 1;
-            GroundShadow_Project(view, obj->frame, m->shadow, ((const ModelInst*)obj->inst)->unk_0e);
+            GroundShadow_Project(view, obj->frame, m->shadow, ((const ModelInst*)obj->inst)->room);
         }
         if (seen) {
             u8 lights = Model_UpdateColour(obj->inst, m->colour, ((const DrawMsg*)data)->dt, NULL, NULL);
             Model_UpdateLights(obj->inst, lights);
             ModelInst* inst = obj->inst;
-            if (inst->unk_0a != 0)
+            if (inst->glowSlot != 0)
                 ModelGlow_Draw(view, inst);
             if (Machine_HasRipples(m))
                 Dsphere_DrawRipples(m->ripples, &obj->frame->pos, view);
@@ -248,15 +248,15 @@ s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data)
         if (m->state == MACHINE_ALIVE) {
             if (Ai_Damage(m->ai, data)) {
                 m->state = MACHINE_SINKS;
-                m->unk_6c = 5.0f;
+                m->wreckTime = 5.0f;
                 AiMove_Stop(m->ai);
                 Sfx_PlayAt(&m->ai->body.frame.pos, 0x5c);
                 AiMachine_Die(obj, m, data);
             } else if ((u8)m->callout.set != 0xff && hit->kind < DAMAGE_RAM && hit->kind != 6 && hit->ownerId != 0xffff
                        && (hit->ownerId == g_PlayerObjIds[0] || hit->ownerId == g_PlayerObjIds[1])) {
                 if (!(Ai_GetHealthPercent(m->ai) >= 50.0f)) {
-                    m->callout.unk_08 = 1;
-                    if (m->callout.unk_09 == 0)
+                    m->callout.canReplace = 1;
+                    if (m->callout.replaced == 0)
                         RE_GLOBAL(0x00549E20, f32) += 4.0f;
                 }
                 AiCallout_Speak(&m->callout);
@@ -467,10 +467,10 @@ void __fastcall AiMachine_Init(GameObj* obj, void* unused, void* param)
     (void)unused;
     (void)param;
     AiMachine* m = obj->mem;
-    AiRec* ai = obj->unk_10;
+    AiRec* ai = obj->ai;
     ai->flags |= 0x10;
     Ai_InitFromActor(ai, AiMachine_Fire, 0, 100.0f, 450.0f, 0.0f);
-    switch (Ai_GetMode(obj->unk_10)) {
+    switch (Ai_GetSide(obj->ai)) {
     case SIDE_FRIEND:
         List_Insert(g_ObjLists[4], obj);
         List_Insert(g_HitList[2], obj);

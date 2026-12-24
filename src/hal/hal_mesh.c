@@ -250,7 +250,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                     hasSolid = 1;
                     if ((mat->flags & HALMATF_TEXTURED) && (flags & HALPOLY_TEXTURED)) {
                         // colour-keyed textures are drawn with the translucent ones
-                        if (!g_halNoColourKeySplit && hal_MaterialHasFlag30(mat->texture))
+                        if (!g_halNoColourKeySplit && hal_MaterialHasColourKey(mat->texture))
                             toTrans = 1;
                         else
                             bucket = mat->texture * 2 + 2;

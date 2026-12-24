@@ -116,10 +116,10 @@ typedef struct ModelDef {
     ModelObjectName* objectNames; // +30 objects that are not cached or streamed
     ModelLocator* locators;     // +34
     f32    radius;              // +38
-    f32    unk_3c;              // size of the model in the world, multiplied by the actor's scale
-    void* unk_40;
+    f32    scale;              // size of the model in the world, multiplied by the actor's scale
+    void* anim;
     u16    flags;               // +44 MODELF_
-    u16    unk_46;
+    u16    glowSet;
     u16    unk_48;
     u16    refCount;            // +4a
     u16    drawCount;           // +4c streamed: drawn since the last Stream_Update
@@ -217,10 +217,10 @@ typedef struct ModelDefFile {   // ModelDef
     u32  objectNames;       // +30
     u32  locators;          // +34
     f32  radius;            // +38
-    f32  unk_3c;
-    u32  unk_40;            // an AnimDataFile (world/anim.h)
+    f32  scale;
+    u32  anim;            // an AnimDataFile (world/anim.h)
     u16  flags;             // +44 0, as the next four
-    u16  unk_46;
+    u16  glowSet;
     u16  unk_48;
     u16  refCount;
     u16  drawCount;
@@ -253,11 +253,11 @@ typedef struct ModelInst {
     ModelDef* def;          // +00
     f32* lodDist;         // +04 five squared distances
     u16    flags;           // +08 INSTF_
-    u8     unk_0a;
+    u8     glowSlot;
     u8     alpha;           // +0b
     u8     lod;             // +0c
     u8     sphereSlot;      // +0d in g_ModelSpheres, 0 = none
-    u16    unk_0e;              // its room
+    u16    room;              // its room
     ModelInstNode nodes[1]; // +10, then the HalObjects
 } ModelInst;
 

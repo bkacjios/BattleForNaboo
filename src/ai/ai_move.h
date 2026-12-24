@@ -44,7 +44,7 @@ typedef struct AiPathDef {
 static inline f32* Path_Lengths(const AiPathDef* path) { return Record_At(path, path->lengths); }
 static inline AiPathEvent* Path_Events(const AiPathDef* path) { return Record_At(path, path->events); }
 
-// The level actor's path block (Actor_GetBlock4822E0).
+// The level actor's path block (Actor_GetPathBlock).
 typedef struct AiPathBlock {
     u32 pathId;                 /* +0x00 */
     f32 speed;                  /* +0x04 */
@@ -59,7 +59,7 @@ typedef struct AiPathBlock {
 } AiPathBlock;
 RE_LAYOUT(AiPathBlock, 0x28);
 
-// The level actor's block of the moves away from a hit (Actor_GetBlock4823A0).
+// The level actor's block of the moves away from a hit (Actor_GetDodgeBlock).
 typedef struct AiDodgeBlock {
     f32 boost;                  /* +0x00 amount */
     f32 boostTime;              /* +0x04 */

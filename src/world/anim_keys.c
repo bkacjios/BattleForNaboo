@@ -9,7 +9,7 @@
 
 static inline const AnimData* AnimData_Of(const ModelInst* inst)
 {
-    return inst->def->unk_40;
+    return inst->def->anim;
 }
 
 u32 __cdecl Anim_Zero_4A33D0(void)
@@ -118,19 +118,19 @@ void __fastcall Anim_Normalize4(f32* v)
 }
 RE_HOOK(0x004A3CF0, Anim_Normalize4);
 
-x87_ret __fastcall Anim_Get20(const ModelInst* inst)
+x87_ret __fastcall Anim_GetStart(const ModelInst* inst)
 {
     const AnimData* l = AnimData_Of(inst);
     return l ? l->start : 0.0f;
 }
-RE_HOOK(0x004A4220, Anim_Get20);
+RE_HOOK(0x004A4220, Anim_GetStart);
 
-x87_ret __fastcall Anim_Get24(const ModelInst* inst)
+x87_ret __fastcall Anim_GetEnd(const ModelInst* inst)
 {
     const AnimData* l = AnimData_Of(inst);
     return l ? l->end : 0.0f;
 }
-RE_HOOK(0x004A4250, Anim_Get24);
+RE_HOOK(0x004A4250, Anim_GetEnd);
 
 // The three values of the entry with this key. The search stops at the first entry below the key.
 u8 __fastcall Anim_FindKey(const ModelInst* inst, u32 key, u16* a, u16* b, u16* c)

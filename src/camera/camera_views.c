@@ -24,8 +24,8 @@ static const CraftVars* Cam_Craft(const Camera* cam)
 // Quirk: lastDt keeps the shorter time then.
 static void Cam_CatchUp(Camera* cam, const HalVec3* want, f32 dt)
 {
-    if (!(dt > cam->unk_140 && __builtin_islessgreater(cam->unk_140, 0.0f))) {
-        cam->unk_140 = dt;
+    if (!(dt > cam->lastDt && __builtin_islessgreater(cam->lastDt, 0.0f))) {
+        cam->lastDt = dt;
         return;
     }
     HalVec3* pos = &cam->body.frame.pos;
@@ -39,7 +39,7 @@ static void Cam_CatchUp(Camera* cam, const HalVec3* want, f32 dt)
     f32 xn = hal_Rounded(inv * x);
     f32 yn = hal_Rounded((long double)y * inv);
     long double zn = z * inv;
-    long double s = (long double)dt - cam->unk_140;
+    long double s = (long double)dt - cam->lastDt;
     xn = hal_Rounded((long double)xn * s);
     yn = hal_Rounded((long double)yn * s);
     zn *= s;
@@ -59,7 +59,7 @@ void __fastcall Camera_UpdateOverhead(Camera* cam, u8 first, f32 dt)
     const ObjFrame* craft = obj->frame;
     ObjFrame* f = &cam->body.frame;
     f->pos.x = craft->pos.x;
-    f->pos.y = hal_Rounded((long double)craft->pos.y - cam->unk_130);
+    f->pos.y = hal_Rounded((long double)craft->pos.y - cam->distance);
     f->pos.z = craft->pos.z;
     f->fwd = (HalVec3){ 0.0f, 1.0f, 0.0f };
     f->up = craft->fwd;
@@ -89,20 +89,20 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     if (cfg == NULL)
         return;
     if (first && cam->mode == CAMMODE_FIXED_HIDDEN)
-        cam->unk_178 = 0.0f;
+        cam->craftFade = 0.0f;
     const CraftObj* c = cfg->obj;
     HalVec3 want;
-    if (Cam_IsZero(&cam->unk_dc)) {
+    if (Cam_IsZero(&cam->offset)) {
         want = c->body.frame.pos;
     } else {
-        hal_QuatRotateVector(&c->quat, &cam->unk_dc, &want);
+        hal_QuatRotateVector(&c->quat, &cam->offset, &want);
         want = Cam_Add(&want, &c->body.frame.pos);
     }
     Cam_CatchUp(cam, &want, dt);
     HalVec3 d = Cam_Delta(&want, &cam->body.frame.pos);
     if (c->speed > 0.01f) {
         // lead by the craft's velocity
-        long double k = -1.0f / (long double)cfg->unk_74;
+        long double k = -1.0f / (long double)cfg->maxSpeed;
         HalVec3 v = c->body.vel;
         v.x = hal_Rounded((long double)v.x * k);
         v.y = hal_Rounded((long double)v.y * k);
@@ -118,37 +118,37 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
         cam->body.frame.pos = want;
     }
     ObjBody at = c->body;
-    if (!Cam_IsZero(&cam->unk_e8)) {
-        hal_QuatRotateVector(&c->quat, &cam->unk_e8, &at.frame.pos);
+    if (!Cam_IsZero(&cam->targetOffset)) {
+        hal_QuatRotateVector(&c->quat, &cam->targetOffset, &at.frame.pos);
         at.frame.pos = Cam_Add(&at.frame.pos, &c->body.frame.pos);
     }
     u8 swinging = 0;
     u8 ease = 0;
     if (!((long double)c->maxPitch - 1.0f > (long double)c->angles.x) && g_Analog[0] > 0.0f) {
 #ifdef RE_ENHANCEMENTS
-        long double v = (long double)cam->unk_12c + g_FrameSteps;
+        long double v = (long double)cam->angle + g_FrameSteps;
 #else
-        long double v = (long double)cam->unk_12c + 1.0f;
+        long double v = (long double)cam->angle + 1.0f;
 #endif
-        cam->unk_12c = hal_Rounded(v);
+        cam->angle = hal_Rounded(v);
         if (v > 15.0L)
-            cam->unk_12c = 15.0f;
+            cam->angle = 15.0f;
         swinging = 1;
         ease = 1;
-    } else if (cam->unk_12c > 0.0f) {
+    } else if (cam->angle > 0.0f) {
         ease = 1;
     }
     if (ease) {
         // The original also builds the craft's flat heading and up vectors here, unused.
         if (!swinging) {
 #ifdef RE_ENHANCEMENTS
-            long double v = (long double)cam->unk_12c - g_FrameSteps;
+            long double v = (long double)cam->angle - g_FrameSteps;
 #else
-            long double v = (long double)cam->unk_12c - 1.0f;
+            long double v = (long double)cam->angle - 1.0f;
 #endif
-            cam->unk_12c = hal_Rounded(v);
+            cam->angle = hal_Rounded(v);
             if (!__builtin_isgreaterequal(v, 0.0L))
-                cam->unk_12c = 0.0f;
+                cam->angle = 0.0f;
         }
         HalVec3 rel;
         rel.x = hal_Rounded(((long double)cam->body.frame.pos.x - at.frame.pos.x) * -1.0f);
@@ -158,7 +158,7 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
         hal_VecCross(&side, &c->body.frame.up, &c->body.frame.fwd);
         hal_VecNormalize(&side);
         HalQuat swing;
-        hal_QuatFromAxisAngle(&swing, &side, cam->unk_12c);
+        hal_QuatFromAxisAngle(&swing, &side, cam->angle);
         hal_QuatRotateVector(&swing, &copy, &rel);
         at.frame.pos = Cam_Add(&at.frame.pos, &rel);
     }
@@ -174,9 +174,9 @@ void __fastcall Camera_UpdateCockpit(Camera* cam, u8 first, f32 dt)
         return;
     const CraftObj* c = cfg->obj;
     s32 group;
-    if (cfg->type == 8)
+    if (cfg->craftType == 8)
         group = c->guns[0];
-    else if (cfg->type == 5)
+    else if (cfg->craftType == 5)
         group = c->guns[3];
     else
         group = c->guns[2];
@@ -184,11 +184,11 @@ void __fastcall Camera_UpdateCockpit(Camera* cam, u8 first, f32 dt)
     Model_GetLocatorFrameEx(c->inst, NULL, 0, &group, &locator, NULL, 0);
     HalMatrix m;
     HalVec3 want;
-    if (Cam_IsZero(&cam->unk_dc)) {
+    if (Cam_IsZero(&cam->offset)) {
         want = locator.pos;
     } else {
         Frame_ToMatrix(&m, &locator, 1.0f);
-        hal_MtxTransformPoint(&m, &cam->unk_dc, &want);
+        hal_MtxTransformPoint(&m, &cam->offset, &want);
     }
     Cam_CatchUp(cam, &want, dt);
     HalVec3 d = Cam_Delta(&want, &cam->body.frame.pos);
@@ -199,9 +199,9 @@ void __fastcall Camera_UpdateCockpit(Camera* cam, u8 first, f32 dt)
         cam->body.frame.pos = want;
     }
     ObjFrame at = locator;
-    if (!Cam_IsZero(&cam->unk_e8)) {
+    if (!Cam_IsZero(&cam->targetOffset)) {
         Frame_ToMatrix(&m, &locator, 1.0f);
-        hal_MtxTransformPoint(&m, &cam->unk_e8, &at.pos);
+        hal_MtxTransformPoint(&m, &cam->targetOffset, &at.pos);
     }
     Camera_TurnTo(cam, &at, 0.99f, &cam->quat);
 }

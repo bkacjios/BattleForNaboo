@@ -21,7 +21,7 @@
 #define g_DroidekaFiredLast     RE_GLOBAL(0x00549D79, u8)       // in the frame before
 #define g_DroidekaFrame         RE_GLOBAL(0x00549D7C, u32)
 #define g_FrameCount            RE_GLOBAL(0x00542D28, u32)
-#define g_Unk_543100            RE_GLOBAL(0x00543100, f32)
+#define g_CraftTime            RE_GLOBAL(0x00543100, f32)
 
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
 
@@ -75,7 +75,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         d->ai->body.vel.y = 0.0f;
         d->ai->body.vel.x = 0.0f;
         const ModelDef* def = d->inst->def;
-        const long double scale = (long double)*(const f32*)&def->unk_3c * actor->head.scale.x;
+        const long double scale = (long double)*(const f32*)&def->scale * actor->head.scale.x;
         d->scale = (f32)scale;
         d->radius = (f32)(scale * def->drawScale);
         Frame_ToMatrix(&d->inst->nodes[0].node.data->local, &d->ai->body.frame, d->scale);
@@ -86,7 +86,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         Ai_UpdateRoom(d->ai);
         AiDroideka_SetState(d, actor->behaviour == 1 ? DROID_WALK : DROID_ROLL);
         d->shield = Dsphere_Create(obj->id, Handler_Bits(3.0f));
-        Dsphere_SetUnkEC(d->shield, actor->shield);
+        Dsphere_SetHp(d->shield, actor->shield);
         d->shieldUp = 0;
         d->noShield = 0;
         d->shieldDelay = 0.0f;
@@ -136,7 +136,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         if (Model_Draw(data, d->inst, NULL, d->radius, 3) && d->state != DROID_GONE) {
             if ((d->anim.flags & 1) && d->anim.span == 2)
                 d->anim.rate = (f32)((long double)d->speed * 24.0f);
@@ -150,7 +150,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
                 d->speed = 4.0f;
             d->drawn = 1;
             if (d->shadow != NULL)
-                GroundShadow_Project(data, obj->frame, d->shadow, ((const ModelInst*)obj->inst)->unk_0e);
+                GroundShadow_Project(data, obj->frame, d->shadow, ((const ModelInst*)obj->inst)->room);
         } else {
             d->drawn = 0;
         }
@@ -166,7 +166,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         // The message begins with the id of the shot. The shield takes it while it is there.
         if (d->state == DROID_GONE || d->state == DROID_DEAD)
             break;
-        if (Dsphere_IsState2Or3(d->shield)) {
+        if (Dsphere_IsUp(d->shield)) {
             msg_SendToList(d->shield, msg, data);
             break;
         }
@@ -323,7 +323,7 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
             Play(d, 6, 0, 24.0f, 0.0f);
         }
         if (d->shieldUp == 1) {
-            Dsphere_SetFlag10(d->shield);
+            Dsphere_Close(d->shield);
             d->shieldUp = 0;
         }
         break;
@@ -362,7 +362,7 @@ void __fastcall AiDroideka_Blast(GameObj* obj, const HalVec3* pos, f32 radius)
     Sfx_SpawnExplosionCluster(pos, 6, (f32)((long double)radius * 0.4f), 10, (f32)((long double)radius * 0.04f),
                               (f32)((long double)radius * 0.06f));
     Sfx_SpawnBurstSphere(pos, NULL, 2.0f, (f32)((long double)radius * 14.0f), 1.0f, 2.0f,
-                         ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+                         ((const ModelInst*)obj->inst)->room, -1.0f);
 }
 RE_HOOK(0x004672E0, AiDroideka_Blast);
 
@@ -406,7 +406,7 @@ u8 __fastcall AiDroideka_Update(AiDroideka* d, const f32* dt)
         if (d->unfolding && (d->anim.flags & ANIM_ENDED))
             d->unfolding = 0;
         if (!d->shieldUp && !d->unfolding) {
-            Dsphere_SetFlag8(d->shield);
+            Dsphere_Open(d->shield);
             d->shieldUp = 1;
             Sfx_PlayAt(&body->frame.pos, 0x22);
         }
@@ -439,7 +439,7 @@ u8 __fastcall AiDroideka_Update(AiDroideka* d, const f32* dt)
             s32 group = d->group[g_DroidekaGuns[d->shot]];
             Model_GetLocatorFrameEx(d->inst, NULL, 0, &group, &muzzle, NULL, 0);
             Ai_AimAtTarget(d->ai, &muzzle, -15.0f, d->spread, 0.0f);
-            Dsphere_SetValue(d->shield, Handler_Bits(2.0f));
+            Dsphere_SetFade(d->shield, Handler_Bits(2.0f));
             const HalVec3 size = { 0.15f, 0.15f, 15.0f };
             Weapon_Fire(((d->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, d->ai->objId, &muzzle, &size, 0, 80.0f, 1.0f);
             d->shots--;
@@ -458,7 +458,7 @@ u8 __fastcall AiDroideka_Update(AiDroideka* d, const f32* dt)
             if (spread < 0.1f)
                 d->spread = 0.1f;
         } else {
-            if (!(g_Unk_543100 > 1.0f))
+            if (!(g_CraftTime > 1.0f))
                 break;
             const long double delay = (long double)d->fireDelay - *dt;
             d->fireDelay = (f32)delay;

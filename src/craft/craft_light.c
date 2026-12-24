@@ -30,7 +30,7 @@ void __thiscall Players_SetUpLights(Players* p, u32 n)
     ModelInst* inst = v->inst;
     u8 rgb[4];
     if (g_LevelHasRooms) {
-        RoomRecord_AddColours(inst->unk_0e, rgb);
+        RoomRecord_AddColours(inst->room, rgb);
     } else {
         u8 shade = 0x40;
         if (g_HasGround)

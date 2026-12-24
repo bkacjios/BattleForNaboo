@@ -5,7 +5,7 @@
 #include "main/random.h"
 #include "world/ground.h"
 
-#define g_Unk_543100        RE_GLOBAL(0x00543100, u32)
+#define g_CraftTime        RE_GLOBAL(0x00543100, u32)
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_StaticActorTable g_StaticTable
 
@@ -56,7 +56,7 @@ static u8 Cam_TargetFrame(const Camera* cam, ObjFrame* frame, u16* room)
     if (obj == NULL)
         return 0;
     if (room != NULL && obj->inst != NULL)
-        *room = ((const ModelInst*)obj->inst)->unk_0e;
+        *room = ((const ModelInst*)obj->inst)->room;
     *frame = *obj->frame;
     return 1;
 }
@@ -64,8 +64,8 @@ static u8 Cam_TargetFrame(const Camera* cam, ObjFrame* frame, u16* room)
 // The first frame indoors: a place around the object with a free way of more than 5.
 static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
 {
-    cam->unk_134 = 0.0f;
-    HalVec3 dir = cam->unk_dc;
+    cam->speed = 0.0f;
+    HalVec3 dir = cam->offset;
     HalMatrix m;
     Frame_ToMatrix(&m, target, 1.0f);
     m.t = (HalVec3){ 0.0f, 0.0f, 0.0f };
@@ -107,7 +107,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
             }
         }
     }
-    cam->unk_dc = dir;
+    cam->offset = dir;
     cam->body.frame.pos = target->pos;
     cam->room = hit.inRoom;
     cam->body.frame.pos = Cam_Add(&a, &cam->body.frame.pos);
@@ -120,18 +120,18 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
 // The first frame outdoors: at the offset from the object.
 static void Orbit_StartOutdoors(Camera* cam, const ObjFrame* target)
 {
-    f32* offset[3] = { &cam->unk_dc.y, &cam->unk_dc.x, &cam->unk_dc.z };
+    f32* offset[3] = { &cam->offset.y, &cam->offset.x, &cam->offset.z };
     for (int i = 0; i < 3; i++) {
         if (!__builtin_isgreaterequal(__builtin_fabsl((long double)*offset[i]), (long double)0.001f))
             *offset[i] = *offset[i] > 0.0f ? 1.0f : -1.0f;
     }
-    cam->body.frame.pos = Cam_Add(&target->pos, &cam->unk_dc);
-    cam->body.frame.fwd = cam->unk_dc;
+    cam->body.frame.pos = Cam_Add(&target->pos, &cam->offset);
+    cam->body.frame.fwd = cam->offset;
     Cam_Negate(&cam->body.frame.fwd);
     hal_VecNormalize(&cam->body.frame.fwd);
     long double h;
     if (Cam_AboveGround(cam, &h))
-        cam->unk_dc.y = hal_Rounded(h - target->pos.y);
+        cam->offset.y = hal_Rounded(h - target->pos.y);
     cam->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
 }
 
@@ -149,12 +149,12 @@ void __fastcall Camera_UpdateOrbit(Camera* cam, u8 first, f32 dt)
             Orbit_StartIndoors(cam, &target.frame, room);
         else
             Orbit_StartOutdoors(cam, &target.frame);
-    } else if (cam->unk_134 > 0.0f) {
+    } else if (cam->speed > 0.0f) {
         HalVec3 old = *pos;
-        cam->unk_12c = hal_Rounded((long double)dt * cam->unk_134 + cam->unk_12c);
+        cam->angle = hal_Rounded((long double)dt * cam->speed + cam->angle);
         HalQuat q;
-        hal_QuatFromAxisIndex(&q, 1, cam->unk_12c);
-        hal_QuatRotateVector(&q, &cam->unk_dc, pos);
+        hal_QuatFromAxisIndex(&q, 1, cam->angle);
+        hal_QuatRotateVector(&q, &cam->offset, pos);
         *fwd = *pos;
         Cam_Negate(fwd);
         hal_VecNormalize(fwd);
@@ -271,9 +271,9 @@ static void Flyby_Ahead(const CraftObj* c, HalVec3* out)
 static void Flyby_End(CraftVars* cfg, CraftObj* c)
 {
     Camera_EndFlyby(0);
-    cfg->unk_120 &= 0xfd7fffff;
-    g_Unk_543100 = 0;
-    c->unk_3a4 = 0.0f;
+    cfg->statusFlags &= 0xfd7fffff;
+    g_CraftTime = 0;
+    c->startDelay = 0.0f;
 }
 
 // The views of the player's craft from outside, when it takes off, lands or is lost (mode 8).
@@ -290,38 +290,38 @@ void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
     ObjBody target = *(const ObjBody*)obj->frame;
     HalVec3* pos = &cam->body.frame.pos;
     if (first) {
-        if (!Cam_IsZero(&cam->unk_dc)) {
+        if (!Cam_IsZero(&cam->offset)) {
             HalMatrix m;
             Frame_ToMatrix(&m, &cam->body.frame, 1.0f);
             m.t = (HalVec3){ 0.0f, 0.0f, 0.0f };
             HalVec3 a;
-            hal_MtxTransformPoint(&m, &cam->unk_dc, &a);
-            cam->unk_dc = a;
+            hal_MtxTransformPoint(&m, &cam->offset, &a);
+            cam->offset = a;
             *pos = Cam_Add(&a, pos);
             long double h;
             if (Cam_AboveGround(cam, &h))
-                cam->unk_dc.y = hal_Rounded(h - target.frame.pos.y);
+                cam->offset.y = hal_Rounded(h - target.frame.pos.y);
             cam->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
         }
-    } else if (cam->unk_134 > 0.0f && (cfg->unk_120 & 0x2000000) != 0x2000000 && (cfg->unk_120 & 0x800000) == 0x800000) {
+    } else if (cam->speed > 0.0f && (cfg->statusFlags & 0x2000000) != 0x2000000 && (cfg->statusFlags & 0x800000) == 0x800000) {
         // circles the craft, unless a blend is going
         if (!(g_Cameras[1].flags & CAMF_ENABLED)) {
-            long double angle = (long double)dt * cam->unk_134 + cam->unk_12c;
-            cam->unk_12c = hal_Rounded(angle);
+            long double angle = (long double)dt * cam->speed + cam->angle;
+            cam->angle = hal_Rounded(angle);
             if (__builtin_fabsl(angle) > 180.0L)
-                cam->unk_12c = 180.0f;
+                cam->angle = 180.0f;
         }
         HalVec3 old = *pos;
-        if (__builtin_islessgreater(cam->unk_12c, 0.0f)) {
+        if (__builtin_islessgreater(cam->angle, 0.0f)) {
             HalQuat q;
-            hal_QuatFromAxisIndex(&q, 1, cam->unk_12c);
-            hal_QuatRotateVector(&q, &cam->unk_dc, pos);
-            *pos = Cam_Add(pos, &cam->unk_f4);
+            hal_QuatFromAxisIndex(&q, 1, cam->angle);
+            hal_QuatRotateVector(&q, &cam->offset, pos);
+            *pos = Cam_Add(pos, &cam->offsetRest);
         }
         cam->body.vel = Cam_Delta(pos, &old);
     }
     if (!(g_LoopFlags & 0x1000)) {
-        if ((cfg->unk_120 & 0x2000000) == 0x2000000) {
+        if ((cfg->statusFlags & 0x2000000) == 0x2000000) {
             HalVec3 d = Cam_Delta(&target.frame.pos, pos);
             HalVec3 side;
             hal_VecCross(&side, &c->door.frame.up, &c->door.frame.fwd);
@@ -347,15 +347,15 @@ void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
                        + (long double)d.x * c->door.frame.fwd.x > 0.0L)
                 Flyby_End(cfg, c);
             Camera_FollowSmooth(cam, &want.frame, 0.0f, dt, 0);
-        } else if ((cfg->unk_120 & 0x800000) != 0x800000 && !(g_Cameras[1].flags & CAMF_ENABLED)) {
+        } else if ((cfg->statusFlags & 0x800000) != 0x800000 && !(g_Cameras[1].flags & CAMF_ENABLED)) {
             Flyby_End(cfg, c);
         }
     }
-    if ((cfg->unk_120 & 0x2000000) != 0x2000000) {
+    if ((cfg->statusFlags & 0x2000000) != 0x2000000) {
         target.frame.up = (HalVec3){ 0.0f, 1.0f, 0.0f };
-        target.frame.pos = cam->unk_f4;
+        target.frame.pos = cam->offsetRest;
     }
-    if ((cfg->unk_120 & 0x800000) != 0x800000 || (cfg->unk_120 & 0x2000000) == 0x2000000) {
+    if ((cfg->statusFlags & 0x800000) != 0x800000 || (cfg->statusFlags & 0x2000000) == 0x2000000) {
         target.frame.pos = c->door.frame.pos;
         Flyby_Ahead(c, &target.frame.pos);
     }
@@ -368,12 +368,12 @@ void __fastcall Camera_UpdateBehind(Camera* cam, u8 first, f32 dt)
 {
     (void)first;
     (void)dt;
-    if (g_Unk_548F48)
+    if (g_FreeCamera)
         return;
     ObjFrame target;
     if (!Cam_TargetFrame(cam, &target, NULL))
         return;
-    target.pos = Cam_Add(&target.pos, &cam->unk_e8);
+    target.pos = Cam_Add(&target.pos, &cam->targetOffset);
     Camera_TurnTo(cam, &target, 1.0f, &cam->quat);
     f32 k = g_LevelHasRooms ? -4.0f : -40.0f;
     HalVec3* pos = &cam->body.frame.pos;

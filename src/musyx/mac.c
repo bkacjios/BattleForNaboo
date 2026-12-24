@@ -642,13 +642,13 @@ u8 __fastcall mcmdScaleReverb(SYNTH_VOICE* sv, MAC_CMD* c)
 }
 RE_HOOK(0x004FEC30, mcmdScaleReverb);
 
-u8 __fastcall mcmdSetFlag20000(SYNTH_VOICE* sv, MAC_CMD* c)
+u8 __fastcall mcmdKeepWheel(SYNTH_VOICE* sv, MAC_CMD* c)
 {
     (void)c;
-    sv->flags |= VOICE_FLAG_20000;
+    sv->flags |= VOICE_KEEP_WHEEL;
     return 0;
 }
-RE_HOOK(0x004FEC20, mcmdSetFlag20000);
+RE_HOOK(0x004FEC20, mcmdKeepWheel);
 
 // ---------------------------------------------------------------- samples
 
@@ -663,9 +663,9 @@ u8 __fastcall mcmdStartSample(SYNTH_VOICE* sv, MAC_CMD* c)
     case 2:  offset = (u32)VolumeHi(sv) * c->w1 / 127; break;
     default: offset = 0; break;
     }
-    g_macSample.extraData = offset;
+    g_macSample.start = offset;
     if (offset >= g_macSample.length)
-        g_macSample.extraData = g_macSample.length - 1;
+        g_macSample.start = g_macSample.length - 1;
     hwInitSamplePlayback((u8)sv->vid, sv->studio, &g_macSample, (sv->flags & VOICE_OWN_ADSR) ? 0 : 1);
     sv->sampleInfo = g_macSample.info;
     sv->sampleAddr = g_macSample.addr;
@@ -890,7 +890,7 @@ static inline u8 Command(SYNTH_VOICE* sv, MAC_CMD* c)
     case MCMD_SENDFLAG:       return mcmdSendFlag(sv, c);
     case MCMD_PITCHWHEELR:    return mcmdPitchBendRange(sv, c);
     case MCMD_SCALEREVERB:    return mcmdScaleReverb(sv, c);
-    case MCMD_KEEP_WHEEL:     return mcmdSetFlag20000(sv, c);
+    case MCMD_KEEP_WHEEL:     return mcmdKeepWheel(sv, c);
     case MCMD_SETPRIORITY:    return mcmdSetPriority(sv, c);
     case MCMD_ADDPRIORITY:    return mcmdAddPriority(sv, c);
     case MCMD_AGECNTSPEED:    return mcmdAgeSpeed(sv, c);

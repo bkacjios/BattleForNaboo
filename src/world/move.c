@@ -24,7 +24,7 @@ RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
 u8 __fastcall World_QueryStep(const ModelInst* inst, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius,
                               CollideHit* hit, u32 mask)
 {
-    return World_QueryRoom(inst->unk_0e, skip, from, step, radius, hit, mask);
+    return World_QueryRoom(inst->room, skip, from, step, radius, hit, mask);
 }
 RE_HOOK(0x00497800, World_QueryStep);
 
@@ -152,7 +152,7 @@ u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32
         CollideHit hit;
         if (!World_QueryStep(inst, skip, &at, &step, radius, &hit, 0xff)) {
             if (g_LevelHasRooms)
-                World_TrackRoom(inst->unk_0e, &at, &next, &inst->unk_0e, 0, 0, 1);
+                World_TrackRoom(inst->room, &at, &next, &inst->room, 0, 0, 1);
             *vel = cur;
             body->frame.pos = Added(&offset, &next);
             break;
@@ -166,7 +166,7 @@ u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32
             HalVec3 moved = at;
             count = 0;
             if (g_LevelHasRooms)
-                World_TrackRoom(inst->unk_0e, &old, &moved, &inst->unk_0e, 0, 0, 1);
+                World_TrackRoom(inst->room, &old, &moved, &inst->room, 0, 0, 1);
             base = cur;
         }
         if (!g_LevelHasRooms && g_HasGround && hit.t == 0.0f)

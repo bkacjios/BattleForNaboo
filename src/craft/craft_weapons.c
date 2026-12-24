@@ -51,21 +51,21 @@ static inline const f32* Craft_ShotTable(u32 type)
 void __fastcall Players_FindAim(CraftVars* c, CraftObj* v)
 {
     ObjBody frame;
-    Craft_GetGunFrame(c, g_AimGun[c->type], &frame);
-    if (c->type == CRAFT_AAT && !Secondary_IsBusy(0) && __builtin_fabsl((long double)v->turret) > 2.0)
-        Craft_GetGunFrame(c, g_Guns[(v->shots & 1) + c->type * 2], &frame);
+    Craft_GetGunFrame(c, g_AimGun[c->craftType], &frame);
+    if (c->craftType == CRAFT_AAT && !Secondary_IsBusy(0) && __builtin_fabsl((long double)v->turret) > 2.0)
+        Craft_GetGunFrame(c, g_Guns[(v->shots & 1) + c->craftType * 2], &frame);
 
-    f32 range = Craft_ShotTable(c->type)[2];
-    long double angle = g_AimAngle[c->type];
-    if (g_LevelHasRooms && c->type == CRAFT_FLASH)
+    f32 range = Craft_ShotTable(c->craftType)[2];
+    long double angle = g_AimAngle[c->craftType];
+    if (g_LevelHasRooms && c->craftType == CRAFT_FLASH)
         angle = 1.0f;
     f32 minCos = hal_Rounded(__builtin_cosl(angle * 0.017453292f));
-    f32 speed = g_ShotSpeed[c->type];
-    if (c->type == CRAFT_FLASH && g_HasGround)
+    f32 speed = g_ShotSpeed[c->craftType];
+    if (c->craftType == CRAFT_FLASH && g_HasGround)
         speed = 300.0f;
     u32 lists[4] = { 1, 2, 3, 0xffff };
-    u8 mode = (c->unk_120 & CRAFTST_GROUND) ? 3 : 0;
-    u32 room = v->inst->unk_0e;
+    u8 mode = (c->statusFlags & CRAFTST_GROUND) ? 3 : 0;
+    u32 room = v->inst->room;
     v->target = Craft_FindAimTarget(room, &frame, &v->aimPos, v->target, range, minCos, speed, lists,
                                     mode);
 }
@@ -85,14 +85,14 @@ static void Craft_ShotLight(const ObjBody* frame, u32 shot)
 void __fastcall Players_FirePrimary(CraftVars* c)
 {
     CraftObj* v = c->obj;
-    const f32* table = Craft_ShotTable(c->type);
+    const f32* table = Craft_ShotTable(c->craftType);
     HalVec3 size = { table[0], table[0], table[1] };
 
     ObjBody frame;
-    Craft_GetGunFrame(c, g_Guns[(v->shots & 1) + c->type * 2], &frame);
-    f32 speed = Craft_ShotTable(c->type)[2];
-    f32 fraction = g_AimFraction[c->type];
-    if (g_LevelHasRooms && c->type == CRAFT_FLASH)
+    Craft_GetGunFrame(c, g_Guns[(v->shots & 1) + c->craftType * 2], &frame);
+    f32 speed = Craft_ShotTable(c->craftType)[2];
+    f32 fraction = g_AimFraction[c->craftType];
+    if (g_LevelHasRooms && c->craftType == CRAFT_FLASH)
         fraction = 0.85f;
 
     HalVec3 aim = v->aimPos;
@@ -100,10 +100,10 @@ void __fastcall Players_FirePrimary(CraftVars* c)
         Frame_TurnToward((ObjFrame*)&frame, &aim, fraction);
 
     long double factor =
-        (g_Players.unk_13c & (1 << UPGRADE_BLASTERS)) ? g_Players.unk_140[v->player][UPGRADE_BLASTERS] : 1.0f;
-    f32 damage = hal_Rounded(factor * g_ShotDamage[c->type]);
+        (g_Players.upgrades & (1 << UPGRADE_BLASTERS)) ? g_Players.upgradeFactors[v->player][UPGRADE_BLASTERS] : 1.0f;
+    f32 damage = hal_Rounded(factor * g_ShotDamage[c->craftType]);
 
-    u32 type = c->type;
+    u32 type = c->craftType;
     switch (type) {
     case CRAFT_STAP:
         Craft_Shoot(0, v, &frame, &size, speed, damage);
@@ -112,7 +112,7 @@ void __fastcall Players_FirePrimary(CraftVars* c)
         // Both guns at once.
         u32 weapon = type == CRAFT_GIAN || type == CRAFT_SWAMP;
         Craft_Shoot(weapon, v, &frame, &size, speed, damage);
-        Craft_GetGunFrame(c, g_Guns[(~v->shots & 1) + c->type * 2], &frame);
+        Craft_GetGunFrame(c, g_Guns[(~v->shots & 1) + c->craftType * 2], &frame);
         if (v->target != 0xffff)
             Frame_TurnToward((ObjFrame*)&frame, &aim, fraction);
         Craft_Shoot(weapon, v, &frame, &size, speed, damage);
@@ -138,7 +138,7 @@ void __fastcall Players_FirePrimary(CraftVars* c)
     }
 
     u32 sound;
-    switch (c->type) {
+    switch (c->craftType) {
     case CRAFT_STAP: sound = 0xb; break;
     case CRAFT_GIAN: sound = 0x33; break;
     case CRAFT_FLASH: sound = 0x2d; break;
@@ -180,7 +180,7 @@ static u8 Craft_SecondaryReady(CraftObj* v, ObjBody* frame, f32 dt)
 
 static u32 Craft_SecondaryShot(CraftVars* c, CraftObj* v, ObjBody* frame)
 {
-    return Secondary_Fire(0, v->id, &v->body, frame, c->unk_110, v->target);
+    return Secondary_Fire(0, v->id, &v->body, frame, c->secondaryType, v->target);
 }
 
 static void Craft_TurnToTarget(CraftObj* v, ObjBody* frame, f32 fraction)
@@ -200,12 +200,12 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
 {
     CraftObj* v = c->obj;
     ObjBody frame;
-    Craft_GetGunFrame(c, g_SecondaryGuns[(v->shots2 & 1) + c->type * 2], &frame);
-    f32 fraction = g_AimFraction[c->type];
-    u8 noTurn = c->unk_110 == SECONDARY_HOMING_MISSILE || c->unk_110 == SECONDARY_HOMING_TORPEDO ||
-            c->unk_110 == SECONDARY_HOMING_CLUSTER;
+    Craft_GetGunFrame(c, g_SecondaryGuns[(v->shots2 & 1) + c->craftType * 2], &frame);
+    f32 fraction = g_AimFraction[c->craftType];
+    u8 noTurn = c->secondaryType == SECONDARY_HOMING_MISSILE || c->secondaryType == SECONDARY_HOMING_TORPEDO ||
+            c->secondaryType == SECONDARY_HOMING_CLUSTER;
 
-    switch (c->type) {
+    switch (c->craftType) {
     case CRAFT_GIAN: {
         if (!Craft_SecondaryReady(v, &frame, dt))
             return;
@@ -225,7 +225,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
         Craft_ShotLight(&frame, shot);
         v->shots2++;
         // Quirk: the count has moved on, so the other side of it names the same gun again.
-        Craft_GetGunFrame(c, g_SecondaryGuns[(~v->shots2 & 1) + c->type * 2], &frame);
+        Craft_GetGunFrame(c, g_SecondaryGuns[(~v->shots2 & 1) + c->craftType * 2], &frame);
         // Quirk: the second shot turns to the target whatever the weapon.
         Craft_TurnToTarget(v, &frame, fraction);
         shot = Craft_SecondaryShot(c, v, &frame);
@@ -251,7 +251,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
             return;
         Craft_SecondaryShot(c, v, &frame);
         Craft_UseRound(v);
-        if (c->unk_120 & CRAFTST_UNDER_BRIDGE)
+        if (c->statusFlags & CRAFTST_UNDER_BRIDGE)
             return;
         v->recoil = 0.1f;
         v->recoilTime = 0.3f;
@@ -270,7 +270,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
                 Craft_TurnToTarget(v, &frame, fraction);
             } else {
                 // Nothing locked: aim the way the primary gun points.
-                s32 locator = v->guns[g_AimGun[c->type]];
+                s32 locator = v->guns[g_AimGun[c->craftType]];
                 ObjBody gun;
                 Model_GetLocatorFrameEx(v->inst, NULL, 0, &locator, (ObjFrame*)&gun, NULL, 0);
                 HalVec3 at = gun.frame.pos;
@@ -290,7 +290,7 @@ void __thiscall Players_FireSecondary(CraftVars* c, f32 dt)
         ShotModifyMsg msg = { .kind = WMOD_BLAST_RADIUS, .radius = 10.0f };
         msg_SendToList((ObjId)shot, MSG_MODIFY_SHOT, &msg);
         Craft_UseRound(v);
-        if (c->unk_120 & CRAFTST_UNDER_BRIDGE)
+        if (c->statusFlags & CRAFTST_UNDER_BRIDGE)
             break;
         {
             HalVec3 kick = frame.frame.fwd;

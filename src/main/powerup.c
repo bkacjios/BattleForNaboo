@@ -166,7 +166,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         inst->flags |= 0x10;
         inst->flags |= 8;
         f32 size = rec->scale.x;
-        m->scale = (f32)((long double)*(const f32*)&m->inst->def->unk_3c * size);
+        m->scale = (f32)((long double)*(const f32*)&m->inst->def->scale * size);
         m->bobTime = 0.0f;
         m->bobSize = m->def->bobSize;
         m->bobRate = m->def->bobRate;
@@ -177,7 +177,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         m->pulse = 0.0f;
         m->taken = 0;
         Frame_ToMatrix(&inst->nodes[0].draw.local, &m->frame, m->scale);
-        m->radius = (f32)((long double)*(const f32*)&m->inst->def->unk_3c * size * m->inst->def->drawScale);
+        m->radius = (f32)((long double)*(const f32*)&m->inst->def->scale * size * m->inst->def->drawScale);
         List_Insert(g_FadingList, obj);
         m->node = NULL;
         m->node = Model_GetNode(m->inst, (const char*)RE_ADDR(0x005331C4), &m->nodeDef);    // "PwrUp"
@@ -194,7 +194,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE:
         Update(obj, m, *(const f32*)data);
         return 1;
-    case MSG_4:
+    case MSG_DRAW:
         Draw(m, data);
         return 1;
     }

@@ -46,7 +46,7 @@ void* __cdecl Spray_Alloc(void)
     memset(pool, 0, SPRAYS * sizeof(SprayObj) + 4);
     for (int i = 0; i < SPRAYS; i++) {
         SprayObj* s = &pool[i];
-        s->link.unk_0c = &s->link.object;
+        s->link.data = &s->link.object;
         s->link.object = &s->link.obj;
         s->link.obj.prims = &s->prim;
         s->link.obj.flags = FXOBJ_POINTS;

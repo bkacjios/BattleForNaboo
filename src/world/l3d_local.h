@@ -40,7 +40,7 @@ RE_VAR(0x0054C528, SpawnNode*, g_SpawnNodes);
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
-#define g_Unk_543419        RE_GLOBAL(0x00543419, u8)
+#define g_SingleLevelTextures        RE_GLOBAL(0x00543419, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)      // the number of the cutscene + 1
 #define c_Skipping          RE_GLOBAL(0x0055B718, u8)      // the cutscene is being skipped
 RE_VAR(0x005499AC, Obstacle*, g_StaticTable);     // by object index

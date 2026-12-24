@@ -27,7 +27,7 @@ typedef struct HalMatrix44 {
 
 /* Keyed spline: positions and ascending key times (hal_SplineEval). */
 typedef struct HalSpline {
-    u32            unk_00;
+    u32            numKeys;
     const HalVec3 * keys;        /* +0x04 */
     const f32     * times;       /* +0x08 */
 } HalSpline;
@@ -84,7 +84,7 @@ typedef struct HalFrameTiming {
     f32 renderTime;             /* +0x10 */
     f32 avgFrameTime;           /* +0x14 */
     f32 avgRenderTime;          /* +0x18 */
-    f32 unk_1c;
+    f32 refreshPeriod;
     f32 flipTime;               /* +0x20 */
     f32 totalTime;              /* +0x24 since the last call */
 } HalFrameTiming;
@@ -208,7 +208,7 @@ RE_LAYOUT32(HalHeightCell, 0x118);
 
 enum {
     HALHM_CELLS  = 0x0001,      /* drawn cell by cell */
-    HALHM_DETAIL = 0x0002,      /* with a second set of passes first */
+    HALHM_MOVE = 0x0002,      /* with a second set of passes first */
     HALHM_WRAP   = 0x0008,      /* points that leave wrapBox come in on the other side */
     HALHM_COLOUR_BY_AGE = 0x0020,
     HALHM_SIZE_BY_AGE   = 0x0040,
@@ -234,8 +234,8 @@ typedef struct HalHeightmap {
     u8   rgba[4];               /* +0x10 alpha 0: not drawn */
     const u8 (* colours)[4];     /* +0x14 */
     const u16 (* sizes)[2];      /* +0x18 */
-    u16  unk_1c;
-    u16  unk_1e;
+    u16  numColours;
+    u16  numSizes;
     f32  maxWidth;              /* +0x20 on the screen */
     f32  maxHeight;
     HalHeightCell * cells;       /* +0x28 */
@@ -256,9 +256,9 @@ typedef struct HalSortNode {
 /* HalObject.renderFlags */
 enum {
     HALOBJR_COLOUR = 0x00000001,
-    HALOBJR_UNK8   = 0x00000008,
+    HALOBJR_UNLIT   = 0x00000008,
     HALOBJR_LATE   = 0x00000010,    /* opaque, but drawn after the translucent lists */
-    HALOBJR_UNK800 = 0x00000800
+    HALOBJR_NO_VIEW_LIGHTS = 0x00000800
 };
 
 typedef struct HalObject {
@@ -267,7 +267,7 @@ typedef struct HalObject {
     u32  flags;                 /* +0x08 */
     u32  renderFlags;           /* +0x0c HALOBJR_* */
     struct HalLight * lights;    /* +0x10 */
-    u32  unk_14;                /* +0x14 colour of HALOBJR_COLOUR */
+    u32  colour;                /* +0x14 colour of HALOBJR_COLOUR */
     u32  unk_18;
     u32  unk_1c;
     void * prims;                /* +0x20 HalMesh, HalSprite or terrain data, by flags */
@@ -308,11 +308,11 @@ typedef struct HalViewRecord {
     u16 bitmapEnd;              /* +0x0e */
 } HalViewRecord;
 
-/* A list of screen rectangles cleared with the border colour (hal_SetUnk5394F8); only the count is used. */
-typedef struct HalRectList {
+/* A list of screen rectangles cleared with the border colour (hal_SetClearRectList); only the count is used. */
+typedef struct ClearRectList {
     u32 count;
     s16 * rects;                 /* x0, y0, x1, y1 */
-} HalRectList;
+} ClearRectList;
 
 /* HalBitmap.flags; bits 22-27 as in HalObject.flags. */
 enum {
@@ -605,7 +605,7 @@ void __cdecl hal_ClearTransBuckets(void);
 void __cdecl hal_ResetFrameDL(void);
 void __cdecl hal_ClearSortTables(void);
 u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view);
-u8 __fastcall hal_MaterialHasFlag30(u16 handle);
+u8 __fastcall hal_MaterialHasColourKey(u16 handle);
 void __cdecl hal_FreeUncached(void);
 void __cdecl hal_RenderLock(void);
 void __cdecl hal_RenderUnlock(void);

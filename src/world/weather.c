@@ -36,18 +36,18 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 u32 __fastcall sndFXVolume(u32 vid, u8 vol);
 u32 __fastcall sndFXSurroundPanning(u32 vid, u8 span);
 void __fastcall Vec_FromAngles(HalVec3* out, u32 unused, f32 unused2, f32 pitch, f32 yaw, f32 roll);
-f32 __cdecl LevelParams_Get30(void);
-f32 __cdecl LevelParams_Get34(void);
+f32 __cdecl LevelParams_GetSkyHeight(void);
+f32 __cdecl LevelParams_GetSkyFollow(void);
 void __fastcall LevelParams_GetColour(u8* out);
-void __fastcall LevelParams_Get38(u32* out);
-s32 __cdecl LevelParams_Get40(void);
+void __fastcall LevelParams_GetRimColour(u32* out);
+s32 __cdecl LevelParams_GetSkirtDrop(void);
 
 // Cuts the dome of the model "sky" into the eight sectors and builds the skirt below the highest rim vertices.
 void __fastcall Sky_BuildDome(Sky* sky)
 {
     s32 maxY = -20000, maxX = -20000;
     u32 fog;
-    LevelParams_Get38(&fog);
+    LevelParams_GetRimColour(&fog);
     LevelParams_GetColour((u8*)&g_SkirtColour);
     ModelDef* def = Model_FindSimple((const char*)RE_ADDR(0x00528154));
     const HalObject* object = def->root->node.data->objects;
@@ -109,7 +109,7 @@ void __fastcall Sky_BuildDome(Sky* sky)
     offset &= 0xffff;
     u8* copy = gsys_malloc(offset, 0);
     hal_MemCopy(copy, mesh->polys, offset);
-    s32 drop = LevelParams_Get40();
+    s32 drop = LevelParams_GetSkirtDrop();
     u8* write = (u8*)mesh->polys;
     u32 quads = 0;
     for (s32 s = 0; s < 16; s++) {
@@ -247,8 +247,8 @@ Weather* __fastcall Weather_Create(u8 rain)
         w->map.sizes = (const u16 (*)[2])RE_ADDR(0x005280D4);
         w->map.maxWidth = 2.0f;
     }
-    w->map.unk_1c = 4;
-    w->map.unk_1e = 4;
+    w->map.numColours = 4;
+    w->map.numSizes = 4;
     w->map.colours = (const u8 (*)[4])(g_StartLevel == 0x15 ? RE_ADDR(0x005280C4) : RE_ADDR(0x005280B4));
     w->map.cells = w->cells;
     __builtin_memset(w->map.rgba, 0xff, 4);
@@ -422,14 +422,14 @@ static void Sky_Make(GameObj* obj)
         crt_sprintf(name, (const char*)RE_ADDR(0x00528158), model);
         Model_LoadPackage(name, NULL, 2, 0, 0, 0, 0);
         sky->inst = Model_CreateInst((const char*)RE_ADDR(0x00528154), NULL);
-        sky->height = LevelParams_Get30();
-        sky->follow = LevelParams_Get34();
+        sky->height = LevelParams_GetSkyHeight();
+        sky->follow = LevelParams_GetSkyFollow();
         ModelInst* dome = sky->inst;
-        sky->scale = hal_Rounded((long double)*(const f32*)&dome->def->unk_3c * 10.0);
+        sky->scale = hal_Rounded((long double)*(const f32*)&dome->def->scale * 10.0);
         if (model == 6)
-            sky->scale = hal_Rounded((long double)*(const f32*)&dome->def->unk_3c * 100.0f);
+            sky->scale = hal_Rounded((long double)*(const f32*)&dome->def->scale * 100.0f);
         if (g_StartLevel == 0x12)
-            sky->scale = hal_Rounded((long double)*(const f32*)&dome->def->unk_3c * 10.0);
+            sky->scale = hal_Rounded((long double)*(const f32*)&dome->def->scale * 10.0);
         Sky_BuildDome(sky);
     }
     if (sky->space)
@@ -451,9 +451,9 @@ static void Sky_Make(GameObj* obj)
         }
         ModelInst* a = sky->planets[0];
         ModelInst* b = sky->planets[1];
-        sky->planetScale[0] = hal_Rounded((long double)*(const f32*)&a->def->unk_3c * 12.0f);
+        sky->planetScale[0] = hal_Rounded((long double)*(const f32*)&a->def->scale * 12.0f);
         sky->numPlanets = 2;
-        sky->planetScale[1] = hal_Rounded((long double)*(const f32*)&b->def->unk_3c * 30.0f);
+        sky->planetScale[1] = hal_Rounded((long double)*(const f32*)&b->def->scale * 30.0f);
         g_Unk_54A1A0 = 1;
     }
     Sky_StartWeather(sky);
@@ -560,7 +560,7 @@ u32 __fastcall Sky_Handler(GameObj* obj, u32 msg, ModelView* views)
     case MSG_DESTROY:
         Sky_Destroy(sky);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         Sky_Draw(sky, views);
         break;
     }

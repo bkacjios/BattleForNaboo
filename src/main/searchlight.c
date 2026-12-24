@@ -84,7 +84,7 @@ void __fastcall Searchlight_Explode(const HalVec3* pos, ModelInst* inst, u32 unu
     HalVec3 centre = *(const HalVec3*)Model_GetBoundingSphere(inst);
     Sfx_SpawnExplosionCluster(&centre, 7, 5.0f, 0xE, 0.1f, 0.2f);
     Sfx_SpawnSmokeEmitter(pos, 0xFFFF, 3.5f, 4.2f, 2.0f, 3.0f);
-    Sfx_SpawnDebrisCluster(pos, 6, 2.0f, 10, 10.0f, 5.0f, 2.0f, 1.0f, 5.0f, 2.0f, 20.0f, 8.0f, 0x14, 0x32, inst->unk_0e);
+    Sfx_SpawnDebrisCluster(pos, 6, 2.0f, 10, 10.0f, 5.0f, 2.0f, 1.0f, 5.0f, 2.0f, 20.0f, 8.0f, 0x14, 0x32, inst->room);
 }
 RE_HOOK(0x004F01B0, Searchlight_Explode);
 
@@ -93,7 +93,7 @@ void __fastcall Searchlight_Sparks(GameObj* obj, const ShotHit* hit)
 {
     if (hit != NULL) {
         const ModelInst* inst = obj->inst;
-        Sfx_SpawnBurstSphere(&hit->pos, NULL, 0.8f, 1.0f, 2.0f, 0.5f, inst->unk_0e, 25.0f);
+        Sfx_SpawnBurstSphere(&hit->pos, NULL, 0.8f, 1.0f, 2.0f, 0.5f, inst->room, 25.0f);
     }
 }
 RE_HOOK(0x004F0290, Searchlight_Sparks);
@@ -242,7 +242,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         Model_SetColor(m->inst, ActorOf(m->def)->colour);
         m->sounding = 0;
         ModelInst* model = obj->inst;
-        long double size = (long double)model->def->unk_3c * ActorOf(m->def)->scale.x;
+        long double size = (long double)model->def->scale * ActorOf(m->def)->scale.x;
         m->scale = (f32)size;
         m->radius = (f32)(size * model->def->drawScale);
         model->lodDist = ActorOf(m->def)->range;
@@ -284,7 +284,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE:
         Update(obj, m, data);
         return 1;
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* views = data;
         if (Model_Draw(views, obj->inst, NULL, m->radius, 3) && !(ActorOf(m->def)->flags & 0x2000)) {
             Searchlight_Aim(m, ((const DrawMsg*)views)->dt);

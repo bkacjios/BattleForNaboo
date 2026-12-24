@@ -275,7 +275,7 @@ void __fastcall salSetupSample(u8 voice, const SND_SAMPLE_INFO* info, u8 resetAD
         v->releaseMs = 0x28;
     }
     v->base = info->addr;
-    v->posInt = info->extraData;
+    v->posInt = info->start;
     v->posFrac = 0;
     v->loopStart = info->loop;
     v->end = info->length;

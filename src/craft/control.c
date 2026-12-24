@@ -18,9 +18,9 @@ static inline void SetCommon(ControlParams* p)
     p->unk_20 = 0;
     p->unk_24 = 1.0f;
     p->unk_30 = 0;
-    p->unk_34 = 0;
-    p->unk_4c = 4.0f;
-    p->unk_54 = 2.0f;
+    p->joystickButtons = 0;
+    p->rollButtonGain = 4.0f;
+    p->sharpTurnGain = 2.0f;
     p->unk_68 = 1.0f;
     p->unk_6c = 1;
     p->unk_70 = 0.1f;
@@ -124,9 +124,9 @@ void __thiscall ControlParams_InitForCraft(ControlParams* p, u32 unused)
     ControlParams_SetCraft(p);
     Ctrl_LoadSettings();
     if (g_Players.craft[0] != NULL) {
-        g_Players.craft[0]->unk_120 |= CRAFTST_PARTS_CENTRE;
-        p->unk_64 = g_Players.craft[0]->unk_120 & CRAFTST_UNK_1000 ? 0x20000 : 0;
-        p->unk_54 = g_Players.craft[0]->unk_120 & CRAFTST_SLIDES ? 1.5f : 2.0f;
+        g_Players.craft[0]->statusFlags |= CRAFTST_PARTS_CENTRE;
+        p->unk_64 = g_Players.craft[0]->statusFlags & CRAFTST_UNK_1000 ? 0x20000 : 0;
+        p->sharpTurnGain = g_Players.craft[0]->statusFlags & CRAFTST_SLIDES ? 1.5f : 2.0f;
     }
 }
 RE_HOOK(0x0048E8A0, ControlParams_InitForCraft);

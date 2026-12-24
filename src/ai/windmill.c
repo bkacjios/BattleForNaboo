@@ -43,7 +43,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         Model_SetColor(m->inst, m->actor->colour);
         m->emitterOn = 0;
         const ModelDef* def = ((const ModelInst*)obj->inst)->def;
-        long double scale = (long double)*(const f32*)&def->unk_3c * m->actor->scale.x;
+        long double scale = (long double)*(const f32*)&def->scale * m->actor->scale.x;
         m->scale = (f32)scale;
         m->radius = (f32)(scale * def->drawScale);
         ((ModelInst*)obj->inst)->lodDist = (f32*)m->actor->range;
@@ -96,7 +96,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case MSG_4:
+    case MSG_DRAW:
         if (Model_Draw(data, obj->inst, NULL, m->radius, 3) && !(m->actor->flags & WINDMILL_BROKEN)
             && m->wheel < WINDMILLS) {
             // The sails: the first child of the first child.
@@ -146,7 +146,7 @@ void __fastcall LevelWindmill_Break(const HalVec3* pos, ModelInst* inst, u32 pie
     Sfx_SpawnExplosionCluster(&centre, 7, 5.0f, 0xe, 0.1f, 0.2f);
     Sfx_SpawnSmokeEmitter(pos, 0xffff, 3.5f, 4.2f, 2.0f, 3.0f);
     Sfx_SpawnDebrisCluster(pos, 6, 2.0f, 0xa, 10.0f, 5.0f, 2.0f, 1.0f, 5.0f, 2.0f, 20.0f, 8.0f, 0x14, 0x32,
-                           inst->unk_0e);
+                           inst->room);
 }
 RE_HOOK(0x00468110, LevelWindmill_Break);
 
@@ -156,7 +156,7 @@ void __fastcall LevelWindmill_HitBurst(GameObj* obj, const ShotHit* hit)
     if (hit == NULL)
         return;
     Sfx_SpawnBurstSphere(&hit->pos, NULL, 0.8f, 1.0f, 2.0f, 0.5f,
-                         ((const ModelInst*)obj->inst)->unk_0e, 25.0f);
+                         ((const ModelInst*)obj->inst)->room, 25.0f);
 }
 RE_HOOK(0x004681F0, LevelWindmill_HitBurst);
 

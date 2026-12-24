@@ -13,7 +13,7 @@
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (HalRectList* rects));
+RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetClearRectList, (ClearRectList* rects));
 RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 RE_FUNC(0x00427440, u8, __cdecl, gsys_GetMemoryModel, (void));
 RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
@@ -34,7 +34,7 @@ RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 #define g_OptionFlags        RE_GLOBAL(0x00543074, u32)          // options and cheats
 #define g_OptionFlags2      RE_GLOBAL(0x00543078, u32)
 #define g_Volumes           RE_ARRAY(0x0054307C, u8)            // [3] effects, music, speech
-#define g_CheatBits         RE_GLOBAL(0x00543082, u16)
+#define g_TechItems         RE_GLOBAL(0x00543082, u16)
 #define g_PlayerName        RE_ARRAY(0x00543084, char)          // [4]
 #define g_Medals            RE_ARRAY(0x00543088, u8)            // [LEVELS] by level
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
@@ -81,7 +81,7 @@ void __fastcall Video_ShowBlankFrames(s32 frames)
     hal_SetBorderFlagA(1);
     hal_SetBorderFlagC(1);
     hal_SetBorderFlagB(1);
-    hal_SetUnk5394F8(NULL);
+    hal_SetClearRectList(NULL);
     for (s32 i = 0; i < frames; i++) {
         gsys_PollInput();
         hal_Nop_406990();
@@ -239,7 +239,7 @@ RE_HOOK(0x004C61B0, Medals_Pack);
 void __fastcall Profile_Reset(u8 slot, const char* name)
 {
     memset(g_Medals, 0, LEVELS);
-    g_CheatBits = 0;
+    g_TechItems = 0;
     g_SaveSlot = slot;
     g_StartLevel = LEVEL_ESCAPE_FROM_THEED;
     g_LastLevel = 1;
@@ -253,7 +253,7 @@ void __fastcall Save_Load(u8 slot)
     const SaveSlot* s = &g_Save->slots[slot];
     g_StartLevel = (u8)((s->level >> 11) & 31);
     g_LastLevel = s->lastLevel;
-    g_CheatBits = s->cheats;
+    g_TechItems = s->cheats;
     g_SaveSlot = slot;
     g_PlayerNumber = s->player;
     Name_Unpack(s->name, g_PlayerName);
@@ -273,7 +273,7 @@ void __fastcall Save_Store(u8 slot)
     memset(&s, 0, sizeof s);
     hal_MemCopy(s.seen, g_Save->slots[slot].seen, SAVE_SEEN);
     s.level = (u16)(g_StartLevel << 11);
-    s.cheats = g_CheatBits;
+    s.cheats = g_TechItems;
     s.lastLevel = g_LastLevel;
     s.player = g_PlayerNumber;
     Name_Pack(&s.name, g_PlayerName);

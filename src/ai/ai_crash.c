@@ -16,12 +16,12 @@ void __fastcall Ai_TrackRoom(AiRec* ai, const HalVec3* prevPos)
     if (obj == NULL)
         return;
     ModelInst* inst = obj->inst;
-    if (inst == NULL || inst->unk_0e == 0xffff)
+    if (inst == NULL || inst->room == 0xffff)
         return;
     HalVec3 from = *prevPos, to = ai->body.frame.pos;
     from.y = hal_Rounded((long double)prevPos->y - 1.0f);
     to.y = hal_Rounded((long double)ai->body.frame.pos.y - 1.0f);
-    World_TrackRoom(inst->unk_0e, &from, &to, &inst->unk_0e, 0, 0, 1);
+    World_TrackRoom(inst->room, &from, &to, &inst->room, 0, 0, 1);
 }
 RE_HOOK(0x004483D0, Ai_TrackRoom);
 

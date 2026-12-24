@@ -29,11 +29,11 @@ typedef struct FxInst {
     f32* lodDist;
     u16 flags;              // +08 INSTF_
     u8 unk_0a[4];
-    u16 unk_0e;
+    u16 room;
     void* next;             // +10 link in FxView.instances
-    void* unk_14;
-    void* unk_18;
-    HalObject** unk_1c;     // +1c &object
+    void* prev;
+    void* children;
+    HalObject** data;     // +1c &object
     HalObject* object;      // +20
     HalMatrix matrix;       // +24
     HalObject obj;          // +54
@@ -129,9 +129,9 @@ RE_CHECK_LAYOUT32(sizeof(Particle) == 0x68, "Particle");
 typedef struct ParticleEmitter {
     ParticleParams p;
     void* next;             // +84 link in FxView.instances; from here on an FxLink
-    void* unk_88;
-    void* unk_8c;
-    HalObject** unk_90;
+    void* prev;
+    void* children;
+    HalObject** data;
     HalObject* object;      // +94
     HalMatrix matrix;       // +98
     HalObject obj;          // +c8

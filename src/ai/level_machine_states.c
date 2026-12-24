@@ -109,8 +109,8 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         pos->y = (f32)((long double)u->seconds * 20.0f + pos->y);
         f32 sphere[4];
         Machine_Sphere(obj, sphere);
-        long double left = (long double)m->unk_6c - u->seconds;
-        m->unk_6c = (f32)left;
+        long double left = (long double)m->wreckTime - u->seconds;
+        m->wreckTime = (f32)left;
         if (left >= 0.0f && !(g_HasGround && Terrain_Height(0, pos->x, pos->z) < pos->y)) {
             u32 count = (Random_Next() + 1) & 3;
             f32 spread = (f32)__builtin_sqrtl((long double)sphere[3] * 0.5f);
@@ -398,7 +398,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         at->x = (f32)((long double)body.frame.fwd.x * 1.6f + at->x);
         at->y = (f32)((long double)body.frame.fwd.y * 1.6f + at->y);
         at->z = (f32)((long double)body.frame.fwd.z * 1.6f + z);
-        k.colorB = Machine_Bits((f32)((long double)s * 0.8f + 0.1f));
+        k.pointSize = Machine_Bits((f32)((long double)s * 0.8f + 0.1f));
         k.size = (f32)((long double)s * 6.0f + 14.0f);
         k.scaleX = 2.0f;
         k.scaleZ = (f32)((s > 0.6f ? (long double)s * 0.02f : 0.0L) + 0.05f);
@@ -410,7 +410,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         k.accel.x = 0.0f;
         k.accel.y = 0.0f;
         k.accel.z = (f32)(-5.0f - (long double)s * 10.0f);
-        Sfx_Spawn_4DA3A0(&k, ((const ModelInst*)obj->inst)->unk_0e);
+        Sfx_SpawnQupa(&k, ((const ModelInst*)obj->inst)->room);
         break;
     }
     case AIMACHINE_SPHERE: {                        // lightning from a turning point to what it caught

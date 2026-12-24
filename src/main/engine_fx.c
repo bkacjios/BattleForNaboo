@@ -163,8 +163,8 @@ void __fastcall EngineTrail_Init(CraftVars* craft, u8 player, const EngineSet* s
     t->set = set;
     t->craft = craft;
     t->visible = 1;
-    t->minSpeed = g_GameConfig->unk_70;
-    t->maxSpeed = g_GameConfig->unk_74;
+    t->minSpeed = g_GameConfig->minSpeed;
+    t->maxSpeed = g_GameConfig->maxSpeed;
     if (set->count == 0)
         return;
     t->always = gsys_malloc(set->count * sizeof(ObjId), 0);
@@ -211,7 +211,7 @@ static void DeleteWith(EngineTrail* t, u32* ids, u8 flag)
 {
     for (u8 i = 0; i < t->set->count; i++) {
         if ((t->set->nozzles[i].flags & flag) && ids[i] != 0xFFFF) {
-            Sfx_SendMsg9(ids[i]);
+            Sfx_ReleaseTrail(ids[i]);
             ids[i] = 0xFFFF;
         }
     }
@@ -238,7 +238,7 @@ static void CreateWide(EngineTrail* t, u8 flag, const u32* colour, u8 visible)
 void __thiscall EngineTrail_Update(u8 player, f32 dt)
 {
     u8 coloured = !(g_StartLevel == 1 || g_StartLevel == 6 || g_StartLevel == 15 || g_StartLevel == 16);
-    u8 visible = Camera_Unk44BED0(0);
+    u8 visible = Camera_ShowsCraft(0);
     EngineTrail* t = &g_Trails[player];
     if (t->set->count != 0) {
         u8 kill = 0;
@@ -275,7 +275,7 @@ void __thiscall EngineTrail_Update(u8 player, f32 dt)
             f32 speed = t->craft->obj->speed;
             long double top = t->maxSpeed;
             u8 boost = 0;
-            switch (t->craft->type) {
+            switch (t->craft->craftType) {
             case 1:
             case 4:
                 boost = top * 0.75f < speed;
@@ -393,9 +393,9 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     g->craft = craft;
     g->speed = craft->obj->speed;
     g->length = 1.0f;
-    g->cruise = g_GameConfig->unk_70;
-    g->top = g_GameConfig->unk_74;
-    u32 type = craft->type;
+    g->cruise = g_GameConfig->minSpeed;
+    g->top = g_GameConfig->maxSpeed;
+    u32 type = craft->craftType;
     const EngineSet* set;
     if (type == 2)
         set = EngineSet_Get((g_Cheats & 0x80000) ? ENGINE_SET_NONE : 2);
@@ -411,7 +411,7 @@ RE_HOOK(0x004D0910, EngineGlow_Create);
 // Stretches the flames with the speed and turns them a little with the craft.
 void __fastcall EngineGlow_Stretch(EngineGlow* g, const HalVec3* velocity, f32 dt)
 {
-    u32 type = g->craft->type;
+    u32 type = g->craft->craftType;
     const FlameParams* p;
     if (type == 2)
         p = (const FlameParams*)((g_Cheats & 0x80000) ? RE_ADDR(0x00532478) : RE_ADDR(0x00532360));
@@ -454,7 +454,7 @@ void __fastcall EngineGlow_Stretch(EngineGlow* g, const HalVec3* velocity, f32 d
             corner[k].z = (f32)((long double)(f->original[k][2] - f->centre[2]) * scale);
         }
         f32 angle = 0.0f;
-        if (g->craft->type != 0xB) {
+        if (g->craft->craftType != 0xB) {
             const HalVec3* up = &g->craft->obj->body.frame.up;
             angle = (f32)((long double)hal_VecDot(k_ForwardAxis, up) * 90.0f);
         }
@@ -483,9 +483,9 @@ static u32 FlickerSize(EngineGlow* g, const HalVec3* velocity)
         return sizes[0];
     }
     f32 speed = (f32)hal_VecLength(velocity);
-    f32 cruise = g_GameConfig->unk_70;
-    f32 mid = g_GameConfig->unk_78;
-    f32 top = g_GameConfig->unk_74;
+    f32 cruise = g_GameConfig->minSpeed;
+    f32 mid = g_GameConfig->cruiseSpeed;
+    f32 top = g_GameConfig->maxSpeed;
     if (speed < cruise)
         return sizes[0];
     if (speed > top)
@@ -513,7 +513,7 @@ void __fastcall EngineGlow_Update(EngineGlow* g, const HalVec3* velocity, f32 dt
             EngineGlow_Jitter(VertsOf(g->engines[i]), (const s16 (*)[4])g->original[i], size);
         g->next = (u16)(i + 1);
     }
-    if ((g_LoopFlags & 0x1000) || g_GameConfig == NULL || (g_GameConfig->unk_120 & 0x800000) == 0x800000)
+    if ((g_LoopFlags & 0x1000) || g_GameConfig == NULL || (g_GameConfig->statusFlags & 0x800000) == 0x800000)
         return;
     u8 engaged = Ctrl_IsActionPressed(0, 0xC) != 0;
     if (!engaged && g_Analog[2] > 0.1f) {
@@ -524,7 +524,7 @@ void __fastcall EngineGlow_Update(EngineGlow* g, const HalVec3* velocity, f32 dt
         if (!g->boosting) {
             EngineTrail_SetOn(0, 1);
             if (!(g->quiet < 0.5f)) {
-                u32 type = g->craft->type;
+                u32 type = g->craft->craftType;
                 g->quiet = 0.0f;
                 u32 sound = type >= 1 && type <= 3 ? 0x60 : type == 9 ? 0x5F : 0x5E;
                 Sfx_PlayAt(&g->craft->obj->body.frame.pos, sound);

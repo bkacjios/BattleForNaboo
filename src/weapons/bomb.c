@@ -194,7 +194,7 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
         Obj_Delete(obj->id);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* view = data;
         GameObj* owner = Obj_Get(b->ownerId);
         const ModelInst* inst = owner != NULL ? owner->inst : NULL;

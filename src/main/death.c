@@ -153,7 +153,7 @@ s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         return 1;
     case MSG_DESTROY:
-    case MSG_4:
+    case MSG_DRAW:
         return 1;
     case MSG_UPDATE:
         if (m->delay >= 0.0f) {
@@ -258,7 +258,7 @@ s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)
         return 1;
     }
     case MSG_DESTROY:
-    case MSG_4:
+    case MSG_DRAW:
         return 1;
     case MSG_UPDATE:
         if (m->delay >= 0.0f) {

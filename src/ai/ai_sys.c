@@ -65,9 +65,9 @@ void __cdecl Ai_UpdateThreat(void)
     u32 it;
     for (ObjId id = List_First(g_ObjLists[1], &it); id != NODE_NIL; id = List_Next(&it)) {
         GameObj* obj = Obj_Get(id);
-        if (obj == NULL || obj->unk_10 == NULL)
+        if (obj == NULL || obj->ai == NULL)
             continue;
-        AiRec* ai = obj->unk_10;
+        AiRec* ai = obj->ai;
         f32 value = 0.0f;
         HalVec3 d = Ai_Delta(&ai->body.frame.pos, &cam->pos);
         f32 dot = hal_Rounded((long double)d.z * cam->fwd.z + (long double)d.y * cam->fwd.y +
@@ -110,7 +110,7 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
         ai->flags = (ai->flags & ~(u32)(AIF_RESPAWN | AIF_DESPAWN)) | AIF_OWN_HEALTH;
         ai->health = Actor_GetValue(actor);
     }
-    ai->moveMode2 = AIMOVE_NONE;
+    ai->lastMoveMode = AIMOVE_NONE;
     ai->moveMode = AIMOVE_NONE;
     ai->moveFlags = 0;
     ai->target.active = 0;
@@ -119,16 +119,16 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
     ai->target.actorId = 0;
     ai->guns[0].callback = NULL;
     ai->guns[1].callback = NULL;
-    ai->alert = actor->unk_48;
-    obj->unk_10 = ai;
+    ai->alert = actor->alert;
+    obj->ai = ai;
 
     const ActorCondition* cond = Actor_GetCondition(actor);
     if (cond != NULL) {
         if (cond->mode != 0 && !(ai->flags & AIF_OWN_HEALTH))
             ai->flags |= AIF_RESPAWN | AIF_DESPAWN;
-        Ai_SetMode(ai, cond->aiMode);
+        Ai_SetSide(ai, cond->side);
     } else {
-        ai->mode = SIDE_NONE;
+        ai->side = SIDE_NONE;
         ai->flags |= AIF_RESPAWN | AIF_DESPAWN;
     }
 
@@ -139,9 +139,9 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
 
     // Quirk: cond is used unchecked, and both branches do the same.
 #ifdef RE_FIXES
-    s32 mode = cond != NULL ? cond->aiMode : SIDE_NONE;
+    s32 mode = cond != NULL ? cond->side : SIDE_NONE;
 #else
-    s32 mode = cond->aiMode;
+    s32 mode = cond->side;
 #endif
     if (g_StartLevel == 0x13) {
         if (mode == SIDE_ENEMY)
@@ -243,7 +243,7 @@ u8 __fastcall AiSys_Remove(AiRec** rec)
 {
     AiRec* ai = *rec;
     Ai_ClearTarget(ai);
-    if (ai->moveMode == AIMOVE_PATH || ai->moveMode2 == AIMOVE_PATH)
+    if (ai->moveMode == AIMOVE_PATH || ai->lastMoveMode == AIMOVE_PATH)
         AiPath_RemoveUser(ai->move.path.path, ai);
     if (!(ai->flags & AIF_OWN_HEALTH) && ai->actor != NULL)
         ai->actor->objId = 0xffff;
@@ -257,7 +257,7 @@ u8 __fastcall AiSys_Remove(AiRec** rec)
         LevelActor* actor = ai->actor;
         actor->pos = ai->body.frame.pos;
         if (ai->moveMode == AIMOVE_PATH) {
-            AiPathBlock* block = (AiPathBlock*)Actor_GetBlock4822E0(actor);
+            AiPathBlock* block = (AiPathBlock*)Actor_GetPathBlock(actor);
             if (block != NULL) {
                 AiPathState* m = &ai->move.path;
                 const AiPathDef* path = m->path;
@@ -332,7 +332,7 @@ void __fastcall Ai_Destroyed(AiRec* ai)
     }
     ai->flags &= ~(u32)AIF_RESPAWN;
     Obj_SetFlag40(Obj_Get(ai->objId));
-    if (Unk_4E63A0_InSet(ai->actor))
+    if (ActorSet_Has(ai->actor))
         Unk_4E63E0(ai->actor);
 }
 RE_HOOK(0x00449780, Ai_Destroyed);
@@ -353,7 +353,7 @@ void __fastcall Ai_UpdateRoom(AiRec* ai)
     p.x = hal_Rounded(((long double)v.x + ai->body.frame.pos.x) * 0.1f + origin->x);
     p.y = hal_Rounded(((long double)v.z + ai->body.frame.pos.z) * 0.1f + origin->y);
     p.z = hal_Rounded(origin->z - ((long double)v.y + ai->body.frame.pos.y) * 0.1f);
-    inst->unk_0e = (u16)World_FindRoom(&p, 0xffff);
+    inst->room = (u16)World_FindRoom(&p, 0xffff);
 }
 RE_HOOK(0x00449810, Ai_UpdateRoom);
 
@@ -449,7 +449,7 @@ u8 __fastcall AiSpawner_Spawn(AiSpawner* s, s32 which)
     GameObj* obj = Obj_Get(id);
     if (obj == NULL)
         return 0;
-    ((AiRec*)obj->unk_10)->spawner = s;
+    ((AiRec*)obj->ai)->spawner = s;
     u32 ref = s->counterRef;
     if (ref != 0 && (ref & 0xffff) != 0xffff && (ref & 0xffff0000) == 0x30000 && (ref & 0x7f) != 0)
         g_LevelCounters[ref & 0x7f]++;
@@ -467,7 +467,7 @@ static void Ai_SendCommand(ObjId id, u8 cmd, u8 arg, const u8* script)
 static AiRec* Ai_OfObject(ObjId id)
 {
     GameObj* obj = Obj_Get(id);
-    return obj != NULL ? obj->unk_10 : NULL;
+    return obj != NULL ? obj->ai : NULL;
 }
 
 // A script message to an object: msg[0] the type, the argument from msg + 4.
@@ -528,9 +528,9 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
             else if (msg[4] == 2)
                 List_Insert(g_ObjLists[20], obj);
         }
-        ai = obj->unk_10;
+        ai = obj->ai;
         if (ai != NULL)
-            Ai_SetMode(ai, msg[4]);
+            Ai_SetSide(ai, msg[4]);
         return;
     }
     case 32:

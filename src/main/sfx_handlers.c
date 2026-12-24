@@ -101,7 +101,7 @@ s32 __fastcall Sfx_ShockwaveHandler(GameObj* obj, s32 msg, void* data)
             fx->angle = (f32)(dt * fx->spin + fx->angle);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         FxView* view = data;
         fx->color[3] = (u8)(s32)((double)fx->life * 255.0f);
         Model_SetColor(&fx->inst, fx->color);
@@ -239,7 +239,7 @@ s32 __fastcall Sfx_SpriteHandler(GameObj* obj, s32 msg, void* data)
         }
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         FxView* view = data;
         f32 size = fx->width > fx->height ? fx->width : fx->height;
         if (!Model_SphereVisibleViews((ModelView*)view, &fx->pos, size))
@@ -274,10 +274,10 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         s = gsys_malloc(sizeof(WreckSmoke), 0);
         obj->mem = s;
         FxInst* inst = (FxInst*)s;
-        inst->unk_1c = &inst->object;
-        inst->unk_18 = NULL;
+        inst->data = &inst->object;
+        inst->children = NULL;
         inst->object = &inst->obj;
-        inst->unk_14 = NULL;
+        inst->prev = NULL;
         inst->next = NULL;
         inst->obj.next = NULL;
         inst->obj.source = NULL;
@@ -347,7 +347,7 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         hal_MtxTransformPoint(&m, &s->point, &s->pos);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         FxInst* inst = (FxInst*)s;
         hal_MtxSetTranslation(&inst->matrix, s->pos.x, s->pos.y, s->pos.z);
         s->sprite.material = g_SmokeFrames[(s32)s->frame % 8];
@@ -613,8 +613,8 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         d->size = (f32)size;
         if (size >= 0.0 && (Random_Next() & 3) != 0) {
             d->inst = Model_CreateInst("debris1", NULL);
-            d->inst->unk_0e = p->room;
-            d->size = (f32)((double)d->inst->def->unk_3c * d->size);
+            d->inst->room = p->room;
+            d->size = (f32)((double)d->inst->def->scale * d->size);
         } else {
             // Quirk: the parameters are changed.
             if (!(d->size >= 0.0f))
@@ -649,9 +649,9 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         TerrainHit hit;
         u8 bounce = 0;
         if (g_LevelHasRooms) {
-            if (d->inst != NULL && d->inst->unk_0e != 0xFFFF) {
+            if (d->inst != NULL && d->inst->room != 0xFFFF) {
                 HalVec3 move = {(f32)((double)dt * vel->x), (f32)((double)dt * vel->y), (f32)((double)dt * vel->z)};
-                if (World_HitRoom(d->inst->unk_0e, pos, &move, &hit, 0xFF)) {
+                if (World_HitRoom(d->inst->room, pos, &move, &hit, 0xFF)) {
                     hit.normal.x = (f32)((double)hit.normal.x * -1.0f);
                     hit.normal.y = (f32)((double)hit.normal.y * -1.0f);
                     hit.normal.z = (f32)((double)hit.normal.z * -1.0f);
@@ -698,10 +698,10 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
                 }
             }
         }
-        if (g_LevelHasRooms && d->inst != NULL && d->inst->unk_0e != 0xFFFF) {
+        if (g_LevelHasRooms && d->inst != NULL && d->inst->room != 0xFFFF) {
             HalVec3 to = {(f32)((double)dt * vel->x + pos->x), (f32)((double)dt * vel->y + pos->y),
                           (f32)((double)dt * vel->z + pos->z)};
-            World_TrackRoom(d->inst->unk_0e, pos, &to, &d->inst->unk_0e, 0, 0, 1);
+            World_TrackRoom(d->inst->room, pos, &to, &d->inst->room, 0, 0, 1);
         }
     move:
         pos->x = (f32)((double)dt * vel->x + pos->x);
@@ -720,7 +720,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         Frame_Orthonormalize(&d->body.frame);
         break;
     }
-    case MSG_4:
+    case MSG_DRAW:
         if (d->inst != NULL) {
             FxInst* inst = (FxInst*)d->inst;
             Frame_ToMatrix(&inst->matrix, &d->body.frame, d->size);
@@ -930,7 +930,7 @@ s32 __fastcall Sfx_WaterSprayHandler(GameObj* obj, s32 msg, void* data)
         }
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         FxInst* inst = (FxInst*)d->inst;
         if (d->type >= 1 && d->type <= 3) {
             Frame_ToMatrixScaled(&inst->matrix, &d->body.frame, &d->scale);
@@ -1041,15 +1041,15 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         g = gsys_malloc(sizeof(GlowFx), 0);
         obj->mem = g;
         __builtin_memset(g, 0, sizeof(GlowFx));
-        g->link.unk_0c = &g->link.object;
+        g->link.data = &g->link.object;
         g->link.object = &g->link.obj;
         g->link.obj.flags = FXOBJ_POINTS;
         g->link.obj.prims = &g->prim;
         g->link.obj.verts = (void*)(kind == 1 ? g_GlowData->dirs : g_GlowData->points);
         g->prim.flags = 0;
         g->prim.size = 0x80;
-        g->prim.unk_1c = 4;
-        g->prim.unk_1e = 4;
+        g->prim.numColours = 4;
+        g->prim.numSizes = 4;
         g->prim.material = g_ParticleTex[14];
         g->prim.colours = (const u8 (*)[4])g_GlowData->colors;
         g->prim.rgba[3] = 0xFF;
@@ -1076,7 +1076,7 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
             *(u32*)g->color = *(const u32*)p->color;
         } else if (p->room != 0xFFFF) {
             const RoomDef* room = &g_LevelData->rooms[p->room];
-            s32 sum = room->unk_08[2] + room->unk_08[1] + room->unk_08[0] + room->colour[2] + room->colour[1]
+            s32 sum = room->addColour[2] + room->addColour[1] + room->addColour[0] + room->colour[2] + room->colour[1]
                       + room->colour[0] + 0x60;
             s32 light = 0x100 - sum / 3;
             if (light > 0x80 && kind != 2) {
@@ -1089,7 +1089,7 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         if (kind == 1) {
             g->prim.height = p->size;
             g->prim.width = p->size;
-            g->prim.maxWidth = p->unk_18;
+            g->prim.maxWidth = p->maxWidth;
             *(u32*)g->color = *(u32*)g_GlowColor;
             g->flags &= ~0x10;
             g->light = 0xFF;
@@ -1129,7 +1129,7 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         vel->z = (f32)((double)dt * g->accel.z + vel->z);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         double grow = __builtin_sinl((long double)g->time * 1.5707963705062866);
         HalVec3 scale = {(f32)(grow * g->scale.x), (f32)(grow * g->scale.y), (f32)(grow * g->scale.z)};
         FxView* view = data;
@@ -1177,7 +1177,7 @@ void __fastcall Sfx_SpawnRing(const ObjBody* body, const HalVec3* scale, f32 sec
     else
         p.scale = (HalVec3){4.0f, 4.0f, 4.0f};
     p.seconds = seconds;
-    p.unk_18 = unk_18;
+    p.maxWidth = unk_18;
     p.size = 5.0f;
     p.room = room;
     p.flags = 1;
@@ -1202,7 +1202,7 @@ void __fastcall Sfx_SpawnGlow(const ObjBody* body, const HalVec3* scale, f32 sec
         p.scale = (HalVec3){4.0f, 4.0f, 4.0f};
     p.size = (f32)((double)size * 0.0005f);
     p.room = room;
-    p.unk_18 = 3.0f;
+    p.maxWidth = 3.0f;
     p.accel = NULL;
     p.flags = 1;
     p.scale.x = (f32)((double)p.scale.x * 0.5f);
@@ -1250,7 +1250,7 @@ void __fastcall Sfx_SpawnImpactGlows(const ObjBody* body, const HalVec3* scale, 
     p.flags = 2;
     Obj_Create(Sfx_GlowHandler, &p, 4, 0xA);
     p.flags = 1;
-    p.unk_18 = 3.0f;
+    p.maxWidth = 3.0f;
     p.scale.x = (f32)((double)p.scale.x * 0.5f);
     p.size = 0.0005f;
     p.scale.y = (f32)((double)p.scale.y * 0.5f);
@@ -1364,7 +1364,7 @@ void __fastcall Sfx_SpawnJet(u32 owner, const ObjBody* body, f32 a, u32 b, u32 c
     p.body = body;
     p.offset = NULL;
     p.color = (const u8*)RE_ADDR(0x00532AAC);
-    p.unk_0c = NULL;
+    p.ramp = NULL;
     p.spread = (f32)((double)a * 0.5f);
     p.length = d;
     p.yaw = *(f32*)&b;

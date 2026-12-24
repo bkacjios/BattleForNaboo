@@ -232,8 +232,8 @@ static LevelFile* Level_Build(void* data, u32 size)
     f->areas = Table_Build(&next, file, h->areas, false);
     f->numZones = h->zones.count;
     f->zones = Table_Build(&next, file, h->zones, false);
-    f->num_40 = h->volumes.count;
-    f->table_44 = Table_Build(&next, file, h->volumes, false);
+    f->numVolumes = h->volumes.count;
+    f->volumes = Table_Build(&next, file, h->volumes, false);
     f->byId = Table_Build(&next, file, h->byId, true);
     f->numById = f->byId != NULL ? h->byId.count : 0;
     f->numCutscenes = h->cutscenes.count;
@@ -331,7 +331,7 @@ u32 __fastcall L3d_Load(const char* level)
             a->objId = ACTOR_NONE;
             Actor_ScaleRanges(a);
             a->value = Actor_GetValue(a);
-            a->unk_48 = 3;
+            a->alert = 3;
             if (a->flags & ACTOR_STATIC)
                 fixed[numFixed++] = a;
             else
@@ -424,11 +424,11 @@ u32 __fastcall L3d_Load(const char* level)
         f->zones = NULL;
     }
 
-    if (f->num_40 > 0) {
-        f->table_44 = FilePointer(f, f->table_44);
-        for (u32 i = 0; i < f->num_40; i++) {
-            RelocateEntry(f->table_44, i);
-            LevelZone* p = f->table_44[i];
+    if (f->numVolumes > 0) {
+        f->volumes = FilePointer(f, f->volumes);
+        for (u32 i = 0; i < f->numVolumes; i++) {
+            RelocateEntry(f->volumes, i);
+            LevelZone* p = f->volumes[i];
             RelocateRef(p, &p->name);
             if (RECORD_POINTERS) {
                 p->planes += (u32)(uintptr_t)p;
@@ -457,7 +457,7 @@ u32 __fastcall L3d_Load(const char* level)
     else if (g_StartLevel == 0x10)
         Model_LoadPackage(name, NULL, 1, 0x100000, 0, 4, 0);
     else
-        Model_LoadPackage(name, NULL, g_LowMemory ? 4 : 1, g_Unk_543419 ? 0x30000000 : 0, 0x100000, 4, 0);
+        Model_LoadPackage(name, NULL, g_LowMemory ? 4 : 1, g_SingleLevelTextures ? 0x30000000 : 0, 0x100000, 4, 0);
     Cutscene_Relocate();
 
     if (g_LightSet != NULL) {
@@ -514,7 +514,7 @@ ActorCondition* __fastcall Actor_GetCondition(LevelActor* actor)
 RE_HOOK(0x00482260, Actor_GetCondition);
 
 // Parts of the records whose place depends on the type.
-void* __fastcall Actor_GetBlock4822E0(LevelActor* actor)
+void* __fastcall Actor_GetPathBlock(LevelActor* actor)
 {
     u8* a = (u8*)actor;
     switch (actor->type) {
@@ -528,9 +528,9 @@ void* __fastcall Actor_GetBlock4822E0(LevelActor* actor)
     }
     return NULL;
 }
-RE_HOOK(0x004822E0, Actor_GetBlock4822E0);
+RE_HOOK(0x004822E0, Actor_GetPathBlock);
 
-void* __fastcall Actor_GetBlock4823A0(LevelActor* actor)
+void* __fastcall Actor_GetDodgeBlock(LevelActor* actor)
 {
     u8* a = (u8*)actor;
     switch (actor->type) {
@@ -541,9 +541,9 @@ void* __fastcall Actor_GetBlock4823A0(LevelActor* actor)
     }
     return NULL;
 }
-RE_HOOK(0x004823A0, Actor_GetBlock4823A0);
+RE_HOOK(0x004823A0, Actor_GetDodgeBlock);
 
-void* __fastcall Actor_GetBlock482440(LevelActor* actor)
+void* __fastcall Actor_GetWeaponBlock(LevelActor* actor)
 {
     u8* a = (u8*)actor;
     switch (actor->type) {
@@ -560,7 +560,7 @@ void* __fastcall Actor_GetBlock482440(LevelActor* actor)
     }
     return NULL;
 }
-RE_HOOK(0x00482440, Actor_GetBlock482440);
+RE_HOOK(0x00482440, Actor_GetWeaponBlock);
 
 s32 __fastcall Actor_GetValue(LevelActor* actor)
 {
@@ -570,7 +570,7 @@ s32 __fastcall Actor_GetValue(LevelActor* actor)
     switch (actor->type) {
     case ACTORTYPE_PLAYER:
         if (actor->objId != ACTOR_NONE && Obj_Get(actor->objId) != NULL)
-            return (s32)g_PlayerCraft->unk_EC;
+            return (s32)g_PlayerCraft->maxShield;
         break;
     case ACTORTYPE_WINDMILL: case ACTORTYPE_CORE_PART: case ACTORTYPE_WRECK: case ACTORTYPE_SEARCHLIGHT:
         return *(const s32*)&actor->condition;     // another block, for these types
@@ -696,7 +696,7 @@ ObjId __fastcall Actor_Spawn(LevelActor* actor)
         id = Obj_Create(handler, actor, (u16)flags, priority);
         actor->objId = id;
         if (actor->flags & ACTOR_NOT_DRAWN)
-            Obj_Get(id)->flags |= OBJF_NO_MSG4;
+            Obj_Get(id)->flags |= OBJF_NOT_DRAWN;
     }
     return id;
 }
@@ -742,7 +742,7 @@ u32 __fastcall Actor_LoadCraftModel(const char* name)
     u32 unk10 = m->unk_10;
     if (g_StartLevel == 0x15)
         unk10 |= 0x2000;
-    Model_LoadPackage(path, NULL, objFlags, m->texFlags | (g_Unk_543419 ? 0x30000000 : 0), unk10, m->unk_14,
+    Model_LoadPackage(path, NULL, objFlags, m->texFlags | (g_SingleLevelTextures ? 0x30000000 : 0), unk10, m->unk_14,
                       m->unk_18);
     return 1;
 }

@@ -14,10 +14,10 @@ typedef struct ControlParams {
     f32 unk_14;
     u32 unk_18, unk_1c, unk_20;
     f32 unk_24;
-    u32 unk_28, unk_2c, unk_30, unk_34, unk_38, unk_3c, unk_40, unk_44, unk_48;
-    f32 unk_4c;
+    u32 unk_28, unk_2c, unk_30, joystickButtons, unk_38, unk_3c, unk_40, unk_44, unk_48;
+    f32 rollButtonGain;
     u32 unk_50;
-    f32 unk_54;
+    f32 sharpTurnGain;
     u32 unk_58, unk_5c, unk_60;
     u32 unk_64;
     f32 unk_68;
@@ -49,25 +49,25 @@ typedef struct CraftPoint {
     u8 unk_28[0x3c];
     union {
         u32 craft;              /* +0x64 restart point: the type to change to, 0 none */
-        f32 unk_64;             /* start: Players.unk_134 */
+        f32 ceiling;             /* start: Players.unk_134 */
     };
-    f32 unk_68;                 /* start: Players.unk_138 */
+    f32 defaultHeight;                 /* start: Players.unk_138 */
 } CraftPoint;
 
 // The object at 0x54C558.
 typedef struct Players {
     Callouts callouts;
-    f32 camDistance;            /* +0x18 */
+    f32 gravity;            /* +0x18 */
     f32 unk_1c, unk_20;
     ControlParams control[2];   /* +0x24 */
-    f32 unk_134, unk_138;
-    u16 unk_13c;
+    f32 ceiling, defaultHeight;
+    u16 upgrades;
     u16 unk_13e;
-    f32 unk_140[2][12];         /* +0x140 */
-    const struct CraftPoint* saved[2]; /* +0x1a0 where the players restart, NULL = the level's start */
+    f32 upgradeFactors[2][12];         /* +0x140 */
+    const struct CraftPoint* restartPoint[2]; /* +0x1a0 where the players restart, NULL = the level's start */
     CraftVars* craft[2];        /* +0x1a8 */
     u32 objId[2];               /* +0x1b0 0xffff = none */
-    s32 unk_1b8[2];             /* the lives left */
+    s32 lives[2];             /* the lives left */
 } Players;                      /* 0x1c0 */
 RE_LAYOUT32(Players, 0x1c0);
 RE_VAR(0x0054C558, Players, g_Players);
@@ -102,7 +102,7 @@ enum {
 #define g_PlayerCraft       g_Players.craft         // [2]
 #define g_GameConfig        g_Players.craft[0]
 #define g_PlayerObjIds      g_Players.objId         // [2]
-#define g_PlayerLives       g_Players.unk_1b8[0]
+#define g_PlayerLives       g_Players.lives[0]
 
 void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj);

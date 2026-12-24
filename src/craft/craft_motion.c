@@ -86,12 +86,12 @@ void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt)
         speed = 1.0f;
     speed *= 10.0f;
     if (!(speed >= v->speed)) {
-        long double slower = v->speed - (long double)dt * c->unk_90 * 4.0f;
+        long double slower = v->speed - (long double)dt * c->brakeStep * 4.0f;
         v->speed = hal_Rounded(slower);
         if (!(slower >= 0.0f))
             v->speed = 0.0f;
     } else if (speed > v->speed) {
-        v->speed = hal_Rounded((long double)dt * c->unk_88 * 4.0f + v->speed);
+        v->speed = hal_Rounded((long double)dt * c->accelStep * 4.0f + v->speed);
     }
     if (v->speed > 0.0f) {
         long double step = (long double)dt * v->speed;
@@ -181,7 +181,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
     CraftObj* v = p->craft[n]->obj;
     u8 rgb[4];
     if (g_LevelHasRooms) {
-        RoomRecord_AddColours(v->inst->unk_0e, rgb);
+        RoomRecord_AddColours(v->inst->room, rgb);
     } else {
         u8 shade = 0x40;
         if (g_HasGround)
@@ -245,14 +245,14 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
 {
     CraftObj* v = c->obj;
     if (c->numMounts == 1) {
-        if (g_LevelHasRooms && (c->unk_120 & CRAFTST_GROUND)) {
-            if (World_SweepRoomsSkip(v->inst->unk_0e, v->id, from, step,
+        if (g_LevelHasRooms && (c->statusFlags & CRAFTST_GROUND)) {
+            if (World_SweepRoomsSkip(v->inst->room, v->id, from, step,
                                      c->mountWeight[0], hit, mask))
                 return 1;
-            return World_SweepRoomsSkip(v->inst->unk_0e, v->id, from, step, 0.2f, hit,
+            return World_SweepRoomsSkip(v->inst->room, v->id, from, step, 0.2f, hit,
                                         0x23f);
         }
-        return World_SweepRoomsSkip(v->inst->unk_0e, v->id, from, step,
+        return World_SweepRoomsSkip(v->inst->room, v->id, from, step,
                                     c->mountWeight[0], hit, mask);
     }
 
@@ -263,7 +263,7 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
     for (u32 i = 0; i < (u32)c->numMounts; i++) {
         HalVec3 at;
         hal_MtxTransformPoint(&m, &c->mount[i], &at);
-        if (!World_SweepRoomsSkip(v->inst->unk_0e, v->id, &at, step, c->mountWeight[i],
+        if (!World_SweepRoomsSkip(v->inst->room, v->id, &at, step, c->mountWeight[i],
                                   &one, mask))
             continue;
         if (!(one.t < 0.0f || one.t > 0.0f)) {

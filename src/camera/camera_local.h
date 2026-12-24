@@ -16,7 +16,7 @@
 #include "craft/players.h"
 
 #define g_CamBlend          RE_ARRAY(0x00548918, CameraBlend)      // [2]
-#define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
+#define g_FreeCamera        RE_GLOBAL(0x00548F48, u8)
 #define g_CamModeSwitch     RE_ARRAY(0x00523678, u32)              // by mode: CAM_NO_SWITCH or the next
 enum { CAM_NO_SWITCH = 0x45 };
 RE_VAR(0x0054C558, Players, g_Players);

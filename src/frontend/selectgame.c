@@ -16,7 +16,7 @@ RE_VAR_DEF(0x00556048, 4, HalBitmap*, g_MenuPictures);
 
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (HalRectList* rects));
+RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetClearRectList, (ClearRectList* rects));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 
 
@@ -177,7 +177,7 @@ u8 __cdecl SelectGame_Run(void)
                     Menu_AnimateOut();
                     state = SELECT_CHOOSE;
                 } else {
-                    hal_SetUnk5394F8(NULL);
+                    hal_SetClearRectList(NULL);
                     state = SELECT_SLIDE_IN;
                 }
             }

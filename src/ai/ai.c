@@ -103,7 +103,7 @@ u8 __fastcall Ai_Damage(AiRec* ai, const DamageMsg* msg)
 {
     if (Ai_SubHealth(ai, msg->damage) <= 0) {
         Ai_Destroyed(ai);
-        if (msg->ownerId == g_PlayerObjIds[0] && Ai_GetMode(ai) == SIDE_ENEMY)
+        if (msg->ownerId == g_PlayerObjIds[0] && Ai_GetSide(ai) == SIDE_ENEMY)
             *(u16*)&g_PlayerShots[2] += 1;
         return 1;
     }
@@ -238,29 +238,29 @@ s32 __fastcall Ai_FindSameNear(ObjId* out, s32 max, GameObj* obj, f32 radius, Ob
 }
 RE_HOOK(0x00442000, Ai_FindSameNear);
 
-void __fastcall Ai_SetMode(AiRec* ai, s32 mode)
+void __fastcall Ai_SetSide(AiRec* ai, s32 mode)
 {
     if (mode > 3)
         mode = 3;
-    ai->mode = (u16)mode;
-    Obj_SetAiMode(Obj_Get(ai->objId), mode);
+    ai->side = (u16)mode;
+    Obj_SetSide(Obj_Get(ai->objId), mode);
 }
-RE_HOOK(0x00442110, Ai_SetMode);
+RE_HOOK(0x00442110, Ai_SetSide);
 
 // Flag bits 9 and 10 hold 3 - mode.
-void __fastcall Obj_SetAiMode(GameObj* obj, s32 mode)
+void __fastcall Obj_SetSide(GameObj* obj, s32 mode)
 {
     if (mode > 3)
         mode = 3;
     obj->flags = (u16)((obj->flags & 0xf9ff) | (0x600 - ((u32)mode << 9)));
 }
-RE_HOOK(0x00442160, Obj_SetAiMode);
+RE_HOOK(0x00442160, Obj_SetSide);
 
-s32 __fastcall Ai_GetMode(AiRec* ai)
+s32 __fastcall Ai_GetSide(AiRec* ai)
 {
-    return (s16)ai->mode;
+    return (s16)ai->side;
 }
-RE_HOOK(0x004421A0, Ai_GetMode);
+RE_HOOK(0x004421A0, Ai_GetSide);
 
 // The two view cones (degrees) and ranges; the first choice comes after a random delay of up to 1 s.
 void __fastcall Ai_InitTargeting(AiRec* ai, f32 coneDeg, f32 range, f32 coneDeg2, f32 range2)
@@ -279,7 +279,7 @@ RE_HOOK(0x004421C0, Ai_InitTargeting);
 
 void __fastcall Ai_InitFromActor(AiRec* ai, AiGunCallback callback, s32 which, f32 a, f32 b, f32 cone)
 {
-    const AiWeaponDef* def = Actor_GetBlock482440(ai->actor);
+    const AiWeaponDef* def = Actor_GetWeaponBlock(ai->actor);
     if (def == NULL || def->shots <= 0)
         return;
     Ai_InitTargeting(ai, def->coneDeg, def->range, def->coneDeg2, def->range2);
@@ -342,30 +342,30 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             idleOnly = 1;
             // fall through
         case 2:
-            lists[0] = ai->mode == SIDE_ENEMY ? 6 : 3;
+            lists[0] = ai->side == SIDE_ENEMY ? 6 : 3;
             break;
         case 9:
             noPlayerRoll = 1;
             idleOnly = 1;
             // fall through
         case 3:
-            lists[0] = ai->mode == SIDE_ENEMY ? 4 : 1;
+            lists[0] = ai->side == SIDE_ENEMY ? 4 : 1;
             break;
         case 10:
             noPlayerRoll = 1;
             idleOnly = 1;
             // fall through
         case 4:
-            lists[0] = ai->mode == SIDE_ENEMY ? 5 : 2;
+            lists[0] = ai->side == SIDE_ENEMY ? 5 : 2;
             break;
         case 6:
-            lists[0] = ai->mode != SIDE_ENEMY ? 16 : 15;
+            lists[0] = ai->side != SIDE_ENEMY ? 16 : 15;
             break;
         case 5:
-            if (ai->mode == SIDE_ENEMY) {
+            if (ai->side == SIDE_ENEMY) {
                 lists[0] = 15; lists[1] = 4; lists[2] = 6; lists[3] = 5;
                 count = 4;
-            } else if (ai->mode == SIDE_FRIEND) {
+            } else if (ai->side == SIDE_FRIEND) {
                 lists[0] = 16; lists[1] = 1; lists[2] = 3; lists[3] = 2;
                 count = 4;
             } else {
@@ -389,7 +389,7 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             for (s32 i = 0; i < count; i++) {
                 u32 it;
                 for (ObjId id = List_First(g_ObjLists[lists[i]], &it); id != NODE_NIL; id = List_Next(&it)) {
-                    if (idleOnly && Obj_GetAiMode(id) != SIDE_FRIEND)
+                    if (idleOnly && Obj_GetSide(id) != SIDE_FRIEND)
                         continue;
                     if (Obj_Get(id)->flags & 0x40)
                         continue;
@@ -409,7 +409,7 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
         cls2 = 0;
     }
 
-    if (!noPlayerRoll && ai->mode == SIDE_ENEMY) {
+    if (!noPlayerRoll && ai->side == SIDE_ENEMY) {
         bool roll = best == NODE_NIL;
         if (!roll)
             roll = (s16)Random_Next() % 100 < g_AiPlayerPickChance[g_AiSkill];
@@ -940,15 +940,15 @@ s32 __fastcall Ai_FindBestTarget(AiConeQuery* q)
 }
 RE_HOOK(0x004438C0, Ai_FindBestTarget);
 
-s32 __fastcall Obj_GetAiMode(ObjId id)
+s32 __fastcall Obj_GetSide(ObjId id)
 {
     GameObj* obj = Obj_Get(id);
-    const AiRec* ai = obj->unk_10;
+    const AiRec* ai = obj->ai;
     if (ai != NULL)
-        return (s16)ai->mode;
+        return (s16)ai->side;
     return 3 - ((obj->flags >> 9) & 3);
 }
-RE_HOOK(0x00443B40, Obj_GetAiMode);
+RE_HOOK(0x00443B40, Obj_GetSide);
 
 // May gun `which` (0, 1 or an AiGun*) fire along the ray? Stores the range in the gun. Looks at the objects of list 17:
 // the first one that is not this object decides by its AI mode.
@@ -982,8 +982,8 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, uintptr_t which
     for (s32 i = 0; i < n; i++) {
         if (q.ids[i] == ai->objId)
             continue;
-        s32 mode = Obj_GetAiMode(q.ids[i]);
-        if (ai->mode != SIDE_ENEMY)
+        s32 mode = Obj_GetSide(q.ids[i]);
+        if (ai->side != SIDE_ENEMY)
             return mode == SIDE_ENEMY;
         if (!ai->target.idleOnly)
             return mode != SIDE_ENEMY;

@@ -133,7 +133,7 @@ u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const H
         f32 length = 10.0f;
         if (ownerId != 0xffff && IsPlayerId(ownerId)) {
             u32 n = g_PlayerObjIds[0] == ownerId ? 0 : 1;
-            if (g_PlayerCraft[n]->unk_120 & 8)
+            if (g_PlayerCraft[n]->statusFlags & 8)
                 scale = 0.35f;
         } else {
             scale = 0.35f;
@@ -177,7 +177,7 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
             if (obj->flags & 0x800)
                 continue;
             if (g_LevelHasRooms && obj->inst != NULL) {
-                u16 r = ((const ModelInst*)obj->inst)->unk_0e;
+                u16 r = ((const ModelInst*)obj->inst)->room;
                 if (r != 0xffff && !(visible[r >> 3] & (1 << (r & 7))))
                     continue;
             }
@@ -263,8 +263,8 @@ void __cdecl Laser_ResetSoundSlots(void)
 }
 RE_HOOK(0x0049FDA0, Laser_ResetSoundSlots);
 
-void __cdecl Weapons_ClearUnk54ccc0(void)
+void __cdecl LoopSounds_Clear(void)
 {
     g_LoopSoundBits = 0;
 }
-RE_HOOK(0x0049FDD0, Weapons_ClearUnk54ccc0);
+RE_HOOK(0x0049FDD0, LoopSounds_Clear);

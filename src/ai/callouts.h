@@ -11,8 +11,8 @@ typedef struct AiCallout {
     u8 left;                    // +01 a bit per line not yet spoken
     u8 unk_02[2];
     u32 unk_04;
-    u8 unk_08;                  // +08 set by the object when the line bits may be replaced
-    u8 unk_09;                  // +09 they were
+    u8 canReplace;                  // +08 set by the object when the line bits may be replaced
+    u8 replaced;                  // +09 they were
 } AiCallout;                    // 0x0c
 
 void __cdecl AiCallouts_Reset(void);

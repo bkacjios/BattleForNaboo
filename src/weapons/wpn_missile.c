@@ -76,11 +76,11 @@ typedef struct WeaponModifyMsg {
     u16 kind;                   /* WMOD_ */
     u16 pad_02;
     u32 targetId;               /* +0x04 */
-    f32 unk_08;
-    f32 unk_0c;
-    f32 unk_10;
-    f32 unk_14;
-    u8 unk_18;
+    f32 steerPeriod;
+    f32 life;
+    f32 maxSpeed;
+    f32 turnRate;
+    u8 avoidGround;
     u8 pad_19[3];
 } WeaponModifyMsg;
 
@@ -160,11 +160,11 @@ u8 __fastcall Missile_Split(MissileVars* m)
         m->canSplit = 0;
 
     WeaponModifyMsg msg;
-    msg.unk_08 = 0.0f;
-    msg.unk_18 = g_HasGround != 0;
-    msg.unk_0c = 15.0f;
-    msg.unk_10 = 150.0f;
-    msg.unk_14 = 7.5f;
+    msg.steerPeriod = 0.0f;
+    msg.avoidGround = g_HasGround != 0;
+    msg.life = 15.0f;
+    msg.maxSpeed = 150.0f;
+    msg.turnRate = 7.5f;
     ObjBody launch;
     launch.frame.pos = m->body.frame.pos;
     HalQuat tilt;
@@ -402,11 +402,11 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
         b.vel.z = hal_Rounded((long double)m->body.frame.pos.z - owner->frame->pos.z);
         b.frame.pos = owner->frame->pos;
         const ModelInst* ownerInst = owner->inst;
-        m->inst->unk_0e = ownerInst->unk_0e;
+        m->inst->room = ownerInst->room;
         ShotHit hit;
         u32 hitId;
-        if (Shot_Sweep(ownerInst->unk_0e, &b, 1.0f, obj->id, m->ownerId, g_HitList, &hitId, 0xff, &hit)) {
-            m->inst->unk_0e = hit.room;
+        if (Shot_Sweep(ownerInst->room, &b, 1.0f, obj->id, m->ownerId, g_HitList, &hitId, 0xff, &hit)) {
+            m->inst->room = hit.room;
             m->type &= 0xff1f;
             m->life = 0.0f;
             m->age = 0.0f;
@@ -439,7 +439,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
             }
             return;
         }
-        m->inst->unk_0e = hit.room;
+        m->inst->room = hit.room;
     }
 
     s32 type = (s16)m->type;
@@ -475,7 +475,7 @@ static void Missile_Explode(GameObj* obj, MissileVars* m)
         for (s32 i = 0; i < 4; i++) {
             HalVec3 vel;
             Sfx_ScatterVector(&vel, &back, 0x2d, 12.0f, 15.0f);
-            u16 room = m->inst->unk_0e;
+            u16 room = m->inst->room;
             f32 life = hal_Rounded(__builtin_fabsl(((long double)Random_Float() - 0.5f) * 0.4f) +
                                    0.699999988079071);
             f32 size = hal_Rounded(__builtin_fabsl(((long double)Random_Float() - 0.5f) * 0.6f) + 0.5);
@@ -535,7 +535,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
     ShotHit hit;
     u32 hitId;
     HalVec3* pos = &m->body.frame.pos;
-    if (Shot_Sweep(m->inst->unk_0e, &m->body, dt, obj->id, m->ownerId, g_HitList, &hitId, 0xff, &hit)) {
+    if (Shot_Sweep(m->inst->room, &m->body, dt, obj->id, m->ownerId, g_HitList, &hitId, 0xff, &hit)) {
         if (hit.kind == SHOTHIT_SCENERY || hit.kind == SHOTHIT_OBJECT) {
             if (m->ownerId != 0xffff && IsPlayerId(m->ownerId))
                 g_PlayerHits++;
@@ -573,9 +573,9 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
     pos->x = hal_Rounded((long double)dt * m->body.vel.x + pos->x);
     pos->y = hal_Rounded((long double)dt * m->body.vel.y + pos->y);
     pos->z = hal_Rounded((long double)dt * m->body.vel.z + pos->z);
-    m->inst->unk_0e = hit.room;
+    m->inst->room = hit.room;
     if (g_HasGround) {
-        long double h = Ground_Height(pos, m->inst->unk_0e, 0);
+        long double h = Ground_Height(pos, m->inst->room, 0);
         if (!(h > pos->y)) {
             pos->y = hal_Rounded(h);
             Missile_Explode(obj, m);
@@ -617,13 +617,13 @@ static void Missile_Modify(MissileVars* m, const void* data)
             return;
         m->targetId = msg->targetId;
         m->hasTarget = 1;
-        m->steerPeriod = msg->unk_08;
-        m->life = msg->unk_0c != 0.0f ? msg->unk_0c : 12.0f;
-        m->avoidGround = msg->unk_18 == 0 || msg->unk_18 == 1 ? msg->unk_18 : 1;
-        if (msg->unk_10 > 0.0f)
-            m->maxSpeed = msg->unk_10;
-        if (msg->unk_14 >= 0.0f)
-            m->turnRate = msg->unk_14;
+        m->steerPeriod = msg->steerPeriod;
+        m->life = msg->life != 0.0f ? msg->life : 12.0f;
+        m->avoidGround = msg->avoidGround == 0 || msg->avoidGround == 1 ? msg->avoidGround : 1;
+        if (msg->maxSpeed > 0.0f)
+            m->maxSpeed = msg->maxSpeed;
+        if (msg->turnRate >= 0.0f)
+            m->turnRate = msg->turnRate;
         if (msg->targetId != 0xffff && IsPlayerId(msg->targetId))
             m->warn = 1;
         if (!g_HasGround)
@@ -670,7 +670,7 @@ s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE:
         Missile_Update(obj, m, *(const f32*)data);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         Frame_ToMatrixScaled(&m->inst->nodes[0].draw.local, &m->body.frame, &m->size);
         Model_Draw((ModelView*)data, m->inst, NULL, 1.0f, 3);
         if (m->emitterOn)

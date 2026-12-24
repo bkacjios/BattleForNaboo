@@ -16,19 +16,19 @@
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 #define g_ShadeScale      RE_GLOBAL(0x00521BBC, f32)
 #define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)              // [3]
-#define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
+#define g_SingleLevelTextures      RE_GLOBAL(0x00543419, u8)
 #define g_NoSky           RE_GLOBAL(0x0054384B, u8)
 RE_VAR_DEF(0x00543120, 4, GroundMap*, g_Map);
 RE_VAR_DEF(0x00543140, 0xac, GroundNode, g_LevelSky);
 #define g_WaterFlags      RE_GLOBAL(0x00549E40, u32)
 #define g_GroundFlags     RE_GLOBAL(0x00549ED0, u32)
 #define g_GroundMem       RE_GLOBAL(0x00549EDC, u32)
-#define g_Unk_549E3C      RE_GLOBAL(0x00549E3C, f32)
-#define g_Unk_549E50      RE_GLOBAL(0x00549E50, HalVec3)
-#define g_Unk_549E7C      RE_GLOBAL(0x00549E7C, u8)
-#define g_ScriptVec       RE_GLOBAL(0x00549E88, HalVec3)
-#define g_ScriptVecOld    RE_GLOBAL(0x00549EA0, HalVec3)
-#define g_ScriptVecTime   RE_GLOBAL(0x00549F00, f32)
+#define g_GroundShiftEnd      RE_GLOBAL(0x00549E3C, f32)
+#define g_GroundShift      RE_GLOBAL(0x00549E50, HalVec3)
+#define g_GroundShifts      RE_GLOBAL(0x00549E7C, u8)
+#define g_GroundShiftTo       RE_GLOBAL(0x00549E88, HalVec3)
+#define g_GroundShiftFrom    RE_GLOBAL(0x00549EA0, HalVec3)
+#define g_GroundShiftStart   RE_GLOBAL(0x00549F00, f32)
 #define g_MapOriginCopy   RE_GLOBAL(0x00549EB0, HalVec3)
 RE_VAR(0x00549E94, u8*, g_SpansNear);   // columns to draw of each row
 RE_VAR(0x00549E64, u8*, g_SpansWater);
@@ -51,7 +51,7 @@ typedef struct WaveShade {
 #define g_WaveShades      RE_ARRAY(0x00527FD8, const WaveShade)
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (void* object));
-RE_FUNC(0x0047CBF0, void, __cdecl, Unk54a164_Alloc, (void));
+RE_FUNC(0x0047CBF0, void, __cdecl, Terrain_AllocPieces, (void));
 
 // Order of the corners of a pair of squares, for each way of splitting them.
 void __cdecl Terrain_MakeCornerOrder(void)
@@ -257,7 +257,7 @@ void __cdecl Water_Load(void)
     if (!g_SecondPass)
         return;
     char name[32];
-    LevelParams_GetUnk((LevelParamsOut*)g_Map->water);
+    LevelParams_GetWater((WaterParams*)g_Map->water);
     g_WaveZ = 0.0f;
     g_WaveX = 0.0f;
     Water_MakeWaveTable();
@@ -287,15 +287,15 @@ void __cdecl Ground_Load(void)
     memset((void*)RE_ADDR(0x00543128), 0, 0x18);
     memset(&g_LevelSky, 0, sizeof(g_LevelSky));
     memset((void*)RE_ADDR(0x005431EC), 0, 0xac);
-    const u32 flags = g_Unk_543419 ? 0x30000000 : 0;
-    g_ScriptVec = (HalVec3){ 0 };
-    g_ScriptVecOld = (HalVec3){ 0 };
-    g_Unk_549E50 = (HalVec3){ 0 };
-    g_Unk_549E3C = 0.0f;
-    g_ScriptVecTime = 0.0f;
+    const u32 flags = g_SingleLevelTextures ? 0x30000000 : 0;
+    g_GroundShiftTo = (HalVec3){ 0 };
+    g_GroundShiftFrom = (HalVec3){ 0 };
+    g_GroundShift = (HalVec3){ 0 };
+    g_GroundShiftEnd = 0.0f;
+    g_GroundShiftStart = 0.0f;
     g_WaterFlags = flags | 0x80040000;
     g_LevelSky.object.flags = flags | 0x80040000;
-    g_Unk_549E7C = 0;
+    g_GroundShifts = 0;
     g_NoSky = 0;
     g_GroundMem = 0;
     g_GroundFlags = flags | 0x80020000;
@@ -313,7 +313,7 @@ void __cdecl Ground_Load(void)
         g_SpansFar[0] = g_SpansNear + 0x320;
         g_SpansFar[1] = g_SpansNear + 0x400;
 #endif
-        Unk54a164_Alloc();
+        Terrain_AllocPieces();
         Terrain_MakeCornerOrder();
         Terrain_LoadMap();
         Water_Load();
@@ -336,11 +336,11 @@ void __cdecl Ground_Free(void)
 RE_HOOK(0x00472DF0, Ground_Free);
 
 // Empty in this version; only the one that returns 0 has no caller.
-void __cdecl Ground_Unk_472E30(void) {}
-RE_HOOK(0x00472E30, Ground_Unk_472E30);
-void __cdecl Ground_Unk_472E50(void) {}
-RE_HOOK(0x00472E50, Ground_Unk_472E50);
-u16 __cdecl Ground_Unk_472E70(void) { return 0; }
-RE_HOOK(0x00472E70, Ground_Unk_472E70);
-void __cdecl Ground_Unk_472E90(void) {}
-RE_HOOK(0x00472E90, Ground_Unk_472E90);
+void __cdecl Ground_Nop_472E30(void) {}
+RE_HOOK(0x00472E30, Ground_Nop_472E30);
+void __cdecl Ground_Nop_472E50(void) {}
+RE_HOOK(0x00472E50, Ground_Nop_472E50);
+u16 __cdecl Ground_Zero_472E70(void) { return 0; }
+RE_HOOK(0x00472E70, Ground_Zero_472E70);
+void __cdecl Ground_Nop_472E90(void) {}
+RE_HOOK(0x00472E90, Ground_Nop_472E90);

@@ -44,7 +44,7 @@ typedef struct Hangar {
     u32 next;                        // +1f8 and the one the carousel turns to
     HalLight ambient;                // +1fc the lights of the craft: this one, then
     HalLight light;                  // +240 one with a direction
-    HalLight unk_284[4];
+    HalLight moreLights[4];
     f32 turnLeft;                    // +394 degrees the carousel still has to turn
     u8 turnBack;                     // +398
     u8 unk_399[3];

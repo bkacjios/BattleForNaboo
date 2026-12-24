@@ -35,11 +35,11 @@ void __fastcall Camera_SetFov(u32 player, u32 slot, f32 fov)
 }
 RE_HOOK(0x0044A140, Camera_SetFov);
 
-void __fastcall Camera_SetOffsetE8(u32 player, u32 slot, const HalVec3* v)
+void __fastcall Camera_SetTargetOffset(u32 player, u32 slot, const HalVec3* v)
 {
-    g_Cameras[player * 2 + slot].unk_e8 = *v;
+    g_Cameras[player * 2 + slot].targetOffset = *v;
 }
-RE_HOOK(0x0044A170, Camera_SetOffsetE8);
+RE_HOOK(0x0044A170, Camera_SetTargetOffset);
 
 // Offsets of the player's craft (config +0x118) for the camera's mode.
 void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
@@ -49,91 +49,91 @@ void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
     switch (craft) {
     case 1:
         table = CAM_TABLE(0x00523AD8);
-        cam->unk_15c = 0.05f;
+        cam->bankRate = 0.05f;
         same = 1;
-        cam->unk_168 = 0.0f;
+        cam->distanceScale = 0.0f;
         break;
     case 2:
-        cam->unk_15c = 0.05f;
+        cam->bankRate = 0.05f;
         same = 1;
         if (g_LevelHasRooms) {
             table = CAM_TABLE(0x00524F28);
         } else {
             table = CAM_TABLE(0x00525338);
-            cam->unk_168 = 0.5f;
+            cam->distanceScale = 0.5f;
         }
         break;
     case 3:
         same = 1;
         if (g_LevelHasRooms) {
             table = CAM_TABLE(0x00525B58);
-            cam->unk_15c = 0.05f;
+            cam->bankRate = 0.05f;
         } else {
             table = CAM_TABLE(0x00525748);
-            cam->unk_168 = 0.2f;
-            cam->unk_15c = 0.05f;
+            cam->distanceScale = 0.2f;
+            cam->bankRate = 0.05f;
         }
         break;
     case 4:
     case 10:
     case 11:
         table = CAM_TABLE(0x00523EE8);
-        cam->unk_15c = 0.075f;
+        cam->bankRate = 0.075f;
         break;
     case 5:
-        cam->unk_15c = 0.065f;
+        cam->bankRate = 0.065f;
         table = CAM_TABLE(0x00525F68);
         same = 1;
         if (g_StartLevel == 7)
-            cam->unk_168 = 0.0f;
+            cam->distanceScale = 0.0f;
         break;
     case 6:
         table = CAM_TABLE(0x00524708);
-        cam->unk_15c = 0.075f;
-        cam->unk_168 = 0.5f;
+        cam->bankRate = 0.075f;
+        cam->distanceScale = 0.5f;
         break;
     case 7:
         table = CAM_TABLE(0x00524B18);
-        cam->unk_15c = 0.075f;
+        cam->bankRate = 0.075f;
         break;
     case 8:
         table = CAM_TABLE(0x00526788);
-        cam->unk_15c = 0.065f;
-        cam->unk_168 = 0.0f;
+        cam->bankRate = 0.065f;
+        cam->distanceScale = 0.0f;
         break;
     case 9:
         table = CAM_TABLE(0x00526378);
-        cam->unk_15c = 0.065f;
+        cam->bankRate = 0.065f;
         same = 1;
-        cam->unk_168 = 0.5f;
+        cam->distanceScale = 0.5f;
         break;
     default:
         table = CAM_TABLE(0x005236C8);
         break;
     }
     const CameraOffsets* o = &table[cam->mode];
-    cam->unk_e8 = o->unk_10;
-    cam->unk_dc = o->unk_04;
+    cam->targetOffset = o->targetOffset;
+    cam->offset = o->offset;
     if (same) {
-        cam->unk_f4 = o->unk_04;
-        cam->unk_100 = o->unk_04;
-        cam->unk_10c = o->unk_04;
-        cam->unk_118 = o->unk_04;
+        cam->offsetRest = o->offset;
+        cam->offsetMoving = o->offset;
+        cam->offsetBoost = o->offset;
+        cam->offsetFast = o->offset;
     } else {
-        cam->unk_f4 = o->unk_1c;
-        cam->unk_100 = o->unk_28;
-        cam->unk_10c = o->unk_34;
-        cam->unk_118 = o->unk_40;
+        cam->offsetRest = o->offsetRest;
+        cam->offsetMoving = o->offsetMoving;
+        cam->offsetBoost = o->offsetBoost;
+        cam->offsetFast = o->offsetFast;
     }
     long double scale = 1.0f;
     if (!g_HasGround && !g_LevelHasRooms)
         scale = 1.5f;
-    cam->unk_134 = 0.0f;
-    cam->unk_13c = 0.0f;
-    cam->unk_138 = hal_Rounded(scale * o->unk_4c);
+    cam->speed = 0.0f;
+    cam->speedChange = 0.0f;
+    cam->maxSpeed = hal_Rounded(scale * o->maxSpeed);
     if (g_StartLevel == 7 && craft == 5)
-        cam->unk_134 = 140.0f;
-    cam->unk_124 = 0.0f;
+        cam->speed = 140.0f;
+    cam->offsetTime = 0.0f;
 }
 RE_HOOK(0x0044A1B0, Camera_LoadOffsets);
 
@@ -181,14 +181,14 @@ void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
     }
     cam->init = (void*)init;
     cam->mode = mode;
-    cam->unk_168 = 1.0f;
+    cam->distanceScale = 1.0f;
     ((CameraInitFn)cam->init)(cam);
     cam->target = target;
     if (target != 0xffff) {
         if (cam->mode != CAMMODE_ORBIT && cam->mode != CAMMODE_WATCH && cam->mode != CAMMODE_FLYBY) {
             if (target == g_PlayerObjIds[0] || target == g_PlayerObjIds[1]) {
                 u32 player = target == g_PlayerObjIds[0] ? 0 : 1;
-                Camera_LoadOffsets(cam, (u32)Cam_Config(player)->type);
+                Camera_LoadOffsets(cam, (u32)Cam_Config(player)->craftType);
             }
         }
         ((CameraUpdateFn)cam->update)(cam, 1, 1.0f);
@@ -224,12 +224,12 @@ void __fastcall Camera_BlendTo(u32 player, const Camera* src, f32 time)
                 d.x = hal_Rounded((long double)p.x - at->x);
                 d.y = hal_Rounded((long double)p.y - at->y);
                 d.z = hal_Rounded((long double)p.z - at->z);
-                cur->unk_dc = d;
+                cur->offset = d;
                 cur->body = saved->body;
                 cur->quat = saved->quat;
                 cur->update = NULL;
             }
-            cur->unk_178 = g_CamSaved[player].unk_178;
+            cur->craftFade = g_CamSaved[player].craftFade;
         }
         *old = *cur;
         g_CamBlend[player].time = 0.0f;
@@ -290,7 +290,7 @@ void __fastcall Camera_UpdateBlend(u32 player, u32 unused, f32 dt)
     saved->body.frame.up.z = m.m[7];
     hal_VecNormalize(&saved->body.frame.up);
     saved->fov = hal_Rounded(((long double)cur->fov - old->fov) * r + old->fov);
-    saved->unk_178 = hal_Rounded(((long double)cur->unk_178 - old->unk_178) * r + old->unk_178);
+    saved->craftFade = hal_Rounded(((long double)cur->craftFade - old->craftFade) * r + old->craftFade);
 }
 RE_HOOK(0x0044AAB0, Camera_UpdateBlend);
 
@@ -316,14 +316,14 @@ void __fastcall Camera_SwitchByMode(u32 player)
     const Camera* old = &g_Cameras[player * 2 + 1];
     if (old->flags & CAMF_ENABLED)
         oldInRange = old->mode >= CAMMODE_CHASE && old->mode <= CAMMODE_FIXED_HIDDEN;
-    if (g_Unk_548F48 || !inRange || !oldInRange)
+    if (g_FreeCamera || !inRange || !oldInRange)
         return;
     u32 mode = g_CamModeSwitch[g_Cameras[0].mode];      // the first player's, whoever asks
     if (mode == CAM_NO_SWITCH)
         return;
     if (mode >= NUM_CAMMODES)
         mode = CAMMODE_CHASE;
-    Cam_Config(player)->obj->unk_3a4 = 0.0f;
+    Cam_Config(player)->obj->startDelay = 0.0f;
     Camera cam;
     Camera_Init(&cam, (u8)mode, g_PlayerObjIds[player]);
     Camera_BlendTo(0, &cam, 1.0f);
@@ -334,9 +334,9 @@ RE_HOOK(0x0044AE80, Camera_SwitchByMode);
 // Blends the first player's camera over 2 s to the mode, on the object of the player named.
 void __fastcall Camera_SwitchFirst(u32 player, u32 mode)
 {
-    if (g_Unk_548F48 || (g_Cameras[1].flags & CAMF_ENABLED))
+    if (g_FreeCamera || (g_Cameras[1].flags & CAMF_ENABLED))
         return;
-    Cam_Config(player)->obj->unk_3a4 = 0.0f;
+    Cam_Config(player)->obj->startDelay = 0.0f;
     Camera cam;
     Camera_Init(&cam, (u8)mode, g_PlayerObjIds[player]);
     Camera_BlendTo(0, &cam, 2.0f);
@@ -354,7 +354,7 @@ void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target)
             return;
         }
         u32 who = target == g_PlayerObjIds[0] ? 0 : 1;
-        Camera_LoadOffsets(cam, (u32)Cam_Config(who)->type);
+        Camera_LoadOffsets(cam, (u32)Cam_Config(who)->craftType);
         Camera_FindRoom(cam);
     }
     Sound_SnapListener();
@@ -560,25 +560,25 @@ u8 __fastcall Camera_SeesTarget(Camera* cam)
 }
 RE_HOOK(0x0044BE10, Camera_SeesTarget);
 
-x87_ret __fastcall Camera_Get178(u32 player)
+x87_ret __fastcall Camera_GetCraftFade(u32 player)
 {
-    return g_CamSaved[player].unk_178;
+    return g_CamSaved[player].craftFade;
 }
-RE_HOOK(0x0044BEB0, Camera_Get178);
+RE_HOOK(0x0044BEB0, Camera_GetCraftFade);
 
-u8 __fastcall Camera_Unk44BED0(u32 player)
+u8 __fastcall Camera_ShowsCraft(u32 player)
 {
     if (g_InCutscene)
         return 0;
     if (player < 2 && g_PlayerCraft[player] != NULL) {
         const CraftVars* config = g_PlayerCraft[player];
-        if (config->unk_120 & 0x100000)
+        if (config->statusFlags & 0x100000)
             return 0;
-        if (config->unk_120 & 0x80000)
+        if (config->statusFlags & 0x80000)
             return 0;
         if (Cam_Config(player)->obj->inst == NULL)
             return 0;
-        if (g_PlayerCraft[0]->unk_120 & 0x800000)
+        if (g_PlayerCraft[0]->statusFlags & 0x800000)
             return 0;
     }
     const Camera* cur = &g_Cameras[player * 2];
@@ -589,7 +589,7 @@ u8 __fastcall Camera_Unk44BED0(u32 player)
         return 0;
     return 1;
 }
-RE_HOOK(0x0044BED0, Camera_Unk44BED0);
+RE_HOOK(0x0044BED0, Camera_ShowsCraft);
 
 void __cdecl Camera_ClearAll(void)
 {

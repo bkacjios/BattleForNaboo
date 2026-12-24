@@ -195,7 +195,7 @@ static void Recoil(CraftObj* self, const GameObj* other, HalVec3 rel, const HalV
     const x87 fx = (x87)move->z * rel.z + (x87)move->y * rel.y + (x87)move->x * rel.x;
     const f32 f = hal_Rounded(fx);
     const HalVec3* vel = &self->body.vel;
-    if (!other->unk_10 || !(f > 0.0f) ||
+    if (!other->ai || !(f > 0.0f) ||
         (x87)rel.z * vel->z + (x87)rel.y * vel->y + (x87)rel.x * vel->x >= 0.0f)
         return;
     rel.x = hal_Rounded((x87)rel.x * f);
@@ -233,7 +233,7 @@ static void RamForce(HalVec3* out, const CraftObj* self, const HalVec3* otherVel
 // Damage is at least 10 for one kind of craft of the player and nothing otherwise.
 static inline u16 RamDamage(u16 damage)
 {
-    if ((g_PlayerCraft[0]->unk_120 & 4) == 4)
+    if ((g_PlayerCraft[0]->statusFlags & 4) == 4)
         return damage < 10 ? 10 : damage;
     return 0;
 }
@@ -247,7 +247,7 @@ u8 __thiscall World_RamObjects(CraftObj* self, f32 radius, f32 dt)
     const f32 loX = hal_Rounded((x87)pos->x - radius), hiX = hal_Rounded((x87)radius + pos->x);
     const f32 loY = hal_Rounded((x87)pos->y - radius), hiY = hal_Rounded((x87)radius + pos->y);
     const f32 loZ = hal_Rounded((x87)pos->z - radius), hiZ = hal_Rounded((x87)radius + pos->z);
-    const u16 room = self->inst->unk_0e;
+    const u16 room = self->inst->room;
     u8 hitAny = 0;
     const u8* visible = NULL;
     if (g_LevelHasRooms && room != NO_ROOM)
@@ -266,14 +266,14 @@ u8 __thiscall World_RamObjects(CraftObj* self, f32 radius, f32 dt)
             ModelInst* inst = (ModelInst*)o->inst;
             if (!inst || inst->flags & 0x10)
                 continue;
-            if (o->unk_10)
-                ((AiRec*)(uintptr_t)o->unk_10)->flags &= ~0x40u;
+            if (o->ai)
+                ((AiRec*)(uintptr_t)o->ai)->flags &= ~0x40u;
             const ObjBody* body = (const ObjBody*)o->frame;
             if (!(body->vel.x < 0.0f || body->vel.x > 0.0f) && !(body->vel.y < 0.0f || body->vel.y > 0.0f) &&
                 !(body->vel.z < 0.0f || body->vel.z > 0.0f))
                 continue;
             if (g_LevelHasRooms && room != NO_ROOM) {
-                const u16 other = inst->unk_0e;
+                const u16 other = inst->room;
                 if (other != NO_ROOM && room != other && !(visible[other >> 3] & 1 << (other & 7)))
                     continue;
             }
@@ -356,8 +356,8 @@ u8 __thiscall World_RamObjects(CraftObj* self, f32 radius, f32 dt)
                 if (sphereMsg.sound >= 0)
                     Sfx_PlayAt(&hit.pos, sphereMsg.sound);
             }
-            if (o->unk_10)
-                ((AiRec*)(uintptr_t)o->unk_10)->flags |= 0x40;
+            if (o->ai)
+                ((AiRec*)(uintptr_t)o->ai)->flags |= 0x40;
             hitAny = 1;
         }
     }

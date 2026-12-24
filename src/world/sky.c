@@ -18,9 +18,9 @@
 typedef struct SkyParams {
     u8 unk_00[8];
     f32 distance[5];            /* +0x08 five fog distances */
-    u32 unk_1c;
+    u32 sink;
     u8 colour[4];               /* +0x20 */
-    f32 unk_24;
+    f32 shadeScale;
     u8 unk_28[0x38];
 } SkyParams;                    /* 0x60, a LevelParams */
 
@@ -71,10 +71,10 @@ void __fastcall Sky_Create(GroundNode* node)
         node->distance[i] = hal_Rounded((long double)extra + g_SkyParams[g_StartLevel].distance[i]);
     }
     const SkyParams* p = &g_SkyParams[g_StartLevel];
-    *(u32*)&node->sink = p->unk_1c;
+    *(u32*)&node->sink = p->sink;
     for (s32 i = 0; i < 4; i++)
         g_SkyColour[i] = p->colour[i];
-    g_ShadeScale = p->unk_24;
+    g_ShadeScale = p->shadeScale;
     FogSettings* f = g_FlareSettings;
     f->red = 0x7d;
     f->green = 0x65;

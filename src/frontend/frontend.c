@@ -10,12 +10,12 @@ x87_ret __cdecl Frontend_GetFrameDelta(void)
     HalFrameTiming timing;
     hal_GetFrameTiming(&timing);
     long double time = timing.flipTime;
-    const long double rest = fmodl(timing.flipTime, timing.unk_1c);
+    const long double rest = fmodl(timing.flipTime, timing.refreshPeriod);
     if (rest > 0.0f) {
-        if (rest / timing.unk_1c < 0.5f)
+        if (rest / timing.refreshPeriod < 0.5f)
             time = timing.flipTime - rest;
         else
-            time = (long double)timing.unk_1c + timing.flipTime - rest;
+            time = (long double)timing.refreshPeriod + timing.flipTime - rest;
     }
     if (!(time > 0.0f))
         return 0.016666668f;

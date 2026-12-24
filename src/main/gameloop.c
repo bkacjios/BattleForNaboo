@@ -57,8 +57,8 @@ RE_VAR_DEF(0x00543850, 4, u8*, g_LevelScript);
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)            // LOOP_
 #define g_LoopMode        RE_GLOBAL(0x00543858, u32)            // LOOPMODE_
 #define g_FrameTimes      RE_ARRAY(0x0054385C, f32)             // [25]
-#define g_Unk_5438C9      RE_GLOBAL(0x005438C9, u8)
-#define g_Unk_5438CA      RE_GLOBAL(0x005438CA, u8)
+#define g_ObjectiveNew      RE_GLOBAL(0x005438C9, u8)
+#define g_ObjectiveHidden      RE_GLOBAL(0x005438CA, u8)
 RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 RE_VAR(0x005438D8, DrawMsg, g_DrawMsg);
 RE_VAR_DEF(0x005438D8, 0x294, DrawMsg, g_DrawMsg);
@@ -83,7 +83,7 @@ RE_VAR_DEF(0x005438D8, 0x294, DrawMsg, g_DrawMsg);
 #define g_StartDelay      RE_GLOBAL(0x00542D50, f32)
 #define g_LevelCounters   RE_ARRAY(0x00542D54, s32)             // [0x80]
 #define g_LevelFlags      RE_ARRAY(0x00543110, u32)             // [4]
-#define g_Unk_542A1F      RE_GLOBAL(0x00542A1F, u8)
+#define g_InIntro      RE_GLOBAL(0x00542A1F, u8)
 #define g_SecondPass      RE_GLOBAL(0x005423EC, u8)
 #define g_CutsceneDelay   RE_GLOBAL(0x00543038, f32)
 #define g_Time            RE_GLOBAL(0x00543040, f32)
@@ -92,12 +92,12 @@ RE_VAR_DEF(0x005438D8, 0x294, DrawMsg, g_DrawMsg);
 #define g_SelectedLevel   RE_GLOBAL(0x005430A5, u8)             // set by the menus; above 100: that much less
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)           // [21]
 #define g_InCutscene      RE_GLOBAL(0x005430FC, u8)
-#define g_Unk_543100      RE_GLOBAL(0x00543100, f32)
+#define g_CraftTime      RE_GLOBAL(0x00543100, f32)
 #define g_DelayedCutscene RE_GLOBAL(0x00543104, u8)
 #define g_LevelResGroup   RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId    RE_GLOBAL(0x00543298, u32)
 #define g_LowMemory       RE_GLOBAL(0x00543418, u8)
-#define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
+#define g_SingleLevelTextures      RE_GLOBAL(0x00543419, u8)
 #define g_SubtitlesOn     RE_GLOBAL(0x005423F4, u8)
 #define g_TextTableLoaded RE_GLOBAL(0x0054303C, u8)
 #define g_InputDevices    RE_GLOBAL(0x005423F8, GsysInputDevices)
@@ -204,7 +204,7 @@ RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* obj));
 RE_FUNC(0x0040D5D0, void, __cdecl, hal_ShutdownCommon, (void));
-RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* centre, f32 scale));
+RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetEnvMapCentre, (const HalVec3* centre, f32 scale));
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 
@@ -288,7 +288,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
         envCentre.y = 1.0f;
         envCentre.z = 0.0f;
         g_ModelEnvMaterial = env;
-        hal_SetUnk59E858(&envCentre, 4.0f);
+        hal_SetEnvMapCentre(&envCentre, 4.0f);
         Node_InitPool();
         Obj_InitPool();
         TexPool_Init();
@@ -387,20 +387,20 @@ void __cdecl GameLoop_Init(void)
     g_LoopRequests = 0;
     g_BlankFrames = 0;
     g_LoopFlags = flags;
-    g_Unk_5438C9 = 0;
-    g_Unk_5438CA = 0;
+    g_ObjectiveNew = 0;
+    g_ObjectiveHidden = 0;
     g_InCutscene = 0;
     g_DelayedCutscene = 0;
     g_CutsceneDelay = 0.0f;
     g_StartDelay = 0.0f;
-    g_Unk_542A1F = 0;
-    g_Unk_543100 = 0.0f;
-    Unk_4E6600_Reset();
+    g_InIntro = 0;
+    g_CraftTime = 0.0f;
+    Cutscene_ResetBars();
     CollideMesh_Reset();
-    Unk_4E6340_ClearSet();
+    ActorSet_Clear();
     memset(&g_Stats, 0, sizeof(g_Stats));
     g_Stats.lives = 3;
-    Weapons_ClearUnk54ccc0();
+    LoopSounds_Clear();
     AiLoopSlots_Reset(&g_VehicleLoops);
     ScenerySound_InitAll();
     AiCallouts_Reset();
@@ -517,7 +517,7 @@ void __cdecl GameLoop_Shutdown(void)
     if (g_HasGround)
         Ground_Free();
     g_HasGround = 0;
-    Unk_4E4200_Free();
+    LightSet_Free();
     Camera_Nop();
     Obj_ShutdownPool();
     AiSys_Shutdown();
@@ -531,7 +531,7 @@ RE_HOOK(0x0042DE10, GameLoop_Shutdown);
 
 void __cdecl GameLoop_OnPause(void)
 {
-    if ((g_LoopFlags & LOOP_SLOW) || g_InCutscene || g_Unk_542A1F || (g_LoopFlags & LOOP_HANGAR)
+    if ((g_LoopFlags & LOOP_SLOW) || g_InCutscene || g_InIntro || (g_LoopFlags & LOOP_HANGAR)
         || (g_EndFlags & (END_REQUESTED | END_FADING)) || g_StartDelay > 0.0f || (g_LoopFlags & LOOP_CUTSCENES))
         return;
     g_PauseSet = (g_LoopFlags & LOOP_NO_HUD) == 0;
@@ -598,9 +598,9 @@ void __fastcall GameLoop_DrawView(DrawView* dv)
     case LEVEL_INTRO:
         if (!g_LowMemory) {
             if (g_Time < 18.3f)
-                g_Unk_543419 = 0;
+                g_SingleLevelTextures = 0;
             else
-                g_Unk_543419 = !(g_Time > 26.8f);
+                g_SingleLevelTextures = !(g_Time > 26.8f);
         }
         if (g_Time > 22.5f)
             g_NoSky = 1;
@@ -739,7 +739,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
 {
     f32 dt = msg->dt;
 
-    if (g_Unk_542A1F)
+    if (g_InIntro)
         Cutscene_UpdateIntro(dt);
     if (!g_InCutscene && !firstFrame) {
         UpdateTimers(dt);
@@ -761,7 +761,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
     if (g_InCutscene) {
         Cutscene_Update(dt);
         if (!g_InCutscene) {
-            g_Unk_543100 = 0.0f;
+            g_CraftTime = 0.0f;
             if (g_EndFlags & (END_REQUESTED | END_FADING)) {
                 sndVolume(0, 1000, 0xff);
                 return FRAME_END;
@@ -831,7 +831,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
 {
     DrawView* dv = g_DrawViews;
 
-    Unk_4E4230_Clear(g_LightSet);
+    LightSet_Clear(g_LightSet);
     hal_Nop_406990();
     hal_BeginFrame();
     dv[0].camera = Camera_Get(0);
@@ -840,7 +840,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
         envCentre->x = hal_Rounded(sinl(g_Time) * 0.0625f);
         envCentre->y = hal_Rounded(cosl(g_Time) * 0.0625f);
         envCentre->z = hal_Rounded(sinl((long double)g_Time * 1.100000023841858) * 0.0625f);
-        hal_SetUnk59E858(envCentre, (g_LoopFlags & LOOP_HANGAR) ? 2.0f : 4.0f);
+        hal_SetEnvMapCentre(envCentre, (g_LoopFlags & LOOP_HANGAR) ? 2.0f : 4.0f);
     }
     dv[0].view = Camera_SetupView(0, 0, g_ScreenWidth >> 1, g_ScreenHeight >> 1, g_ScreenWidth, g_ScreenHeight);
     dv[1].view = NULL;
@@ -868,21 +868,21 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
         }
     }
     Subtitles_Draw(dv->view);
-    if (!g_InCutscene && (g_LoopFlags & LOOP_HANGAR) == 0 && (g_GameConfig->unk_120 & 0x100000) == 0) {
+    if (!g_InCutscene && (g_LoopFlags & LOOP_HANGAR) == 0 && (g_GameConfig->statusFlags & 0x100000) == 0) {
         f32 frame[12];
         Craft_GetSecondaryFrame(g_GameConfig, frame);
         Craft_DrawHud(0, dv, frame);
     }
     if ((g_LoopFlags & LOOP_HANGAR_START) == 0) {
         if (!g_InCutscene && (g_LoopFlags & (LOOP_CUTSCENES | LOOP_HANGAR)) == 0)
-            msg_SendToList(g_ObjLists[0], MSG_4, dv);
-        SendToLists(MSG_4, dv);
+            msg_SendToList(g_ObjLists[0], MSG_DRAW, dv);
+        SendToLists(MSG_DRAW, dv);
         StaticActors_Draw(dv, dt);
     }
     if (g_LoopFlags & LOOP_HANGAR)
         Hangar_Draw(dv);
     if ((g_LoopFlags & LOOP_HANGAR) == 0)
-        msg_SendToList(g_ObjLists[13], MSG_4, dv);
+        msg_SendToList(g_ObjLists[13], MSG_DRAW, dv);
 
     dv->nearNode.next = &dv->farNode;
     dv->farNode.next = dv->lists[3];
@@ -898,7 +898,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
     }
     if (((g_LoopFlags & LOOP_HANGAR_START) == 0 || (!g_LevelHasRooms && !g_HasGround)) && g_StartLevel != LEVEL_INTRO
         && g_WorldObj != 0xffff)
-        msg_SendToList(g_WorldObj, MSG_4, dv);
+        msg_SendToList(g_WorldObj, MSG_DRAW, dv);
 
     Nop_439BA0();
     GameLoop_BeforeFlip();
@@ -963,12 +963,12 @@ void __cdecl GameLoop_Run(void)
             dt = 0.0001f;
         } else if (g_LevelHasRooms && g_NumStreaming != 0) {
             Stream_Flush();
-            dt = hal_Rounded((long double)timing.unk_1c + dt);
+            dt = hal_Rounded((long double)timing.refreshPeriod + dt);
         }
         f32 realDt = dt;
         if (g_LoopMode != LOOPMODE_PAUSED) {
             g_Time += dt;
-            g_Unk_543100 += dt;
+            g_CraftTime += dt;
         }
 #ifdef RE_ENHANCEMENTS
         windowed_CaptureMouse(g_LoopMode != LOOPMODE_PAUSED && g_StartLevel != LEVEL_INTRO && g_StartLevel != LEVEL_ENDING);

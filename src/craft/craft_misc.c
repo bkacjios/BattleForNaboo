@@ -26,13 +26,13 @@ static inline CraftVars* Players_Record(Players* p, u32 n)
     return n < 2 ? p->craft[n] : NULL;
 }
 
-void __fastcall Craft_Clear_48DE60(CraftVars* c)
+void __fastcall CraftVars_Construct(CraftVars* c)
 {
-    c->type = CRAFT_NONE;
+    c->craftType = CRAFT_NONE;
     c->tune = NULL;
-    c->unk_120 = 0;
+    c->statusFlags = 0;
 }
-RE_HOOK(0x0048DE60, Craft_Clear_48DE60);
+RE_HOOK(0x0048DE60, CraftVars_Construct);
 
 void __cdecl Craft_Nothing_48DE90(void)
 {
@@ -48,11 +48,11 @@ u8 __thiscall Players_IsNear(Players* p, u32 n, const HalVec3* pos)
 }
 RE_HOOK(0x00492DC0, Players_IsNear);
 
-void __thiscall Players_ClearFlags_493A70(Players* p, u32 n)
+void __thiscall Players_LeaveHangar(Players* p, u32 n)
 {
-    Players_Record(p, n)->unk_120 &= ~(CRAFTST_IN_HANGAR | CRAFTST_CHANGES_CRAFT);
+    Players_Record(p, n)->statusFlags &= ~(CRAFTST_IN_HANGAR | CRAFTST_CHANGES_CRAFT);
 }
-RE_HOOK(0x00493A70, Players_ClearFlags_493A70);
+RE_HOOK(0x00493A70, Players_LeaveHangar);
 
 void __stdcall Craft_Nothing_493AB0(u32 unused)
 {
@@ -65,9 +65,9 @@ void __stdcall Craft_Nothing_4977E0(u32 unused)
 RE_HOOK(0x004977E0, Craft_Nothing_4977E0);
 
 // One of four voice lines, unless the record says 11.
-void __thiscall Players_SayRandom_48C1E0(Players* p, u32 n)
+void __thiscall Players_SayDeathLine(Players* p, u32 n)
 {
-    if (Players_Record(p, n)->type == CRAFT_INFILTRATOR)
+    if (Players_Record(p, n)->craftType == CRAFT_INFILTRATOR)
         return;
     s32 r = (s16)Random_Next() % 4;
     if (r > 3)
@@ -75,7 +75,7 @@ void __thiscall Players_SayRandom_48C1E0(Players* p, u32 n)
     u32 line = r == 0 ? 0x1d5 : r == 1 ? 0x1d8 : r == 2 ? 0x1da : 0x1d9;
     Speech_Play(line, 0x73, 0.0f, 0x10);
 }
-RE_HOOK(0x0048C1E0, Players_SayRandom_48C1E0);
+RE_HOOK(0x0048C1E0, Players_SayDeathLine);
 
 // The explosion of a craft, sized by its model.
 void __fastcall Craft_Explode(CraftObj* v)
@@ -120,7 +120,7 @@ void __fastcall RoomRecord_AddColours(u32 room, u8* rgb)
     if (g_LevelHasRooms && (u16)room < g_LevelData->header->numRooms) {
         const RoomDef* rec = &g_LevelData->rooms[room & 0xffff];
         for (s32 i = 0; i < 3; i++) {
-            s32 sum = rec->unk_08[i] + rec->colour[i];
+            s32 sum = rec->addColour[i] + rec->colour[i];
             rgb[i] = (u8)(sum > 0xff ? 0xff : sum);
         }
         return;

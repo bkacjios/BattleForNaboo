@@ -146,8 +146,8 @@ static void Zone_ApplyBoundary(const LevelZone* zone, u8 inside)
         f32 limit = g_Time;
         CraftObj* craft = Players_Get(&g_Players, 0)->obj;
         craft->zoneNormal = (HalVec3){0.0f, 0.0f, 0.0f};
-        g_PlayerCraft->unk_120 &= 0xffbfffff;
-        g_PlayerCraft->unk_120 &= 0xefffffff;
+        g_PlayerCraft->statusFlags &= 0xffbfffff;
+        g_PlayerCraft->statusFlags &= 0xefffffff;
         g_PlayerCraft->obj->zoneLimit = limit;
         g_PlayerCraft->obj->zoneActor = NULL;
         return;
@@ -170,11 +170,11 @@ static void Zone_ApplyBoundary(const LevelZone* zone, u8 inside)
     CRAFT->zonePoint = closest;
     CRAFT->zoneActor = target;
 #undef CRAFT
-    g_PlayerCraft->unk_120 |= 0x400000;
+    g_PlayerCraft->statusFlags |= 0x400000;
     if (flag != 0)
-        g_PlayerCraft->unk_120 |= 0x10000000;
+        g_PlayerCraft->statusFlags |= 0x10000000;
     else
-        g_PlayerCraft->unk_120 &= 0xefffffff;
+        g_PlayerCraft->statusFlags &= 0xefffffff;
 }
 
 // The zones watching an actor: ids by L3d_GetById with bit 31 set while inside, ended by -1. Tests

@@ -72,8 +72,8 @@ void __cdecl HangarEngines_InitParticles(void)
         p->rgba[3] = 0x80;
         p->colours = (const u8 (*)[4])RE_ADDR(0x00559DC4);
         p->sizes = e->sizes;
-        p->unk_1e = 4;
-        p->unk_1c = 0x40;
+        p->numSizes = 4;
+        p->numColours = 0x40;
         p->maxWidth = 1.5f;
         p->maxHeight = (f32)((long double)p->maxWidth * (4.0f / 3.0f));
         p->cells = e->emitters;

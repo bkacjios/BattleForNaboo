@@ -19,8 +19,8 @@
 #include "main/frame_step.h"
 
 #define g_InCutscene     RE_GLOBAL(0x005430FC, u8)
-#define g_Unk_542A1F     RE_GLOBAL(0x00542A1F, u8)
-#define g_Unk_548F48     RE_GLOBAL(0x00548F48, u8)
+#define g_InIntro     RE_GLOBAL(0x00542A1F, u8)
+#define g_FreeCamera     RE_GLOBAL(0x00548F48, u8)
 #define g_StartDelay     RE_GLOBAL(0x00542D50, f32)
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
@@ -62,8 +62,8 @@ RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_MapScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX     RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ     RE_GLOBAL(0x0054313C, f32)
-#define g_Ceiling        g_Players.unk_134             // the highest a craft goes
-#define g_DefaultHeight  g_Players.unk_138
+#define g_Ceiling        g_Players.ceiling             // the highest a craft goes
+#define g_DefaultHeight  g_Players.defaultHeight
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 
 void __thiscall Players_Steer(Players* p, u32 n);
@@ -184,12 +184,12 @@ void __thiscall Players_TurnBack(Players* p, u32 n, f32 dt)
             d = v->zoneNormal;
     }
     HalVec3 dir = d;
-    c2->unk_120 |= CRAFTST_OUT_OF_BOUNDS;
+    c2->statusFlags |= CRAFTST_OUT_OF_BOUNDS;
     hal_VecNormalize(&dir);
 
     // The frame is read before the turn moves the craft's axes.
     HalVec3 frame[3] = { v->body.frame.pos, dir, { 0.0f, 1.0f, 0.0f } };
-    if (!(c2->unk_120 & CRAFTST_NO_TURN_BACK)) {
+    if (!(c2->statusFlags & CRAFTST_NO_TURN_BACK)) {
         HalMatrix m;
         HalQuat goal, turned;
         Frame_ToMatrix(&m, (const ObjFrame*)frame, 1.0f);
@@ -210,8 +210,8 @@ void __thiscall Players_TurnBack(Players* p, u32 n, f32 dt)
     CraftVars* c = c2;
     if ((long double)dir.z * v->body.frame.fwd.z + (long double)dir.y * v->body.frame.fwd.y +
             (long double)dir.x * v->body.frame.fwd.x > 0.1f) {
-        v->speed = c->unk_78;
-    } else if ((c->unk_120 & CRAFTST_NO_TURN_BACK) && (c->unk_120 & CRAFTST_GROUND)) {
+        v->speed = c->cruiseSpeed;
+    } else if ((c->statusFlags & CRAFTST_NO_TURN_BACK) && (c->statusFlags & CRAFTST_GROUND)) {
         v->speed = 0.0f;
         v->body.vel.y = 0.0f;
     } else {
@@ -232,7 +232,7 @@ u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec
     if (g_HasGround &&
         (!(v->body.frame.pos.x >= lo->x) || v->body.frame.pos.x > hi->x ||
          !(v->body.frame.pos.z >= lo->z) || v->body.frame.pos.z > hi->z)) {
-        c->unk_120 |= CRAFTST_OUT_OF_BOUNDS;
+        c->statusFlags |= CRAFTST_OUT_OF_BOUNDS;
         HalVec3 d = *centre;
         d.x = (f32)((long double)d.x - v->body.frame.pos.x);
         d.y = 0.0f;
@@ -248,7 +248,7 @@ u32 __thiscall Players_Bounds(Players* p, u32 n, const HalVec3* lo, const HalVec
         Craft_SetAttitude(v, &turned);
         return 0;
     }
-    if (c->unk_120 & CRAFTST_GROUND)
+    if (c->statusFlags & CRAFTST_GROUND)
         return 1;
     f32 margin = g_StartLevel == 0x12 ? 10.0f : 75.0f;
     if (!((long double)margin + lo->y > v->body.frame.pos.y) && !(v->body.frame.pos.y > (long double)hi->y - margin))
@@ -315,11 +315,11 @@ RE_HOOK(0x00491660, Players_Bounds);
 // Keeps a craft inside the play area. Returns 0 while it is being turned back.
 u32 __thiscall Players_KeepInBounds(Players* p, u32 n, f32 dt)
 {
-    Players_Craft(p, n)->unk_120 &= ~(u32)CRAFTST_OUT_OF_BOUNDS;
+    Players_Craft(p, n)->statusFlags &= ~(u32)CRAFTST_OUT_OF_BOUNDS;
     CraftObj* v = Players_Craft(p, n)->obj;
     long double left = (long double)v->turnBackTime - dt;
     v->turnBackTime = (f32)left;
-    if (!(Players_Craft(p, n)->unk_120 & CRAFTST_HELD_BY_ZONE) && !(v->turnBackTime > 0.0f))
+    if (!(Players_Craft(p, n)->statusFlags & CRAFTST_HELD_BY_ZONE) && !(v->turnBackTime > 0.0f))
         Players_Craft(p, n)->obj->turnBackTime = 0.0f;
     else
         Players_TurnBack(p, n, dt);
@@ -338,45 +338,45 @@ u32 __thiscall Players_KeepInBounds(Players* p, u32 n, f32 dt)
         centre.y = (f32)((long double)g_Ceiling * 0.5f);
         centre.z = (f32)(((long double)far - near) * 0.5f);
     } else {
-        lo = (HalVec3){ -1000000.0f, p->unk_134, -1000000.0f };
+        lo = (HalVec3){ -1000000.0f, p->ceiling, -1000000.0f };
         if (g_StartLevel == 0x12)
             lo.y = (f32)((long double)lo.y + 50.0f);
-        hi = (HalVec3){ 1000000.0f, p->unk_138, 1000000.0f };
+        hi = (HalVec3){ 1000000.0f, p->defaultHeight, 1000000.0f };
     }
     Players_Bounds(p, n, &lo, &hi, &centre, dt);
 
     CraftVars* c = Players_Craft(p, n);
-    if (!(c->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
+    if (!(c->statusFlags & CRAFTST_OUT_OF_BOUNDS)) {
         CraftObj* from = Players_Craft(p, n)->obj;
         Players_Craft(p, n)->obj->insidePos = from->body.frame.pos;
     } else {
-        c->unk_120 &= ~(u32)CRAFTST_FALLING;
+        c->statusFlags &= ~(u32)CRAFTST_FALLING;
     }
-    return !(Players_Craft(p, n)->unk_120 & CRAFTST_OUT_OF_BOUNDS);
+    return !(Players_Craft(p, n)->statusFlags & CRAFTST_OUT_OF_BOUNDS);
 }
 RE_HOOK(0x00491E30, Players_KeepInBounds);
 
 // Keeps a craft on the ground or floor when it is low enough, and lets it slide off the slope.
 static void Players_HoldAboveGround(Players* p, CraftVars* c, CraftObj* v)
 {
-    if ((c->unk_120 & CRAFTST_WATER) || (c->unk_120 & CRAFTST_ON_WATER))
+    if ((c->statusFlags & CRAFTST_WATER) || (c->statusFlags & CRAFTST_ON_WATER))
         return;
-    if ((long double)v->ground - v->body.frame.pos.y >= c->unk_F8)
+    if ((long double)v->ground - v->body.frame.pos.y >= c->minHeight)
         return;
     HalVec3 lift = { 0.0f, 0.0f, 0.0f };
-    lift.y = (f32)((long double)v->ground - c->unk_F8 - v->body.frame.pos.y);
+    lift.y = (f32)((long double)v->ground - c->minHeight - v->body.frame.pos.y);
     if (__builtin_fabsl(lift.y) >= 9.999999747378752e-05) {
         if (!g_LevelHasRooms) {
             v->body.frame.pos.y = (f32)((long double)lift.y + v->body.frame.pos.y);
         } else {
             HalVec3 to = v->body.frame.pos;
             Vec_Add(&to, &lift);
-            u16* room = &v->inst->unk_0e;
+            u16* room = &v->inst->room;
             World_TrackRoom(*room, &v->body.frame.pos, &to, room, 0, 0, 1);
             v->body.frame.pos = to;
         }
     }
-    if (c->unk_120 & CRAFTST_OUT_OF_BOUNDS)
+    if (c->statusFlags & CRAFTST_OUT_OF_BOUNDS)
         return;
     HalVec3 n = v->groundNormal;
     n.x = (f32)((long double)n.x * -1.0f);
@@ -398,9 +398,9 @@ void __thiscall Players_Steer(Players* p, u32 n)
 {
     CraftVars* c = p->craft[n];
     CraftObj* v = c->obj;
-    if (v->levelTime > 0.0f || v->unk_3a4 > 3.0f)
+    if (v->levelTime > 0.0f || v->startDelay > 3.0f)
         return;
-    u32 flags = c->unk_120;
+    u32 flags = c->statusFlags;
     if ((flags & CRAFTST_OUT_OF_BOUNDS) && !(flags & CRAFTST_NO_TURN_BACK))
         return;
 
@@ -414,27 +414,27 @@ void __thiscall Players_Steer(Players* p, u32 n)
             t = Axis_Past((long double)g_Analog[2] - 0.1f);
         else
             t = 0.0f;
-        SET(c->throttle, t * c->unk_88);
+        SET(c->throttle, t * c->accelStep);
         if (Ctrl_IsActionPressed(0, ACT_BRAKE)) {
-            SET(c->throttle, (long double)1.0f * c->unk_90 + c->throttle);
+            SET(c->throttle, (long double)1.0f * c->brakeStep + c->throttle);
         } else {
             if (g_Analog[2] < -0.1f)
                 t = Axis_Past(-(long double)g_Analog[2] - 0.1f);
             else
                 t = 0.0f;
-            SET(c->throttle, t * c->unk_90 + c->throttle);
+            SET(c->throttle, t * c->brakeStep + c->throttle);
         }
     }
 
     ControlParams* control = &p->control[n];
     const GsysJoystickState* joystick = &g_JoyStates[n];
-    if (!g_Unk_543080 && joystick->valid == 1 && control->unk_34 && (joystick->buttons & control->unk_34))
+    if (!g_Unk_543080 && joystick->valid == 1 && control->joystickButtons && (joystick->buttons & control->joystickButtons))
         return;
 
     c = Players_Craft(p, n);
-    if (!(c->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
+    if (!(c->statusFlags & CRAFTST_OUT_OF_BOUNDS)) {
         c = p->craft[n];
-        u32 type = ((CraftVars*)Players_Get(&g_Players, 0))->type;
+        u32 type = ((CraftVars*)Players_Get(&g_Players, 0))->craftType;
         if (type == CRAFT_GUNBOAT) {
             const CraftObj* w = ((CraftVars*)Players_Get(&g_Players, n))->obj;
             if (Craft_IsStopped(w, 1.0f) && !Secondary_IsBusy(n))
@@ -450,54 +450,54 @@ void __thiscall Players_Steer(Players* p, u32 n)
     f32 x = g_Analog[0], y = g_Analog[1];
     if (!(x < 0.0f || x > 0.0f) && !(y < 0.0f || y > 0.0f))
         return;
-    SET(c->stick.x, (long double)x * c->unk_A0);
-    SET(c->stick.y, (long double)y * c->unk_94);
-    SET(c->stick.z, (long double)y * c->unk_B8);
+    SET(c->stick.x, (long double)x * c->pitchRate);
+    SET(c->stick.y, (long double)y * c->yawRate);
+    SET(c->stick.z, (long double)y * c->rollRate);
 
     long double tilt = __builtin_fabsl(__builtin_fabsl((long double)v->angles.x) - 90.0);
-    if ((!(c->unk_120 & CRAFTST_FREE_PITCH) && !(c->unk_CC < tilt)) || Ctrl_IsActionPressed(0, ACT_VIEW)) {
+    if ((!(c->statusFlags & CRAFTST_FREE_PITCH) && !(c->steepPitch < tilt)) || Ctrl_IsActionPressed(0, ACT_VIEW)) {
         c->stick.y = 0.0f;
         if (Ctrl_IsActionPressed(0, ACT_VIEW))
-            SET(c->stick.z, (long double)control->unk_4c * c->stick.z);
+            SET(c->stick.z, (long double)control->rollButtonGain * c->stick.z);
     }
 
     // Against the climb the pitch is slower and turns into a yaw.
     if (!(v->body.frame.up.y < 0.0f) && ((v->angles.z > 0.0f && !(y >= 0.0f)) || (!(v->angles.z >= 0.0f) && y > 0.0f))) {
-        SET(c->stick.y, (long double)c->unk_C8 * c->stick.y);
-        SET(c->stick.z, (__builtin_fabsl((long double)v->angles.z) / c->unk_B4 + 1.0) * c->unk_C4 * c->stick.z);
+        SET(c->stick.y, (long double)c->yawAgainstGain * c->stick.y);
+        SET(c->stick.z, (__builtin_fabsl((long double)v->angles.z) / c->maxRoll + 1.0) * c->rollAgainstGain * c->stick.z);
     }
 
-    if (c->type != CRAFT_STAP) {
-        if (v->speed >= c->unk_78) {
-            long double k = (long double)v->speed / c->unk_78 + 0.1;
+    if (c->craftType != CRAFT_STAP) {
+        if (v->speed >= c->cruiseSpeed) {
+            long double k = (long double)v->speed / c->cruiseSpeed + 0.1;
             if (k > 1.0f)
                 k = 1.0f;
             else if (k < 0.6f)
                 k = 0.6f;
             SET(c->stick.y, k * c->stick.y);
         }
-    } else if (!(v->speed > c->unk_78)) {
-        SET(c->stick.y, ((1.0f - (long double)v->speed / c->unk_74) * 0.7f + 1.0f) * c->stick.y);
+    } else if (!(v->speed > c->cruiseSpeed)) {
+        SET(c->stick.y, ((1.0f - (long double)v->speed / c->maxSpeed) * 0.7f + 1.0f) * c->stick.y);
     }
 
     if (Ctrl_IsActionPressed(0, ACT_SPECIAL)) {
-        SET(c->stick.y, (long double)control->unk_54 * c->stick.y);
-        SET(c->stick.z, (long double)control->unk_54 * c->stick.z);
+        SET(c->stick.y, (long double)control->sharpTurnGain * c->stick.y);
+        SET(c->stick.z, (long double)control->sharpTurnGain * c->stick.z);
     }
 
-    if (c->unk_120 & CRAFTST_FLIES) {
+    if (c->statusFlags & CRAFTST_FLIES) {
         if (__builtin_fabsl((long double)v->body.frame.fwd.y) > 0.800000011920929 && v->body.frame.up.y > 0.0f) {
             long double more = (0.800000011920929 - __builtin_fabsl((long double)v->body.frame.up.y)) * 1.2499999813735487 *
-                               c->unk_AC;
-            f32 least = c->unk_AC;
+                               c->invertedPitchGain;
+            f32 least = c->invertedPitchGain;
             if (!(more > least))
                 more = least;
             SET(c->stick.x, (more + 1.0f) * c->stick.x);
         } else if (!(v->body.frame.up.y > 0.0f)) {
-            SET(c->stick.x, ((long double)c->unk_AC + 1.0f) * c->stick.x);
-            v->unk_344 = 2.0f;
-        } else if (v->unk_344 > 0.0f) {
-            SET(c->stick.x, ((long double)v->unk_344 * 0.5f * c->unk_AC + 1.0f) * c->stick.x);
+            SET(c->stick.x, ((long double)c->invertedPitchGain + 1.0f) * c->stick.x);
+            v->invertedTime = 2.0f;
+        } else if (v->invertedTime > 0.0f) {
+            SET(c->stick.x, ((long double)v->invertedTime * 0.5f * c->invertedPitchGain + 1.0f) * c->stick.x);
         }
     }
 
@@ -529,8 +529,8 @@ static void Players_Bank(CraftObj* v, CraftVars* c, u32 n, f32 dt)
 {
     f32 x = g_Analog[0];
     u8 aiming = 0;
-    if (!(Players_Craft(&g_Players, n)->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
-        u32 type = g_Players.craft[0]->type;
+    if (!(Players_Craft(&g_Players, n)->statusFlags & CRAFTST_OUT_OF_BOUNDS)) {
+        u32 type = g_Players.craft[0]->craftType;
         if (type == CRAFT_AAT) {
             const CraftObj* w = ((CraftVars*)Players_Get(&g_Players, n))->obj;
             aiming = Craft_IsStopped(w, 1.0f) && Secondary_IsBusy(n);
@@ -541,23 +541,23 @@ static void Players_Bank(CraftObj* v, CraftVars* c, u32 n, f32 dt)
     }
 
     if (!aiming && !(x < 0.0f || x > 0.0f)) {
-        if ((c->unk_120 & CRAFTST_PARTS_CENTRE) && (v->bank < 0.0f || v->bank > 0.0f)) {
-            long double step = (long double)dt * c->unk_D8;
+        if ((c->statusFlags & CRAFTST_PARTS_CENTRE) && (v->bank < 0.0f || v->bank > 0.0f)) {
+            long double step = (long double)dt * c->bankSpeed;
             if (v->bank > 0.0f)
                 step = -step;
             if (!(__builtin_fabsl((long double)v->bank) >= __builtin_fabsl(step)))
                 step = -(long double)v->bank;
             SET(v->bank, step + v->bank);
             if (__builtin_fabsl((long double)v->bank) >= 9.999999747378752e-05)
-                Craft_BankParts(v, c->type, v->bank);
+                Craft_BankParts(v, c->craftType, v->bank);
         }
         return;
     }
 
-    long double goal = x > 0.0f ? (long double)x * c->unk_D0 : (long double)x * c->unk_D4 * -1.0f;
+    long double goal = x > 0.0f ? (long double)x * c->maxBank : (long double)x * c->minBank * -1.0f;
     long double diff = goal - v->bank;
     if (__builtin_fabsl(diff) > 0.10000000149011612) {
-        long double step = (long double)dt * c->unk_D8;
+        long double step = (long double)dt * c->bankSpeed;
         f32 stored = hal_Rounded(step);
         if (__builtin_fabsl(diff) > step) {
             if (diff > 0.0)
@@ -566,14 +566,14 @@ static void Players_Bank(CraftObj* v, CraftVars* c, u32 n, f32 dt)
                 diff = -(long double)stored;
         }
         long double next = diff + v->bank;
-        if (next > c->unk_D0)
-            v->bank = c->unk_D0;
-        else if (!(next >= c->unk_D4))
-            v->bank = c->unk_D4;
+        if (next > c->maxBank)
+            v->bank = c->maxBank;
+        else if (!(next >= c->minBank))
+            v->bank = c->minBank;
         else
             v->bank = (f32)next;
     }
-    Craft_BankParts(v, c->type, v->bank);
+    Craft_BankParts(v, c->craftType, v->bank);
 }
 
 // The turret of types 5 and 8: aimed with the stick in the cockpit view, else it swings back.
@@ -581,8 +581,8 @@ static void Players_Turret(CraftObj* v, CraftVars* c, u32 n, f32 dt)
 {
     f32 y = g_Analog[1];
     u8 cockpit = 0;
-    if (!(Players_Craft(&g_Players, n)->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
-        u32 type = g_Players.craft[0]->type;
+    if (!(Players_Craft(&g_Players, n)->statusFlags & CRAFTST_OUT_OF_BOUNDS)) {
+        u32 type = g_Players.craft[0]->craftType;
         if (type == CRAFT_GUNBOAT) {
             const CraftObj* w = ((CraftVars*)Players_Get(&g_Players, n))->obj;
             cockpit = Craft_IsStopped(w, 1.0f) && !Secondary_IsBusy(n);
@@ -603,21 +603,21 @@ static void Players_Turret(CraftObj* v, CraftVars* c, u32 n, f32 dt)
     if (cockpit) {
         Camera_StartCockpit(v->player, v->id);
         if (y < 0.0f || y > 0.0f) {
-            long double d = (long double)y * c->unk_E0 * dt + v->turret - v->turret;
+            long double d = (long double)y * c->turretSpeed * dt + v->turret - v->turret;
 #ifdef RE_ENHANCEMENTS
             if (__builtin_fabsl(d) > 0.10000000149011612 * g_FrameSteps) {
 #else
             if (__builtin_fabsl(d) > 0.10000000149011612) {
 #endif
                 d += v->turret;
-                if (!(d >= c->unk_DC) && d > -(long double)c->unk_DC)
+                if (!(d >= c->turretLimit) && d > -(long double)c->turretLimit)
                     v->turret = (f32)d;
             }
         }
     } else {
         Camera_EndCockpit(v->player);
         if (v->turret < 0.0f || v->turret > 0.0f) {
-            long double step = (long double)dt * c->unk_E0;
+            long double step = (long double)dt * c->turretSpeed;
             if (v->turret > 0.0f)
                 step *= -2.0f;
             else
@@ -641,12 +641,12 @@ static void Players_Turret(CraftObj* v, CraftVars* c, u32 n, f32 dt)
 void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = p->craft[n];
-    if ((c->unk_120 & CRAFTST_DYING) || (c->unk_120 & CRAFTST_EXPLODED))
+    if ((c->statusFlags & CRAFTST_DYING) || (c->statusFlags & CRAFTST_EXPLODED))
         return;
     CraftObj* v = c->obj;
     Frame_ToMatrix(&v->inst->nodes[0].node.data->local, &v->body.frame, v->scale);
 
-    u32 type = c->type;
+    u32 type = c->craftType;
     if (type == CRAFT_GIAN || type == CRAFT_AAT || type == CRAFT_GUNBOAT || type == CRAFT_FLASH || type == CRAFT_SWAMP) {
         CraftNodeRef** node = v->parts;
         for (s32 i = 0; i < 4; i++) {
@@ -657,13 +657,13 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
         if (v->recoilTime > 0.0f) {
             long double k = (long double)v->recoilTime * 3.3333333f;
             f32 q = hal_Rounded(k * k * v->recoil);
-            if (c->type == CRAFT_FLASH)
+            if (c->craftType == CRAFT_FLASH)
                 CraftPart_Slide(v->partDefs[0], v->parts[0], -q, 2, 1);
-            else if (c->type == CRAFT_AAT)
+            else if (c->craftType == CRAFT_AAT)
                 CraftPart_Slide(v->partDefs[0], v->parts[0], q, 1, 1);
         }
     }
-    if (c->type == CRAFT_AAT || c->type == CRAFT_GUNBOAT)
+    if (c->craftType == CRAFT_AAT || c->craftType == CRAFT_GUNBOAT)
         Players_Turret(v, c, n, dt);
 
     Players_FindAim(c, v);
@@ -676,14 +676,14 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
     v->reload = (f32)wait;
     if (!(wait > 0.0f)) {
         if (Ctrl_IsActionPressed(0, ACT_FIRE)) {
-            long double rate = (p->unk_13c >> UPGRADE_RELOAD & 1) ? p->unk_140[n][UPGRADE_RELOAD] : 1.0f;
+            long double rate = (p->upgrades >> UPGRADE_RELOAD & 1) ? p->upgradeFactors[n][UPGRADE_RELOAD] : 1.0f;
 #ifdef RE_ENHANCEMENTS
-            SET(v->reload, rate * c->unk_E4);
+            SET(v->reload, rate * c->refireDelay);
             v->reload = Frame_WholeTime(v->reload);
             if (g_FrameSteps < 1.0f && held)
                 v->reload = (f32)(v->reload + wait);   // what the last shot came too late
 #else
-            SET(v->reload, rate * c->unk_E4);
+            SET(v->reload, rate * c->refireDelay);
 #endif
             Players_FirePrimary(c);
         } else {
@@ -736,7 +736,7 @@ RE_HOOK(0x00492C60, Players_IsLinedUp);
 // One frame of a player craft.
 void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
 {
-    if (g_InCutscene || g_Unk_542A1F || g_StartDelay > 0.0f || (g_LoopFlags & 0x2000))
+    if (g_InCutscene || g_InIntro || g_StartDelay > 0.0f || (g_LoopFlags & 0x2000))
         return;
     CraftVars* c = p->craft[n];
     CraftObj* v = c->obj;
@@ -747,16 +747,16 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
         Craft_TakeHeight(w);
         if (!g_LevelHasRooms && !g_HasGround)
             return;
-        if (!((long double)v->ground - v->body.frame.pos.y >= c->unk_F8))
-            v->body.frame.pos.y = (f32)((long double)v->ground - c->unk_F8);
+        if (!((long double)v->ground - v->body.frame.pos.y >= c->minHeight))
+            v->body.frame.pos.y = (f32)((long double)v->ground - c->minHeight);
         return;
     }
-    if ((c->unk_120 & CRAFTST_DYING) || (c->unk_120 & CRAFTST_EXPLODED)) {
+    if ((c->statusFlags & CRAFTST_DYING) || (c->statusFlags & CRAFTST_EXPLODED)) {
         Players_UpdateDead(p, n, dt);
         Craft_TakeHeight(Players_Craft(p, n)->obj);
         return;
     }
-    if (g_Unk_548F48) {
+    if (g_FreeCamera) {
         Players_KeepInBounds(p, n, dt);
         return;
     }
@@ -767,9 +767,9 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
         v->levelTime = 0.0f;
     if (v->levelTime > 0.0f)
         Craft_Level(v);
-    Timer_Run(&v->unk_344, dt);
+    Timer_Run(&v->invertedTime, dt);
     Timer_Run(&v->recoilTime, dt);
-    Timer_Run(&v->unk_3a4, dt);
+    Timer_Run(&v->startDelay, dt);
     Callouts_Tick(&p->callouts, dt);
     if (!v->emitterOn && v->engineSound != -1) {
         Sfx_AddEmitter(&v->emitter, &v->body.frame.pos, &v->body.frame.up, v->engineSound);
@@ -798,12 +798,12 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     if (g_LevelHasRooms || g_HasGround)
         Players_HoldAboveGround(p, c, v);
     if (!g_LevelHasRooms) {
-        u32 flags = c->unk_120;
+        u32 flags = c->statusFlags;
         if ((flags & CRAFTST_GROUND) &&
             !(flags & (CRAFTST_WATER | CRAFTST_FALLING | CRAFTST_OUT_OF_BOUNDS | CRAFTST_UNDER_BRIDGE))) {
             CraftObj* w = Players_Craft(p, n)->obj;
             if (!(w->groundNormal.y > 0.8f) || (long double)v->ground - v->body.frame.pos.y > 20.0f) {
-                c->unk_120 = flags | CRAFTST_FALLING;
+                c->statusFlags = flags | CRAFTST_FALLING;
                 // Quirk: always the first player's craft.
                 CraftObj* first = p->craft[0]->obj;
                 first->fallHeight = first->body.frame.pos.y;
@@ -813,7 +813,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     Players_Animate(p, n, dt);
     if (v->emitterOn)
         Sound_ReverbOnCraft(n);
-    if (c->unk_120 & CRAFTST_TOUCHING)
+    if (c->statusFlags & CRAFTST_TOUCHING)
         v->sinceTouch = 0.0f;
     else
         v->sinceTouch = (f32)((long double)dt + v->sinceTouch);

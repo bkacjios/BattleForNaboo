@@ -40,7 +40,7 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
         ModelDef* def = Model_FindSimple(Actor_Model(actor));
         obj->inst = Model_InitSimpleInst(def, &s->inst.inst);
         ModelInst* inst = obj->inst;
-        s->scale = (f32)((long double)*(const f32*)&inst->def->unk_3c * actor->scale.x);
+        s->scale = (f32)((long double)*(const f32*)&inst->def->scale * actor->scale.x);
         obj->frame = (ObjFrame*)&s->body;
         Frame_SetRotation(obj->frame, actor->euler.x, actor->euler.y, actor->euler.z);
         s->body.frame.pos = actor->pos;
@@ -81,7 +81,7 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
         if (!(s->actor->flags & 0xc00))
             Spawn_AddToGrid(s->actor);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         Model_Draw(data, obj->inst, &s->centre, s->radius, 3);
         break;
     case MSG_HIT:

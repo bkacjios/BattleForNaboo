@@ -46,7 +46,7 @@ u8 __fastcall StaticActor_TakeSlot(u32 index)
     StaticSlot* slot = &g_StaticPool->slots[next];
     if (slot->actor != 0xffff) {
         ModelInst* inst = slot->inst;
-        if (inst->unk_0a != 0)
+        if (inst->glowSlot != 0)
             ModelGlow_Free(inst);
         Model_FreeInst(inst);
         g_StaticActors[g_StaticPool->slots[next].actor]->unk_49[0] = 0;
@@ -57,7 +57,7 @@ u8 __fastcall StaticActor_TakeSlot(u32 index)
     ModelInst* inst = Model_CreateInst(NULL, g_StaticTable[index].model);
     g_StaticPool->slots[next].inst = inst;
     inst->flags |= INSTF_KEEPSPHERE;
-    inst->unk_0e = g_StaticTable[index].room;
+    inst->room = g_StaticTable[index].room;
     Model_SetColor(inst, a->colour);
     StaticActor_Matrix(g_StaticTable[index].model, a, &inst->nodes[0].node.data->local);
     if (a->type == ACTORTYPE_STATIC)
@@ -140,7 +140,7 @@ void __cdecl StaticActors_InitTable(void)
             s->flags &= ~STATICF_DRAWN;
 
         HalMatrix m;
-        long double scale = *(const f32*)&s->model->unk_3c;
+        long double scale = *(const f32*)&s->model->scale;
         f32 sz = hal_Rounded(scale * a->scale.z);
         f32 sy = hal_Rounded(scale * a->scale.y);
         f32 sx = hal_Rounded(scale * a->scale.x);
@@ -208,7 +208,7 @@ static inline void SetObjectsAlpha(ModelInst* inst, u8 alpha)
     u32 n = inst->def->skeleton->numNodes;
     for (u32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
-            ((u8*)&o->unk_14)[3] = alpha;
+            ((u8*)&o->colour)[3] = alpha;
             o->renderFlags = (o->renderFlags & keep) | set;
         }
     }
@@ -243,7 +243,7 @@ void __fastcall Model_SetColor(ModelInst* inst, u8* color)
     for (u32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
             o->renderFlags = (o->renderFlags & keep) | set;
-            o->unk_14 = *(const u32*)color;
+            o->colour = *(const u32*)color;
         }
     }
 }
@@ -253,7 +253,7 @@ static inline void DrawSlot(ModelView* views, StaticSlot* slot, u32 mask)
 {
     Model_Link(views, slot->inst, mask, 3);
     ModelInst* inst = slot->inst;
-    if (inst->unk_0a != 0)
+    if (inst->glowSlot != 0)
         ModelGlow_Draw(views, inst);
 }
 
@@ -773,7 +773,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         const ModelDef* def = s->model;
         const f32* min = &def->boxLow.x;
         const f32* max = &def->boxHigh.x;
-        long double k = *(const f32*)&def->unk_3c;
+        long double k = *(const f32*)&def->scale;
         const f32* scale = &a->scale.x;
         f32 sizes[3];
         for (s32 i = 0; i < 3; i++) {
@@ -824,7 +824,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 Sfx_PlayAt(&s->pos, 0x7b);
                 break;
             }
-            if (Unk_4E63A0_InSet(a))
+            if (ActorSet_Has(a))
                 Cutscene_StartIntro(a);
         }
         if (s->model->scrollSet == 2)

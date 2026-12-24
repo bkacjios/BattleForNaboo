@@ -46,7 +46,7 @@ void __fastcall gsys_QueueKeyChar(u32 ch, u16 scan, u8 released)
         GsysKeyChar* e = &g_KeyCharQueue[g_KeyCharCount];
         e->ch = ch;
         e->scan = scan;
-        e->unk_06[0] = released;
+        e->released[0] = released;
         g_KeyCharCount++;
     }
     LeaveCriticalSection(&g_KeyCharCS);

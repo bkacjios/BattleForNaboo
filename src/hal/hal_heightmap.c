@@ -99,7 +99,7 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
         dl = hal_EmitSurface(dl, hm->material, obj->flags, 0);
 
     if (hm->flags & HALHM_CELLS) {
-        if (hm->flags & HALHM_DETAIL) {
+        if (hm->flags & HALHM_MOVE) {
             const s16 (*lastA)[4] = NULL;
             const s16 (*lastB)[4] = NULL;
             const HalPointState* lastState = NULL;

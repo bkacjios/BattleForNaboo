@@ -1220,7 +1220,7 @@ u8 modern_RenderFrame(u8* dl)
             p += sizeof(DLCmdPointer);
             break;
         case DLOP_POINT_STATE:
-            g_d3dUnk59e848 = PTR;
+            g_d3dPointState = PTR;
             p += sizeof(DLCmdPointer);
             break;
         case DLOP_FORCE_UNLIT:

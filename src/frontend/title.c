@@ -14,7 +14,7 @@
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
-RE_FUNC(0x0040D8E0, void, __fastcall, hal_MaterialClearFlag30, (u16 material));
+RE_FUNC(0x0040D8E0, void, __fastcall, hal_MaterialClearColourKey, (u16 material));
 RE_FUNC(0x004B48E0, u8, __cdecl, Options_Run, (void));                  // nonzero: on to the game
 RE_FUNC(0x004BB0E0, u8, __cdecl, SelectGame_Run, (void));               // 0: back
 RE_FUNC(0x004BDCE0, u8, __fastcall, SelectLevel_Run, (u8 level));       // 0: back
@@ -453,7 +453,7 @@ void __cdecl Title_InitPictures(void)
     }
     tiles[13] = tiles[12] = tiles[11] |= 0x8000;
     for (u32 i = 0; i < 17; i++)
-        hal_MaterialClearFlag30(tiles[i] & 0x3fff);
+        hal_MaterialClearColourKey(tiles[i] & 0x3fff);
 }
 RE_HOOK(0x004B20B0, Title_InitPictures);
 

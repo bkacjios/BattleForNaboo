@@ -150,9 +150,9 @@ static void RunApp(MSG* msg)
     gsys_LogLine("GSYS input system initialized.");
 
     const AppSoundConfig* sound = &g_AppDesc->sound;
-    if (sound->enabled) {
+    if (sound->numVoices) {
         g_SoundInitialized = 1;
-        if (snd_Init(sound->sampleRate, sound->enabled, sound->voices, sound->channels, 1, sound->unk_08, sound->qualityFlags, g_hMainWnd) != 0) {
+        if (snd_Init(sound->sampleRate, sound->numVoices, sound->musicVoices, sound->sfxVoices, 1, sound->auxEnable, sound->qualityFlags, g_hMainWnd) != 0) {
             gsys_FatalError("Could not initialize SAL/MOSysFX.");
             goto shutdownInput;
         }
@@ -173,8 +173,8 @@ static void RunApp(MSG* msg)
         goto shutdownInput;     // Quirk: without snd_Quit.
     }
     gsys_LogLine("DirectDraw initialized.");
-    if (!hal_Init(g_AppDesc->video.width, g_AppDesc->video.height, g_AppDesc->video.bpp, g_AppDesc->hal.unk_08, g_AppDesc->hal.unk_0a, 0,
-                  g_AppDesc->video.unk_09, driver, g_AppDesc->hal.unk_00, DDrawDevice())) {
+    if (!hal_Init(g_AppDesc->video.width, g_AppDesc->video.height, g_AppDesc->video.bpp, g_AppDesc->hal.borderTop, g_AppDesc->hal.borderBottom, 0,
+                  g_AppDesc->video.unk_09, driver, g_AppDesc->hal.vsync, DDrawDevice())) {
         ddraw_Shutdown();
         gsys_FatalError("Could not initialize HAL.");
         goto quitSound;

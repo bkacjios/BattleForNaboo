@@ -8,18 +8,18 @@
 typedef struct HudSprite {
     struct HudSprite* next; // +00
     u16 count;              // +04 quads
-    u16 unk_06;
+    u16 rows;
     u16* indices;           // +08
     s16 (* verts)[2];        // +0c x, y of each quad
     u32 flags;              // +10
     f32 x;                  // +14
     f32 y;                  // +18
-    u32 unk_1c;
+    u32 depth;
     f32 scaleX;             // +20
     f32 scaleY;             // +24
     u8 color[3];            // +28
     u8 alpha;               // +2b
-    u8 unk_2c[0x10];
+    u8 cornerRgba[0x10];
 } HudSprite;                // 0x3c
 RE_CHECK_LAYOUT32(sizeof(HudSprite) == 0x3c, "HudSprite");
 
@@ -119,7 +119,7 @@ typedef struct Hud {
     f32 open;               // +41c
     f32 spin;               // +420
     u8 unk_424[0x54];
-    f32 unk_478;            // +478 height of the first page without objectives
+    f32 firstPageHeight;            // +478 height of the first page without objectives
     u8 unk_47c[0x368];
     u16 savedButtons[3];    // +7e4
     u8 unk_7ea[6];
@@ -137,16 +137,16 @@ typedef struct Hud {
     f32 unk_808;
     MenuLine* lines;         // +80c [16]
     f32 radarAlignment;     // +810
-    u8 unk_814;             // weapon icon, chosen by the craft
-    u8 unk_815;             // and its colour
-    u8 unk_816;             // a random bit, never read here
+    u8 weaponIconIndex;             // weapon icon, chosen by the craft
+    u8 weaponColour;             // and its colour
+    u8 wipeBit;             // a random bit, never read here
     u8 unk_817;
 } Hud;
 RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, sprites) == 0x44, "Hud");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, player) == 0x3ec, "Hud");
 RE_CHECK_LAYOUT32(sizeof(Hud) == 0x818, "Hud");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, savedButtons) == 0x7e4, "Hud");
-RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, unk_814) == 0x814, "Hud");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, weaponIconIndex) == 0x814, "Hud");
 
 void __thiscall Hud_ScaleSprite(HudSprite* sprite, f32 scale);
 u8 __fastcall Hud_AddShadow(HudSprite* sprite, HudSprite* shadow, u32 unused);

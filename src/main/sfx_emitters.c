@@ -348,7 +348,7 @@ s32 __fastcall Sfx_JetHandler(GameObj* obj, s32 msg, void* data)
         fx->b.frame.pos.y = hal_Rounded(rise + fx->b.frame.pos.y);
         break;
     }
-    case MSG_4:
+    case MSG_DRAW:
         if (fx->kind != 2) {
             Frame_ToMatrixScaled(&fx->instA.matrix, &fx->a.frame, &fx->scale);
             Model_Draw((ModelView*)data, (ModelInst*)&fx->instA, &fx->a.frame.pos, fx->radius, 3);
@@ -411,7 +411,7 @@ void __fastcall Sfx_SpawnThrust(u32 water, ObjId owner, const ObjBody* body, f32
         p.body = body;
         p.offset = offset;
         p.color = ramp;
-        p.unk_0c = ramp;
+        p.ramp = ramp;
         p.spread = hal_Rounded((long double)speed * 0.5f);
         p.length = length;
         p.yaw = yaw;
@@ -442,14 +442,14 @@ x87_ret __fastcall Sfx_SurfaceHeight(const GameObj* obj, const HalVec3* pos, u8 
         return pos->y;
     const ModelInst* inst = obj->inst;
     if ((const HalVec3*)obj->frame == pos)
-        return Ground_Height(pos, inst != NULL ? inst->unk_0e : 0xFFFF, NULL);
+        return Ground_Height(pos, inst != NULL ? inst->room : 0xFFFF, NULL);
 #ifdef RE_FIXES
     if (inst == NULL)
         return Ground_Height(pos, 0xFFFF, NULL);
 #endif
     // Quirk: no test for a missing model. The room found is written over the low half of the probe argument.
     u16 room = probe;
-    World_TrackRoom(inst->unk_0e, &obj->frame->pos, pos, &room, 0, 0, 1);
+    World_TrackRoom(inst->room, &obj->frame->pos, pos, &room, 0, 0, 1);
     return Ground_Height(pos, room, NULL);
 }
 RE_HOOK(0x004DAB60, Sfx_SurfaceHeight);

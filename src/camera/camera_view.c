@@ -4,9 +4,9 @@
 #include "main/frame_step.h"
 
 RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
-#define g_Unk_549E50        RE_GLOBAL(0x00549E50, HalVec3)
-#define g_Unk_549E7C        RE_GLOBAL(0x00549E7C, u8)
-#define g_ScriptVec         RE_GLOBAL(0x00549E88, HalVec3)
+#define g_GroundShift        RE_GLOBAL(0x00549E50, HalVec3)
+#define g_GroundShifts        RE_GLOBAL(0x00549E7C, u8)
+#define g_GroundShiftTo         RE_GLOBAL(0x00549E88, HalVec3)
 
 
 // Once a frame: the first player's camera, the one blended from, and the saved result with its planes.
@@ -16,7 +16,7 @@ void __stdcall Camera_Update(f32 dt)
     Camera* old = &g_Cameras[1];
     Camera* saved = &g_CamSaved[0];
     u8 started = 0;
-    if (g_Unk_548F48) {
+    if (g_FreeCamera) {
         if (cur->mode != CAMMODE_FREE) {
             Camera_Init(cur, CAMMODE_FREE, (ObjId)g_PlayerObjIds[0]);
             memcpy(cur, saved, offsetof(Camera, flags));
@@ -42,9 +42,9 @@ void __stdcall Camera_Update(f32 dt)
             const GameObj* obj = Obj_Get(old->target);
             if (obj != NULL) {
                 old->body.frame.pos = obj->frame->pos;
-                old->body.frame.pos.x = hal_Rounded((long double)old->unk_dc.x + old->body.frame.pos.x);
-                old->body.frame.pos.y = hal_Rounded((long double)old->unk_dc.y + old->body.frame.pos.y);
-                old->body.frame.pos.z = hal_Rounded((long double)old->unk_dc.z + old->body.frame.pos.z);
+                old->body.frame.pos.x = hal_Rounded((long double)old->offset.x + old->body.frame.pos.x);
+                old->body.frame.pos.y = hal_Rounded((long double)old->offset.y + old->body.frame.pos.y);
+                old->body.frame.pos.z = hal_Rounded((long double)old->offset.z + old->body.frame.pos.z);
             }
         }
         Camera_UpdateBlend(0, 0, dt);
@@ -57,11 +57,11 @@ void __stdcall Camera_Update(f32 dt)
         long double dz = (long double)prev.z;
         if (g_StartLevel == 0x14) {
             limit = 40.0f;
-            if (g_Unk_549E7C) {
-                HalVec3 q = g_Unk_549E50;
+            if (g_GroundShifts) {
+                HalVec3 q = g_GroundShift;
                 if (__builtin_fabsl((long double)q.x) < 0.10000000149011612 && __builtin_fabsl((long double)q.y) < 0.10000000149011612
                     && __builtin_fabsl((long double)q.z) < 0.10000000149011612)
-                    q = g_ScriptVec;
+                    q = g_GroundShiftTo;
                 v.x = hal_Rounded((long double)v.x - q.x);
                 v.y = hal_Rounded((long double)v.y - q.y);
                 v.z = hal_Rounded((long double)v.z - q.z);
@@ -168,9 +168,9 @@ HalView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY
         } else {
             p = Obj_Get(cam->target)->frame->pos;
         }
-        p.x = hal_Rounded((long double)p.x + cam->unk_e8.x);
-        p.y = hal_Rounded((long double)p.y + cam->unk_e8.y);
-        p.z = hal_Rounded((long double)p.z + cam->unk_e8.z);
+        p.x = hal_Rounded((long double)p.x + cam->targetOffset.x);
+        p.y = hal_Rounded((long double)p.y + cam->targetOffset.y);
+        p.z = hal_Rounded((long double)p.z + cam->targetOffset.z);
         f32 dist = hal_Rounded(Cam_Distance(&cam->body.frame.pos, &p));
         f32 height = Cam_GroundBelow(&cam->body.frame.pos);
         Frame_ToMatrix(&m, &cam->body.frame, hal_Rounded((long double)g_Gravity * 4.0f));
@@ -189,7 +189,7 @@ HalView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY
     view->height = (s16)h;
     if (g_StartLevel == 0x14) {
         s32 height = (s16)g_AppDescriptor.video.height;
-        view->fovDeg = hal_Rounded((long double)height * cam->fov / (s32)(height + g_AppDescriptor.hal.unk_08 * 2));
+        view->fovDeg = hal_Rounded((long double)height * cam->fov / (s32)(height + g_AppDescriptor.hal.borderTop * 2));
     } else {
         view->fovDeg = cam->fov;
     }
@@ -201,8 +201,8 @@ RE_HOOK(0x0044C870, Camera_SetupView);
 // Changes the camera's speed towards target by at most maxSpeed * dt, and sets the change.
 static void Cam_Accelerate(Camera* cam, long double v, f32 dt)
 {
-    f32 step = hal_Rounded(__builtin_fabsl(v - cam->unk_134) * dt);
-    long double m = (long double)dt * cam->unk_138;
+    f32 step = hal_Rounded(__builtin_fabsl(v - cam->speed) * dt);
+    long double m = (long double)dt * cam->maxSpeed;
     if (!(m <= (long double)step))
         m = step;
 #ifdef RE_ENHANCEMENTS
@@ -211,16 +211,16 @@ static void Cam_Accelerate(Camera* cam, long double v, f32 dt)
     if (!__builtin_isgreaterequal(m, (long double)0.01f))
 #endif
         m = 0.0f;
-    if (!(v > (long double)cam->unk_134))
+    if (!(v > (long double)cam->speed))
         m = -m;
-    long double t = m + cam->unk_134;
+    long double t = m + cam->speed;
     f32 speed = hal_Rounded(t);
-    cam->unk_134 = speed;
-    cam->unk_13c = hal_Rounded(m);
+    cam->speed = speed;
+    cam->speedChange = hal_Rounded(m);
     if (!((long double)speed <= v))
-        cam->unk_134 = hal_Rounded(v);
+        cam->speed = hal_Rounded(v);
     else if (!(speed >= 0.0f))
-        cam->unk_134 = 0.0f;
+        cam->speed = 0.0f;
 }
 
 // The speed the camera wants with err still to go.
@@ -230,9 +230,9 @@ static long double Cam_WantedSpeed(const Camera* cam, long double k)
         k = 0.0f;
     else if (!(k <= 1.0L))
         k = 1.0f;
-    long double v = k * cam->unk_138;
-    if (!(v <= (long double)cam->unk_138))
-        v = cam->unk_138;
+    long double v = k * cam->maxSpeed;
+    if (!(v <= (long double)cam->maxSpeed))
+        v = cam->maxSpeed;
     return v;
 }
 
@@ -267,7 +267,7 @@ static u8 Cam_Behind(const HalVec3* d, const HalVec3* fwd)
 // Moves towards the point `wanted` away from the object. Returns the move's result, 1 if there was none.
 u8 __fastcall Camera_Follow(Camera* cam, const ObjFrame* frame, f32 wanted, f32 dt, u32 notBehind)
 {
-    cam->unk_140 = dt;
+    cam->lastDt = dt;
     HalVec3 d = Cam_Delta(&frame->pos, &cam->body.frame.pos);
     if ((u8)notBehind && Cam_Behind(&d, &frame->fwd))
         return 1;
@@ -276,8 +276,8 @@ u8 __fastcall Camera_Follow(Camera* cam, const ObjFrame* frame, f32 wanted, f32 
     if (__builtin_fabsl(err) <= 0.009999999776482582 || __builtin_isunordered(err, 0.0L))
         return r;
     Cam_Accelerate(cam, Cam_WantedSpeed(cam, __builtin_fabsl(err) * 0.03333333333333333), dt);
-    if (!(d.x == 0.0f && d.y == 0.0f && d.z == 0.0f) && __builtin_isgreaterequal(err, (long double)dt * cam->unk_134)) {
-        Cam_Rescale(&d, cam->unk_134);
+    if (!(d.x == 0.0f && d.y == 0.0f && d.z == 0.0f) && __builtin_isgreaterequal(err, (long double)dt * cam->speed)) {
+        Cam_Rescale(&d, cam->speed);
         HalVec3 move = Cam_Scaled(&d, dt);
         r = Camera_Move(cam, &move, 1);
     }
@@ -310,7 +310,7 @@ u8 __fastcall Camera_FollowRate(Camera* cam, const ObjFrame* frame, f32 lead, f3
     HalVec3 d = Cam_Delta(&at, &cam->body.frame.pos);
     if ((u8)notBehind && Cam_Behind(&d, &frame->fwd))
         return 1;
-    HalVec3* last = &cam->unk_144;
+    HalVec3* last = &cam->lastPoint;
     f32 len = hal_Rounded(hal_VecLength(&d));
     u8 r = 1;
     if (!(__builtin_fabsl((long double)len) <= 0.009999999776482582 || __builtin_isunordered(len, 0.0f))) {
@@ -323,20 +323,20 @@ u8 __fastcall Camera_FollowRate(Camera* cam, const ObjFrame* frame, f32 lead, f3
         long double dot = (long double)ez * dt * mz + (long double)ey * dt * my;
         dot += ex * dt * mx;
         long double v = dot / len * 0.7f - -(long double)len * 3.0f;
-        if (!(v <= (long double)cam->unk_138)) {
-            v = cam->unk_138;
+        if (!(v <= (long double)cam->maxSpeed)) {
+            v = cam->maxSpeed;
         } else {
-            f32 low = -cam->unk_138;
+            f32 low = -cam->maxSpeed;
             if (!__builtin_isgreaterequal(v, (long double)low))
                 v = low;
         }
-        cam->unk_134 = hal_Rounded(v);
-        if (!(v <= (long double)cam->unk_138))
-            cam->unk_134 = cam->unk_138;
+        cam->speed = hal_Rounded(v);
+        if (!(v <= (long double)cam->maxSpeed))
+            cam->speed = cam->maxSpeed;
         else if (!__builtin_isgreaterequal(v, 0.0L))
-            cam->unk_134 = 0.0f;
-        if (!(d.x == 0.0f && d.y == 0.0f && d.z == 0.0f) && cam->unk_134 != 0.0f) {
-            Cam_Rescale(&d, cam->unk_134);
+            cam->speed = 0.0f;
+        if (!(d.x == 0.0f && d.y == 0.0f && d.z == 0.0f) && cam->speed != 0.0f) {
+            Cam_Rescale(&d, cam->speed);
             HalVec3 move = Cam_Scaled(&d, dt);
             r = Camera_Move(cam, &move, 1);
         }
@@ -350,9 +350,9 @@ RE_HOOK(0x0044D180, Camera_FollowRate);
 // As Camera_Follow towards the led point, catching up first when the step is longer than the last one.
 u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind)
 {
-    if (!__builtin_isgreaterequal(cam->unk_140, 0.0001f))
-        cam->unk_140 = 0.0f;
-    if (!g_LevelHasRooms && dt > cam->unk_140 && cam->unk_140 != 0.0f) {
+    if (!__builtin_isgreaterequal(cam->lastDt, 0.0001f))
+        cam->lastDt = 0.0f;
+    if (!g_LevelHasRooms && dt > cam->lastDt && cam->lastDt != 0.0f) {
         HalVec3 at = frame->pos;
         long double x = at.x;
         if (lead != 0.0f) {
@@ -376,16 +376,16 @@ u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, 
             long double xn = x * inv;
             f32 yn = hal_Rounded((long double)y * invf);
             f32 zn = hal_Rounded((long double)z * invf);
-            f32 s = hal_Rounded(((long double)dt - cam->unk_140) * cam->unk_134);
+            f32 s = hal_Rounded(((long double)dt - cam->lastDt) * cam->speed);
             HalVec3 move;
             move.x = hal_Rounded(xn * s);
             move.y = hal_Rounded((long double)yn * s);
             move.z = hal_Rounded((long double)zn * s);
             Camera_Move(cam, &move, 1);
         }
-        dt = hal_Rounded(((long double)dt - cam->unk_140) * dt * 0.5f + cam->unk_140);
+        dt = hal_Rounded(((long double)dt - cam->lastDt) * dt * 0.5f + cam->lastDt);
     }
-    cam->unk_140 = dt;
+    cam->lastDt = dt;
     HalVec3 at = Cam_Look(cam, frame, lead);
     HalVec3 d = Cam_Delta(&at, &cam->body.frame.pos);
     if ((u8)notBehind && Cam_Behind(&d, &frame->fwd))
@@ -394,14 +394,14 @@ u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, 
     u8 r = 1;
     if (!(__builtin_fabsl((long double)len) <= 0.009999999776482582 || __builtin_isunordered(len, 0.0f))) {
         Cam_Accelerate(cam, Cam_WantedSpeed(cam, (long double)len * 0.033333335f), dt);
-        if ((long double)dt * cam->unk_134 > (long double)len && __builtin_islessgreater(dt, 0.0f))
-            cam->unk_134 = hal_Rounded((long double)len / dt);
-        Cam_Rescale(&d, cam->unk_134);
+        if ((long double)dt * cam->speed > (long double)len && __builtin_islessgreater(dt, 0.0f))
+            cam->speed = hal_Rounded((long double)len / dt);
+        Cam_Rescale(&d, cam->speed);
         HalVec3 move = Cam_Scaled(&d, dt);
         r = Camera_Move(cam, &move, 1);
         cam->body.vel = d;
     }
-    cam->unk_144 = at;
+    cam->lastPoint = at;
     return r;
 }
 RE_HOOK(0x0044D630, Camera_FollowSmooth);

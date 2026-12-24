@@ -349,11 +349,11 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
         long double k = 1.0f - ((long double)pos.y - transform->pos.y) / shadow->fadeHeight;
         if (!(k >= 0.0f))
             return;
-        ((u8*)&shadow->obj.unk_14)[3] = (u8)(s32)((long double)strength * shadow->alpha);
+        ((u8*)&shadow->obj.colour)[3] = (u8)(s32)((long double)strength * shadow->alpha);
         if (!built)
             SetMatrix(shadow, &pos, &transform->fwd, &normal);
     } else {
-        ((u8*)&shadow->obj.unk_14)[3] = (u8)(s32)((long double)strength * shadow->alpha);
+        ((u8*)&shadow->obj.colour)[3] = (u8)(s32)((long double)strength * shadow->alpha);
     }
     if (view != NULL) {
         shadow->node.next = view->lists[1];

@@ -91,7 +91,7 @@ static inline u8 StaticActor_Gone(u32 c)
 // The matrix of a static actor's model: scale, the rotations that are not 0, the position.
 static inline void StaticActor_Matrix(const ModelDef* def, const LevelActor* a, HalMatrix* m)
 {
-    long double s = *(const f32*)&def->unk_3c;
+    long double s = *(const f32*)&def->scale;
     f32 sz = hal_Rounded(s * a->scale.z);
     f32 sy = hal_Rounded(s * a->scale.y);
     f32 sx = hal_Rounded(s * a->scale.x);

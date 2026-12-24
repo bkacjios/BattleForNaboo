@@ -33,7 +33,7 @@ typedef struct GsysJoystickState {
 typedef struct GsysKeyChar {
     u32 ch;             /* +0x00 character (ToAscii result) */
     u16 scan;           /* +0x04 DirectInput scan code; 0x200 set = key released [I] */
-    u8  unk_06[2];
+    u8  released[2];
 } GsysKeyChar;
 
 typedef struct GsysKeyboardState {

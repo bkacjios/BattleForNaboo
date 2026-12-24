@@ -14,7 +14,7 @@ typedef struct ActorCondition {
     s32 count;                  /* +0x0c */
     u32 script;                 /* +0x10 offset from the actor of the script run when it is destroyed, 0 none */
     s32 value;                  /* +0x14 returned by Actor_GetValue */
-    s32 aiMode;                 /* +0x18 as in Ai_SetMode */
+    s32 side;                 /* +0x18 as in Ai_SetSide */
 } ActorCondition;
 
 // LevelActor.type: what the record makes (Actor_GetHandler), and the zones.
@@ -75,7 +75,7 @@ typedef struct LevelActor {
     u32 flags;                  /* +0x3c ACTOR_ */
     s32 value;                  /* +0x40 */
     u8 colour[4];               /* +0x44 */
-    u8 unk_48;                  /* +0x48 */
+    u8 alert;                  /* +0x48 */
     u8 unk_49[3];
     RecordRef model;            /* +0x4c its name (Actor_Model) */
     f32 range[5];               /* +0x50 distances, squared when loaded */
@@ -176,8 +176,8 @@ typedef struct LevelFile {
     LevelActor ** areas;         /* +0x34 */
     u32 numZones;               /* +0x38 */
     LevelActor ** zones;         /* +0x3c */
-    u32 num_40;                 /* +0x40 */
-    LevelZone ** table_44;              /* +0x44 */
+    u32 numVolumes;                 /* +0x40 */
+    LevelZone ** volumes;              /* +0x44 */
     u32 unk_48[2];
     u32 numById;                /* +0x50 */
     LevelActor ** byId;          /* +0x54 every record by id - 1; offsets from the file */
@@ -216,9 +216,9 @@ LevelActor *__fastcall L3d_FindByName(const char *name);
 LevelActor *__fastcall L3d_FindIn(const LevelFile *file, const char *name);
 void __fastcall L3d_GetList(const LevelFile *file, LevelPathList *out, const char *name);
 ActorCondition *__fastcall Actor_GetCondition(LevelActor *actor);
-void *__fastcall Actor_GetBlock4822E0(LevelActor *actor);
-void *__fastcall Actor_GetBlock4823A0(LevelActor *actor);
-void *__fastcall Actor_GetBlock482440(LevelActor *actor);
+void *__fastcall Actor_GetPathBlock(LevelActor *actor);
+void *__fastcall Actor_GetDodgeBlock(LevelActor *actor);
+void *__fastcall Actor_GetWeaponBlock(LevelActor *actor);
 s32 __fastcall Actor_GetValue(LevelActor *actor);
 ActorHandlerFn __fastcall Actor_GetHandler(const LevelActor *actor, u32 *outFlags, u8 *outPriority);
 u8 __fastcall Actor_CheckCondition(LevelActor *actor);

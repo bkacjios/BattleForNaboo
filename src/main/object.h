@@ -14,7 +14,7 @@ typedef enum ObjMsg {
     MSG_CREATE = 1,      // data: the parameters given to Obj_Create
     MSG_DESTROY = 2,
     MSG_UPDATE = 3,      // data: f32* seconds
-    MSG_4 = 4,           // data: the views; not for objects with OBJF_NO_MSG4
+    MSG_DRAW = 4,           // data: the views; not for objects with OBJF_NOT_DRAWN
     MSG_HIT = 5,         // data: DamageMsg*
     MSG_LOAD = 6,        // sent once to a handler, before the level starts: load the models
     MSG_NOTE = 7,        // data: AiOrderMsg*, an order of a script
@@ -29,7 +29,7 @@ enum {
     OBJF_NO_MEM    = 4,  // no block; the handler may set mem to one from gsys_malloc
     OBJF_DELETED   = 8,  // deleted as soon as it is unlocked
     OBJF_NEW       = 0x10, // created in this frame: no MSG_UPDATE yet, except from Obj_UpdateNew
-    OBJF_NO_MSG4   = 0x20,
+    OBJF_NOT_DRAWN   = 0x20,
 };
 
 typedef struct ObjFrame {
@@ -48,7 +48,7 @@ typedef struct GameObj {
     void* mem;           // the handler's variables
     ObjFrame* frame;     // often an ObjBody
     void* inst;          // model instance
-    struct AiRec* unk_10; // the variables of a computer-controlled object
+    struct AiRec* ai; // the variables of a computer-controlled object
     ObjId id;            // +14
     u16 flags;           // OBJF_
     u16 unk_1a;

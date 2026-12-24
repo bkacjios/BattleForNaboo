@@ -54,7 +54,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* inst = obj->inst;
         if (g_HasGround)
             inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->head.scale.x;
         v->scale = (f32)scale;
         if (actor->kind == PATHVEHICLE_SINF2)
             v->scale = (f32)(scale * 0.3f);
@@ -83,11 +83,11 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         Ai_UpdateRoom(v->ai);
         ModelInst* placed = obj->inst;
         Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, v->scale);
-        Unk_4E62F0_Query(obj->inst, v->colour, &v->ai->body, v->ai->actor);
+        Model_InitLighting(obj->inst, v->colour, &v->ai->body, v->ai->actor);
         const PathVehicleShadow* kind = &g_PathVehicleShadows[actor->kind];
         v->shadow = NULL;
         if (__builtin_islessgreater(kind->fadeHeight, 0.0f)
-            && !(g_LevelHasRooms && ((const ModelInst*)obj->inst)->unk_0e == 0xffff)
+            && !(g_LevelHasRooms && ((const ModelInst*)obj->inst)->room == 0xffff)
             && g_LevelHasRooms + g_HasGround != 0) {
             GroundShadow* shadow = GroundShadow_Create(kind->texture, 0,
                                                   Handler_Bits((f32)((long double)kind->length * hal_Rounded(v->radius))),
@@ -126,7 +126,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         u8 drawn;
         if (v->frameDist > 0.0f) {
             drawn = Model_DrawFrame(data, obj->inst, obj->frame, v->scale,
@@ -148,9 +148,9 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
                 long double y = (long double)pos->y - eye->y;
                 long double z = (long double)pos->z - eye->z;
                 if (!(x * x + y * y + z * z >= inst->lodDist[4]))
-                    GroundShadow_Project(data, obj->frame, v->shadow, inst->unk_0e);
+                    GroundShadow_Project(data, obj->frame, v->shadow, inst->room);
             } else {
-                GroundShadow_Project(data, obj->frame, v->shadow, inst->unk_0e);
+                GroundShadow_Project(data, obj->frame, v->shadow, inst->room);
             }
         }
         if (drawn) {
@@ -162,7 +162,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         break;
     }
     case MSG_HIT: {
-        if (g_LevelHasRooms && ((const ModelInst*)obj->inst)->unk_0e == 0xffff)
+        if (g_LevelHasRooms && ((const ModelInst*)obj->inst)->room == 0xffff)
             break;
         AiPathVehicle_DamageEffect(data);
         if (v->state != PATHV_ALIVE)
@@ -187,8 +187,8 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
             if (source != g_PlayerObjIds[i])
                 continue;
             if (!(Ai_GetHealthPercent(v->ai) >= 50.0f)) {
-                v->callout.unk_08 = 1;
-                if (!v->callout.unk_09)
+                v->callout.canReplace = 1;
+                if (!v->callout.replaced)
                     g_CalloutTime = (f32)((long double)g_CalloutGap * 0.25f + g_CalloutTime);
             }
             AiCallout_Speak(&v->callout);
@@ -324,8 +324,8 @@ void __fastcall AiPathVehicle_Init(GameObj* obj, void* unused, void* param)
     (void)unused;
     (void)param;
     AiPathVehicle* v = obj->mem;
-    ((AiRec*)obj->unk_10)->flags |= AIF_DODGES;
-    Ai_InitFromActor(obj->unk_10, AiPathVehicle_Fire, 0, 400.0f, 450.0f, 0.0f);
+    ((AiRec*)obj->ai)->flags |= AIF_DODGES;
+    Ai_InitFromActor(obj->ai, AiPathVehicle_Fire, 0, 400.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
     v->state = PATHV_ALIVE;
 }
@@ -392,7 +392,7 @@ u8 __fastcall AiPathVehicle_Update(AiPathVehicle* v, const FxUpdate* u)
     case PATHV_GOES_DOWN:
         return !AiPathVehicle_GoDown(Obj_Get(v->ai->objId), v, u->seconds);
     case PATHV_ALIVE:
-        if (g_LevelHasRooms && ((const ModelInst*)Obj_Get(v->ai->objId)->inst)->unk_0e == 0xffff)
+        if (g_LevelHasRooms && ((const ModelInst*)Obj_Get(v->ai->objId)->inst)->room == 0xffff)
             break;
         Ai_SelectTarget(v->ai, 5, 0, u->seconds);
         if (Ai_TargetInRange2(v->ai, NULL))

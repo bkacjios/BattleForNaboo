@@ -26,7 +26,7 @@ typedef struct FireworkBurstParams {
     HalVec3 scale;          // +08
     u32 seconds;            // +14 f32
     u32 size;               // +18 f32
-    f32 unk_1c;             // 5.0
+    f32 quadSize;             // 5.0
     const HalVec3* unk_20;  // not read
     const u32* colors2;     // = colors
 } FireworkBurstParams;      // 0x28

@@ -146,7 +146,7 @@ s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data)
     case MSG_DESTROY:
         gsys_free(mem->shadow);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         Shadow_Project(data, NULL, mem->shadow, 0xFFFF, 0);
         break;
     }
@@ -214,7 +214,7 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
             mem->shadow->alpha = (f32)alpha;
         break;
     }
-    case MSG_4:
+    case MSG_DRAW:
         Shadow_Project(data, NULL, mem->shadow, 0xFFFF, 0);
         break;
     }

@@ -51,6 +51,6 @@ u32 __fastcall Craft_FindAimTarget(u32 room, const ObjBody* self, HalVec3* aimPo
 void __fastcall Frame_TurnToward(ObjFrame* frame, const HalVec3* target, f32 fraction);
 s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32 coneDeg, u32* out);
 void __cdecl Laser_ResetSoundSlots(void);
-void __cdecl Weapons_ClearUnk54ccc0(void);
+void __cdecl LoopSounds_Clear(void);
 s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data);
 s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data);

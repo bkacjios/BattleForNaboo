@@ -160,7 +160,7 @@ objects:
             if (inst == NULL)
                 continue;
             if (g_LevelHasRooms && (u16)room != 0xffff) {
-                u16 r = inst->unk_0e;
+                u16 r = inst->room;
                 if (r != 0xffff && r != (u16)room && !(visible[r >> 3] & (1 << (r & 7))))
                     continue;
             }

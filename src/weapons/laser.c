@@ -97,12 +97,12 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
     } else {
         // Is something between the craft and the muzzle?
         ObjBody from;
-        from.frame.pos = owner->unk_10 != 0 ? *(const HalVec3*)Model_GetBoundingSphere((ModelInst*)owner->inst)
+        from.frame.pos = owner->ai != 0 ? *(const HalVec3*)Model_GetBoundingSphere((ModelInst*)owner->inst)
                                             : owner->frame->pos;
         from.vel.x = v->body.frame.pos.x - from.frame.pos.x;
         from.vel.y = v->body.frame.pos.y - from.frame.pos.y;
         from.vel.z = v->body.frame.pos.z - from.frame.pos.z;
-        if (Shot_Sweep(((const ModelInst*)owner->inst)->unk_0e, &from, 1.0f, obj->id, v->ownerId, g_HitList, &hitId, 0x4ff,
+        if (Shot_Sweep(((const ModelInst*)owner->inst)->room, &from, 1.0f, obj->id, v->ownerId, g_HitList, &hitId, 0x4ff,
                        &hit)) {
             Laser_Impact(obj, &hit, 1.0f);
             Obj_Delete(obj->id);
@@ -264,7 +264,7 @@ void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
         at.frame.pos = hit->pos;
         at.vel = (HalVec3){ 0.0f, g_HasGround ? -5.0f : -0.01f, 0.0f };
         const ModelInst* inst = obj->inst;
-        u16 room = inst != NULL ? inst->unk_0e : 0xffff;
+        u16 room = inst != NULL ? inst->room : 0xffff;
         Sfx_SpawnImpact(&hit->pos, &obj->frame->fwd, v->ownerId, hit->kind, room, &at);
         Sfx_PlayAt(&v->body.frame.pos, 0x39);
         return;
@@ -388,7 +388,7 @@ void __fastcall Debris_Draw(ModelView* view, LaserVars* v, u8 link)
     Vertex_Set(mesh->vertex[4], (long double)p.x - side.x, (long double)p.y - side.y, (long double)p.z - side.z);
     Vertex_Set(mesh->vertex[5], (long double)p.x + side.x, (long double)p.y + side.y, (long double)p.z + side.z);
 
-    u8* alpha = (u8*)&mesh->object.unk_14 + 3;
+    u8* alpha = (u8*)&mesh->object.colour + 3;
     *alpha = (u8)v->alpha;
     if (*alpha < 0xff)
         mesh->object.renderFlags |= 1;
@@ -410,7 +410,7 @@ s32 __fastcall Laser_Handler(GameObj* obj, s32 msg, void* data)
         break;
     case MSG_UPDATE:
         return Laser_Update(obj, v, data);
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* view = data;
         f32 half = hal_Rounded((long double)v->length * 0.5f);
         long double back = -(long double)half;

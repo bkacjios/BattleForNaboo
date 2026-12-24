@@ -148,7 +148,7 @@ void __stdcall Wheel_SetAlpha(f32 alpha)
         for (u32 i = 0; i < 2; i++) {
             HalObject* obj = &w->object[i];
             obj->renderFlags |= 0x11;
-            u8* colour = (u8*)&obj->unk_14;
+            u8* colour = (u8*)&obj->colour;
             colour[0] = colour[1] = colour[2] = 0xFF;
             colour[3] = a;
         }

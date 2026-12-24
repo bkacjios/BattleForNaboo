@@ -24,7 +24,7 @@ typedef struct MedalRequirements {
 
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
+RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetEnvMapCentre, (const HalVec3* v, f32 s));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 RE_FUNC(0x004B6650, void, __fastcall, Records_Run, (u8 a));
 RE_FUNC(0x004BDCE0, u8, __fastcall, SelectLevel_Run, (u8 level));       // 0: back
@@ -61,7 +61,7 @@ typedef struct LevelFailures {
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_CheatBits         RE_GLOBAL(0x00543082, u16)
+#define g_TechItems         RE_GLOBAL(0x00543082, u16)
 #define g_Medals            RE_ARRAY(0x00543088, u8)            // by level
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)           // the last one that is open
 #define g_SelectedLevel     RE_GLOBAL(0x005430A5, u8)
@@ -136,7 +136,7 @@ static void OpenLevels(void)
 {
     if (g_LevelComplete) {
         if (g_Stats.bonus != 0 && g_StartLevel != LEVEL_BONUS1)
-            g_CheatBits |= 1 << (g_Stats.bonus - 1);
+            g_TechItems |= 1 << (g_Stats.bonus - 1);
         if (g_StartLevel < LEVEL_LAST) {
             if (g_StartLevel == g_LastLevel)
                 g_LastLevel++;
@@ -484,7 +484,7 @@ void __cdecl Results_InitTexts(void)
     }
 
     // The values that are good enough for the next medal get their second colour. Line feeds have no character.
-    memcpy(g_Texts[LINE_VALUES]->unk_2c, g_ResultsLines[LINE_NEEDED].rgba, 4);
+    memcpy(g_Texts[LINE_VALUES]->cornerRgba, g_ResultsLines[LINE_NEEDED].rgba, 4);
     const MedalRequirements* needed = Medal_GetRequirements(g_StartLevel - 1, g_Medals[g_StartLevel] + 1);
     const u8 met = Medal_CheckRequirements(needed, &g_Stats);
     u8 row = 0;
@@ -635,7 +635,7 @@ void __fastcall Results_MoveMedals(u8 place)
     const f32 z = hal_Rounded(sinl((long double)g_MedalWobble.z * t * toRadians));
     const HalVec3 env = { hal_Rounded(x * g_MedalEnvSize.x), hal_Rounded((long double)g_MedalEnvSize.y * y),
                           hal_Rounded((long double)g_MedalEnvSize.z * z) };
-    hal_SetUnk59E858(&env, 0.04f);
+    hal_SetEnvMapCentre(&env, 0.04f);
     if (!place)
         return;
 

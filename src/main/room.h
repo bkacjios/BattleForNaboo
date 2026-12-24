@@ -30,7 +30,7 @@ typedef struct RoomDef {
     u16 firstSurface;           // +02
     u8  numSurfaces;            // +04
     u8  colour[3];              // +05
-    u8  unk_08[6];
+    u8  addColour[6];
     u16 firstVert;              // +0e
     u16 firstPortal;            // +10 in "plst", 0xffff = none
     u16 points;                 // +12 where its points start in "pnts"

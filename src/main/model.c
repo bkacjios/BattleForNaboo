@@ -266,7 +266,7 @@ static HalObject* Build_Object(PackageBuilder* b, u32 offset, bool list)
         memset(o, 0, sizeof(HalObject));
         o->flags = f->flags;
         o->renderFlags = f->renderFlags;
-        o->unk_14 = f->unk_14;
+        o->colour = f->unk_14;
         o->prims = Build_Mesh(b, f->prims);
         o->verts = Build_Data(b, f->verts);
         o->normals = Build_Data(b, f->normals);
@@ -373,9 +373,9 @@ static void Build_Models(PackageBuilder* b)
         memset(def, 0, sizeof(ModelDef));
         memcpy(def->name, f->name, sizeof def->name);
         def->radius = f->radius;
-        def->unk_3c = f->unk_3c;
+        def->scale = f->scale;
         def->flags = f->flags;
-        def->unk_46 = f->unk_46;
+        def->glowSet = f->glowSet;
         def->unk_48 = f->unk_48;
         def->refCount = f->refCount;
         def->drawCount = f->drawCount;
@@ -395,7 +395,7 @@ static void Build_Models(PackageBuilder* b)
         def->nodeNames = Build_Data(b, f->nodeNames);
         def->locators = Build_Data(b, f->locators);
         def->shapes = Build_Data(b, f->shapes);
-        def->unk_40 = Build_Data(b, f->unk_40);
+        def->anim = Build_Data(b, f->anim);
     }
 }
 
@@ -500,7 +500,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
         ModelDef* def = &pkg->models[n];
         def->flags = MODELF_SIMPLE;
         def->refCount = 1;
-        def->unk_46 = 0;
+        def->glowSet = 0;
         def->scrollSet = (flags >> 8) & 0xf;
         RELOC(def->nodeNames, base);
         RELOC(def->objectNames, base);
@@ -518,8 +518,8 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
                 RELOC(sk->nodes[i].node, base);
             if (sk->numNodes > 1 || sk->numObjects > 1)
                 def->flags &= ~MODELF_SIMPLE;
-            if (def->unk_40 != NULL) {
-                RELOC(def->unk_40, base);
+            if (def->anim != NULL) {
+                RELOC(def->anim, base);
                 Model_PrepareUnk40(def);
             }
         }
@@ -660,8 +660,8 @@ ModelInst* __fastcall Model_CreateInst(const char* name, ModelDef* def)
     inst->lodDist = g_ModelLodDist;
     inst->lod = 0;
     inst->sphereSlot = 0;
-    inst->unk_0e = 0xffff;
-    inst->unk_0a = 0;
+    inst->room = 0xffff;
+    inst->glowSlot = 0;
     inst->alpha = 0;
 
     HalObject* obj = (HalObject*)&inst->nodes[sk->numNodes];
@@ -670,7 +670,7 @@ ModelInst* __fastcall Model_CreateInst(const char* name, ModelDef* def)
         obj[i].renderFlags = 0;
         obj[i].unk_18 = 0;
         obj[i].lights = NULL;
-        obj[i].unk_14 = 0xffffffff;
+        obj[i].colour = 0xffffffff;
         hal_ClearObjectViewFlags(&obj[i]);
     }
 
@@ -715,8 +715,8 @@ ModelInst* __fastcall Model_InitSimpleInst(ModelDef* def, ModelInst* inst)
     inst->flags = INSTF_SINGLE;
     inst->lod = 0;
     inst->sphereSlot = 0;
-    inst->unk_0e = 0xffff;
-    inst->unk_0a = 0;
+    inst->room = 0xffff;
+    inst->glowSlot = 0;
     inst->alpha = 0;
     ModelInstNode* node = &inst->nodes[0];
     node->node.children = NULL;
@@ -730,7 +730,7 @@ ModelInst* __fastcall Model_InitSimpleInst(ModelDef* def, ModelInst* inst)
     obj->renderFlags = obj->source->renderFlags;
     obj->unk_18 = 0;
     obj->lights = NULL;
-    obj->unk_14 = 0xffffffff;
+    obj->colour = 0xffffffff;
     hal_ClearObjectViewFlags(obj);
     if (inst->def->scrollSet != 0)
         FxScroll_AddInst(inst->def, inst, inst->def->scrollSet);
@@ -792,8 +792,8 @@ ModelInst* __fastcall Model_CloneSingleInst(const char* name)
     inst->lodDist = g_ModelLodDist;
     inst->flags = INSTF_CLONE | INSTF_SINGLE;
 #ifdef RE_FIXES
-    inst->unk_0e = 0xffff;
-    inst->unk_0a = 0;
+    inst->room = 0xffff;
+    inst->glowSlot = 0;
     inst->alpha = 0;
 #endif
     inst->lod = 0;
@@ -1096,7 +1096,7 @@ void __thiscall Model_Fade(ModelInst* inst, f32 dist2)
     s32 numNodes = inst->def->skeleton->numNodes;
     for (s32 i = 0; i < numNodes; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
-            ((u8*)&o->unk_14)[3] = alpha;
+            ((u8*)&o->colour)[3] = alpha;
             o->renderFlags = (o->renderFlags & keep) | set;
         }
     }
@@ -1455,7 +1455,7 @@ void __fastcall Model_RelocObjects(HalObject* object, uintptr_t base, uintptr_t 
             ((u32*)object)[-1] += (u32)(base - (uintptr_t)object);
         hal_ClearObjectViewFlags(object);
         object->flags |= HALOBJ_UNLIT | HALOBJ_CACHE;
-        object->renderFlags &= ~HALOBJR_UNK800;
+        object->renderFlags &= ~HALOBJR_NO_VIEW_LIGHTS;
         if (object->next != NULL)
             RELOC(object->next, base);
         if (object->prims != NULL)

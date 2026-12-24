@@ -21,9 +21,9 @@
 #include <string.h>
 
 // The upgrades of the player's craft
-#define g_ConfigFlags    (((const u8*)&g_Players.unk_13c)[0])
-#define g_ConfigWord     g_Players.unk_13c
-#define g_ConfigByte1    (((const u8*)&g_Players.unk_13c)[1])
+#define g_ConfigFlags    (((const u8*)&g_Players.upgrades)[0])
+#define g_ConfigWord     g_Players.upgrades
+#define g_ConfigByte1    (((const u8*)&g_Players.upgrades)[1])
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
 #define g_LevelFlagCount RE_GLOBAL(0x005438CB, u8)
@@ -46,8 +46,8 @@
 #define g_LoopMode       RE_GLOBAL(0x00543858, u32)        // LOOPMODE_
 #define g_LoopRequests   RE_GLOBAL(0x00543B88, u32)
 #define g_PauseSet       RE_GLOBAL(0x00543B6C, u8)
-#define g_Unk_5438C9   RE_GLOBAL(0x005438C9, u8)
-#define g_Unk_5438CA RE_GLOBAL(0x005438CA, u8)
+#define g_ObjectiveNew   RE_GLOBAL(0x005438C9, u8)
+#define g_ObjectiveHidden RE_GLOBAL(0x005438CA, u8)
 #define g_QuitResult     RE_GLOBAL(0x005438C8, u8)
 #define g_QuitRequest    RE_GLOBAL(0x0054381E, u8)
 #define g_VirtualButtons RE_ARRAY(0x0055DBB8, u16)         // [3]
@@ -76,7 +76,7 @@ RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
 RE_FUNC(0x004C6A60, void, __cdecl, Save_StoreOptions, (void));
 RE_FUNC(0x004C6D70, void, __cdecl, Options_ApplyVolumes, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
-RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
+RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetEnvMapCentre, (const HalVec3* v, f32 s));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 
 
@@ -138,7 +138,7 @@ x87_ret __fastcall Hud_GetHealth(u32 player)
     f32 health = craft->obj->shield;
     if (!(health > 0.0f))
         return 0.0f;
-    x87_ret full = g_PlayerCraft[0]->unk_EC;
+    x87_ret full = g_PlayerCraft[0]->maxShield;
     if ((g_ConfigFlags >> 1) & 1)
         full *= (x87_ret)0.9090909f;
     return (x87_ret)health / full;
@@ -165,7 +165,7 @@ void __fastcall Hud_SetSprite(Hud* hud, u32 index, u16* indices, s16 (*verts)[2]
     f32 sx = (f32)((long double)App_GetVideoSize(0) * 0.003125f);
     long double sy = (long double)App_GetVideoSize(1) * 0.002232143f;
     s->next = NULL;
-    s->unk_06 = 1;
+    s->rows = 1;
     s->count = 1;
     s->indices = indices;
     s->verts = verts;
@@ -173,7 +173,7 @@ void __fastcall Hud_SetSprite(Hud* hud, u32 index, u16* indices, s16 (*verts)[2]
     f32 px = (s16)(s32)x;
     s->x = px;
     f32 py = (s16)(s32)y;
-    s->unk_1c = 0;
+    s->depth = 0;
     s->scaleY = scale;
     s->y = py;
     s->scaleX = scale;
@@ -248,7 +248,7 @@ RE_HOOK(0x004C9000, Hud_UpdateHealth);
 void __fastcall Hud_UpdateCharge(Hud* hud)
 {
     CraftVars* config = g_GameConfig;
-    if (config != NULL && config->unk_110 == 1) {
+    if (config != NULL && config->secondaryType == 1) {
         long double charge = Secondary_GetCharge(0);
         for (s32 i = 0; i < 3; i++) {
             s32 from = g_ChargeColours[i], to = g_ChargeColours[4 + i];
@@ -264,7 +264,7 @@ void __fastcall Hud_ChooseCraftIcons(Hud* hud)
 {
     CraftVars* config = g_GameConfig;
     u8 a = 0, b = 0;
-    switch (config->unk_110) {
+    switch (config->secondaryType) {
     case 1:
         a = 4;
         break;
@@ -302,10 +302,10 @@ void __fastcall Hud_ChooseCraftIcons(Hud* hud)
         b = 2;
         break;
     }
-    if (config != NULL && config->type == 0xB)
+    if (config != NULL && config->craftType == 0xB)
         a = 8;
-    hud->unk_814 = a;
-    hud->unk_815 = b;
+    hud->weaponIconIndex = a;
+    hud->weaponColour = b;
 }
 RE_HOOK(0x004C94D0, Hud_ChooseCraftIcons);
 
@@ -687,7 +687,7 @@ static bool WrapObjective(char* text)
 static bool ObjectiveShown(const HudMenuItem* item)
 {
     s32 i = item->text;
-    return g_LevelFlags[g_StartLevel * 4 + i] != 0 && !(g_Unk_5438CA & (1u << (i & 0x1F)));
+    return g_LevelFlags[g_StartLevel * 4 + i] != 0 && !(g_ObjectiveHidden & (1u << (i & 0x1F)));
 }
 
 typedef struct MenuLayout {
@@ -750,7 +750,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             Text_PrintLine(n, text, 1.0f, -1);
             memcpy(sprite->color, colour, 3);
             sprite->alpha = colour[3];
-            if (g_Unk_5438C9 & (1u << ((u8)item->text & 0x1F))) {
+            if (g_ObjectiveNew & (1u << ((u8)item->text & 0x1F))) {
                 sprite->color[0] = 0x46;
                 sprite->color[1] = 0xE1;
                 sprite->color[2] = 0x46;
@@ -944,7 +944,7 @@ static void DrawScreen(ModelView* views, Hud* hud)
         ModelInst* inst = models[i];
         HalMatrix* mtx = &inst->nodes[0].draw.local;
         f32 radius;
-        memcpy(&radius, &inst->def->unk_3c, 4);
+        memcpy(&radius, &inst->def->scale, 4);
         f32 s = hal_Rounded((long double)size * radius * 0.01f);
         hal_MtxSetScale(mtx, (f32)((long double)wide * radius * 0.01f), s, s);
         if (i == 0 && Model_GetLocatorFrame(inst, "p", 0, &frame, NULL, 0) == 0)
@@ -980,7 +980,7 @@ static void DrawScreen(ModelView* views, Hud* hud)
         env.x = (f32)(__builtin_sinl(t) * 0.0625f);
         env.y = (f32)(__builtin_cosl(t) * 0.0625f);
         env.z = (f32)(__builtin_sinl((long double)g_ChromePhase * 1.100000023841858) * 0.0625f);
-        hal_SetUnk59E858(&env, 1.0f);
+        hal_SetEnvMapCentre(&env, 1.0f);
     }
 }
 
@@ -1027,7 +1027,7 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
     s32 height = views->view->height;
     f32 margin = hal_Rounded((long double)height * 0.25641024f);
     if (hud->page == 0 && m.bottom == 0)
-        m.bottom = (s32)hud->unk_478;
+        m.bottom = (s32)hud->firstPageHeight;
     if (m.bottom > 0) {
         m.y -= m.bottom;
         m.top = (s32)-((long double)(height / 2) - margin);

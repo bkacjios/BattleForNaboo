@@ -37,7 +37,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
         d->emitterOn = 0;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->head.scale.x;
         d->scale = (f32)scale;
         d->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)actor->head.range;
@@ -56,7 +56,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, d->scale);
-        Unk_4E62F0_Query(obj->inst, d->colour, obj->frame, d->ai->actor);
+        Model_InitLighting(obj->inst, d->colour, obj->frame, d->ai->actor);
         break;
     }
     case MSG_DESTROY:
@@ -71,7 +71,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
         if (!AiDrone_Update(d, obj, data) || !Ai_CheckDespawn(d->ai))
             Obj_Delete(obj->id);
         break;
-    case MSG_4: {
+    case MSG_DRAW: {
         f32 far = (f32)((long double)d->scale * d->actor->farScale);
         if (!Model_DrawFrame(data, obj->inst, obj->frame, d->scale, far, 3))
             break;
@@ -159,7 +159,7 @@ void __fastcall AiDrone_Explode(AiDrone* d, GameObj* obj)
             if (id != g_PlayerObjIds[i])
                 continue;
             CraftVars* craft = g_PlayerCraft[0];
-            if ((craft->unk_120 & 4) != 4)
+            if ((craft->statusFlags & 4) != 4)
                 hit.force.y = (f32)((long double)hit.force.y - 5.0f);
             CraftObj* vars = craft->obj;
             for (s32 k = 0; k < 5; k++) {
@@ -199,7 +199,7 @@ void __fastcall AiDrone_Init(GameObj* obj, void* unused, void* param)
     d->pitch = 0.0f;
     d->yaw = 0.0f;
     d->step = 10.0f;
-    Ai_InitFromActor(obj->unk_10, AiDrone_Fire, 0, 200.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(obj->ai, AiDrone_Fire, 0, 200.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
     d->quiet = 1.0f;
     d->diving = 0;

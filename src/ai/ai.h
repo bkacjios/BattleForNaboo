@@ -213,7 +213,7 @@ typedef struct AiRec {
     } move;
     u16   moveFlags;            /* +0x1ac MOVEF_ */
     u8    moveMode;             /* +0x1ae AIMOVE_ */
-    u8    moveMode2;            /* +0x1af the last movement that was set up */
+    u8    lastMoveMode;            /* +0x1af the last movement that was set up */
     AiTarget target;            /* +0x1b0 */
     AiGun guns[2];              /* +0x1d0 */
     s32   health;               /* +0x228 with AIF_OWN_HEALTH */
@@ -221,7 +221,7 @@ typedef struct AiRec {
     LevelActor* actor;          /* +0x230 */
     ObjBody body;               /* +0x234 the object's frame */
     f32   threat;               /* +0x264 */
-    u16   mode;                 /* +0x268 SIDE_, mirrored in GameObj.flags bits 9-10 as 3 - mode */
+    u16   side;                 /* +0x268 SIDE_, mirrored in GameObj.flags bits 9-10 as 3 - mode */
     u16   unk_26a;
     struct AiSpawner* spawner;              /* +0x26c */
     u8    despawnCount;         /* +0x270 */
@@ -242,7 +242,7 @@ typedef struct AiScriptCall {
     u8 unk_09[3];
 } AiScriptCall;                 /* 0x0c */
 
-// The level actor's weapon block (Actor_GetBlock482440).
+// The level actor's weapon block (Actor_GetWeaponBlock).
 typedef struct AiWeaponDef {
     u32 targetId;               /* +0x00 fixed target actor */
     f32 coneDeg;                /* +0x04 as in Ai_InitTargeting */
@@ -328,9 +328,9 @@ u8 __fastcall Ai_InViewCone(const ObjFrame* from, const HalVec3* to, f32 range, 
 x87_ret __fastcall Ai_AngleTo(const ObjFrame* from, const HalVec3* to, HalVec3* outAxis);
 x87_ret __fastcall Ai_AngleToDist(const ObjFrame* from, const HalVec3* to, HalVec3* outAxis, f32* outDist);
 s32 __fastcall Ai_FindSameNear(ObjId* out, s32 max, GameObj* obj, f32 radius, ObjId list);
-void __fastcall Ai_SetMode(AiRec* ai, s32 mode);
-void __fastcall Obj_SetAiMode(GameObj* obj, s32 mode);
-s32 __fastcall Ai_GetMode(AiRec* ai);
+void __fastcall Ai_SetSide(AiRec* ai, s32 mode);
+void __fastcall Obj_SetSide(GameObj* obj, s32 mode);
+s32 __fastcall Ai_GetSide(AiRec* ai);
 void __fastcall Ai_InitTargeting(AiRec* ai, f32 coneDeg, f32 range, f32 coneDeg2, f32 range2);
 void __fastcall Ai_InitFromActor(AiRec* ai, AiGunCallback callback, s32 which, f32 a, f32 b, f32 cone);
 void __fastcall Ai_SetFixedTarget(AiRec* ai, s32 actorId, s32 which);
@@ -362,7 +362,7 @@ void __fastcall Ai_Wobble(AiRec* ai, ObjFrame* frame, u8 keep);
 s32 __fastcall Ai_CollectTargets(const ObjFrame* ray, ObjId list, AiRayQuery* q);
 void __fastcall Ai_SortTargets(f32* keys, u32* ids, s32 lo, s32 hi);
 s32 __fastcall Ai_FindBestTarget(AiConeQuery* q);
-s32 __fastcall Obj_GetAiMode(ObjId id);
+s32 __fastcall Obj_GetSide(ObjId id);
 u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, uintptr_t which, f32* out);
 u8 __fastcall Ai_CheckLineOfFireAhead(AiRec* ai, const ObjBody* from, f32 dist, uintptr_t which, f32* out);
 void __fastcall Ai_LeadTarget(const ObjFrame* from, const ObjBody* target, f32 shotSpeed, HalVec3* out);

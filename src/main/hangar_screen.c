@@ -31,7 +31,7 @@
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_StartDelay        RE_GLOBAL(0x00542D50, f32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
-#define g_CheatBits         RE_GLOBAL(0x00543082, u8)
+#define g_TechItems         RE_GLOBAL(0x00543082, u8)
 #define g_StatsBonus        RE_GLOBAL(0x0054381B, u8)
 #define g_LevelQuit         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
@@ -116,24 +116,24 @@ static void PrintCraftLines(u32 craft)
 {
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0053314C), Text_Get(h_CraftNames[craft], 0));       // " %s "
     Text_PrintLine(1, h_Text, 1.0f, -1);
-    const char* first = Text_Get((g_CheatBits & TECH_ADV_BLASTERS) ? 0x2E : 0x21, 0);
+    const char* first = Text_Get((g_TechItems & TECH_ADV_BLASTERS) ? 0x2E : 0x21, 0);
     const char* head = Text_Get(0x1C, 0);
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, first);                            // "%s %s"
     Text_PrintLine(2, h_Text, 1.0f, -1);
     s32 id;
     switch (g_CraftClass[craft]) {
     case 1: id = 0x22; break;
-    case 2: id = (g_CheatBits & TECH_SEEKER_MISSILES) ? 0x25 : (g_CheatBits & TECH_ADV_MISSILES) ? 0x2F : 0x24; break;
-    case 4: id = (g_CheatBits & TECH_ADV_BOMBS) ? 0x31 : 0x26; break;
-    case 5: id = (g_CheatBits & TECH_SEEKER_CLUSTER) ? 0x2A : (g_CheatBits & TECH_SEEKER_TORPEDOES) ? 0x29 : (g_CheatBits & TECH_ADV_TORPEDOES) ? 0x30 : 0x27; break;
-    case 10: id = (g_CheatBits & TECH_ADV_BOMBS) ? 0x32 : 0x2B; break;
+    case 2: id = (g_TechItems & TECH_SEEKER_MISSILES) ? 0x25 : (g_TechItems & TECH_ADV_MISSILES) ? 0x2F : 0x24; break;
+    case 4: id = (g_TechItems & TECH_ADV_BOMBS) ? 0x31 : 0x26; break;
+    case 5: id = (g_TechItems & TECH_SEEKER_CLUSTER) ? 0x2A : (g_TechItems & TECH_SEEKER_TORPEDOES) ? 0x29 : (g_TechItems & TECH_ADV_TORPEDOES) ? 0x30 : 0x27; break;
+    case 10: id = (g_TechItems & TECH_ADV_BOMBS) ? 0x32 : 0x2B; break;
     default: id = 0x2C; break;
     }
     const char* second = Text_Get(id, 0);
     head = Text_Get(0x1D, 0);
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, second);
     Text_PrintLine(3, h_Text, 1.0f, -1);
-    if ((g_CheatBits & TECH_ADV_SHIELD) && g_StatsBonus != 8)
+    if ((g_TechItems & TECH_ADV_SHIELD) && g_StatsBonus != 8)
         crt_sprintf(h_Text, (const char*)RE_ADDR(0x0051DB9C), Text_Get(0x2D, 0));                  // "%s"
     else
         crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052F214));                                     // " "
@@ -190,16 +190,16 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     h_BarHeight = 0.0f;
     f32 bar = (f32)(Screen_GetHeight() * 170 / 224);
     h_BarHeight = (f32)(((long double)Screen_GetHeight() - bar) * 0.5f);
-    Unk_4E6630_Set(h_BarHeight);
+    Cutscene_SetBars(h_BarHeight);
     Input_ClearQueue();
     Input_Poll();
     h_HeldSelect = (Input_Buttons(0) & MENU_CONFIRM) != 0;
     h_HeldBack = (Input_Buttons(0) & MENU_CANCEL) != 0;
-    Unk_4E8E30_SaveSettings();
+    Craft_SaveSettings();
     Secondary_StopAll();
     Text_CreateLines(5, h_Lines);
     Text_PrintLine(0, Text_Get(0x41, 0), 1.0f, -1);
-    PrintCraftLines(g_GameConfig->type);
+    PrintCraftLines(g_GameConfig->craftType);
     h_TurnTotal = 1.0f;
     sndVolume2(0, 500, 0xFE);
     Speech_FadeOut();
@@ -247,8 +247,8 @@ void __cdecl Hangar_Close(void)
     g_LoopFlags &= ~(LOOP_PAUSED | LOOP_HANGAR | LOOP_HANGAR_START);
     h_Current = 0;
     h_BarHeight = 0.0f;
-    Unk_4E6630_Set(0.0f);
-    Unk_4E8EA0_RestoreSettings();
+    Cutscene_SetBars(0.0f);
+    Craft_RestoreSettings();
     Text_FreeLines();
     Song_EndJingle();
     if (!(u8)GameLoop_IsEnding()) {
@@ -451,7 +451,7 @@ void __fastcall Hangar_Update(const f32* dt)
         Turn(h, *dt);
     else
         Choose(h);
-    Unk_4E9920_Announce(*dt);
+    Hangar_Announce(*dt);
     long double pulse = (long double)*dt * 0.5f + h->pulse;
     h->pulse = (f32)pulse;
     if (!(pulse < 1.0f))
@@ -641,7 +641,7 @@ static ModelInst* LoadModel(const char* name)
     Actor_LoadCraftModel(name);
     ModelInst* inst = Model_CreateInst(name, NULL);
     Frame_ToMatrix(&inst->nodes[0].node.data->local, &h_ViewFrame,
-                   (f32)((long double)*(const f32*)&inst->def->unk_3c * 0.01));
+                   (f32)((long double)*(const f32*)&inst->def->scale * 0.01));
     return inst;
 }
 
@@ -734,7 +734,7 @@ void __cdecl Hangar_StartDeparture(void)
                    ((long double)k_ForwardAccel * k_Duration * 0.5f + k_InitialForward) * k_Duration);
     ModelInst* inst = h->crafts[0].inst;
     h_Craft = inst;
-    f32 scale = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * 0.008f);
+    f32 scale = hal_Rounded((long double)*(const f32*)&inst->def->scale * 0.008f);
     if (h->crafts[0].craft == 0xB)
         scale = hal_Rounded((long double)scale * 0.4f);
     h_CraftScale = scale;
@@ -826,7 +826,7 @@ void __stdcall Hangar_UpdateDeparture(f32 dt)
         if (h_Trail != NULL) {
             EngineGlow_Free(h_Trail);
             h_Trail = NULL;
-            Unk_4EF480_SetFlag();
+            HangarEngines_Close();
         }
         if (Hangar_ShrinkPreview(dt)) {
             h_State = HANGAR_CHOOSE;
@@ -872,7 +872,7 @@ RE_HOOK(0x004ED190, Hangar_ShrinkPreview);
 static void DrawPreviewModel(ModelView* views, const ObjFrame* frame, ModelInst* inst)
 {
     Frame_ToMatrix(&inst->nodes[0].node.data->local, frame,
-                   (f32)((long double)*(const f32*)&inst->def->unk_3c * 0.01));
+                   (f32)((long double)*(const f32*)&inst->def->scale * 0.01));
     Model_Link(views, inst, 1, 3);
 }
 

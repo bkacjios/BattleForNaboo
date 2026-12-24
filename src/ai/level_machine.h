@@ -84,7 +84,7 @@ typedef struct AiMachine {
     f32 radius;                 // +60
     f32 scale;                  // +64
     f32 farScale;               // +68 above 0: added to the scale for the distance of the draw
-    f32 unk_6c;
+    f32 wreckTime;
     AnimState anim;             // +70
     AnimSpan spans[5];          // +a0 four of the model's and one from the level actor
     u8 colour[4];               // +f0

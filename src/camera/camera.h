@@ -44,35 +44,35 @@ typedef struct Camera {
     u8 unk_d1[3];
     u32 unk_d4;
     f32 fov;                    /* +0xd8 degrees */
-    HalVec3 unk_dc;             /* +0xdc the camera's place, seen from its object; watching: in the world's axes */
-    HalVec3 unk_e8;             /* +0xe8 the point looked at, seen from the object */
-    HalVec3 unk_f4;             /* +0xf4 chase: the place at rest; flyby: the point looked at, in the world */
-    HalVec3 unk_100;            /* +0x100 chase: faster than the craft's lowest speed */
-    HalVec3 unk_10c;            /* +0x10c chase: with the throttle open, until it has the highest speed */
-    HalVec3 unk_118;            /* +0x118 chase: faster than without throttle */
-    f32 unk_124;                /* +0x124 chase: seconds for which the last of these is kept */
-    u8 unk_128;                 /* +0x128 chase: 1 the boost view is over */
+    HalVec3 offset;             /* +0xdc the camera's place, seen from its object; watching: in the world's axes */
+    HalVec3 targetOffset;             /* +0xe8 the point looked at, seen from the object */
+    HalVec3 offsetRest;             /* +0xf4 chase: the place at rest; flyby: the point looked at, in the world */
+    HalVec3 offsetMoving;            /* +0x100 chase: faster than the craft's lowest speed */
+    HalVec3 offsetBoost;            /* +0x10c chase: with the throttle open, until it has the highest speed */
+    HalVec3 offsetFast;            /* +0x118 chase: faster than without throttle */
+    f32 offsetTime;                /* +0x124 chase: seconds for which the last of these is kept */
+    u8 boostSettled;                 /* +0x128 chase: 1 the boost view is over */
     u8 unk_129[3];
-    f32 unk_12c;                /* +0x12c degrees: chase: swing to the side; orbit: around the object */
-    f32 unk_130;                /* +0x130 chase: distance, 5.5 to 9 */
-    f32 unk_134;                /* +0x134 speed of the following moves; orbit: degrees per second */
-    f32 unk_138;                /* +0x138 its limit */
-    f32 unk_13c;                /* +0x13c its last change */
-    f32 unk_140;                /* +0x140 the last step's time */
-    HalVec3 unk_144;            /* +0x144 the point followed in the last step */
+    f32 angle;                /* +0x12c degrees: chase: swing to the side; orbit: around the object */
+    f32 distance;                /* +0x130 chase: distance, 5.5 to 9 */
+    f32 speed;                /* +0x134 speed of the following moves; orbit: degrees per second */
+    f32 maxSpeed;                /* +0x138 its limit */
+    f32 speedChange;                /* +0x13c its last change */
+    f32 lastDt;                /* +0x140 the last step's time */
+    HalVec3 lastPoint;            /* +0x144 the point followed in the last step */
     ObjId target;               /* +0x150 */
-    f32 unk_154;                /* +0x154 Camera_LevelTo: the lean it found, degrees; never read */
-    f32 unk_158;                /* +0x158 and the part of it that is taken */
-    f32 unk_15c;                /* +0x15c Camera_EaseTo: the part of the bank that is taken in a step */
+    f32 lean;                /* +0x154 Camera_LevelTo: the lean it found, degrees; never read */
+    f32 leanRate;                /* +0x158 and the part of it that is taken */
+    f32 bankRate;                /* +0x15c Camera_EaseTo: the part of the bank that is taken in a step */
     f32 radius;                 /* +0x160 */
-    f32 unk_164;                /* +0x164 chase: seconds without a free way */
-    f32 unk_168;                /* +0x168 chase: scale of the distance, by craft */
-    f32 unk_16c;                /* +0x16c chase: seconds until the look point has its full distance */
-    f32 unk_170;                /* +0x170 chase: seconds behind the craft, up to lookDuration */
+    f32 blockedTimer;                /* +0x164 chase: seconds without a free way */
+    f32 distanceScale;                /* +0x168 chase: scale of the distance, by craft */
+    f32 lookDuration;                /* +0x16c chase: seconds until the look point has its full distance */
+    f32 lookTimer;                /* +0x170 chase: seconds behind the craft, up to lookDuration */
     u16 room;                   /* +0x174 */
     u16 unk_176;
-    f32 unk_178;                /* +0x178 how solid the player's craft is drawn, 0-1 */
-    const GsysJoystickState* unk_17c; /* +0x17c the first joystick */
+    f32 craftFade;                /* +0x178 how solid the player's craft is drawn, 0-1 */
+    const GsysJoystickState* joystick; /* +0x17c the first joystick */
     void * update;               /* +0x180 CameraUpdateFn */
     void * init;                 /* +0x184 CameraInitFn, one per mode */
 } Camera;                       /* 0x188 */
@@ -90,13 +90,13 @@ typedef struct CameraBlend {
 // The mode's offsets, 0x50 bytes each.
 typedef struct CameraOffsets {
     u32 unk_00;
-    HalVec3 unk_04;             /* +0x04 Camera +0xdc */
-    HalVec3 unk_10;             /* +0x10 Camera +0xe8 */
-    HalVec3 unk_1c;             /* +0x1c Camera +0xf4 */
-    HalVec3 unk_28;             /* +0x28 Camera +0x100 */
-    HalVec3 unk_34;             /* +0x34 Camera +0x10c */
-    HalVec3 unk_40;             /* +0x40 Camera +0x118 */
-    f32 unk_4c;                 /* +0x4c the limit of the camera's speed */
+    HalVec3 offset;             /* +0x04 Camera +0xdc */
+    HalVec3 targetOffset;             /* +0x10 Camera +0xe8 */
+    HalVec3 offsetRest;             /* +0x1c Camera +0xf4 */
+    HalVec3 offsetMoving;             /* +0x28 Camera +0x100 */
+    HalVec3 offsetBoost;             /* +0x34 Camera +0x10c */
+    HalVec3 offsetFast;             /* +0x40 Camera +0x118 */
+    f32 maxSpeed;                 /* +0x4c the limit of the camera's speed */
 } CameraOffsets;
 RE_LAYOUT(CameraOffsets, 0x50);
 
@@ -105,23 +105,23 @@ RE_VAR(0x00548928, Camera[4], g_Cameras);       // [player * 2 + slot]: the curr
 
 // The modes' setup functions (Camera.init).
 void __fastcall Camera_InitDefault(Camera *cam);
-void __fastcall Camera_InitMode1(Camera *cam);
-void __fastcall Camera_InitMode2(Camera *cam);
-void __fastcall Camera_InitMode3(Camera *cam);
-void __fastcall Camera_InitMode4(Camera *cam);
-void __fastcall Camera_InitMode5(Camera *cam);
-void __fastcall Camera_InitMode7(Camera *cam);
-void __fastcall Camera_InitMode8(Camera *cam);
-void __fastcall Camera_InitMode9(Camera *cam);
-void __fastcall Camera_InitMode10(Camera *cam);
-void __fastcall Camera_InitMode11(Camera *cam);
-void __fastcall Camera_InitMode12(Camera *cam);
+void __fastcall Camera_InitChase(Camera *cam);
+void __fastcall Camera_InitChaseNear(Camera *cam);
+void __fastcall Camera_InitChaseFar(Camera *cam);
+void __fastcall Camera_InitOverhead(Camera *cam);
+void __fastcall Camera_InitFixed(Camera *cam);
+void __fastcall Camera_InitCockpit(Camera *cam);
+void __fastcall Camera_InitFlyby(Camera *cam);
+void __fastcall Camera_InitBehind(Camera *cam);
+void __fastcall Camera_InitTarget(Camera *cam);
+void __fastcall Camera_InitOrbit(Camera *cam);
+void __fastcall Camera_InitWatch(Camera *cam);
 
 void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3 *pos);
 void __fastcall Camera_SetForward(u32 player, u32 slot, const HalVec3 *fwd);
 void __fastcall Camera_SetUp(u32 player, u32 slot, const HalVec3 *up);
 void __fastcall Camera_SetFov(u32 player, u32 slot, f32 fov);
-void __fastcall Camera_SetOffsetE8(u32 player, u32 slot, const HalVec3 *v);
+void __fastcall Camera_SetTargetOffset(u32 player, u32 slot, const HalVec3 *v);
 void __fastcall Camera_LoadOffsets(Camera *cam, u32 craft);
 void __fastcall Camera_StopBlend(u32 player);
 void __fastcall Camera_FindRoom(Camera *cam);
@@ -140,8 +140,8 @@ void __fastcall Camera_LiftCorners(u32 player, Camera *cam);
 u8 __fastcall Camera_CanMove(const Camera *cam, const HalVec3 *move);
 u8 __fastcall Camera_Move(Camera *cam, const HalVec3 *move, u8 apply);
 u8 __fastcall Camera_SeesTarget(Camera *cam);
-x87_ret __fastcall Camera_Get178(u32 player);
-u8 __fastcall Camera_Unk44BED0(u32 player);
+x87_ret __fastcall Camera_GetCraftFade(u32 player);
+u8 __fastcall Camera_ShowsCraft(u32 player);
 void __cdecl Camera_ClearAll(void);
 void __cdecl Camera_Nop(void);
 void __fastcall Camera_UpdatePlanes(Camera *cam, u32 unused, u32 unused2);

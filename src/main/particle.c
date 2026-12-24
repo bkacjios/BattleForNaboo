@@ -126,9 +126,9 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         e = gsys_malloc(sizeof(ParticleEmitter), 0);
         obj->mem = e;
         e->p = *(const ParticleParams*)data;
-        e->unk_90 = &e->object;
-        e->unk_8c = NULL;
-        e->unk_88 = NULL;
+        e->data = &e->object;
+        e->children = NULL;
+        e->prev = NULL;
         e->next = NULL;
         e->object = &e->obj;
         e->particles = NO_PARTICLE;
@@ -168,7 +168,7 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         e->time = (f32)((double)seconds + e->time);
         break;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         FxView* view = data;
         HalVec3 move = {0.0f, 0.0f, 0.0f};
         if (e->parent != 0xFFFF && e->time > 0.0f) {
@@ -485,7 +485,7 @@ void __fastcall Particle_UpdateList(ParticleEmitter* e, const HalVec3* move, f32
                     f32 seconds;
                     FxView* view;
                 } params = {e, p, seconds, view};
-                msg_SendToList(p->child, MSG_4, &params);
+                msg_SendToList(p->child, MSG_DRAW, &params);
             }
             continue;
         }

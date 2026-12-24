@@ -178,8 +178,8 @@ void __fastcall Camera_LevelTo(Camera* cam, ObjFrame* f, const ObjFrame* to, f32
         Frame_ToMatrix(&m1, &want, 1.0f);
         q0 = q;
         hal_QuatFromMtx(&m1, &q1);
-        cam->unk_154 = lean;
-        hal_QuatSlerp(&q0, &q1, cam->unk_158, &q);
+        cam->lean = lean;
+        hal_QuatSlerp(&q0, &q1, cam->leanRate, &q);
     }
     hal_QuatToMtx(&q, &m);
     Cam_SetFromMtx(f, &m);
@@ -269,9 +269,9 @@ void __fastcall Camera_EaseTo(Camera* cam, const ObjFrame* to, u32 limit)
                     ang = -ang;
                 if ((u8)limit)
 #ifdef RE_ENHANCEMENTS
-                    ang *= Frame_Blend(cam->unk_15c, g_FrameSteps);
+                    ang *= Frame_Blend(cam->bankRate, g_FrameSteps);
 #else
-                    ang = hal_Rounded((long double)ang * cam->unk_15c);
+                    ang = hal_Rounded((long double)ang * cam->bankRate);
 #endif
                 if (__builtin_fabsl((long double)ang) > 0.009999999776482582) {
                     HalVec3 axis;

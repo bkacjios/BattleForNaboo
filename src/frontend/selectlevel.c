@@ -17,7 +17,7 @@
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
-RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
+RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetEnvMapCentre, (const HalVec3* v, f32 s));
 RE_FUNC(0x004C15D0, void, __cdecl, Scroller_Run, (void));
 RE_FUNC(0x004DCB40, u32, __cdecl, Random_Next, (void));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
@@ -549,6 +549,6 @@ void __cdecl SelectLevel_UpdateEnvLight(void)
     centre.x = hal_Rounded((long double)g_LevelLightRadius[0] * x);
     centre.y = hal_Rounded((long double)g_LevelLightRadius[1] * centre.y);
     centre.z = hal_Rounded((long double)g_LevelLightRadius[2] * centre.z);
-    hal_SetUnk59E858(&centre, 0.1f);
+    hal_SetEnvMapCentre(&centre, 0.1f);
 }
 RE_HOOK(0x004BF1B0, SelectLevel_UpdateEnvLight);

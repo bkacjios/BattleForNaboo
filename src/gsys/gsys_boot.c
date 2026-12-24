@@ -427,12 +427,12 @@ u8 __fastcall gsys_ChangeMode(const AppVideoMode* video, const AppHalConfig* hal
     hal_FreeAll();
     if (!gsys_FreeTempMemory())
         return 0;
-    if (!hal_SetMode(video->width, video->height, video->bpp, hal->unk_08, hal->unk_0a, 0, video->unk_09, g_halDriverType, hal->unk_00))
+    if (!hal_SetMode(video->width, video->height, video->bpp, hal->borderTop, hal->borderBottom, 0, video->unk_09, g_halDriverType, hal->vsync))
         return 0;
     hal_DebugFontInit(g_AppThreadId);
-    if (!g_SoundInitialized || !sound->enabled)
+    if (!g_SoundInitialized || !sound->numVoices)
         return 1;
-    if (snd_ChangeMode(sound->sampleRate, sound->enabled, sound->voices, sound->channels, sound->unk_08, sound->qualityFlags) != 0)
+    if (snd_ChangeMode(sound->sampleRate, sound->numVoices, sound->musicVoices, sound->sfxVoices, sound->auxEnable, sound->qualityFlags) != 0)
         return 0;
     g_AppDesc->video = *video;
     g_AppDesc->hal = *hal;

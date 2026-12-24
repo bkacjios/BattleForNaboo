@@ -60,7 +60,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
         }
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->head.scale.x;
         g->scale = (f32)scale;
         g->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)actor->head.range;
@@ -92,7 +92,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
             g->ai->flags &= ~(u32)AIF_ENEMY_SHOTS;
         ModelInst* placed = obj->inst;
         Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, g->scale);
-        Unk_4E62F0_Query(obj->inst, g->colour, obj->frame, g->ai->actor);
+        Model_InitLighting(obj->inst, g->colour, obj->frame, g->ai->actor);
         break;
     }
     case MSG_DESTROY:
@@ -105,7 +105,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
         if (!AiGunMount_Update(g, obj, data) || !Ai_CheckDespawn(g->ai))
             Obj_Delete(obj->id);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         if (Model_Draw(data, obj->inst, NULL, g->radius, 3)) {
             Model_UpdateLights(obj->inst, 0);
             if (!g->fixed && g->kind != AIGUN_QUAD) {
@@ -174,7 +174,7 @@ void __fastcall AiGunMount_Init(GameObj* obj, void* unused, void* param)
     g->lastYaw = 0.0f;
     g->still = 0.0f;
     g->emitterOn = 0;
-    AiRec* ai = obj->unk_10;
+    AiRec* ai = obj->ai;
     if (Ai_GetHealth(ai) <= 0) {
         g->state = GUN_WRECK;
         Model_ShowShadow(obj->inst);
@@ -204,7 +204,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
         u32 shot = Ai_FireWeapon(g->ai, 0xa, &muzzle, &g_GunMissileSize, 1, 60.0f);
         GunShotMsg msg;
         memset(&msg, 0, sizeof msg);
-        msg.target = Ai_GetTargetId(obj->unk_10);
+        msg.target = Ai_GetTargetId(obj->ai);
         msg.unk_08 = 1.0f / 15.0f;
         msg.unk_14 = -1.0f;
         msg.unk_18 = 2;
@@ -318,7 +318,7 @@ u8 __fastcall AiGunMount_Update(AiMountedGun* g, GameObj* obj, const FxUpdate* u
         g->state = GUN_WRECK;
         List_Remove(g_HitList[0], obj);
         const ModelInst* inst = obj->inst;
-        u32 room = inst != NULL ? inst->unk_0e : 0xffff;
+        u32 room = inst != NULL ? inst->room : 0xffff;
         Sfx_SpawnDebrisCluster(&at, 4, (f32)((long double)radius * 0.05f), 7, 2.0f, 1.0f, 2.0f, 1.0f, 1.0f, 0.7f,
                                7.0f, 8.0f, 5, 0x23, room);
         Model_ShowShadow(obj->inst);

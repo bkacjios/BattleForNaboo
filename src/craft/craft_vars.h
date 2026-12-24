@@ -129,12 +129,12 @@ typedef struct CraftObj {
     f32 minPitch;               /* +0x338 */
     f32 fade;                   /* +0x33c */
     u32 view;                   /* +0x340 the camera mode the player chose */
-    f32 unk_344;                /* +0x344 seconds, runs down */
+    f32 invertedTime;                /* +0x344 seconds, runs down */
     ObjBody door;               /* +0x348 the place in the hangar's door */
     u32 hangar;                 /* +0x378 */
     u8 doorSide;                /* +0x37c which of the two */
-    u8 unk_37d;
-    u8 unk_37e;
+    u8 hangarOther;
+    u8 hangarChoice;
     u8 unk_37f;
     f32 grip;                   /* +0x380 0..1, for one frame */
     f32 turnBackTime;           /* +0x384 */
@@ -144,7 +144,7 @@ typedef struct CraftObj {
     f32 recoilTime;             /* +0x398 */
     f32 recoil;                 /* +0x39c how far the guns slide */
     f32 fallHeight;             /* +0x3a0 where a fall began */
-    f32 unk_3a4;                /* +0x3a4 seconds */
+    f32 startDelay;                /* +0x3a4 seconds */
     f32 coastTime;              /* +0x3a8 */
     f32 straightTime;           /* +0x3ac */
     u8 unk_3b0[4];
@@ -176,67 +176,67 @@ typedef struct CraftVars {
     f32 mountWeight[4];         /* +0x58 */
     s32 numMounts;              /* +0x68 */
     CraftObj* obj;          /* +0x6c */
-    f32 unk_70;                 /* the lowest speed */
-    f32 unk_74;                 /* the highest */
-    f32 unk_78;                 /* without throttle */
+    f32 minSpeed;                 /* the lowest speed */
+    f32 maxSpeed;                 /* the highest */
+    f32 cruiseSpeed;                 /* without throttle */
     f32 unk_7C;
-    f32 unk_80;
-    f32 unk_84;
-    f32 unk_88;
-    f32 unk_8C;
-    f32 unk_90;
-    f32 unk_94;
-    f32 unk_98;
-    f32 unk_9C;
-    f32 unk_A0;
+    f32 coastGrip;
+    f32 throttleGrip;
+    f32 accelStep;
+    f32 coastStep;
+    f32 brakeStep;
+    f32 yawRate;
+    f32 minPitch;
+    f32 maxPitch;
+    f32 pitchRate;
     f32 unk_A4;
-    f32 unk_A8;
-    f32 unk_AC;
-    f32 unk_B0;
-    f32 unk_B4;
-    f32 unk_B8;
+    f32 pitchDeadAngle;
+    f32 invertedPitchGain;
+    f32 minRoll;
+    f32 maxRoll;
+    f32 rollRate;
     f32 unk_BC;
-    f32 unk_C0;
-    f32 unk_C4;
-    f32 unk_C8;
-    f32 unk_CC;
-    f32 unk_D0;
-    f32 unk_D4;
-    f32 unk_D8;
-    f32 unk_DC;
-    f32 unk_E0;
-    f32 unk_E4;
-    u16 unk_E8;                 /* +0xe8 the most ammunition */
+    f32 rollDeadAngle;
+    f32 rollAgainstGain;
+    f32 yawAgainstGain;
+    f32 steepPitch;
+    f32 maxBank;
+    f32 minBank;
+    f32 bankSpeed;
+    f32 turretLimit;
+    f32 turretSpeed;
+    f32 refireDelay;
+    u16 maxAmmo;                 /* +0xe8 the most ammunition */
     u16 unk_EA;
-    f32 unk_EC;                 /* the full shield */
-    f32 unk_F0;                 /* what it gains in a second */
-    f32 unk_F4;                 /* the height it rides at */
-    f32 unk_F8;
-    f32 unk_FC;
+    f32 maxShield;                 /* the full shield */
+    f32 shieldRegen;                 /* what it gains in a second */
+    f32 hoverHeight;                 /* the height it rides at */
+    f32 minHeight;
+    f32 nearGroundHeight;
     f32 unk_100;
-    f32 unk_104;
-    f32 unk_108;
-    f32 unk_10C;                /* +0x10c seconds a dead craft still has */
-    s32 unk_110;                /* SECONDARY_ */
+    f32 hoverSpring;
+    f32 hoverDamping;
+    f32 deadTime;                /* +0x10c seconds a dead craft still has */
+    s32 secondaryType;                /* SECONDARY_ */
     s32 unk_114;
-    s32 type;                   /* +0x118 CRAFT_ */
+    s32 craftType;                   /* +0x118 CRAFT_ */
     void (__fastcall* tune)(struct CraftVars* cv); /* +0x11c a CraftTuning_ function */
-    u32 unk_120;                /* +0x120 CRAFTST_ */
+    u32 statusFlags;                /* +0x120 CRAFTST_ */
 } CraftVars;                    /* 0x124 */
 RE_LAYOUT32(CraftVars, 0x124);
-RE_CHECK_LAYOUT32(offsetof(CraftVars, unk_120) == 0x120, "CraftVars");
+RE_CHECK_LAYOUT32(offsetof(CraftVars, statusFlags) == 0x120, "CraftVars");
 
 void __fastcall CraftTuning_Unused(CraftVars* cv);
-void __fastcall CraftTuning_Type1(CraftVars* cv);
-void __fastcall CraftTuning_Type2(CraftVars* cv);
-void __fastcall CraftTuning_Type2B(CraftVars* cv);
-void __fastcall CraftTuning_Type3(CraftVars* cv);
-void __fastcall CraftTuning_Type3B(CraftVars* cv);
-void __fastcall CraftTuning_Type4(CraftVars* cv);
-void __fastcall CraftTuning_Type5(CraftVars* cv);
-void __fastcall CraftTuning_Type6(CraftVars* cv);
-void __fastcall CraftTuning_Type7(CraftVars* cv);
-void __fastcall CraftTuning_Type8(CraftVars* cv);
-void __fastcall CraftTuning_Type9(CraftVars* cv);
-void __fastcall CraftTuning_Type10(CraftVars* cv);
-void __fastcall CraftTuning_Type11(CraftVars* cv);
+void __fastcall CraftTuning_Stap(CraftVars* cv);
+void __fastcall CraftTuning_Gian(CraftVars* cv);
+void __fastcall CraftTuning_GianOutside(CraftVars* cv);
+void __fastcall CraftTuning_Flash(CraftVars* cv);
+void __fastcall CraftTuning_FlashOutside(CraftVars* cv);
+void __fastcall CraftTuning_Naboo(CraftVars* cv);
+void __fastcall CraftTuning_Gunboat(CraftVars* cv);
+void __fastcall CraftTuning_Cruiser(CraftVars* cv);
+void __fastcall CraftTuning_Bomber(CraftVars* cv);
+void __fastcall CraftTuning_Aat(CraftVars* cv);
+void __fastcall CraftTuning_Swamp(CraftVars* cv);
+void __fastcall CraftTuning_Royal(CraftVars* cv);
+void __fastcall CraftTuning_Infiltrator(CraftVars* cv);

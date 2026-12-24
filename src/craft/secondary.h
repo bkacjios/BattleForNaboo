@@ -33,20 +33,20 @@ typedef struct Secondary {
     u8 ammoShown;           // +002
     u8 ammo;                // +003
     u8 upgraded;            // +004
-    u8 unk_005;
-    u8 unk_006;
+    u8 showSights;
+    u8 fireOnRelease;
     u8 armed;               // +007 the button was released since the state began
     u8 level;               // +008 of the lock indicator
     u8 unk_009;
     u16 textures[10];       // +00a
     u8 unk_01e[2];
     f32 timer;              // +020 of the current state
-    f32 unk_024;            // 1.0
+    f32 alphaScale;            // 1.0
     HalBitmap hud[10];      // +028
     u32 target;             // +280 0xffff = none
     f32 lockTimer;          // +284
     u8 locked;              // +288
-    u8 unk_289;
+    u8 tapped;
     u8 unk_28a[2];
     u32 lastTarget;         // +28c
     f32 seeTimer;           // +290 how long another target than the current one was best

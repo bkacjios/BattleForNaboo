@@ -102,7 +102,7 @@ static void Craft_ToFloor(CraftObj* v, f32 floor)
     }
     HalVec3 to = v->body.frame.pos;
     to.y = hal_Rounded(lift + to.y);
-    u16* room = &v->inst->unk_0e;
+    u16* room = &v->inst->room;
     World_TrackRoom(*room, &v->body.frame.pos, &to, room, 0, 0, 1);
     v->body.frame.pos = to;
 }
@@ -205,8 +205,8 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
 
     f32 oldPitch = v->angles.x;
     v->angles.x = Angle_Wrap((long double)dt * v->turnRate.x + v->angles.x);
-    f32 pitchHi = c->unk_9C, pitchLo = c->unk_98;
-    if ((c->unk_120 & CRAFTST_GROUND) && !(__builtin_fabsl((long double)v->body.frame.fwd.y) >= 0.949999988079071)) {
+    f32 pitchHi = c->maxPitch, pitchLo = c->minPitch;
+    if ((c->statusFlags & CRAFTST_GROUND) && !(__builtin_fabsl((long double)v->body.frame.fwd.y) >= 0.949999988079071)) {
         long double tilt = Ground_Tilt(v, &v->body.frame.fwd);
         pitchHi = hal_Rounded(tilt + pitchHi);
         pitchLo = hal_Rounded(tilt + pitchLo);
@@ -220,12 +220,12 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
 
     v->angles.y = Angle_Wrap((long double)dt * v->turnRate.y + v->angles.y);
     f32 speed = 1.0f;
-    if (c->unk_120 & CRAFTST_GROUND)
-        speed = hal_Rounded((long double)v->speed / c->unk_74);
+    if (c->statusFlags & CRAFTST_GROUND)
+        speed = hal_Rounded((long double)v->speed / c->maxSpeed);
     v->angles.z = Angle_Wrap((long double)dt * v->turnRate.z + v->angles.z);
 
-    f32 rollHi = c->unk_B4, rollLo = c->unk_B0;
-    if ((c->unk_120 & CRAFTST_GROUND) && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071)) {
+    f32 rollHi = c->maxRoll, rollLo = c->minRoll;
+    if ((c->statusFlags & CRAFTST_GROUND) && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071)) {
         long double tilt = -Ground_Tilt(v, &v->right);
         rollHi = hal_Rounded(tilt + rollHi);
         rollLo = hal_Rounded(tilt + rollLo);
@@ -239,35 +239,35 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     }
 
     HalVec3* vel = &v->body.vel;
-    if ((c->unk_120 & CRAFTST_SLIDES) && !(c->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
+    if ((c->statusFlags & CRAFTST_SLIDES) && !(c->statusFlags & CRAFTST_OUT_OF_BOUNDS)) {
         long double level = __builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z);
         if (level > v->speed) {
             vel->x = hal_Rounded(vel->x / level * v->speed);
             vel->z = hal_Rounded(vel->z / level * v->speed);
         }
     } else {
-        if (vel->x > c->unk_74)
-            vel->x = c->unk_74;
-        else if (-(long double)c->unk_74 > vel->x)
-            vel->x = (f32)-(long double)c->unk_74;
-        if (!(c->unk_120 & CRAFTST_GROUND)) {
-            if (vel->y > c->unk_74)
-                vel->y = c->unk_74;
-            else if (-(long double)c->unk_74 > vel->y)
-                vel->y = (f32)-(long double)c->unk_74;
+        if (vel->x > c->maxSpeed)
+            vel->x = c->maxSpeed;
+        else if (-(long double)c->maxSpeed > vel->x)
+            vel->x = (f32)-(long double)c->maxSpeed;
+        if (!(c->statusFlags & CRAFTST_GROUND)) {
+            if (vel->y > c->maxSpeed)
+                vel->y = c->maxSpeed;
+            else if (-(long double)c->maxSpeed > vel->y)
+                vel->y = (f32)-(long double)c->maxSpeed;
         }
-        if (vel->z > c->unk_74)
-            vel->z = c->unk_74;
-        else if (-(long double)c->unk_74 > vel->z)
-            vel->z = (f32)-(long double)c->unk_74;
+        if (vel->z > c->maxSpeed)
+            vel->z = c->maxSpeed;
+        else if (-(long double)c->maxSpeed > vel->z)
+            vel->z = (f32)-(long double)c->maxSpeed;
     }
 
-    u32 flags = c->unk_120;
+    u32 flags = c->statusFlags;
     if ((g_LevelHasRooms || g_HasGround) && !(flags & CRAFTST_WATER) && !(flags & CRAFTST_ON_WATER)) {
         long double below = (long double)v->ground - v->body.frame.pos.y;
-        u8 close = (flags & CRAFTST_FLIES) ? !(below >= (long double)c->unk_F8 + 1.0f) : !(below >= c->unk_F8);
+        u8 close = (flags & CRAFTST_FLIES) ? !(below >= (long double)c->minHeight + 1.0f) : !(below >= c->minHeight);
         if (close) {
-            f32 floor = hal_Rounded((long double)v->ground - c->unk_F8);
+            f32 floor = hal_Rounded((long double)v->ground - c->minHeight);
             if ((flags & CRAFTST_GROUND) && !(flags & CRAFTST_FREE_PITCH)) {
                 if ((long double)vel->z * v->groundNormal.z + (long double)vel->y * v->groundNormal.y +
                         (long double)v->groundNormal.x * vel->x >

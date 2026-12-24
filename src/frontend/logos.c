@@ -24,7 +24,7 @@
 
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
+RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetEnvMapCentre, (const HalVec3* v, f32 s));
 RE_FUNC(0x0042C490, void, __cdecl, GameLoop_Init, (void));
 RE_FUNC(0x0042C960, void, __cdecl, GameLoop_Run, (void));
 RE_FUNC(0x0042DE10, void, __cdecl, GameLoop_Shutdown, (void));
@@ -317,7 +317,7 @@ void __cdecl Title_Logos(void)
     Level_Change(LOGO_LEVEL);
     g_LevelResGroup = gsys_RegisterResource("data");
     const HalVec3 centre = { 0.0f, 1.0f, 0.0f };
-    hal_SetUnk59E858(&centre, 4.0f);
+    hal_SetEnvMapCentre(&centre, 4.0f);
     Node_InitPool();
     Obj_InitPool();
     TexPool_Init();

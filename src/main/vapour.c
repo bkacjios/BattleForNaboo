@@ -94,7 +94,7 @@ s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
     } else if ((u16)msg == MSG_UPDATE) {
         Update(obj, m, *(const f32*)data);
-    } else if ((u16)msg == MSG_4) {
+    } else if ((u16)msg == MSG_DRAW) {
         ModelView* views = data;
         if (Model_SphereVisibleViews(views, &m->pos, 1.0f)) {
             const HalVec3* camera = &views->camera->pos;

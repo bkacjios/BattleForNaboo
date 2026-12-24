@@ -155,9 +155,9 @@ enum { FXOBJ_POINTS = HALOBJ_HEIGHTMAP | HALOBJ_NOZWRITE | HALOBJ_UNLIT | 0x2000
 // The head of an effect that draws one primitive: FxInst from its link on. A HalNode, its HalNodeData and the object.
 typedef struct FxLink {
     void* next;             // link in FxView.instances
-    void* unk_04;
-    void* unk_08;
-    HalObject** unk_0c;     // &object
+    void* prev;
+    void* children;
+    HalObject** data;     // &object
     HalObject* object;
     HalMatrix matrix;       // +14
     HalObject obj;          // +44
@@ -190,7 +190,7 @@ typedef struct GlowParams {
     const u8* color;        // +04 or NULL: from the room's light
     HalVec3 scale;          // +08
     f32 seconds;            // +14
-    f32 unk_18;             // +18
+    f32 maxWidth;             // +18
     f32 size;               // +1c
     u16 room;               // +20 0xffff: none
     u16 flags;              // +22 low four bits: the kind
@@ -219,7 +219,7 @@ typedef struct JetParams {
     const ObjBody* body;
     const HalVec3* offset;  // +04 added to the body's position, or NULL
     const u8* color;        // +08 or NULL: white
-    const u8* unk_0c;
+    const u8* ramp;
     f32 spread;             // +10 the two streams' distance from the centre
     f32 length;             // +14
     f32 yaw;                // +18 degrees, one stream each way
@@ -278,7 +278,7 @@ typedef struct QupaDef {
     const ObjBody* body;
     u32 owner;              // +04 ObjId, 0xffff: none
     u8 color[4];            // +08
-    u32 colorB;             // +0c
+    u32 pointSize;             // +0c
     f32 size;               // +10
     f32 scaleX, scaleZ, scaleY; // +14
     u16 groups;             // +20 only the low byte counts the groups
@@ -347,7 +347,7 @@ typedef struct ChunkFx {
     ModelInst* inst;        // +30
     HalVec3 axis;           // +34
     f32 spin;               // +40 degrees per second
-    f32 unk_44, unk_48;
+    f32 sinceBounce, bounce;
     f32 gravity;            // +4c
     f32 drag;               // +50
     f32 life;               // +54

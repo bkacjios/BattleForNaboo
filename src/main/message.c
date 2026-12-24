@@ -230,8 +230,8 @@ s32 __fastcall msg_SendToList(ObjId list, s32 msg, void* data)
     if (!IdValid(list))
         return 0;
     u32 skip = msg == MSG_UPDATE ? OBJF_DELETED | OBJF_NEW : OBJF_DELETED;
-    if (msg == MSG_4)
-        skip |= OBJF_NO_MSG4;
+    if (msg == MSG_DRAW)
+        skip |= OBJF_NOT_DRAWN;
     for (u16 node = list & NODE_INDEX, next; node != NODE_NIL; node = next) {
         next = Node(node)->next;
         GameObj* obj = Node(node)->obj;
@@ -308,7 +308,7 @@ ObjId __fastcall Obj_Create(void* handler, void* params, u16 flags, u8 priority)
     obj->mem = NULL;
     obj->frame = NULL;
     obj->inst = NULL;
-    obj->unk_10 = 0;
+    obj->ai = 0;
     obj->handler = handler;
     obj->flags = flags | OBJF_NEW;
     obj->numGroups = 0;
@@ -491,7 +491,7 @@ void __fastcall Obj_Move(GameObj* obj, const HalVec3* dir, f32 scale)
     pos->z = scale * dir->z + pos->z;
     if (g_LevelHasRooms && obj->inst != NULL) {
         HalVec3 to = { pos->x, pos->y - 1.0f, pos->z };
-        u16* room = &((ModelInst*)obj->inst)->unk_0e;
+        u16* room = &((ModelInst*)obj->inst)->room;
         World_TrackRoom(*room, &from, &to, room, 0, 0, 1);
     }
 }

@@ -56,7 +56,7 @@ static void Place(const HalView* view, HalBitmap* e, f32 x, f32 y, f32 sx, f32 s
 static void MarkColour(Secondary* s, HalBitmap* e)
 {
     u8 lockedFading = (s->type == SECONDARY_BOMB || s->type == SECONDARY_LOBBED_BOMB) && s->state != SECST_IDLE;
-    Secondary_LockColor(e->rgba[0], s->level, s->unk_005, s->state != SECST_IDLE, lockedFading, s->unk_024);
+    Secondary_LockColor(e->rgba[0], s->level, s->showSights, s->state != SECST_IDLE, lockedFading, s->alphaScale);
 }
 
 // The two points the sights are drawn on: 16 ahead of the craft and `scale` * 48 ahead.
@@ -75,12 +75,12 @@ static void SightPoints(const ObjBody* body, f32 scale, HalVec3* near, HalVec3* 
 // Not in secondary.h: gameloop.c calls it by address.
 void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
 {
-    u32 options = g_GameConfig->unk_120;
+    u32 options = g_GameConfig->statusFlags;
     if ((options & CRAFTST_IN_HANGAR) == CRAFTST_IN_HANGAR ||
         (options & CRAFTST_LEAVES_HANGAR) == CRAFTST_LEAVES_HANGAR || (g_LoopFlags & 0x200))
         return;
     Secondary* s = &g_Secondaries[unit & 0xFF];
-    s32 level = g_GameConfig->type;
+    s32 level = g_GameConfig->craftType;
     f32 scale = 2.0f;
     f32 sx = hal_Rounded((long double)LAYOUT_WIDTH(*viewRef) * 0.0015625f);
     f32 sy = hal_Rounded((long double)(*viewRef)->height * 0.0020833334f);
@@ -90,12 +90,12 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
         scale = 3.0f;
 
     HalVec3 p[2];
-    if (s->unk_005) {
+    if (s->showSights) {
         SightPoints(body, scale, &p[0], &p[1]);
         f32 focal = Focal(*viewRef);
         for (int i = 0; i < 2; i++)
             Project(*viewRef, focal, &p[i]);
-        if ((g_GameConfig->unk_120 & CRAFTST_GROUND) != CRAFTST_GROUND) {
+        if ((g_GameConfig->statusFlags & CRAFTST_GROUND) != CRAFTST_GROUND) {
             Place(*viewRef, &s->hud[0], p[0].x, p[0].y, sx, sy, 32.0f);
             MarkColour(s, &s->hud[0]);
             Link(*viewRef, &s->hud[0]);
@@ -116,7 +116,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
         for (int i = 0; i < 2; i++)
             Project(*viewRef, focal, &p[i]);
         Place(*viewRef, &s->hud[8], p[0].x, p[0].y, sx, sy, 32.0f);
-        s->hud[8].rgba[0][3] = (u8)(s32)((long double)s->level * s->unk_024);
+        s->hud[8].rgba[0][3] = (u8)(s32)((long double)s->level * s->alphaScale);
         Link(*viewRef, &s->hud[8]);
         Place(*viewRef, &s->hud[9], p[1].x, p[1].y, sx, sy, 16.0f);
         s->hud[9].rgba[0][3] = s->hud[8].rgba[0][3];

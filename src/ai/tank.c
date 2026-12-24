@@ -28,7 +28,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
         obj->inst = Model_CreateInst("aat", NULL);
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->scale.x;
         t->scale = (f32)scale;
         t->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)actor->range;
@@ -48,7 +48,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, t->scale);
-        Unk_4E62F0_Query(obj->inst, t->colour, &t->ai->body, NULL);
+        Model_InitLighting(obj->inst, t->colour, &t->ai->body, NULL);
         break;
     }
     case MSG_DESTROY:
@@ -68,11 +68,11 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         }
         break;
-    case MSG_4:
+    case MSG_DRAW:
         if (Model_Draw(data, obj->inst, NULL, t->radius, 3)) {
             Model_UpdateLights(obj->inst, 0);
             if (t->shadow != NULL)
-                GroundShadow_Project(data, obj->frame, t->shadow, ((const ModelInst*)obj->inst)->unk_0e);
+                GroundShadow_Project(data, obj->frame, t->shadow, ((const ModelInst*)obj->inst)->room);
         }
         break;
     case MSG_HIT: {
@@ -100,8 +100,8 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
                 body.vel.y = -5.0f;
                 body.frame.pos = centre;
                 Sfx_SpawnBurstSphere(&body.frame.pos, NULL, 1.0f, 14.0f, 1.0f, 0.2f,
-                                     ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
-                Sfx_SpawnBurstSphere(&centre, NULL, 1.3f, 14.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->unk_0e,
+                                     ((const ModelInst*)obj->inst)->room, -1.0f);
+                Sfx_SpawnBurstSphere(&centre, NULL, 1.3f, 14.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->room,
                                      -1.0f);
             }
             Explosion_Spawn(&centre, 1, 0.08f, 0, 0xffffffff);
@@ -113,7 +113,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
             body.vel.y = 0.01f;
             Sfx_PointOnRay(((const DamageMsg*)data)->hit, &centre, &body.frame.pos, 0.2f);
             if (hal_Get0x32000() > 0xa000)
-                Sfx_SpawnBurstSphere(&centre, NULL, 0.5f, 3.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->unk_0e,
+                Sfx_SpawnBurstSphere(&centre, NULL, 0.5f, 3.0f, 1.0f, 0.2f, ((const ModelInst*)obj->inst)->room,
                                      -1.0f);
         }
         break;
@@ -131,7 +131,7 @@ void __fastcall AiTank_Init(GameObj* obj, void* unused, void* param)
     t->pitch = 0.0f;
     t->yaw = 0.0f;
     t->step = 10.0f;
-    Ai_InitFromActor(obj->unk_10, AiTank_Fire, 0, 100.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(obj->ai, AiTank_Fire, 0, 100.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
     t->state = TANK_LOOKING;
 }
@@ -190,7 +190,7 @@ static void Tank_Crash(GameObj* obj)
         vel.x = (f32)(vel.x * k);
         vel.y = (f32)(vel.y * k);
         vel.z = (f32)(vel.z * k);
-        u16 room = ((const ModelInst*)obj->inst)->unk_0e;
+        u16 room = ((const ModelInst*)obj->inst)->room;
         f32 life = (f32)((long double)Random_Float() * 1.2f + 2.0f);
         f32 size = (f32)((long double)Random_Float() + 1.5f);
         long double rate = Random_Float();

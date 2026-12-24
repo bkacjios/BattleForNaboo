@@ -8,21 +8,21 @@
 RE_VAR(0x00559960, FxScrollSet[4], g_ScrollSets);
 RE_VAR_DEF(0x00559960, 0x1c0, FxScrollSet[4], g_ScrollSets);
 #define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)
-RE_VAR(0x005448EC, TexRecord*, g_Unk_5448ec);
-RE_VAR_DEF(0x005448EC, 4, TexRecord*, g_Unk_5448ec);
+RE_VAR(0x005448EC, TexRecord*, g_TexRecords);
+RE_VAR_DEF(0x005448EC, 4, TexRecord*, g_TexRecords);
 
 // The alpha of the objects' colours.
 static void SetObjectsByte17(HalObject* objects, u8 value)
 {
     for (HalObject* o = objects; o != NULL; o = o->next)
-        ((u8*)&o->unk_14)[3] = value;
+        ((u8*)&o->colour)[3] = value;
 }
 
 // The objects of the instance and those of its model.
 static void SetItemByte17(ModelInst* item, u8 value)
 {
     SetObjectsByte17(item->nodes[0].node.data->objects->source, value);
-    FxScroll_SetNodesByte17(&item->nodes[0].node, value, 1);
+    FxScroll_SetNodesAlpha(&item->nodes[0].node, value, 1);
 }
 
 // The phases of the first set, as bits.
@@ -44,7 +44,7 @@ void __fastcall FxScroll_SetAlpha(u8 alpha)
 }
 RE_HOOK(0x004DEDF0, FxScroll_SetAlpha);
 
-void __fastcall FxScroll_SetNodesByte17(HalNode* node, u8 value, u8 all)
+void __fastcall FxScroll_SetNodesAlpha(HalNode* node, u8 value, u8 all)
 {
     while (node != NULL) {
         SetObjectsByte17(node->data->objects, value);
@@ -53,7 +53,7 @@ void __fastcall FxScroll_SetNodesByte17(HalNode* node, u8 value, u8 all)
             break;
     }
 }
-RE_HOOK(0x004DEE40, FxScroll_SetNodesByte17);
+RE_HOOK(0x004DEE40, FxScroll_SetNodesAlpha);
 
 void __cdecl FxScroll_Reset(void)
 {
@@ -234,7 +234,7 @@ void __stdcall FxScroll_Update(f32 dt)
         if (set->material == 0 || set->count == 0)
             continue;
         u16 slot = g_halMaterials[set->material].texture;
-        if (g_Unk_5448ec[slot].unk_0c == 0)
+        if (g_TexRecords[slot].unk_0c == 0)
             continue;
         switch (i) {
         case 0: FxScroll_UpdateSet1(set, dt); break;
@@ -315,6 +315,6 @@ RE_FUNC(0x00505601, void*, __cdecl, crt_new, (u32 size));
 // Before WinMain: the constructor of the original's global.
 void __cdecl FxScroll_StaticInit(void)
 {
-    g_Unk_5448ec = crt_new(0x800 * sizeof(TexRecord));
+    g_TexRecords = crt_new(0x800 * sizeof(TexRecord));
 }
 RE_HOOK(0x00439A70, FxScroll_StaticInit);

@@ -31,10 +31,10 @@ void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void
         Camera_Init(&cam, CAMMODE_ORBIT, target);
         if (hit != NULL) {
             const CollideHit* h = (const CollideHit*)hit;
-            cam.unk_134 = 0.0f;
-            cam.unk_dc.x = hal_Rounded((long double)h->normal.x * 100.0f);
-            cam.unk_dc.y = hal_Rounded((long double)h->normal.y * 100.0f);
-            cam.unk_dc.z = hal_Rounded((long double)h->normal.z * 100.0f);
+            cam.speed = 0.0f;
+            cam.offset.x = hal_Rounded((long double)h->normal.x * 100.0f);
+            cam.offset.y = hal_Rounded((long double)h->normal.y * 100.0f);
+            cam.offset.z = hal_Rounded((long double)h->normal.z * 100.0f);
             ((CameraUpdateFn)cam.update)(&cam, 1, 0.0f);
         }
     } else {
@@ -42,9 +42,9 @@ void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void
         // a player's craft is circled every other time
         if (target != 0xffff && (target == g_PlayerObjIds[0] || target == g_PlayerObjIds[1])) {
             if (Random_Next() & 1)
-                cam.unk_134 = 0.0f;
+                cam.speed = 0.0f;
         } else {
-            cam.unk_134 = 0.0f;
+            cam.speed = 0.0f;
         }
     }
     Camera_BlendTo(player, &cam, 0.1f);
@@ -63,9 +63,9 @@ RE_HOOK(0x00453AB0, Camera_EndWatch);
 static void Cam_StartView(u32 player, u8 mode, ObjId target)
 {
     Camera cam;
-    g_PlayerCraft[0]->obj->unk_3a4 = 0.0f;
+    g_PlayerCraft[0]->obj->startDelay = 0.0f;
     Camera_Init(&cam, mode, target);
-    cam.unk_178 = g_Cameras[0].unk_178;
+    cam.craftFade = g_Cameras[0].craftFade;
     Camera_BlendTo(player, &cam, 2.0f);
 }
 
@@ -114,19 +114,19 @@ void __fastcall Camera_StartFlyby(u32 player, ObjId target, const ObjBody* at)
     Camera cam;
     Camera_Init(&cam, CAMMODE_FLYBY, target);
     u32 still = g_LoopFlags & 0x2000;
-    cam.unk_dc.x = 0.0f;
+    cam.offset.x = 0.0f;
     if (still) {
-        cam.unk_dc.y = -2.0f;
-        cam.unk_dc.z = 30.0f;
+        cam.offset.y = -2.0f;
+        cam.offset.z = 30.0f;
     } else if (g_StartLevel == 0xd) {
-        cam.unk_dc.y = -80.0f;
-        cam.unk_dc.z = 50.0f;
+        cam.offset.y = -80.0f;
+        cam.offset.z = 50.0f;
     } else {
-        cam.unk_dc.y = -100.0f;
-        cam.unk_dc.z = 100.0f;
+        cam.offset.y = -100.0f;
+        cam.offset.z = 100.0f;
     }
     cam.body = *at;
-    cam.unk_f4 = at->frame.pos;
+    cam.offsetRest = at->frame.pos;
     Camera_BlendTo(player, &cam, still ? 0.0f : 2.0f);
 }
 RE_HOOK(0x004547A0, Camera_StartFlyby);
@@ -146,7 +146,7 @@ u8 __fastcall Camera_IsFlybyDone(u32 player)
     if (!Cam_InMode(player, CAMMODE_FLYBY))
         return 0;
     if (g_LoopFlags & 0x2000)
-        return !(g_Cameras[player * 2].unk_134 > 0.0f);
+        return !(g_Cameras[player * 2].speed > 0.0f);
     return !Cam_Blending(0);                    // Quirk: the first player's blend
 }
 RE_HOOK(0x004549D0, Camera_IsFlybyDone);

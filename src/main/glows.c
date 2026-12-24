@@ -40,9 +40,9 @@ RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
 u8 __fastcall ModelGlow_Alloc(ModelInst* inst)
 {
     ModelDef* def = inst->def;
-    if (def->unk_46 == 0xFFFF || g_GlowSlotFreeCount == 0)
+    if (def->glowSet == 0xFFFF || g_GlowSlotFreeCount == 0)
         return 0;
-    if (def->unk_46 == 0) { // the model's set has not been looked for
+    if (def->glowSet == 0) { // the model's set has not been looked for
         ModelLocatorIter it;
         s32 n = 0;
         GlowSet* set = NULL;
@@ -65,19 +65,19 @@ u8 __fastcall ModelGlow_Alloc(ModelInst* inst)
             } while (Model_NextLocator(&it));
         }
         if (n == 0) {
-            def->unk_46 = 0xFFFF;
+            def->glowSet = 0xFFFF;
             return 0;
         }
         set->count = (u8)n;
         g_GlowSetCount++;
-        def->unk_46 = (u16)g_GlowSetCount;
+        def->glowSet = (u16)g_GlowSetCount;
     }
     u8 free = (u8)(g_GlowSlotFreeCount - 1);
     g_GlowSlotFreeCount = free;
     GlowSlot* slot = &g_GlowSlots[g_GlowSlotFree[free]];
-    slot->set = (u8)(def->unk_46 - 1);
+    slot->set = (u8)(def->glowSet - 1);
     memset(slot->frame, 0, sizeof(slot->frame));
-    inst->unk_0a = (u8)(g_GlowSlotFree[free] + 1);
+    inst->glowSlot = (u8)(g_GlowSlotFree[free] + 1);
     return 1;
 }
 RE_HOOK(0x004D5090, ModelGlow_Alloc);
@@ -85,7 +85,7 @@ RE_HOOK(0x004D5090, ModelGlow_Alloc);
 // Gives back an instance's slot and cached frames.
 void __fastcall ModelGlow_Free(ModelInst* inst)
 {
-    u8 id = inst->unk_0a;
+    u8 id = inst->glowSlot;
     if (id == 0)
         return;
     const GlowSlot* slot = &g_GlowSlots[id - 1];
@@ -93,9 +93,9 @@ void __fastcall ModelGlow_Free(ModelInst* inst)
         if (slot->frame[i] != 0)
             g_GlowFrameFree[g_GlowFrameFreeCount++] = (u16)(slot->frame[i] - 1);
     }
-    g_GlowSlotFree[g_GlowSlotFreeCount] = (u8)(inst->unk_0a - 1);
+    g_GlowSlotFree[g_GlowSlotFreeCount] = (u8)(inst->glowSlot - 1);
     g_GlowSlotFreeCount++;
-    inst->unk_0a = 0;
+    inst->glowSlot = 0;
 }
 RE_HOOK(0x004D5250, ModelGlow_Free);
 
@@ -121,7 +121,7 @@ static void UpdatePulses(f32 dt)
 void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
 {
     // Quirk: an instance without a slot uses the record before the first.
-    GlowSlot* slot = (GlowSlot*)(uintptr_t)RE_ADDR(0x00558127) + inst->unk_0a;
+    GlowSlot* slot = (GlowSlot*)(uintptr_t)RE_ADDR(0x00558127) + inst->glowSlot;
 
     if (g_GlowStamp != g_FrameCount) {
         g_GlowStamp = g_FrameCount;
@@ -134,7 +134,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         return;
     }
 #ifdef RE_FIXES
-    if (inst->unk_0a == 0)
+    if (inst->glowSlot == 0)
         return;
 #endif
 

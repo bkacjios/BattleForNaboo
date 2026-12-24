@@ -161,7 +161,7 @@ void __cdecl synthHandleVoices(void)
         // pitch as a 16.16 note
         u32 pitch = sv->detune * 0x10000 / 100 + (sv->curNote << 16);
         s32 wheel = 0x2000;
-        if (!(sv->flags & (VOICE_FLAG_20000 | VOICE_PLAYING))) {
+        if (!(sv->flags & (VOICE_KEEP_WHEEL | VOICE_PLAYING))) {
             wheel = sv->curPitchWheel;
         } else if (sv->midi != 0xff) {
             wheel = inpGetPitchBend(sv);

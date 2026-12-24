@@ -272,7 +272,7 @@ u8 __cdecl gsys_PollKeyboard(void)
     for (s32 i = 0; i < (s32)g_KeyCharCount; i++) {
         GsysKeyboardState* k = g_KeyboardStateBuf;
         k->chars[i].ch = g_KeyCharQueue[i].ch;
-        u16 rel = g_KeyCharQueue[i].unk_06[0] ? 0x200 : 0;
+        u16 rel = g_KeyCharQueue[i].released[0] ? 0x200 : 0;
         k->chars[i].scan = rel | g_KeyCharQueue[i].scan;
     }
     g_KeyCharCount = 0;

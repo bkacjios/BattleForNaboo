@@ -19,8 +19,8 @@ RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_TestAnimStarted   RE_GLOBAL(0x00549394, u8)
 #define g_TestAnimTimer     RE_GLOBAL(0x00549398, f32)
 
-RE_FUNC(0x004A4220, x87_ret, __fastcall, Anim_Get20, (const void* inst));
-RE_FUNC(0x004A4250, x87_ret, __fastcall, Anim_Get24, (const void* inst));
+RE_FUNC(0x004A4220, x87_ret, __fastcall, Anim_GetStart, (const void* inst));
+RE_FUNC(0x004A4250, x87_ret, __fastcall, Anim_GetEnd, (const void* inst));
 RE_FUNC(0x004A3D70, void, __thiscall, Anim_Pose, (void* inst, f32 time, f32 next, f32 blend));
 
 typedef struct TestCube {
@@ -64,7 +64,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
             at.x = hal_Rounded((long double)s.x * 0.1f + origin->x);
             at.y = hal_Rounded((long double)s.z * 0.1f + origin->y);
             at.z = hal_Rounded((long double)origin->z - (long double)s.y * 0.1f);
-            cube->inst->unk_0e = (u16)Room_Find(&at, 0);
+            cube->inst->room = (u16)Room_Find(&at, 0);
         }
         List_Insert(g_ObjLists[1], obj);
         List_Insert(g_HitList, obj);
@@ -79,7 +79,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
         Body_MoveColliding(obj->id, cube->inst, &cube->body, *dt, 1.8f);
         if (!(g_TestAnimStarted & 1)) {
             g_TestAnimStarted |= 1;
-            g_TestAnimFrame = hal_Rounded(Anim_Get20(cube->inst));
+            g_TestAnimFrame = hal_Rounded(Anim_GetStart(cube->inst));
         }
         Anim_Pose(cube->inst, g_TestAnimFrame, 0.0f, 0.0f);
         long double t = (long double)g_TestAnimTimer + 0.02f;
@@ -87,8 +87,8 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
         if (t > 1.0f)
             g_TestAnimTimer = 0.0f;
         g_TestAnimFrame = hal_Rounded((long double)*dt * 24.0f + g_TestAnimFrame);
-        if (!(Anim_Get24(cube->inst) > g_TestAnimFrame))
-            g_TestAnimFrame = hal_Rounded(Anim_Get20(cube->inst));
+        if (!(Anim_GetEnd(cube->inst) > g_TestAnimFrame))
+            g_TestAnimFrame = hal_Rounded(Anim_GetStart(cube->inst));
         break;
     }
     case MSG_HIT:

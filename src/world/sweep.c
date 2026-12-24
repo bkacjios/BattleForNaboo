@@ -30,7 +30,7 @@ enum { NO_OBJECT = 0xffff, LEVEL_COLLIDEMESH = 16 };
 // The room of a model is not visible from "room".
 static u8 IsHidden(u16 room, const ModelInst* inst, const u8* visible)
 {
-    const u16 other = inst->unk_0e;
+    const u16 other = inst->room;
     return g_LevelHasRooms && room != NO_ROOM && other != NO_ROOM && room != other && !(visible[other >> 3] & 1 << (other & 7));
 }
 

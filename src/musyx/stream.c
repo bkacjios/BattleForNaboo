@@ -70,7 +70,7 @@ s32 __fastcall sndStreamAlloc(u8 prio, s16* buffer, u32 numSamples, u32 freq, u8
         SND_SAMPLE_INFO info;
         info.info = freq | 0x400000;
         info.addr = buffer;
-        info.extraData = 0;
+        info.start = 0;
         info.length = numSamples;
         info.loop = 0;
         info.loopLength = numSamples;

@@ -393,7 +393,7 @@ s32 __fastcall dataGetSample(u16 id, SND_SAMPLE_INFO* out)
 #else
         out->addr = g_dataSampleFound->addr;
 #endif
-        out->extraData = 0;
+        out->start = 0;
         out->loop = g_dataSampleData[2];
         out->length = g_dataSampleData[1] & 0xffffff;
         out->loopLength = g_dataSampleData[3];

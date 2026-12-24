@@ -42,7 +42,7 @@ typedef struct ShotSetup {
 static inline u16 Vehicle_Room(const GameObj* obj)
 {
     const ModelInst* inst = obj->inst;
-    return inst != NULL ? inst->unk_0e : 0xffff;
+    return inst != NULL ? inst->room : 0xffff;
 }
 
 static inline u32 Vehicle_Bits(f32 f)
@@ -80,7 +80,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         obj->inst = Model_CreateInst(name, NULL);
         v->actor = data;
         ModelInst* inst = obj->inst;
-        long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->scale.x;
+        long double scale = (long double)*(const f32*)&inst->def->scale * actor->scale.x;
         v->scale = (f32)scale;
         v->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)g_VehicleLodDists;
@@ -93,9 +93,9 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         inst = obj->inst;
         if (inst != NULL)
             Frame_ToMatrix(&inst->nodes[0].node.data->local, obj->frame, v->scale);
-        Unk_4E62F0_Query(obj->inst, v->colour, NULL, NULL);
+        Model_InitLighting(obj->inst, v->colour, NULL, NULL);
 
-        if (g_HasGround || (g_LevelHasRooms && ((ModelInst*)obj->inst)->unk_0e != 0xffff)) {
+        if (g_HasGround || (g_LevelHasRooms && ((ModelInst*)obj->inst)->room != 0xffff)) {
             f32 width, length;
             u32 kind;
             if (v->kind == AIVEHICLE_DSF) {
@@ -119,7 +119,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
             v->shadow = NULL;
         }
         v->callout.set = -1;
-        if (v->kind == AIVEHICLE_SMG2A && Ai_GetMode(v->ai) == SIDE_FRIEND)
+        if (v->kind == AIVEHICLE_SMG2A && Ai_GetSide(v->ai) == SIDE_FRIEND)
             AiCallout_Init(&v->callout, 0x45);
         return 1;
     }
@@ -145,7 +145,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         }
         return 1;
     }
-    case MSG_4: {
+    case MSG_DRAW: {
         ModelView* view = data;
         u8 seen = 0;
         if (Model_DrawFrame(view, obj->inst, obj->frame, v->scale, (f32)((long double)v->scale * 0.65f), 3)) {
@@ -164,7 +164,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
                 if (x * x + y * y + z * z >= inst->lodDist[4])
                     return 1;
             }
-            GroundShadow_Project(view, obj->frame, shadow, inst->unk_0e);
+            GroundShadow_Project(view, obj->frame, shadow, inst->room);
         }
         return 1;
     }
@@ -186,8 +186,8 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
             } else if ((u8)v->callout.set != 0xff && hit->kind < DAMAGE_RAM && hit->kind != 6 && hit->ownerId != 0xffff
                        && (hit->ownerId == g_PlayerObjIds[0] || hit->ownerId == g_PlayerObjIds[1])) {
                 if (!(Ai_GetHealthPercent(v->ai) >= 50.0f)) {
-                    v->callout.unk_08 = 1;
-                    if (v->callout.unk_09 == 0)
+                    v->callout.canReplace = 1;
+                    if (v->callout.replaced == 0)
                         RE_GLOBAL(0x00549E20, f32) += 4.0f;
                 }
                 AiCallout_Speak(&v->callout);
@@ -258,7 +258,7 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
             body.frame.pos.z = (f32)((long double)body.frame.pos.z + pos->z);
             Sfx_RandomUnitVector(&axis);
             Frame_Rotate(&body.frame, &axis, (f32)((Random_Float() - 0.5f) * 360.0f), 0);
-            u32 room = ((const ModelInst*)obj->inst)->unk_0e;
+            u32 room = ((const ModelInst*)obj->inst)->room;
             f32 b = (f32)((Random_Float() - 0.5f) * 8.0f + 20.0f);
             f32 a = (f32)((Random_Float() - 0.5f) * 0.8f + 0.7f);
             Sfx_SpawnBurstSphereBody(&body, NULL, a, b, 2.0f, 0.5f, room, -1.0f);
@@ -267,7 +267,7 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
     }
     case 1: {
         Sfx_Unk_4DA8E0(pos, 6, 2.0f, 10, 0.06f, 0.09f);
-        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->room, -1.0f);
         HalVec3 up;
         Sfx_RandomUnitVector(&up);
         f32 duration = (f32)(Random_Float() * 0.2f + 0.6f);
@@ -281,8 +281,8 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
         Sfx_RandomDirFromCamera(NULL, &up, 0.0f, 0x28, 0xf, 1);
         if (keepEffect)
             Sfx_SpawnExplosionFlash(1, pos, &up, c, 1.0f, 7.0f, 0.4f, 1.0f);
-        Sfx_SpawnBurstSphere(pos, NULL, 0.3f, 12.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
-        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphere(pos, NULL, 0.3f, 12.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->room, -1.0f);
+        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->room, -1.0f);
         break;
     }
     }
@@ -300,7 +300,7 @@ void __fastcall AiVehicle_Init(GameObj* obj, void* unused, void* param)
     Ai_InitFromActor(v->ai, AiVehicle_FireGun, 0, 300.0f, 450.0f, 0.0f);
     if (v->kind == AIVEHICLE_DBMBR)
         AiGun_Setup(&v->ai->guns[1], AiVehicle_FireBomb, 1.0f, 0.0f, 1.0f, 0.0f, 300.0f, 450.0f, 0.0f);
-    switch (Ai_GetMode(obj->unk_10)) {
+    switch (Ai_GetSide(obj->ai)) {
     case SIDE_FRIEND:
         List_Insert(g_ObjLists[4], obj);
         List_Insert(g_HitList[2], obj);
@@ -375,7 +375,7 @@ u32 __fastcall AiVehicle_FireBomb(GameObj* obj, s32 burst)
     body.vel.x = (f32)((long double)from->frame.fwd.x * 10.0f + from->vel.x);
     body.vel.y = (f32)(((long double)from->frame.fwd.y + 1.0f) * 10.0f + from->vel.y);
     body.vel.z = (f32)((long double)from->frame.fwd.z * 10.0f + from->vel.z);
-    Ai_FireWeapon((AiRec*)obj->unk_10, 8, &body.frame, &size, 0, 0.0f);
+    Ai_FireWeapon((AiRec*)obj->ai, 8, &body.frame, &size, 0, 0.0f);
     Sfx_PlayAt(&body.frame.pos, 0x57);
     return 0;
 }

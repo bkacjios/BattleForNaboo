@@ -118,7 +118,7 @@ RE_HOOK(0x004A3870, Anim_Sample);
 void __thiscall Anim_Pose(ModelInst* inst, f32 time, f32 next, f32 blend)
 {
     (void)next;
-    const AnimData* anim = inst->def->unk_40;
+    const AnimData* anim = inst->def->anim;
     if (!anim || blend < 0.0f || blend > 0.0f)
         return;
     g_AnimStart = anim->start;
@@ -187,10 +187,10 @@ RE_HOOK(0x004A3D70, Anim_Pose);
 void __fastcall Anim_Bind(ModelDef* def)
 {
 #if UINTPTR_MAX > 0xffffffffu
-    def->unk_40 = Anim_Build(def->unk_40);
-    AnimData* anim = def->unk_40;
+    def->anim = Anim_Build(def->anim);
+    AnimData* anim = def->anim;
 #else
-    AnimData* anim = def->unk_40;
+    AnimData* anim = def->anim;
     Anim_Relocate(anim);
 #endif
     anim->def = def;
@@ -237,7 +237,7 @@ void __fastcall Anim_ReadSpans(const char* model, AnimSpan* spans, u32 max)
     const ModelDef* def = Model_Find(model);
     if (!def)
         return;
-    const AnimData* anim = def->unk_40;
+    const AnimData* anim = def->anim;
     if (!anim)
         return;
     u32 span = 0;
@@ -321,7 +321,7 @@ RE_HOOK(0x004A45D0, Anim_Advance);
 // Poses the instance if the state has come to another frame.
 void __fastcall Anim_Apply(AnimState* s, ModelInst* inst)
 {
-    if (!inst->def->unk_40 || !(s->flags & ANIM_NEW_FRAME))
+    if (!inst->def->anim || !(s->flags & ANIM_NEW_FRAME))
         return;
     s->flags &= ~(u32)ANIM_NEW_FRAME;
     if (s->flags & ANIM_BLENDING)

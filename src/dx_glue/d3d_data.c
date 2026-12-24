@@ -14,7 +14,7 @@ RE_VAR_DEF(0x0059E6C0, 0x180, D3DState, g_d3d);
 RE_VAR_DEF(0x005906A0, 0x738, DDrawState, g_ddraw);
 RE_VAR_DEF(0x00594920, 0x2000, D3DTexRecord* [0x800], g_d3dTextures);
 RE_VAR_DEF(0x005983E0, 0x6000, D3DPaletteRec[0x800], g_d3dPalettes);
-RE_VAR_DEF(0x0059E848, 4, const void*, g_d3dUnk59e848);
+RE_VAR_DEF(0x0059E848, 4, const void*, g_d3dPointState);
 RE_VAR_DEF(0x0059E858, 4, const HalVec3*, g_d3dEnvCentre);
 RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DLOP_RESPAWN_BOX: x, y, z masks, then offsets
 RE_VAR_DEF(0x0059E840, 4, const s16*, g_d3dRespawnBox);

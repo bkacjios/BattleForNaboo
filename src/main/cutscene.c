@@ -36,11 +36,11 @@
 #define g_CutsceneDelay     RE_GLOBAL(0x00543038, f32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_NoSky             RE_GLOBAL(0x0054384B, u8)
-#define g_Unk_542A1F        RE_GLOBAL(0x00542A1F, u8)
+#define g_InIntro        RE_GLOBAL(0x00542A1F, u8)
 #define g_OptionFlags        RE_GLOBAL(0x00543074, u32)       // OPT_
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
-#define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
-#define g_Unk_54381c        RE_GLOBAL(0x0054381C, u8)
+#define g_FreeCamera        RE_GLOBAL(0x00548F48, u8)
+#define g_StatsLives        RE_GLOBAL(0x0054381C, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 RE_VAR_DEF(0x0054C4B8, 4, LevelFile*, g_Level);
@@ -146,10 +146,10 @@ static void ShowStatic(u8* state)
 // The level intro: looks from the player's craft for four seconds, under a bar.
 void __fastcall Cutscene_StartIntro(LevelActor* actor)
 {
-    if (g_Unk_542A1F || g_InCutscene || (g_LoopFlags & (LOOP_HANGAR | LOOP_CUTDELAY)))
+    if (g_InIntro || g_InCutscene || (g_LoopFlags & (LOOP_HANGAR | LOOP_CUTDELAY)))
         return;
     Obj_Get(actor->objId);              // the original does not use the result
-    g_Unk_542A1F = 1;
+    g_InIntro = 1;
     Camera_StartWatch(0, actor->objId, 0, NULL);
     c_Intro = 4.0f;
     s32 h = Screen_GetHeight();
@@ -159,7 +159,7 @@ void __fastcall Cutscene_StartIntro(LevelActor* actor)
         f32 f;
         u32 u;
     } bar = { (f32)off };
-    Unk_4E6630_Set(bar.f);
+    Cutscene_SetBars(bar.f);
     g_LoopFlags |= LOOP_NO_HUD;
     g_StartDelay = g_LevelHasRooms ? 0.5f : 0.3f;
     Input_ClearQueue();
@@ -425,7 +425,7 @@ void __fastcall Cutscene_BlendKeys(const CutsceneKey* a, const CutsceneKey* b, f
         v.y = (f32)((long double)p.y + dy);
         v.z = (f32)((long double)p.z + dz);
     }
-    Camera_SetOffsetE8(0, 0, &v);
+    Camera_SetTargetOffset(0, 0, &v);
 }
 RE_HOOK(0x004E6D40, Cutscene_BlendKeys);
 
@@ -436,7 +436,7 @@ void __thiscall Actor_SetPathPos(u16 id, f32 at)
     if (a == NULL || (ActorFlags(a) & 0x400) || (ActorFlags(a) & 8) || ActorObj(a) == 0xFFFF)
         return;
     GameObj* obj = Obj_Get(ActorObj(a));
-    AiRec* o = (AiRec*)obj->unk_10;
+    AiRec* o = (AiRec*)obj->ai;
     if (o->moveMode != 1)
         return;
     AiPathState* path = &o->move.path;
@@ -475,7 +475,7 @@ void __fastcall Actor_SetShown(u16 id, u8 shown)
             if (a->objId != 0xFFFF) {
                 GameObj* obj = Obj_Get(a->objId);
                 if (a->owner >= 0x80) {
-                    AiRec* o = (AiRec*)obj->unk_10;
+                    AiRec* o = (AiRec*)obj->ai;
                     if (o != NULL)
                         o->flags &= ~2u;
                 }
@@ -615,7 +615,7 @@ static void Bring(LevelActor* a)
         return;
     GameObj* obj = Obj_Get(oid);
     if (a->owner >= 0x80) {
-        AiRec* o = (AiRec*)obj->unk_10;
+        AiRec* o = (AiRec*)obj->ai;
         if (o != NULL)
             o->flags &= ~2u;
     }
@@ -623,7 +623,7 @@ static void Bring(LevelActor* a)
 
 static void Dress(LevelActor* a)
 {
-    u32 craft = g_GameConfig->type;
+    u32 craft = g_GameConfig->craftType;
     if (a->type == 0x2c) {
         ((CraftActor*)a)->craft = craft - 1;
     } else if ((g_OptionFlags & OPT_CAR) && craft == CRAFT_GIAN) {
@@ -662,7 +662,7 @@ void __cdecl Cutscene_Setup(void)
     }
     for (u32 i = 0; i < c->numC; i++, c = c_Current) {
         LevelActor* a = L3d_GetById(c->wingmen[i]);
-        if (g_StartLevel == LEVEL_NABOO_BAYOU && g_GameConfig->type == CRAFT_SWAMP) {
+        if (g_StartLevel == LEVEL_NABOO_BAYOU && g_GameConfig->craftType == CRAFT_SWAMP) {
             if (a->type == 0x2c)
                 ((CraftActor*)a)->craft = 5;
             else
@@ -696,7 +696,7 @@ void __cdecl Cutscene_Setup(void)
     Camera_SetUp(0, 0, &c_Current->up);
     Camera_SetFov(0, 0, c_Current->fov);
     HalVec3 zero = { 0.0f, 0.0f, 0.0f };
-    Camera_SetOffsetE8(0, 0, &zero);
+    Camera_SetTargetOffset(0, 0, &zero);
     u16 path = c_Current->path;
     c_PathId = path;
     if (path > 0)
@@ -745,8 +745,8 @@ static void Respawn(void)
 {
     if (!(g_OptionFlags & OPT_ENDLESS_LIVES))
         g_PlayerLives--;
-    u8 n = g_Unk_54381c - 1;
-    g_Unk_54381c = n;
+    u8 n = g_StatsLives - 1;
+    g_StatsLives = n;
     if (g_PlayerLives == 0)
         GameLoop_RequestEnd(0);
     CraftVars* cfg = g_GameConfig;
@@ -755,8 +755,8 @@ static void Respawn(void)
     HalQuat* quat = &craft->quat;
     HalQuat saved = *quat;
     Players_Reset(&g_Players, 0);
-    craft->maxPitch = cfg->unk_9C;
-    craft->minPitch = cfg->unk_98;
+    craft->maxPitch = cfg->maxPitch;
+    craft->minPitch = cfg->minPitch;
     craft->body.frame.pos = pos;
     *quat = saved;
     // only a quaternion longer than one is normalized
@@ -848,7 +848,7 @@ void __fastcall Cutscene_Start(u32 n)
             f32 f;
             u32 u;
         } bar = { (f32)off };
-        Unk_4E6630_Set(bar.f);
+        Cutscene_SetBars(bar.f);
     }
     c_CameraCut = 0;
     Input_ClearQueue();
@@ -944,7 +944,7 @@ void __cdecl Cutscene_End(void)
     c_TargetActor = NULL;
     g_InCutscene = 0;
     g_LoopMode = LOOPMODE_PLAY;
-    Unk_4E6630_Set(0.0f);
+    Cutscene_SetBars(0.0f);
     g_StartDelay = g_LevelHasRooms ? 1.0f : 0.3f;
     Speech_FadeOut();
     Sound_SnapListener();
@@ -972,7 +972,7 @@ void __stdcall Cutscene_Update(f32 dt)
             Cutscene_Setup();
         return;
     }
-    if (g_Unk_548F48 || !g_InCutscene)
+    if (g_FreeCamera || !g_InCutscene)
         return;
     HalVec3* eye = &g_Camera->body.frame.pos;
     HalVec3 start = *eye;

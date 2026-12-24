@@ -36,7 +36,7 @@ RE_LAYOUT32(FxScrollSet, 0x70);
 
 void __fastcall FxScroll_GetOffset(u32* a, u32* b);
 void __fastcall FxScroll_SetAlpha(u8 alpha);
-void __fastcall FxScroll_SetNodesByte17(HalNode* node, u8 value, u8 all);
+void __fastcall FxScroll_SetNodesAlpha(HalNode* node, u8 value, u8 all);
 void __cdecl FxScroll_Reset(void);
 void __cdecl FxScroll_Shutdown(void);
 u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, HalTexInfo* tex, u16 set);

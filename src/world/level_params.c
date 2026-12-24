@@ -23,17 +23,17 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 RE_FUNC(0x004F5500, u32, __fastcall, sndFXKeyOff, (u32 voice));
 RE_FUNC(0x00455660, void, __fastcall, Sound_SetReverb, (u8 reverb));
 
-f32 __cdecl LevelParams_Get30(void)
+f32 __cdecl LevelParams_GetSkyHeight(void)
 {
-    return g_LevelParams[g_StartLevel].unk_30;
+    return g_LevelParams[g_StartLevel].skyHeight;
 }
-RE_HOOK(0x00480010, LevelParams_Get30);
+RE_HOOK(0x00480010, LevelParams_GetSkyHeight);
 
-f32 __cdecl LevelParams_Get34(void)
+f32 __cdecl LevelParams_GetSkyFollow(void)
 {
-    return g_LevelParams[g_StartLevel].unk_34;
+    return g_LevelParams[g_StartLevel].skyFollow;
 }
-RE_HOOK(0x00480040, LevelParams_Get34);
+RE_HOOK(0x00480040, LevelParams_GetSkyFollow);
 
 void __fastcall LevelParams_GetColour(u8* out)
 {
@@ -43,56 +43,56 @@ void __fastcall LevelParams_GetColour(u8* out)
 }
 RE_HOOK(0x00480070, LevelParams_GetColour);
 
-void __fastcall LevelParams_Get38(u32* out)
+void __fastcall LevelParams_GetRimColour(u32* out)
 {
-    *out = g_LevelParams[g_StartLevel].unk_38;
+    *out = g_LevelParams[g_StartLevel].rimColour;
 }
-RE_HOOK(0x004800E0, LevelParams_Get38);
+RE_HOOK(0x004800E0, LevelParams_GetRimColour);
 
-s32 __cdecl LevelParams_Get40(void)
+s32 __cdecl LevelParams_GetSkirtDrop(void)
 {
-    return g_LevelParams[g_StartLevel].unk_40;
+    return g_LevelParams[g_StartLevel].skirtDrop;
 }
-RE_HOOK(0x00480110, LevelParams_Get40);
+RE_HOOK(0x00480110, LevelParams_GetSkirtDrop);
 
 // Four identical functions in the original.
-f32 __cdecl LevelParams_Get44(void)
+f32 __cdecl LevelParams_GetWaveX(void)
 {
-    return g_LevelParams[g_StartLevel].unk_44;
+    return g_LevelParams[g_StartLevel].waveX;
 }
-RE_HOOK(0x00480370, LevelParams_Get44);
+RE_HOOK(0x00480370, LevelParams_GetWaveX);
 
-f32 __cdecl LevelParams_Get44B(void)
+f32 __cdecl LevelParams_GetWaveXB(void)
 {
-    return g_LevelParams[g_StartLevel].unk_44;
+    return g_LevelParams[g_StartLevel].waveX;
 }
-RE_HOOK(0x004803A0, LevelParams_Get44B);
+RE_HOOK(0x004803A0, LevelParams_GetWaveXB);
 
-f32 __cdecl LevelParams_Get44C(void)
+f32 __cdecl LevelParams_GetWaveXC(void)
 {
-    return g_LevelParams[g_StartLevel].unk_44;
+    return g_LevelParams[g_StartLevel].waveX;
 }
-RE_HOOK(0x004803D0, LevelParams_Get44C);
+RE_HOOK(0x004803D0, LevelParams_GetWaveXC);
 
-f32 __cdecl LevelParams_Get44D(void)
+f32 __cdecl LevelParams_GetWaveXD(void)
 {
-    return g_LevelParams[g_StartLevel].unk_44;
+    return g_LevelParams[g_StartLevel].waveX;
 }
-RE_HOOK(0x00480400, LevelParams_Get44D);
+RE_HOOK(0x00480400, LevelParams_GetWaveXD);
 
-void __fastcall LevelParams_GetUnk(LevelParamsOut* out)
+void __fastcall LevelParams_GetWater(WaterParams* out)
 {
     if (g_OptionFlags2 & 1) {
-        out->unk_04 = 3.0f;
-        out->unk_08 = 2.0f;
+        out->waveX = 3.0f;
+        out->waveZ = 2.0f;
     } else {
-        out->unk_04 = g_LevelParams[g_StartLevel].unk_44;
-        out->unk_08 = g_LevelParams[g_StartLevel].unk_48;
+        out->waveX = g_LevelParams[g_StartLevel].waveX;
+        out->waveZ = g_LevelParams[g_StartLevel].waveZ;
     }
-    out->unk_0c = g_LevelParams[g_StartLevel].unk_4c;
-    out->unk_10 = g_LevelParams[g_StartLevel].unk_50;
+    out->scrollX = g_LevelParams[g_StartLevel].scrollX;
+    out->scrollZ = g_LevelParams[g_StartLevel].scrollZ;
 }
-RE_HOOK(0x00480430, LevelParams_GetUnk);
+RE_HOOK(0x00480430, LevelParams_GetWater);
 
 // The string shown before the level.
 u32 __cdecl LevelParams_GetBriefing(void)
@@ -155,17 +155,17 @@ void __fastcall Level_Change(u32 level)
     g_StartLevel = (u8)level;
     hal_MemCopy(&g_AppDescriptor, &g_AppDescCopy, sizeof(AppDescriptor));
     AppDescriptor* desc = &g_AppDescriptor;
-    u8* sound = &desc->sound.enabled;               // that, the voices and the channels
+    u8* sound = &desc->sound.numVoices;               // that, the voices and the channels
     for (int i = 0; i < 3; i++)
         sound[i] = g_LevelParams[level].modeColour[i];
     if (level == 20) {
         desc->video.fullscreen = 1;
-        desc->sound.channels = 4;
-        desc->sound.enabled = 0x15;
-        desc->sound.voices = 0x11;
-        g_Unk_543419 = 0;
+        desc->sound.sfxVoices = 4;
+        desc->sound.numVoices = 0x15;
+        desc->sound.musicVoices = 0x11;
+        g_SingleLevelTextures = 0;
     } else if (level == 21) {
-        desc->sound.channels = 4;
+        desc->sound.sfxVoices = 4;
     }
     gsys_ChangeMode(&desc->video, &desc->hal, &desc->sound);
     g_MenuScaleY = 1.0f;
@@ -173,8 +173,8 @@ void __fastcall Level_Change(u32 level)
 }
 RE_HOOK(0x0047FEF0, Level_Change);
 
-void __cdecl Unk54a164_Alloc(void)
+void __cdecl Terrain_AllocPieces(void)
 {
     g_PieceVertices = gsys_malloc(0x1a5e0, 0);
 }
-RE_HOOK(0x0047CBF0, Unk54a164_Alloc);
+RE_HOOK(0x0047CBF0, Terrain_AllocPieces);

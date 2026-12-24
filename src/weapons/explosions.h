@@ -60,8 +60,8 @@ typedef struct ExplosionParams {
     f32 size2;                  /* +0x0c */
     u8 kind;                    /* +0x10 */
     u8 pad_11[3];
-    u32 unk_14;
-    u32 unk_18;
+    u32 wait;
+    u32 sound;
 } ExplosionParams;              /* 0x1c */
 RE_LAYOUT32(ExplosionParams, 0x1c);
 

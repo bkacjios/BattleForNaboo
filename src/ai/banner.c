@@ -34,7 +34,7 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
         inst->flags |= INSTF_FADE | 0x10;
         List_Insert(g_FadingList, obj);
         const ModelDef* def = ((const ModelInst*)obj->inst)->def;
-        long double scale = (long double)*(const f32*)&def->unk_3c * b->actor->scale.x;
+        long double scale = (long double)*(const f32*)&def->scale * b->actor->scale.x;
         b->scale = (f32)scale;
         b->radius = (f32)(scale * def->drawScale);
         ((ModelInst*)obj->inst)->lodDist = (f32*)b->actor->range;
@@ -76,7 +76,7 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
         if (!Spawn_IsNear(&b->body.frame.pos))
             Obj_Delete(obj->id);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         if (Model_Draw(data, obj->inst, NULL, b->radius, 3))
             LevelBanner_Wave(b, ((const DrawMsg*)data)->dt);
         break;

@@ -5,17 +5,17 @@
 #include "main/model.h"
 #include "main/object.h"
 
-s32 __fastcall CraftType1_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType2_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType3_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType4_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType5_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType6_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType7_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType8_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType9_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType10_Handler(GameObj* obj, s32 msg, void* data);
-s32 __fastcall CraftType11_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftStap_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftGian_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftFlash_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftNaboo_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftGunboat_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftCruiser_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftBomber_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftAat_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftSwamp_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftRoyal_Handler(GameObj* obj, s32 msg, void* data);
+s32 __fastcall CraftInfiltrator_Handler(GameObj* obj, s32 msg, void* data);
 void __fastcall CraftType1_Spray(GameObj* obj, CraftObj* vars, f32 dt);
 void __fastcall CraftType2_Spray(GameObj* obj, CraftObj* vars, f32 dt);
 void __fastcall CraftType3_Spray(GameObj* obj, CraftObj* vars, f32 dt);

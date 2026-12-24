@@ -15,8 +15,8 @@
 
 // Other HAL files.
 
-u8 __cdecl hal_Unk_406c60(void);
-u8 __fastcall hal_SetUnk5394F8(HalRectList* rects);
+u8 __cdecl hal_IsAlphaTestSupported(void);
+u8 __fastcall hal_SetClearRectList(ClearRectList* rects);
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b);
 u8 __cdecl hal_ClearViewRect(void);
 
@@ -25,7 +25,7 @@ RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
 #define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
 #define g_halFogEnable     RE_GLOBAL(0x005F54F9, u8)
-#define g_halUnk5F54FA     RE_GLOBAL(0x005F54FA, u8)
+#define g_halAlphaTestSupported     RE_GLOBAL(0x005F54FA, u8)
 #define g_halBorderFlagA   RE_GLOBAL(0x005F54FB, u8)
 #define g_halBorderFlagB   RE_GLOBAL(0x005F54FC, u8)
 #define g_halBorderFlagC   RE_GLOBAL(0x005F54FD, u8)
@@ -42,7 +42,7 @@ RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 #define g_halRenderModeDefaults  RE_ARRAY(0x0051DF58, u32)
 #define g_halRenderModeByQuality RE_ARRAY(0x0051DF54, u32)   // index 1..7
 #define g_halFrameStamp     RE_GLOBAL(0x005F54F4, u32)
-RE_VAR(0x005394F8, HalRectList*, g_halClearRects);
+RE_VAR(0x005394F8, ClearRectList*, g_halClearRects);
 
 // View rectangle override (hal_SetViewRect).
 #define g_halViewRectX     RE_GLOBAL(0x005F5502, s16)
@@ -309,7 +309,7 @@ u8 __fastcall hal_GetFrameTiming(HalFrameTiming* out)
     out->unk_00[2] = 0.0f;
     out->frameTime = g_halTimeFrame;
     out->renderTime = g_halTimeRender;
-    out->unk_1c = 0.0f;
+    out->refreshPeriod = 0.0f;
     out->totalTime = g_halTimeTotal;
     out->avgFrameTime = g_halFrameSum / g_halFrameCount;
     out->avgRenderTime = g_halRenderSum / g_halRenderCount;
@@ -412,15 +412,15 @@ u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view)
 }
 RE_HOOK(0x00406AE0, hal_EmitRenderMode);
 
-u8 __fastcall hal_MaterialHasFlag30(u16 handle)
+u8 __fastcall hal_MaterialHasColourKey(u16 handle)
 {
     if (HAL_HAS_TEXTURES)
         return (d3dtex_GetFlags(handle) >> 30) & 1;
     return 0;
 }
-RE_HOOK(0x00406C20, hal_MaterialHasFlag30);
+RE_HOOK(0x00406C20, hal_MaterialHasColourKey);
 
-u8 __cdecl hal_Unk_406c60(void)
+u8 __cdecl hal_IsAlphaTestSupported(void)
 {
     if (g_halDriverType == 0)
         return 1;
@@ -429,7 +429,7 @@ u8 __cdecl hal_Unk_406c60(void)
         return d3d_IsAlphaTestSupported();
     return 0;
 }
-RE_HOOK(0x00406C60, hal_Unk_406c60);
+RE_HOOK(0x00406C60, hal_IsAlphaTestSupported);
 
 // ---------------------------------------------------------------- uncache, render lock
 
@@ -637,10 +637,10 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
                 hal_SetBorderFlagA(1);
                 hal_SetBorderFlagB(1);
                 hal_SetBorderFlagC(1);
-                hal_SetUnk5394F8(NULL);
+                hal_SetClearRectList(NULL);
                 g_halFrameStamp = 1;
                 g_halDefaultRenderMode = 2;
-                g_halUnk5F54FA = hal_Unk_406c60();
+                g_halAlphaTestSupported = hal_IsAlphaTestSupported();
                 hal_ClearViewRect();
                 hal_TimerReset();
                 return 1;
@@ -839,31 +839,31 @@ u32 __stdcall hal_Stub_40d890(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g)
 RE_HOOK(0x0040D890, hal_Stub_40d890);
 
 // The centre and the scale of the environment map (d3d_draw.c).
-void __thiscall hal_SetUnk59E858(const HalVec3* centre, f32 scale)
+void __thiscall hal_SetEnvMapCentre(const HalVec3* centre, f32 scale)
 {
     g_d3dEnvCentre = centre;
     g_d3dEnvScale = scale;
 }
-RE_HOOK(0x0040D8B0, hal_SetUnk59E858);
+RE_HOOK(0x0040D8B0, hal_SetEnvMapCentre);
 
 // A texture with a colour key loses it, and HALTEXF_INTENSITY_A is toggled.
-void __fastcall hal_MaterialClearFlag30(u16 material)
+void __fastcall hal_MaterialClearColourKey(u16 material)
 {
     D3DTexRecord* record = g_d3dTextures[g_halMaterials[material].texture];
     u32 flags = record->flags;
     if (flags & HALTEXF_COLOURKEY)
         record->flags = flags ^ (HALTEXF_COLOURKEY | HALTEXF_INTENSITY_A);
 }
-RE_HOOK(0x0040D8E0, hal_MaterialClearFlag30);
+RE_HOOK(0x0040D8E0, hal_MaterialClearColourKey);
 
 // ---------------------------------------------------------------- view rectangle
 
-u8 __fastcall hal_SetUnk5394F8(HalRectList* rects)
+u8 __fastcall hal_SetClearRectList(ClearRectList* rects)
 {
     g_halClearRects = rects;
     return 1;
 }
-RE_HOOK(0x0040BE30, hal_SetUnk5394F8);
+RE_HOOK(0x0040BE30, hal_SetClearRectList);
 
 // Overrides the view rectangle and its clear colour. The first argument is not used.
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b)

@@ -243,7 +243,7 @@ f32 __fastcall Scroller_BuildLetters(HalNodeData* data)
             memset(line, 0, sizeof(CrawlLine));
             obj->flags = 0x160009;
             obj->renderFlags = 1;
-            obj->unk_14 = g_CrawlColour[0] | g_CrawlColour[1] << 8 | g_CrawlColour[2] << 16 | (u32)g_CrawlColour[3] << 24;
+            obj->colour = g_CrawlColour[0] | g_CrawlColour[1] << 8 | g_CrawlColour[2] << 16 | (u32)g_CrawlColour[3] << 24;
             CrawlRow* row = &g_Rows[used];
             for (;;) {
                 c = *p++;
@@ -465,7 +465,7 @@ void __cdecl Scroller_StartFlyBy(void)
         memcpy(&ship->pos, &actor->pos, sizeof ship->pos);
         memcpy(&ship->rot, &actor->euler, sizeof ship->rot);
         const HalVec3* scale = &actor->scale;
-        const f32 size = *(const f32*)&ship->inst->def->unk_3c;
+        const f32 size = *(const f32*)&ship->inst->def->scale;
         ship->scale.x = (f32)((long double)size * scale->x);
         ship->scale.y = (f32)((long double)size * scale->y);
         ship->scale.z = (f32)((long double)size * scale->z);
@@ -474,8 +474,8 @@ void __cdecl Scroller_StartFlyBy(void)
 
     ModelObject(g_Ships[0].inst)->renderFlags |= 1;
     ModelObject(g_Ships[1].inst)->renderFlags |= 1;
-    memset(&ModelObject(g_Ships[0].inst)->unk_14, 0xFF, 4);
-    memcpy(&ModelObject(g_Ships[1].inst)->unk_14, g_CrawlColour, 4);
+    memset(&ModelObject(g_Ships[0].inst)->colour, 0xFF, 4);
+    memcpy(&ModelObject(g_Ships[1].inst)->colour, g_CrawlColour, 4);
 
     for (u16 i = 0; i < CRAFT && g_PackageNames[i] != NULL; i++)
         Model_LoadPackage(g_PackageNames[i], NULL, 1, 0x10000, 0, 0, 0);
@@ -488,7 +488,7 @@ void __cdecl Scroller_StartFlyBy(void)
         craft->inst->lodDist = g_CraftLodDist;
         HalObject* obj = ModelObject(craft->inst);
         obj->renderFlags |= 1;
-        memset(&obj->unk_14, 0xFF, 4);
+        memset(&obj->colour, 0xFF, 4);
         const AiPathDef* path = (const AiPathDef*)g_Level->paths[i];
         const f32* knots = Path_Lengths(path);
         craft->path.numPoints = path->numPoints;
@@ -555,7 +555,7 @@ static void Fly(CrawlCraft* craft, u8* done)
 {
     ModelInst* inst = craft->inst;
     HalMatrix* m = &inst->nodes[0].draw.local;
-    const f32 size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * 0.001f);
+    const f32 size = hal_Rounded((long double)*(const f32*)&inst->def->scale * 0.001f);
     const f32 t = hal_Rounded((long double)g_MenuDelta * 0.083333336f + craft->t);
     craft->t = t;
     if (t > 0.8f)
@@ -748,16 +748,16 @@ void __cdecl Scroller_Run(void)
         planet->bitmap->rgba[0][0] = planet->bitmap->rgba[0][1] = planet->bitmap->rgba[0][2] = level;
         planet->bitmap->rgba[0][3] = 0xFF;
         if (g_Ships[0].inst != NULL) {
-            u8* colour = (u8*)&ModelObject(g_Ships[0].inst)->unk_14;
+            u8* colour = (u8*)&ModelObject(g_Ships[0].inst)->colour;
             colour[0] = colour[1] = colour[2] = level;
             colour[3] = 0xFF;
         }
         if (g_Ships[1].inst != NULL)
-            Fade((u8*)&ModelObject(g_Ships[1].inst)->unk_14, fade);
+            Fade((u8*)&ModelObject(g_Ships[1].inst)->colour, fade);
         for (HalObject* o = text.objects; o != NULL; o = o->next)
-            Fade((u8*)&o->unk_14, fade);
+            Fade((u8*)&o->colour, fade);
         for (u32 i = 0; i < CRAFT; i++) {
-            u8* colour = (u8*)&ModelObject(g_Craft[i].inst)->unk_14;
+            u8* colour = (u8*)&ModelObject(g_Craft[i].inst)->colour;
             colour[0] = colour[1] = colour[2] = level;
             colour[3] = 0xFF;
         }

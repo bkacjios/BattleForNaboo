@@ -23,9 +23,9 @@ RE_VAR_DEF(0x00544914, 4, RoomLevel*, g_LevelData);
 #define g_ScreenWidth     RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight    RE_GLOBAL(0x00542D2E, u16)
 RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
-#define g_BorderTop       g_AppDescriptor.hal.unk_08
-#define g_BorderBottom    g_AppDescriptor.hal.unk_0a
-#define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
+#define g_BorderTop       g_AppDescriptor.hal.borderTop
+#define g_BorderBottom    g_AppDescriptor.hal.borderBottom
+#define g_SingleLevelTextures      RE_GLOBAL(0x00543419, u8)
 RE_VAR(0x00543E20, u8*, g_StreamBuffer);
 RE_VAR(0x0055B618, LightSet*, g_LightSet);
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
@@ -92,7 +92,7 @@ RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* obj)
 RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* obj));
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
-RE_FUNC(0x004E4A70, void, __cdecl, Unk_4E4A70_Reset, (void));
+RE_FUNC(0x004E4A70, void, __cdecl, LightSet_ResetEntries, (void));
 RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (LightSet* set, DrawView* views));
 RE_FUNC(0x004E4650, u8, __fastcall, LightSet_ReachesRoom, (const RoomDef* room));
 
@@ -166,7 +166,7 @@ void __fastcall Room_Load(u32 number)
     g_LevelData = level;
     RoomCache_Create(level, number, 3);
     PointCache_Create(0x4000);
-    Unk_4E4A70_Reset();
+    LightSet_ResetEntries();
     memset(g_LevelData->roomVerts, 0, sizeof g_LevelData->roomVerts);
     memset(g_LevelData->roomRemap, 0, 0x1200);
     memset(g_LevelData->roomNumVerts, 0, sizeof g_LevelData->roomNumVerts);
@@ -373,7 +373,7 @@ void __fastcall Room_Build(RoomLevel* level, u16 room)
         obj->numVerts = g_LevelData->roomNumVerts[room];
         obj->flags = 8;
         g_BuildRoom = room;
-        if (g_Unk_543419)
+        if (g_SingleLevelTextures)
             obj->flags |= 0x30000000;
         obj->renderFlags = 5;
     }
@@ -509,9 +509,9 @@ u8 __fastcall Room_InstVisible(ModelInst* inst, const HalVec3* pos, f32 radius)
         pos = &v;
     }
     ToRoomPos(&p, pos);
-    if (inst->unk_0e == NO_ROOM)
-        inst->unk_0e = Room_Find(&p, NO_ROOM);
-    u32 room = inst->unk_0e;
+    if (inst->room == NO_ROOM)
+        inst->room = Room_Find(&p, NO_ROOM);
+    u32 room = inst->room;
     const RoomRect* rect = &g_WholeScreen;
     if (room != NO_ROOM) {
         if ((g_RoomSeen[room >> 5] & (1u << (room & 31))) == 0)
@@ -540,10 +540,10 @@ u8 __fastcall Room_InstVisibleMoving(u32 unused, ModelInst* inst, const HalVec3*
     (void)unused;
     HalVec3 p, v;
     ToRoomPos(&p, pos != NULL ? pos : &inst->nodes[0].draw.local.t);
-    u32 room = (u16)Room_Find(&p, inst->unk_0e);
+    u32 room = (u16)Room_Find(&p, inst->room);
     if (room == NO_ROOM)
         return 0;
-    inst->unk_0e = room;
+    inst->room = room;
     if ((g_RoomSeen[room >> 5] & (1u << (room & 31))) == 0)
         return 0;
     hal_MtxTransformPoint(&g_RoomView, &p, &v);
@@ -923,11 +923,11 @@ static void DrawRoom(RoomCache* cache, u32 room, const RoomDef* def, const RoomR
     else
         obj->renderFlags |= 8;
     cache->lastDrawn[room] = cache->clock;
-    obj->unk_14 = level->colour[0] | level->colour[1] << 8 | level->colour[2] << 16 | 0xff000000;
+    obj->colour = level->colour[0] | level->colour[1] << 8 | level->colour[2] << 16 | 0xff000000;
     u32 second = (u32)(uintptr_t)obj->source;
     if (second != 0xffff) {
         HalObject* obj2 = &level->objects[second];
-        obj2->unk_14 = obj->unk_14;
+        obj2->colour = obj->colour;
         obj2->renderFlags = obj->renderFlags;
         AddToScene(level, obj2, rect);
     }

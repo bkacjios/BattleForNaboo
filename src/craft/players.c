@@ -53,13 +53,13 @@ void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)
     f32 near = hal_Rounded(-(long double)g_Unk_54313c * 4.0f / g_Unk_543130 + 10.0f);
 
     lo->x = (f32)left;
-    lo->y = g_Players.unk_134;
+    lo->y = g_Players.ceiling;
     lo->z = near;
     hi->x = far;
-    hi->y = g_Players.unk_138;
+    hi->y = g_Players.defaultHeight;
     hi->z = far;
     half->x = (f32)((right - leftStored) * 0.5f);
-    half->y = (f32)((long double)g_Players.unk_134 * 0.5f);
+    half->y = (f32)((long double)g_Players.ceiling * 0.5f);
     half->z = (f32)(((long double)far - near) * 0.5f);
 }
 RE_HOOK(0x00489060, Level_GetBounds);
@@ -142,30 +142,30 @@ void __fastcall Frame_GetTilt(const ObjFrame* frame, const HalVec3* v, f32* alon
 RE_HOOK(0x004894E0, Frame_GetTilt);
 
 // The distance of the camera behind the first player's craft.
-void __fastcall Players_SetCameraDistance(Players* p)
+void __fastcall Players_SetGravity(Players* p)
 {
     if (p->craft[0] != NULL) {
-        switch (p->craft[0]->type) {
+        switch (p->craft[0]->craftType) {
         case 1:
-            p->camDistance = 13.0f;
+            p->gravity = 13.0f;
             return;
         case 2:
-            p->camDistance = g_LevelHasRooms ? 3.0f : 10.0f;
+            p->gravity = g_LevelHasRooms ? 3.0f : 10.0f;
             return;
         case 3:
-            p->camDistance = g_LevelHasRooms ? 2.0f : 9.0f;
+            p->gravity = g_LevelHasRooms ? 2.0f : 9.0f;
             return;
         case 8:
-            p->camDistance = 40.0f;
+            p->gravity = 40.0f;
             return;
         }
     }
     if (g_LevelHasRooms)
-        p->camDistance = 7.0f;
+        p->gravity = 7.0f;
     else
-        p->camDistance = g_StartLevel >= 7 && g_StartLevel <= 8 ? 9.0f : 30.0f;
+        p->gravity = g_StartLevel >= 7 && g_StartLevel <= 8 ? 9.0f : 30.0f;
 }
-RE_HOOK(0x00489800, Players_SetCameraDistance);
+RE_HOOK(0x00489800, Players_SetGravity);
 
 void __fastcall Players_Init(Players* p)
 {
@@ -176,20 +176,20 @@ void __fastcall Players_Init(Players* p)
         ControlParams_InitForCraft(&p->control[n], 0);
         g_Unk_54ca38[n] = 0;
         for (int i = 0; i < 12; i++)
-            p->unk_140[n][i] = 1.0f;
-        p->unk_13c = 0;
-        p->saved[n] = NULL;
-        p->unk_1b8[n] = 10;
+            p->upgradeFactors[n][i] = 1.0f;
+        p->upgrades = 0;
+        p->restartPoint[n] = NULL;
+        p->lives[n] = 10;
     }
-    Players_SetCameraDistance(p);
-    p->unk_138 = 99999.0f;
+    Players_SetGravity(p);
+    p->defaultHeight = 99999.0f;
     p->unk_1c = 0.1f;
     p->unk_20 = 0.1f;
-    p->unk_134 = -255.0f;
+    p->ceiling = -255.0f;
 }
 RE_HOOK(0x004896F0, Players_Init);
 
-void __fastcall Craft_Clear_48DE60(CraftVars* c);
+void __fastcall CraftVars_Construct(CraftVars* c);
 
 void __cdecl Players_InitGlobal(void)
 {
@@ -204,15 +204,15 @@ void __thiscall Players_Recharge(Players* p, u32 n, f32 amount)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
     CraftObj* v = c->obj;
-    if (!(c->unk_120 & CRAFTST_RECHARGES) || (c->unk_120 & CRAFTST_DYING) || (c->unk_120 & CRAFTST_EXPLODED))
+    if (!(c->statusFlags & CRAFTST_RECHARGES) || (c->statusFlags & CRAFTST_DYING) || (c->statusFlags & CRAFTST_EXPLODED))
         return;
     f32* charge = &v->shield;
-    if (*charge == c->unk_EC)
+    if (*charge == c->maxShield)
         return;
-    long double sum = (long double)amount * c->unk_F0 + *charge;
+    long double sum = (long double)amount * c->shieldRegen + *charge;
     *charge = (f32)sum;
-    if (sum > c->unk_EC)
-        *charge = c->unk_EC;
+    if (sum > c->maxShield)
+        *charge = c->maxShield;
 }
 RE_HOOK(0x004898E0, Players_Recharge);
 
@@ -223,8 +223,8 @@ void __thiscall Players_Reload(Players* p, u32 n, f32 dt)
     CraftObj* v = c->obj;
     s32* count = (s32*)&v->ammo;
     f32* timer = &v->reload2;
-    if ((c->unk_120 & CRAFTST_RELOADS) && !(c->unk_120 & CRAFTST_DYING) && !(c->unk_120 & CRAFTST_EXPLODED) &&
-        *count < (s32)c->unk_E8) {
+    if ((c->statusFlags & CRAFTST_RELOADS) && !(c->statusFlags & CRAFTST_DYING) && !(c->statusFlags & CRAFTST_EXPLODED) &&
+        *count < (s32)c->maxAmmo) {
         long double t = (long double)*timer - dt;
         *timer = (f32)t;
         if (t > 0.0f)
@@ -241,15 +241,15 @@ void __thiscall Players_ApplyCheats(Players* p, s32 n)
     CraftVars* c = p->craft[n];
     p->control[0].unk_6c = 1;
     if (g_Unk_543074 & 0x2)
-        c->unk_120 |= CRAFTST_AUTO_ROLL;
+        c->statusFlags |= CRAFTST_AUTO_ROLL;
     else
-        c->unk_120 &= ~(u32)CRAFTST_AUTO_ROLL;
+        c->statusFlags &= ~(u32)CRAFTST_AUTO_ROLL;
     if (g_Unk_543074 & 0x4)
-        c->unk_120 |= CRAFTST_AUTO_PITCH;
+        c->statusFlags |= CRAFTST_AUTO_PITCH;
     else
-        c->unk_120 &= ~(u32)CRAFTST_AUTO_PITCH;
-    if (c->unk_120 & CRAFTST_GROUND)
-        c->unk_120 |= CRAFTST_AUTO_PITCH;
+        c->statusFlags &= ~(u32)CRAFTST_AUTO_PITCH;
+    if (c->statusFlags & CRAFTST_GROUND)
+        c->statusFlags |= CRAFTST_AUTO_PITCH;
     if (g_Unk_543074 & 0x20)
         g_Unk_543854 &= ~0x100u;
     else
@@ -322,7 +322,7 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, CollideHit* out)
             out->normal.z = 0.0f;
         }
         if (g_StartLevel == 0x12)
-            return g_Players.unk_138;
+            return g_Players.defaultHeight;
         return -690000.0f;
     }
     if (!g_HasGround) {
@@ -331,7 +331,7 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, CollideHit* out)
             out->normal.y = 1.0f;
             out->normal.z = 0.0f;
         }
-        return g_Players.unk_138;
+        return g_Players.defaultHeight;
     }
     return Terrain_Height2(out, pos->x, pos->z);
 }
@@ -350,7 +350,7 @@ RE_HOOK(0x00488FF0, Players_GetExtent);
 
 void __thiscall Players_SetCamDistanceBits(Players* p, u32 bits)
 {
-    __builtin_memcpy(&p->camDistance, &bits, 4);
+    __builtin_memcpy(&p->gravity, &bits, 4);
 }
 RE_HOOK(0x004897E0, Players_SetCamDistanceBits);
 
@@ -392,7 +392,7 @@ RE_HOOK(0x004891A0, Players_StaticInit);
 void __cdecl CraftRecords_Construct(void)
 {
     for (s32 i = 0; i < 2; i++)
-        Craft_Clear_48DE60(&g_CraftRecords[i]);
+        CraftVars_Construct(&g_CraftRecords[i]);
 }
 RE_HOOK(0x0048A440, CraftRecords_Construct);
 

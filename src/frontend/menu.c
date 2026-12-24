@@ -108,8 +108,8 @@ RE_VAR_DEF(0x00556058, 4, const Picture*, g_Pictures);
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 RE_VAR(0x005F5288, void*, g_BeforeFlipFn);
-#define g_BorderTop          g_AppDescriptor.hal.unk_08
-#define g_BorderBottom       g_AppDescriptor.hal.unk_0a
+#define g_BorderTop          g_AppDescriptor.hal.borderTop
+#define g_BorderBottom       g_AppDescriptor.hal.borderBottom
 #define g_Unk5F529C         RE_GLOBAL(0x005F529C, u32)
 
 enum { MODE_LOADED = 4, TEXT_EXIT = 0x47, TEXT_EXIT2 = 0x13E, MENU_TEXTS = 19, MENU_PICTURES = 32 };
@@ -335,16 +335,16 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
             g_MenuScaleX = hal_Rounded((long double)g_MenuScaleX * 1.015625f);
             g_MenuScaleY = hal_Rounded((long double)g_MenuScaleY * 1.0208334f);
         }
-        g_AppDescriptor.hal.unk_00 = m->vsync;
+        g_AppDescriptor.hal.vsync = m->vsync;
         g_BorderTop = (u16)(s32)((long double)m->borderTop * g_MenuScaleY);
         g_BorderBottom = (u16)(s32)((long double)m->borderBottom * g_MenuScaleY);
         g_AppDescriptor.video.height = (u16)(screenH - g_BorderBottom - g_BorderTop);
         g_AppDescriptor.video.fullscreen = m->fullscreen;
-        g_AppDescriptor.sound.enabled = m->numVoices;
-        g_AppDescriptor.sound.voices = m->musicVoices;
-        g_AppDescriptor.sound.channels = m->sfxVoices;
+        g_AppDescriptor.sound.numVoices = m->numVoices;
+        g_AppDescriptor.sound.musicVoices = m->musicVoices;
+        g_AppDescriptor.sound.sfxVoices = m->sfxVoices;
         g_AppDescriptor.sound.sampleRate = m->sampleRate;
-        g_AppDescriptor.sound.unk_08 = m->auxEnable;
+        g_AppDescriptor.sound.auxEnable = m->auxEnable;
         gsys_ChangeMode(&g_AppDescriptor.video, &g_AppDescriptor.hal, &g_AppDescriptor.sound);
 
         g_LevelResGroup = gsys_RegisterResource((const char*)RE_ADDR(0x005216A4));   // "data"

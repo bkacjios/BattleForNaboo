@@ -121,8 +121,8 @@ void __fastcall AiCallout_Init(AiCallout* c, s32 kind)
     for (u32 i = 0; i < g_CalloutCounts[set]; i++)
         c->left |= (u8)(1 << i);
     c->unk_04 = 0;
-    c->unk_08 = 0;
-    c->unk_09 = 0;
+    c->canReplace = 0;
+    c->replaced = 0;
 }
 RE_HOOK(0x0046F5C0, AiCallout_Init);
 
@@ -133,8 +133,8 @@ void __fastcall AiCallout_Speak(AiCallout* c)
         return;
     u32 n = g_CalloutCounts[c->set];
     u32 i = (u32)(s32)(s16)Random_Next() % n;
-    if (c->unk_09 == 0 && c->unk_08 != 0 && c->left == 0) {
-        c->unk_09 = 1;
+    if (c->replaced == 0 && c->canReplace != 0 && c->left == 0) {
+        c->replaced = 1;
         c->left = (u8)(1 << (i & 0x1f));
     }
     u32 left = c->left;

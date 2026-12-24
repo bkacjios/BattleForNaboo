@@ -293,7 +293,7 @@ void __cdecl Ctrl_LoadSettings(void)
     pad_BindFixed(g_Binds[CTRL_JOYSTICK]);
 #endif
     Ctrl_SetFixedKeys();
-    if (g_GameConfig != NULL && (g_GameConfig->unk_120 & 8) == 8) {
+    if (g_GameConfig != NULL && (g_GameConfig->statusFlags & 8) == 8) {
         for (int i = 0; i < 3; i++)
             g_Binds[i][16] = 0;
     }

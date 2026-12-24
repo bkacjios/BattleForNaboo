@@ -2,7 +2,7 @@
 // sizes, padding and coordinates of dx_glue/d3d_texture.c. A texture with a palette and no transparency keeps its indices, so
 // that a changed palette shows (Direct3D 7: a PAL8 surface).
 //
-// Other code reads the records of g_d3dTextures itself (rooms, height maps, hal_MaterialClearFlag30), so each texture has one
+// Other code reads the records of g_d3dTextures itself (rooms, height maps, hal_MaterialClearColourKey), so each texture has one
 // here too, without a surface. The palettes are those of d3d_texture.c, all of the kind without a DirectDraw palette.
 #ifdef RE_MODERN_RENDERER
 #include <stdlib.h>

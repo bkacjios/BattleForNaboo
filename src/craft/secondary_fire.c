@@ -43,7 +43,7 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
 {
     const u8* visible = NULL;
     if (g_LevelHasRooms) {
-        u16 room = g_GameConfig->obj->inst->unk_0e;
+        u16 room = g_GameConfig->obj->inst->room;
         if (room == 0xFFFF)
             return 0xFFFF;
         visible = Room_GetVisible(room);
@@ -61,7 +61,7 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
                 continue;
             ModelInst* inst = obj->inst;
             if (g_LevelHasRooms) {
-                u16 room = inst->unk_0e;
+                u16 room = inst->room;
                 if (room != 0xFFFF && !(visible[room >> 3] & (1 << (room & 7))))
                     continue;
             }
@@ -206,9 +206,9 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
 {
     Secondary* s = &g_Secondaries[unit];
     u8 fired = 0;
-    s->unk_005 = (g_Options >> 4) & 1;
-    if ((g_GameConfig->unk_120 & CRAFTST_IN_HANGAR) == CRAFTST_IN_HANGAR)
-        s->unk_005 = 0;
+    s->showSights = (g_Options >> 4) & 1;
+    if ((g_GameConfig->statusFlags & CRAFTST_IN_HANGAR) == CRAFTST_IN_HANGAR)
+        s->showSights = 0;
     s->ammoShown = (u8)g_GameConfig->obj->ammo;
     u8 blocked = Ctrl_IsActionPressed(0, ACT_FIRE) != 0 || s->ammoShown == 0;
     if (s->type == SECONDARY_BOMB) {
@@ -308,7 +308,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             s->timer = (f32)t;
             if (t > 0.0f) {
                 s->level = (u8)(0xBE - (u8)(s32)(t * 380.0f));
-                if (s->unk_006 == 0) {
+                if (s->fireOnRelease == 0) {
                     if (!fire) {
                         s->armed = 1;
                         break;
@@ -322,7 +322,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                         break;
                     }
                     fired = 1;
-                    s->unk_289 = 1;
+                    s->tapped = 1;
                 } else {
                     if (fire)
                         break;
@@ -382,7 +382,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                     }
                 }
             }
-            if (s->unk_006 == 0) {
+            if (s->fireOnRelease == 0) {
                 if (!fire) {
                     s->armed = 1;
                     break;
@@ -413,7 +413,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             s->level = (u8)(s32)(t * 380.0f);
             if (blocked)
                 break;
-            if (s->unk_006 == 0) {
+            if (s->fireOnRelease == 0) {
                 if (!fire) {
                     s->armed = 1;
                     break;
@@ -463,7 +463,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                     s->state = SECST_OPEN;
                 }
                 Lob(s, body, type);
-                if (s->unk_006 == 0) {
+                if (s->fireOnRelease == 0) {
                     if (!fire) {
                         s->armed = 1;
                     } else if (s->armed) {
@@ -488,7 +488,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             Lob(s, body, type);
             u8 release = blocked;
             if (!release) {
-                if (s->unk_006 != 0) {
+                if (s->fireOnRelease != 0) {
                     if (!fire) {
                         fired = 1;
                         release = 1;
@@ -506,7 +506,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (!release)
                 break;
             // The weapon of level 8 stays up while its craft is barely moving.
-            if (g_GameConfig->type == CRAFT_AAT &&
+            if (g_GameConfig->craftType == CRAFT_AAT &&
                 g_GameConfig->obj->rawSpeed < 0.1f && s->ammoShown > 1 && !blocked)
                 s->armed = 0;
             else
@@ -525,7 +525,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             Lob(s, body, type);
             if (blocked || s->ammoShown == 0 || !(body->frame.up.y > 0.0f))
                 break;
-            if (s->unk_006 == 0) {
+            if (s->fireOnRelease == 0) {
                 if (!fire) {
                     s->armed = 1;
                     break;
@@ -576,16 +576,16 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
     if (!g_LevelHasRooms) {
         if (!g_HasGround)
             rate = 1.8666666667;    // the double 0x3feeeeef
-    } else if (g_GameConfig->type == CRAFT_FLASH) {
+    } else if (g_GameConfig->craftType == CRAFT_FLASH) {
         rate = 0.5f;
     }
     f32 aim = (f32)rate;
-    f32 power = g_LevelPower[g_GameConfig->type];
+    f32 power = g_LevelPower[g_GameConfig->craftType];
 
     switch (type) {
     case SECONDARY_HOMING_MISSILE:
     case SECONDARY_HOMING_TORPEDO:
-        if (!s->unk_289) {
+        if (!s->tapped) {
             u32 w = type == SECONDARY_HOMING_MISSILE ? WEAPON_MISSILE : WEAPON_TORPEDO;
             const u8 missile = type == SECONDARY_HOMING_MISSILE;
             f32 damage = hal_Rounded((long double)power * g_Value2(missile ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
@@ -604,7 +604,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             Sound_PlayAt(body, missile ? 0x69 : 0x6D);
             break;
         }
-        s->unk_289 = 0;
+        s->tapped = 0;
         // fall through: a tap fires without a target
     case SECONDARY_MISSILE:
     case SECONDARY_TORPEDO:
@@ -665,7 +665,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             speed = 300.0f;
         }
         long double k, v;
-        if (g_GameConfig->type == CRAFT_FLASH) {
+        if (g_GameConfig->craftType == CRAFT_FLASH) {
             v = 0.5f;
             k = 0.7f;
         } else {

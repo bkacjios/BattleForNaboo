@@ -228,11 +228,11 @@ static LightEntry* NewEntry(const HalVec3* pos, u32 flags)
 
 static void LinkEntry(LightEntry* e)
 {
-    Unk_4E4590_Clear(&e->state.culled);
+    Rgb_Clear(&e->state.culled);
     e->state.unk_02 = 0xFF;
     e->state.unk_03 = 1;
     e->state.mark = g_LightMark;
-    Unk_4E4A20_Link(e);
+    LightSet_LinkEntry(e);
 }
 
 static u8 AddColoured(const HalVec3* pos, const u32* rgb, f32 range, u32 owner, u32 flags, f32 ground)
@@ -432,7 +432,7 @@ void __fastcall Light_RoomColour(const RoomDef* room, u8* rgb, const HalVec3* po
         rgb[2] = (u8)(s32)((long double)set->ambient.color.z * 255.0f);
     } else {
         for (int i = 0; i < 3; i++) {
-            s32 v = room->unk_08[i] + room->colour[i] + 0x20;
+            s32 v = room->addColour[i] + room->colour[i] + 0x20;
             rgb[i] = v >= 0xFF ? 0xFF : (u8)v;
         }
     }
@@ -463,7 +463,7 @@ u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3
     } else {
         const RoomDef* room = NULL;
         if (g_LevelHasRooms) {
-            u16 r = inst->unk_0e;
+            u16 r = inst->room;
             if (r < g_LevelData->header->numRooms)
                 room = &g_LevelData->rooms[r];
         }
@@ -505,9 +505,9 @@ u8 __fastcall Model_UpdateColour(ModelInst* inst, u8* rgb, f32 dt, const HalVec3
     u32 n = inst->def->skeleton->numNodes;
     for (u32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
-            ((u8*)&o->unk_14)[0] = col[0];
-            ((u8*)&o->unk_14)[1] = col[1];
-            ((u8*)&o->unk_14)[2] = col[2];
+            ((u8*)&o->colour)[0] = col[0];
+            ((u8*)&o->colour)[1] = col[1];
+            ((u8*)&o->colour)[2] = col[2];
         }
     }
     return 1;
@@ -519,9 +519,9 @@ void __fastcall Model_SetLit(ModelInst* inst, u8 lit)
 {
     if (inst->def->flags & MODELF_NORMALS)
         return;
-    u32 set = lit ? HALOBJR_COLOUR | 4 : HALOBJR_UNK800 | HALOBJR_UNK8 | HALOBJR_COLOUR;
+    u32 set = lit ? HALOBJR_COLOUR | 4 : HALOBJR_NO_VIEW_LIGHTS | HALOBJR_UNLIT | HALOBJR_COLOUR;
     u32 keepFlags = lit ? ~(u32)HALOBJ_UNLIT : 0xFFFFFFFF;
-    u32 keepRender = lit ? ~(u32)(HALOBJR_UNK800 | HALOBJR_UNK8) : 0xFFFFFFFB;
+    u32 keepRender = lit ? ~(u32)(HALOBJR_NO_VIEW_LIGHTS | HALOBJR_UNLIT) : 0xFFFFFFFB;
     s32 n = inst->def->skeleton->numNodes;
     for (s32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
@@ -569,7 +569,7 @@ u8 __fastcall Model_AttachLights(ModelInst* inst)
     for (s32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
             o->lights = head;
-            o->renderFlags = (o->renderFlags & ~(u32)HALOBJR_UNK8) | HALOBJR_UNK800 | 4;
+            o->renderFlags = (o->renderFlags & ~(u32)HALOBJR_UNLIT) | HALOBJR_NO_VIEW_LIGHTS | 4;
         }
     }
     return 1;
@@ -633,7 +633,7 @@ void __stdcall Craft_UpdateLighting(f32 dt)
     CraftObj* craft = g_GameConfig->obj;
     const RoomDef* room = NULL;
     if (g_LevelHasRooms) {
-        u16 r = craft->inst->unk_0e;
+        u16 r = craft->inst->room;
         if (r < g_LevelData->header->numRooms)
             room = &g_LevelData->rooms[r];
     }

@@ -71,7 +71,7 @@ u8 __fastcall Hangar_CraftFits(const void* craftVars, u32 wingman)
         return wingman == 1;
     if (level == LEVEL_CAMP_4_PART2)
         return wingman == 0;
-    u32 flags = ((const CraftVars*)craftVars)->unk_120;
+    u32 flags = ((const CraftVars*)craftVars)->statusFlags;
     if ((flags & 4) == 4)
         return 1;
     if (level != LEVEL_GLACIAL_GRAVE && level != LEVEL_SANCTUARY && level != LEVEL_BONUS1)
@@ -191,7 +191,7 @@ u8 __fastcall Hangar_CraftOffered(u32 craft)
     u32 loop = g_LoopFlags;
     u32 bit = 1u << (craft & 31);
     if (level != LEVEL_GLACIAL_GRAVE || (loop & LOOP_HANGAR_START)) {
-        if (craft == (u32)g_GameConfig->type)
+        if (craft == (u32)g_GameConfig->craftType)
             return 1;
         if (loop & LOOP_HANGAR_START) {
             if (bit & g_HangarCraftsC[level]) {
@@ -233,7 +233,7 @@ void __fastcall Hangar_LoadCraft(Hangar* h, HangarCraft* c)
         name = g_CraftModelName[craft];
     ModelInst* inst = Model_CreateInst(name, NULL);
     c->inst = inst;
-    long double s = (long double)*(const f32*)&inst->def->unk_3c * 0.008f;
+    long double s = (long double)*(const f32*)&inst->def->scale * 0.008f;
     c->scale = (f32)s;
     s *= 3.0f / (sqrtl(inst->def->sphereRadius2) * s);
     c->scale = (f32)s;
@@ -287,7 +287,7 @@ void __fastcall Hangar_SetUpCarousel(Hangar* h)
         dir.y = dir.y * -1.0f;
         light->dir = dir;
     }
-    u8 chosen = (g_LoopFlags & LOOP_HANGAR_START) ? (u8)g_GameConfig->type : g_HangarStartCraft[g_StartLevel];
+    u8 chosen = (g_LoopFlags & LOOP_HANGAR_START) ? (u8)g_GameConfig->craftType : g_HangarStartCraft[g_StartLevel];
     for (u32 craft = 1; craft < HANGAR_CRAFTS; craft++) {
         if (!Hangar_CraftOffered(craft))
             continue;
@@ -364,8 +364,8 @@ void __cdecl Hangar_Clear(void)
     h_AllCrafts = 0;
     for (int i = 0; i < 12; i++) {
         h_Slots[i].used = 0;
-        h_Slots[i].unk_34 = 0;
-        h_Slots[i].unk_150 = 0;
+        h_Slots[i].shield = 0;
+        h_Slots[i].ammo = 0;
     }
     h_State = 1;
 }
@@ -423,10 +423,10 @@ void __cdecl Hangar_LoadArrows(void)
     h_Arrow2.flags = 0x2400003;
     h_Arrow1.next = &h_Arrow2;
     h_Arrow1.count = 1;
-    h_Arrow1.unk_06 = 1;
+    h_Arrow1.rows = 1;
     h_Arrow1.scaleX = sx;
     h_Arrow1.indices = &h_ArrowTile;
-    h_Arrow1.unk_1c = 0;
+    h_Arrow1.depth = 0;
     h_Arrow1.scaleY = syf;
     h_Arrow1.verts = NULL;
     h_Arrow1.x = 0.0f;
@@ -435,9 +435,9 @@ void __cdecl Hangar_LoadArrows(void)
     h_Arrow1.y = (f32)((long double)h_Arrow1.y * sy);
     long double r = (long double)40.0f / RE_GLOBAL(0x00532F38, f32);
     h_Arrow2.count = 1;
-    h_Arrow2.unk_06 = 1;
+    h_Arrow2.rows = 1;
     h_Arrow2.indices = &h_ArrowRightTile;
-    h_Arrow2.unk_1c = 0;
+    h_Arrow2.depth = 0;
     h_Arrow2.verts = NULL;
     h_Arrow2.scaleY = syf;
     h_Arrow2.x = 0.0f;
@@ -481,7 +481,7 @@ void __cdecl Hangar_InitAll(void)
             const LevelActor* actor = h->actor;
             h->inst = made;
             Frame_ToMatrix(&made->nodes[0].draw.local, &h->frame,
-                           (f32)((long double)*(const f32*)&made->def->unk_3c * actor->scale.x));
+                           (f32)((long double)*(const f32*)&made->def->scale * actor->scale.x));
         }
         ReadLocator(h->inst, "enta1", &h->doorGroup[0], &h->door[0]);
         ReadLocator(h->inst, "enta2", &h->doorGroup[1], &h->door[1]);

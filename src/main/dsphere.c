@@ -18,7 +18,7 @@
 
 RE_VAR(0x00559958, ModelDef*, g_DsphereModel);
 RE_VAR_DEF(0x00559958, 4, ModelDef*, g_DsphereModel);
-RE_VAR_DEF(0x005597D0, 0x78, DsphereHit [6], g_SlotTimes);
+RE_VAR_DEF(0x005597D0, 0x78, ShowSound [6], g_ShowSounds);
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_HitList          RE_GLOBAL(0x005430EC, ObjId)
@@ -89,18 +89,18 @@ typedef struct DsphereActor {
 RE_CHECK_LAYOUT(__builtin_offsetof(DsphereActor, link) == 0x80, "DsphereActor");
 
 // Takes the first free one of the six slots.
-void __fastcall Dsphere_AddHit(const DsphereDef* def)
+void __fastcall ShowSounds_Add(const ShowSoundDef* def)
 {
     for (s32 i = 0; i < 6; i++) {
-        if (!(g_SlotTimes[i].time >= 0.0f)) {
-            g_SlotTimes[i].time = 0.0f;
-            g_SlotTimes[i].def = def;
-            g_SlotTimes[i].voice = 0xFFFFFFFF;
+        if (!(g_ShowSounds[i].time >= 0.0f)) {
+            g_ShowSounds[i].time = 0.0f;
+            g_ShowSounds[i].def = def;
+            g_ShowSounds[i].voice = 0xFFFFFFFF;
             return;
         }
     }
 }
-RE_HOOK(0x004DDB60, Dsphere_AddHit);
+RE_HOOK(0x004DDB60, ShowSounds_Add);
 
 void __cdecl Dsphere_Init(void)
 {
@@ -112,7 +112,7 @@ void __cdecl Dsphere_Init(void)
     Ripple* e = g_DspherePool;
     for (s32 i = 0; i < 4; i++, e++) {
         __builtin_memset(e, 0, sizeof(Ripple));
-        e->link.unk_0c = &e->link.object;
+        e->link.data = &e->link.object;
         e->link.object = &e->link.obj;
         e->link.obj.source = hit->lods[0]->objects[0];
         e->link.obj.flags = HALOBJ_INSTANCE;
@@ -154,38 +154,38 @@ void __fastcall Dsphere_SetPos(ObjId id, const HalVec3* pos)
 }
 RE_HOOK(0x004DDED0, Dsphere_SetPos);
 
-void __fastcall Dsphere_SetFlag8(ObjId id)
+void __fastcall Dsphere_Open(ObjId id)
 {
     DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
         d->flags = (u8)((d->flags & ~DSF_CLOSE) | DSF_OPEN);
 }
-RE_HOOK(0x004DDF20, Dsphere_SetFlag8);
+RE_HOOK(0x004DDF20, Dsphere_Open);
 
-void __fastcall Dsphere_SetFlag10(ObjId id)
+void __fastcall Dsphere_Close(ObjId id)
 {
     DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
         d->flags = (u8)((d->flags & ~DSF_OPEN) | DSF_CLOSE);
 }
-RE_HOOK(0x004DDF60, Dsphere_SetFlag10);
+RE_HOOK(0x004DDF60, Dsphere_Close);
 
-void __fastcall Dsphere_SetUnkEC(ObjId id, u16 value)
+void __fastcall Dsphere_SetHp(ObjId id, u16 value)
 {
     DsphereFx* d = Dsphere_Get(id);
     if (d != NULL)
         *(u16*)&d->hp = value;
 }
-RE_HOOK(0x004DDFA0, Dsphere_SetUnkEC);
+RE_HOOK(0x004DDFA0, Dsphere_SetHp);
 
-u8 __fastcall Dsphere_IsState2Or3(ObjId id)
+u8 __fastcall Dsphere_IsUp(ObjId id)
 {
     DsphereFx* d = Dsphere_Get(id);
     return d != NULL && (d->state == DS_UP || d->state == DS_GROWING);
 }
-RE_HOOK(0x004DDFE0, Dsphere_IsState2Or3);
+RE_HOOK(0x004DDFE0, Dsphere_IsUp);
 
-void __thiscall Dsphere_SetValue(ObjId id, u32 value)
+void __thiscall Dsphere_SetFade(ObjId id, u32 value)
 {
     DsphereFx* d = Dsphere_Get(id);
     if (d != NULL) {
@@ -193,16 +193,16 @@ void __thiscall Dsphere_SetValue(ObjId id, u32 value)
         *(u8*)&d->inst.flags |= INSTF_NORAY;
     }
 }
-RE_HOOK(0x004DE020, Dsphere_SetValue);
+RE_HOOK(0x004DE020, Dsphere_SetFade);
 
 // Starts, fades and ends the show's sounds.
-void __fastcall Dsphere_UpdateSounds(f32 dt)
+void __fastcall ShowSounds_Update(f32 dt)
 {
     for (int i = 0; i < 6; i++) {
-        DsphereHit* slot = &g_SlotTimes[i];
+        ShowSound* slot = &g_ShowSounds[i];
         if (!(slot->time >= 0.0f))
             continue;
-        const DsphereDef* def = slot->def;
+        const ShowSoundDef* def = slot->def;
         long double t = (long double)slot->time / def->seconds;
         long double u = 1.0f - t;
         slot->pan = hal_Rounded(def->pan[1] * t + def->pan[0] * u);
@@ -237,7 +237,7 @@ void __fastcall Dsphere_UpdateSounds(f32 dt)
             slot->time = -1.0f;
     }
 }
-RE_HOOK(0x004DDBD0, Dsphere_UpdateSounds);
+RE_HOOK(0x004DDBD0, ShowSounds_Update);
 
 // ---- the sphere ----
 
@@ -255,7 +255,7 @@ static void SphereCreate(GameObj* obj, const void* data)
     fx->hp = -1;
     obj->inst = Model_InitSimpleInst(g_DsphereModel, (ModelInst*)&fx->inst);
     fx->inst.obj.renderFlags |= 0x11;
-    memset(&fx->inst.obj.unk_14, 0xFF, 3);
+    memset(&fx->inst.obj.colour, 0xFF, 3);
     Frame_SetRotation(&fx->body.frame, 0.0f, 0.0f, 0.0f);
     fx->body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
     obj->frame = &fx->body.frame;
@@ -303,7 +303,7 @@ static void SphereScale(DsphereFx* fx)
     long double pulse = (__builtin_cosl((long double)fx->grow * 6.2831854820251465) + 1.0f) * 0.5f;
     pulse *= 1.0f - (long double)fx->grow;
     pulse *= fx->radius;
-    fx->scale = hal_Rounded((fx->radius - pulse) * *(const f32*)&g_DsphereModel->unk_3c * 0.0033333332f);
+    fx->scale = hal_Rounded((fx->radius - pulse) * *(const f32*)&g_DsphereModel->scale * 0.0033333332f);
 }
 
 // The object of the actor this one is linked to, or NULL. known: 0 if the link names no actor.
@@ -443,7 +443,7 @@ static void SphereDraw(GameObj* obj, DsphereFx* fx, ModelView* view)
     }
     obj->inst = &fx->inst;
     s32 wave = (s32)(__builtin_cosl((long double)fx->flash) * -63.0f);
-    ((u8*)&fx->inst.obj.unk_14)[3] = (u8)(fx->alpha - (u8)wave);
+    ((u8*)&fx->inst.obj.colour)[3] = (u8)(fx->alpha - (u8)wave);
     HalMatrix* m = &fx->inst.matrix;
     hal_MtxSetScale(m, fx->scale, fx->scale, fx->scale);
     hal_MtxRotateY(m, hal_Rounded(__builtin_sinl((long double)fx->phase * 4.141592741012573) * 5.0f));
@@ -471,7 +471,7 @@ s32 __fastcall Dsphere_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_UPDATE:
         SphereUpdate(obj, fx, data);
         break;
-    case MSG_4:
+    case MSG_DRAW:
         SphereDraw(obj, fx, data);
         break;
     case MSG_HIT:
@@ -558,7 +558,7 @@ u8 __fastcall Dsphere_UpdateRipples(u8* slots, const f32* dt)
             slots[i] = 0;
             continue;
         }
-        u8* color = (u8*)&e->link.obj.unk_14;
+        u8* color = (u8*)&e->link.obj.colour;
         color[2] = 0xFF;
         color[1] = 0xFF;
         color[0] = 0xFF;

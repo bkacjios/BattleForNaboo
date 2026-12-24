@@ -23,23 +23,23 @@ RE_VAR_DEF(0x00549ED4, 4, u8*, g_GroundDL);
 #define g_MapOriginZ            RE_GLOBAL(0x0054313C, f32)
 RE_VAR(0x00543140, GroundNode, g_LevelSky);
 #define g_Columns               RE_ARRAY(0x00549E30, DrawSpan)    // [2] columns the view covers in all
-#define g_Unk_549E3C            RE_GLOBAL(0x00549E3C, f32)        // the time the vector below is for
+#define g_GroundShiftEnd            RE_GLOBAL(0x00549E3C, f32)        // the time the vector below is for
 #define g_EyeX                  RE_GLOBAL(0x00549E48, f32)        // the camera, in squares
 #define g_EyeZ                  RE_GLOBAL(0x00549E4C, f32)
-#define g_Unk_549E50            RE_GLOBAL(0x00549E50, HalVec3)
-#define g_Unk_549E7C            RE_GLOBAL(0x00549E7C, u8)
+#define g_GroundShift            RE_GLOBAL(0x00549E50, HalVec3)
+#define g_GroundShifts            RE_GLOBAL(0x00549E7C, u8)
 #define g_Pulse                 RE_GLOBAL(0x00549E84, f32)
-#define g_ScriptVec             RE_GLOBAL(0x00549E88, HalVec3)
-#define g_ScriptVecOld          RE_GLOBAL(0x00549EA0, HalVec3)
+#define g_GroundShiftTo             RE_GLOBAL(0x00549E88, HalVec3)
+#define g_GroundShiftFrom          RE_GLOBAL(0x00549EA0, HalVec3)
 #define g_MapOriginCopy         RE_GLOBAL(0x00549EB0, HalVec3)
 #define g_Unk_549ECC            RE_GLOBAL(0x00549ECC, u16)
 #define g_Unk_549ED8            RE_GLOBAL(0x00549ED8, u16)
 #define g_GroundMem             RE_GLOBAL(0x00549EDC, u32)        // here a float, the frame of the water texture
 #define g_EyeCellX              RE_GLOBAL(0x00549EF0, s32)
 #define g_EyeCellZ              RE_GLOBAL(0x00549EF4, s32)
-#define g_ScriptVecTime         RE_GLOBAL(0x00549F00, f32)
+#define g_GroundShiftStart         RE_GLOBAL(0x00549F00, f32)
 
-RE_FUNC(0x00472E30, void, __cdecl, Ground_Unk_472E30, (void));
+RE_FUNC(0x00472E30, void, __cdecl, Ground_Nop_472E30, (void));
 RE_FUNC(0x0047C7D0, void, __fastcall, Ground_BeginDraw, (GroundNode* draw, u8** dl, HalDLChain* chain, u32 pass));
 RE_FUNC(0x0047CB80, void, __fastcall, Ground_EndDraw, (DrawView* view, HalNode* node, u8** dl, HalDLChain* chain));
 
@@ -195,28 +195,28 @@ RE_HOOK(0x0046FA50, Ground_Outline);
 void __fastcall Ground_Window(GroundNode* draw, const HalVec3* points, const s32* order, const s32* spans, f32 (*uv)[2],
                            u32 pass)
 {
-    if (g_Unk_549E7C) {
-        const f32 since = hal_Rounded(((long double)g_Time - g_ScriptVecTime));
-        const f32 whole = hal_Rounded(((long double)g_Unk_549E3C - g_ScriptVecTime));
+    if (g_GroundShifts) {
+        const f32 since = hal_Rounded(((long double)g_Time - g_GroundShiftStart));
+        const f32 whole = hal_Rounded(((long double)g_GroundShiftEnd - g_GroundShiftStart));
         if (!(since >= whole) && (whole < 0.0f || whole > 0.0f)) {
             long double t = (long double)since / whole;
-            g_Unk_549E50.x = hal_Rounded((((long double)g_ScriptVec.x - g_ScriptVecOld.x) * t + g_ScriptVecOld.x));
-            g_Unk_549E50.y = hal_Rounded((((long double)g_ScriptVec.y - g_ScriptVecOld.y) * t + g_ScriptVecOld.y));
-            g_Unk_549E50.z = hal_Rounded((((long double)g_ScriptVec.z - g_ScriptVecOld.z) * t + g_ScriptVecOld.z));
+            g_GroundShift.x = hal_Rounded((((long double)g_GroundShiftTo.x - g_GroundShiftFrom.x) * t + g_GroundShiftFrom.x));
+            g_GroundShift.y = hal_Rounded((((long double)g_GroundShiftTo.y - g_GroundShiftFrom.y) * t + g_GroundShiftFrom.y));
+            g_GroundShift.z = hal_Rounded((((long double)g_GroundShiftTo.z - g_GroundShiftFrom.z) * t + g_GroundShiftFrom.z));
         } else {
-            g_Unk_549E50 = g_ScriptVec;
+            g_GroundShift = g_GroundShiftTo;
         }
     } else {
-        g_Unk_549E50.z = 0.0f;
-        g_Unk_549E50.y = 0.0f;
-        g_Unk_549E50.x = 0.0f;
+        g_GroundShift.z = 0.0f;
+        g_GroundShift.y = 0.0f;
+        g_GroundShift.x = 0.0f;
     }
 
     HalVec3* origin = &g_Map->origin;
     *origin = g_MapOriginCopy;
-    origin->x = hal_Rounded((long double)g_Unk_549E50.x + origin->x);
-    origin->y = hal_Rounded(((long double)g_Unk_549E50.y + origin->y));
-    origin->z = hal_Rounded(((long double)g_Unk_549E50.z + origin->z));
+    origin->x = hal_Rounded((long double)g_GroundShift.x + origin->x);
+    origin->y = hal_Rounded(((long double)g_GroundShift.y + origin->y));
+    origin->z = hal_Rounded(((long double)g_GroundShift.z + origin->z));
     origin = &g_Map->origin;
     g_MapOriginX = -origin->x;
     g_MapOriginY = -origin->y;
@@ -253,7 +253,7 @@ void __fastcall Ground_Window(GroundNode* draw, const HalVec3* points, const s32
     g_Columns[0].last = column;
     if (!(column < last))
         g_Columns[0].last = (s16)last;
-    Ground_Unk_472E30();
+    Ground_Nop_472E30();
 
     HalNodeData* nodeData = &draw->data;
     nodeData->objects = &draw->object;
