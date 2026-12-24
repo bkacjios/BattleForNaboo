@@ -25,8 +25,8 @@ void __fastcall Unk_4E4590_Clear(u8* rgb);
 void __fastcall Unk_4E4A20_Link(struct LightEntry* e);
 void __cdecl Unk_4E4A70_Reset(void);
 void __cdecl Unk_4E6340_ClearSet(void);
-void __fastcall Unk_4E6370_AddToSet(const LevelActor* actor);
-u8 __fastcall Unk_4E63A0_InSet(const LevelActor* actor);
+void __fastcall Unk_4E6370_AddToSet(const void* actor);
+u8 __fastcall Unk_4E63A0_InSet(const void* actor);
 void __cdecl Unk_4E6600_Reset(void);
 void __stdcall Unk_4E6630_Set(f32 value);
 void __cdecl Unk_4E8E30_SaveSettings(void);
@@ -35,6 +35,6 @@ void __cdecl Unk_4EF480_SetFlag(void);
 void __cdecl Unk_4EF740_Create(void);
 void __cdecl Unk_4EF770_Destroy(void);
 // The colour and the lights a model starts with. place: an ObjFrame or ObjBody, or NULL.
-void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place, LevelActor* actor);
+void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place, const void* actor);
 void __thiscall Unk_4E8FD0_CopyPlayer(u32 index, void* out);
 void __stdcall Unk_4E9920_Announce(f32 seconds);

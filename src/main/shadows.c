@@ -404,7 +404,7 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
             toCamera.z = (f32)((long double)camera.z - pos.z);
             WorldHit hit;
             u8 hidden = g_LevelHasRooms
-                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, &hit, 0x20)
+                            ? World_HitRoom(g_ShadowMask, &pos, &toCamera, &hit, 0x20)
                             : Ground_HitSegment(&pos, &toCamera, &hit, 0x20);
             if (hidden) {
                 s32 s = shadow->strength;

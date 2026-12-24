@@ -10,9 +10,9 @@
 #include "main/spray.h"
 
 RE_VAR(0x0055B618, LightSet*, g_LightSet);
-RE_VAR(0x0055B628, const LevelActor* [10], g_CutsceneTargets);
-RE_VAR_DEF(0x0055B628, 0x28, const LevelActor* [10], g_CutsceneTargets);
-#define g_TargetCount      RE_GLOBAL(0x0055B6DC, u32)
+RE_VAR(0x0055B628, const void* [10], g_ActorSet);
+RE_VAR_DEF(0x0055B628, 0x28, const void* [10], g_ActorSet);
+#define g_ActorSetCount      RE_GLOBAL(0x0055B6DC, u32)
 #define g_IntroTime        RE_GLOBAL(0x0055B66C, f32)          // seconds left of the level intro
 #define g_BarHeight        RE_GLOBAL(0x0055B6FC, f32)          // of the black bars
 #define g_BarHeightTo      RE_GLOBAL(0x0055B704, f32)          // what it goes to
@@ -81,23 +81,23 @@ RE_HOOK(0x004E4A70, Unk_4E4A70_Reset);
 void __cdecl Unk_4E6340_ClearSet(void)
 {
     for (s32 i = 0; i < 10; i++)
-        g_CutsceneTargets[i] = NULL;
-    g_TargetCount = 0;
+        g_ActorSet[i] = NULL;
+    g_ActorSetCount = 0;
     g_IntroTime = 0.0f;
 }
 RE_HOOK(0x004E6340, Unk_4E6340_ClearSet);
 
-void __fastcall Unk_4E6370_AddToSet(const LevelActor* actor)
+void __fastcall Unk_4E6370_AddToSet(const void* actor)
 {
-    g_CutsceneTargets[g_TargetCount] = actor;
-    g_TargetCount++;
+    g_ActorSet[g_ActorSetCount] = actor;
+    g_ActorSetCount++;
 }
 RE_HOOK(0x004E6370, Unk_4E6370_AddToSet);
 
-u8 __fastcall Unk_4E63A0_InSet(const LevelActor* actor)
+u8 __fastcall Unk_4E63A0_InSet(const void* actor)
 {
-    for (u32 i = 0; i < g_TargetCount; i++) {
-        if (g_CutsceneTargets[i] == actor)
+    for (u32 i = 0; i < g_ActorSetCount; i++) {
+        if (g_ActorSet[i] == actor)
             return 1;
     }
     return 0;
@@ -163,14 +163,14 @@ void __cdecl Unk_4EF770_Destroy(void)
 }
 RE_HOOK(0x004EF770, Unk_4EF770_Destroy);
 
-void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place, LevelActor* actor)
+void __fastcall Unk_4E62F0_Query(ModelInst* inst, u8* rgbOut, const void* place, const void* actor)
 {
     union {
         u32 all;
         u8 rgb[4];
     } buf;
     buf.all = (u32)(uintptr_t)actor;    // Quirk: what is in the register; all of it is written over
-    Model_UpdateColour(inst, buf.rgb, 0.0f, place, actor);
+    Model_UpdateColour(inst, buf.rgb, 0.0f, place, (LevelActor*)actor);
     if (rgbOut != NULL) {
         rgbOut[0] = buf.rgb[0];
         rgbOut[1] = buf.rgb[1];

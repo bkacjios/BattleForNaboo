@@ -308,7 +308,7 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
             toCamera.y = (f32)((long double)camera->y - pos.y);
             toCamera.z = (f32)((long double)camera->z - pos.z);
             u8 hidden = g_LevelHasRooms
-                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, &hit, 0x20)
+                            ? World_HitRoom(g_ShadowMask, &pos, &toCamera, &hit, 0x20)
                             : Ground_HitSegment(&pos, &toCamera, &hit, 0x20);
             if (hidden) {
                 s32 s = shadow->strength;
