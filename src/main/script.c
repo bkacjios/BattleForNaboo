@@ -25,9 +25,9 @@ RE_FUNC(0x00456AA0, void, __fastcall, Song_FadeTo, (u16 song, u8 a, f32 seconds)
 RE_FUNC(0x00456B40, void, __fastcall, Song_Queue, (u16 song, u8 a, u32 b, f32 seconds));
 RE_FUNC(0x00456C10, void, __fastcall, Song_FadeOut, (u8 a, f32 seconds));
 RE_FUNC(0x00456CA0, void, __fastcall, Song_Play, (u16 song, u8 a, u8 volume));
-RE_FUNC(0x00455DD0, void, __fastcall, Unk_455DD0, (u32 value));
-RE_FUNC(0x00455E60, void, __cdecl, Unk_455E60, (void));
-RE_FUNC(0x00455910, u32, __fastcall, Sound_PlayAt, (const HalVec3* pos, const u32* sound));
+RE_FUNC(0x00455DD0, void, __fastcall, Sound_StartAmbient, (u32 value));
+RE_FUNC(0x00455E60, void, __cdecl, Sound_StopAmbient, (void));
+RE_FUNC(0x00455910, u32, __fastcall, Sound_Add3dReverb, (const HalVec3* pos, const u32* sound));
 RE_FUNC(0x004559F0, void, __fastcall, Sound_Play, (u8 pan, const u32* sound));
 
 static inline u16 U16(const u8* p) { return *(const u16*)p; }
@@ -188,10 +188,10 @@ u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)
 {
     u8 sound = cmd[4];
     switch (sound) {
-    case 2: Unk_455DD0(0x1f); return 0;
-    case 7: Unk_455DD0(0x28); return 0;
+    case 2: Sound_StartAmbient(0x1f); return 0;
+    case 7: Sound_StartAmbient(0x28); return 0;
     case 3:
-    case 8: Unk_455E60(); return 0;
+    case 8: Sound_StopAmbient(); return 0;
     }
     u16 index = U16(cmd + 2);
     if (index != 0) {
@@ -199,7 +199,7 @@ u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)
         const ObjFrame* frame = actor->objId != 0xffff ? Obj_GetFrame(actor->objId) : NULL;
         const HalVec3* pos = frame != NULL ? (const HalVec3*)frame : &actor->pos;
         if (sound < 11)
-            Sound_PlayAt(pos, &g_ScriptSounds[sound * 3]);
+            Sound_Add3dReverb(pos, &g_ScriptSounds[sound * 3]);
     } else if (sound < 11) {
         Sound_Play(0x40, &g_ScriptSounds[sound * 3]);
     }

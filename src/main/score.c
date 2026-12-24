@@ -73,7 +73,7 @@ RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, HudLine* lin
 RE_FUNC(0x004C0FE0, void, __cdecl, Text_FreeLines, (void));
 RE_FUNC(0x004C1020, void, __fastcall, Text_PrintLine, (s32 line, const char* text, f32 scale, s32 length));
 RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
-RE_FUNC(0x004C6A60, void, __cdecl, Cheats_Check, (void));
+RE_FUNC(0x004C6A60, void, __cdecl, Save_StoreOptions, (void));
 RE_FUNC(0x004C6D70, void, __cdecl, Options_ApplyVolumes, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
@@ -552,7 +552,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
 #else
         if (--hud->cheatTimer == 0)
 #endif
-            Cheats_Check();
+            Save_StoreOptions();
     }
     s32 selectable = 0;
     if (item->flags != 0xFFFF) {

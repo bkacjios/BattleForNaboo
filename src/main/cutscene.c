@@ -39,7 +39,7 @@
 #define g_Unk542A1F         RE_GLOBAL(0x00542A1F, u8)
 #define g_Unk543074         RE_GLOBAL(0x00543074, u32)
 #define g_Unk543858         RE_GLOBAL(0x00543858, u32)
-#define g_Unk548F48         RE_GLOBAL(0x00548F48, u8)
+#define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
 #define g_Unk54381C         RE_GLOBAL(0x0054381C, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
@@ -48,8 +48,8 @@ RE_VAR_DEF(0x0054C4B8, 4, LevelFile*, g_Level);
 RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
 #define g_StaticStates g_StaticTable
 #define g_Camera            (&g_Cameras[0])           // player 0, slot 0
-#define g_LineCutscenes     RE_ARRAY(0x0051B6ED, s8)         // [level][7], -1 ends
-#define g_LineSounds        RE_ARRAY(0x0051B775, u8)         // [level][7]
+#define g_SeenCutscenes     RE_ARRAY(0x0051B6ED, s8)         // [level][7], -1 ends
+#define g_SeenItems         RE_ARRAY(0x0051B775, u8)         // [level][7]
 #define g_IntroDeath        RE_GLOBAL(0x0051B75D, s8)
 
 #define c_Intro             RE_GLOBAL(0x0055B66C, f32)       // seconds left of the level intro
@@ -99,15 +99,15 @@ RE_VAR_DEF(0x0055B65C, 4, LevelActor*, c_TargetActor);
 
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 RE_FUNC(0x0040D7B0, void, __fastcall, hal_SetTopBar, (s32 height));
-RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_Ground, (CraftObj* craft, WorldHit* out));
-RE_FUNC(0x0048B4F0, void, __thiscall, Players_Unk_48B4F0, (Players* players, u32 n));
-RE_FUNC(0x0048B5B0, void, __thiscall, Players_Unk_48B5B0, (Players* players, u32 n));
-RE_FUNC(0x0048B710, void, __thiscall, Players_Unk_48B710, (Players* players, u32 n));
+RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* craft, WorldHit* out));
+RE_FUNC(0x0048B4F0, void, __thiscall, Players_Suspend, (Players* players, u32 n));
+RE_FUNC(0x0048B5B0, void, __thiscall, Players_Resume, (Players* players, u32 n));
+RE_FUNC(0x0048B710, void, __thiscall, Players_Reset, (Players* players, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 mask));
-RE_FUNC(0x004C6C10, u8, __fastcall, Voice_IsBusy, (u32 line));
-RE_FUNC(0x004C6CB0, void, __fastcall, Voice_Play, (u32 line));
-RE_FUNC(0x004D1680, void, __fastcall, Unk_4D1680, (u32 a));
+RE_FUNC(0x004C6C10, u8, __fastcall, Save_IsSeen, (u32 item));
+RE_FUNC(0x004C6CB0, void, __fastcall, Save_SetSeen, (u32 item));
+RE_FUNC(0x004D1680, void, __fastcall, EngineTrail_Reset, (u32 a));
 
 // A level actor of type 0x2c.
 typedef struct CraftActor {
@@ -205,45 +205,46 @@ void __stdcall Cutscene_UpdateBar(f32 rate)
 }
 RE_HOOK(0x004E6650, Cutscene_UpdateBar);
 
-// Starts or checks the voice line of the cutscene; returns whether it has none or it is over.
-u8 __fastcall Cutscene_PlayLine(u32 cutscene, u8 done)
+// Whether a cutscene may be skipped: it was seen before, or the save game does not keep that. With `done` it is
+// marked as seen (then 0).
+u8 __fastcall Cutscene_WasSeen(u32 cutscene, u8 done)
 {
     if (g_LoopFlags & 0x40000)
         return 0;
     u8 level = g_StartLevel;
     if (level == 0x15) {
         if (!done)
-            return Voice_IsBusy(0x43) ? 1 : 0;
-        Voice_Play(0x43);
+            return Save_IsSeen(0x43) ? 1 : 0;
+        Save_SetSeen(0x43);
         return 0;
     }
     if (g_LoopFlags & 0x10000)
         return 1;
     if (level == 0x14) {
         if (!done)
-            return Voice_IsBusy(0) ? 1 : 0;
-        Voice_Play(0);
+            return Save_IsSeen(0) ? 1 : 0;
+        Save_SetSeen(0);
         return 0;
     }
     u32 i;
     for (i = 0;; i++) {
         if (i >= 7)
             return 1;
-        s8 c = g_LineCutscenes[level * 7 + i];
+        s8 c = g_SeenCutscenes[level * 7 + i];
         if (c == -1)
             return 1;
         if (cutscene == (u32)(s32)c)
             break;
     }
     if (!done) {
-        if (Voice_IsBusy(g_LineSounds[level * 7 + i]))
+        if (Save_IsSeen(g_SeenItems[level * 7 + i]))
             return 1;
         level = g_StartLevel;
     }
-    Voice_Play(g_LineSounds[level * 7 + i]);
+    Save_SetSeen(g_SeenItems[level * 7 + i]);
     return 0;
 }
-RE_HOOK(0x004E6710, Cutscene_PlayLine);
+RE_HOOK(0x004E6710, Cutscene_WasSeen);
 
 x87_ret __cdecl Cutscene_TimeLeft(void)
 {
@@ -721,7 +722,7 @@ void __cdecl Cutscene_Setup(void)
     Camera_SetTarget(0, 0, obj);
     c_TargetObj = obj;
     Camera_FindRoom(g_Camera);
-    c_Skippable = Cutscene_PlayLine(g_InCutscene, 0);
+    c_Skippable = Cutscene_WasSeen(g_InCutscene, 0);
     c_Ready = 1;
 }
 RE_HOOK(0x004E7580, Cutscene_Setup);
@@ -753,7 +754,7 @@ static void Respawn(void)
     HalVec3 pos = craft->body.frame.pos;
     HalQuat* quat = &craft->quat;
     HalQuat saved = *quat;
-    Players_Unk_48B710(&g_Players, 0);
+    Players_Reset(&g_Players, 0);
     craft->maxPitch = cfg->unk_9C;
     craft->minPitch = cfg->unk_98;
     craft->body.frame.pos = pos;
@@ -792,12 +793,12 @@ static void Respawn(void)
     if (model != NULL)
         Frame_ToMatrix(&model->nodes[0].node.data->local, &craft->body.frame, craft->scale);
     Hud_Reset();
-    craft->floor = (f32)Craft_Ground(craft, &t.hit);
+    craft->floor = (f32)Craft_GetHeight(craft, &t.hit);
     craft->floorNormal = t.hit.normal;
     Secondary_StopAll();
     Secondary_InitFromConfig(0, 0);
     Sound_SnapListener();
-    Unk_4D1680(0);
+    EngineTrail_Reset(0);
 }
 
 void __fastcall Cutscene_Start(u32 n)
@@ -856,7 +857,7 @@ void __fastcall Cutscene_Start(u32 n)
         c_Held = 1;
     else
         c_Held = 0;
-    Players_Unk_48B4F0(&g_Players, 0);
+    Players_Suspend(&g_Players, 0);
     if (GameLoop_IsEnding() || c_Ending) {
         Speech_FadeOut();
         Speech_Enable();
@@ -885,7 +886,7 @@ void __cdecl Cutscene_End(void)
         return;
     g_NoSky = 0;
     if (!c_Skippable && (g_StartLevel == 0x14 || g_StartLevel == 0x15)) {
-        Cutscene_PlayLine(g_InCutscene, 1);
+        Cutscene_WasSeen(g_InCutscene, 1);
         c = c_Current;
     }
     for (u32 i = 0; i < c->numA; i++, c = c_Current) {
@@ -949,7 +950,7 @@ void __cdecl Cutscene_End(void)
     Sound_SnapListener();
     Ctrl_LatchInputs();
     if (!GameLoop_IsEnding() && !(g_LoopFlags & 0x10000)) {
-        Players_Unk_48B5B0(&g_Players, 0);
+        Players_Resume(&g_Players, 0);
         Speech_Enable();
         Camera_EndBehind(0);
     } else {
@@ -971,7 +972,7 @@ void __stdcall Cutscene_Update(f32 dt)
             Cutscene_Setup();
         return;
     }
-    if (g_Unk548F48 || !g_InCutscene)
+    if (g_Unk_548F48 || !g_InCutscene)
         return;
     HalVec3* eye = &g_Camera->body.frame.pos;
     HalVec3 start = *eye;

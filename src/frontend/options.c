@@ -21,7 +21,7 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 RE_FUNC(0x004B6650, u8, __fastcall, Records_Run, (u8 afterGame));
 RE_FUNC(0x004B7F60, u8, __cdecl, Codes_Run, (void));
 RE_FUNC(0x004B9380, u8, __cdecl, Controls_Run, (void));
-RE_FUNC(0x004C4120, void, __fastcall, Menu_Unk_4C4120, (u32 mode));
+RE_FUNC(0x004C4120, void, __fastcall, Gallery_Run, (u32 mode));
 
 enum {
     OPTIONS_SLIDE_IN, OPTIONS_CHOOSE, OPTIONS_SLIDE_SIDE, OPTIONS_SLIDE_UP, OPTIONS_TEXTS_AWAY, OPTIONS_TEXTS_BACK,
@@ -302,7 +302,7 @@ u8 __cdecl Options_Run(void)
         case ITEM_CONTROLS: g_OptionsResult = Controls_Run(); break;
         case ITEM_CREDITS:
             Menu_Close();
-            Menu_Unk_4C4120(2);
+            Gallery_Run(2);
             break;
         }
         if (g_OptionsResult)

@@ -59,7 +59,7 @@ RE_CHECK_LAYOUT32(sizeof(Cutscene) == 0x58, "Cutscene");
 void __fastcall Cutscene_StartIntro(LevelActor* actor);
 void __stdcall Cutscene_UpdateIntro(f32 dt);
 void __stdcall Cutscene_UpdateBar(f32 rate);
-u8 __fastcall Cutscene_PlayLine(u32 cutscene, u8 done);
+u8 __fastcall Cutscene_WasSeen(u32 cutscene, u8 done);
 x87_ret __cdecl Cutscene_TimeLeft(void);
 u8 __fastcall Script_FindEndCommand(const u8* script);
 u32 __cdecl Cutscene_NextPath(void);

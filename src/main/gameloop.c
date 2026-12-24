@@ -142,16 +142,16 @@ RE_VAR_DEF(0x005F5288, 4, void*, g_BeforeFlipFn);
 RE_FUNC(0x004BF280, void, __cdecl, Title_CopyrightPage, (void));
 RE_FUNC(0x004BFD60, void, __cdecl, Title_Logos, (void));
 RE_FUNC(0x004B10E0, u8, __cdecl, Title_Run, (void));                       // nonzero: leave the game
-RE_FUNC(0x004B2940, u8, __cdecl, Menu_AfterLevel, (void));                 // nonzero: leave the game
-RE_FUNC(0x004B6650, void, __fastcall, Menu_Unk_4B6650, (u8 a));
-RE_FUNC(0x004C03F0, void, __cdecl, Credits_Unk_4C03F0, (void));
-RE_FUNC(0x004BFCF0, void, __cdecl, Title_Unk_4BFCF0, (void));
+RE_FUNC(0x004B2940, u8, __cdecl, Results_Run, (void));                 // nonzero: leave the game
+RE_FUNC(0x004B6650, void, __fastcall, Records_Run, (u8 a));
+RE_FUNC(0x004C03F0, void, __cdecl, Menu_Close, (void));
+RE_FUNC(0x004BFCF0, void, __cdecl, Title_LoadLogoPictures, (void));
 RE_FUNC(0x004BF930, void, __fastcall, Title_DrawBorder, (u8 which, HalView* view));
-RE_FUNC(0x004C5AC0, void, __cdecl, Profile_Unk_4C5AC0, (void));
+RE_FUNC(0x004C5AC0, void, __cdecl, Save_Init, (void));
 RE_FUNC(0x004C5BE0, void, __fastcall, Profile_Reset, (u8 slot, const char* name));
-RE_FUNC(0x004C6960, void, __cdecl, Unk_4C6960, (void));
-RE_FUNC(0x004C6980, void, __cdecl, Unk_4C6980, (void));
-RE_FUNC(0x004A33D0, u32, __cdecl, Unk_4A33D0, (void));
+RE_FUNC(0x004C6960, void, __cdecl, Menu_NopOpen, (void));
+RE_FUNC(0x004C6980, void, __cdecl, Menu_NopClose, (void));
+RE_FUNC(0x004A33D0, u32, __cdecl, Anim_Zero_4A33D0, (void));
 // Level
 RE_FUNC(0x0047FEF0, void, __fastcall, Level_Change, (u32 level));
 RE_FUNC(0x00480140, void, __fastcall, Sky_Create, (GroundNode* node));
@@ -160,29 +160,28 @@ RE_FUNC(0x004896F0, void, __fastcall, Players_Init, (Players* p));
 RE_FUNC(0x0048A580, CraftVars*, __thiscall, Players_Create, (Players* p, u32 n, u32 craft));
 RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (Players* p, s32 n));
 RE_FUNC(0x0048ACD0, void, __thiscall, Players_Remove, (Players* p, s32 n));
-RE_FUNC(0x0048DFF0, void, __fastcall, Craft_GetHudFrame, (CraftVars* config, f32* out));
+RE_FUNC(0x0048DFF0, void, __fastcall, Craft_GetSecondaryFrame, (CraftVars* config, f32* out));
 RE_FUNC(0x004E2C70, void, __fastcall, Craft_DrawHud, (u8 unit, DrawView* views, f32* frame));
 // AI, camera, songs
-RE_FUNC(0x004417D0, void, __cdecl, Ai_Update, (void));
-RE_FUNC(0x00441820, void, __cdecl, Ai_Unk_441820, (void));
-RE_FUNC(0x00448E50, void, __cdecl, Unk_448E50, (void));
-RE_FUNC(0x00448E80, void, __cdecl, Unk_448E80, (void));
-RE_FUNC(0x00448EF0, void, __fastcall, Unk_448EF0, (UpdateMsg* msg));
+RE_FUNC(0x004417D0, void, __cdecl, Ai_RunScripts, (void));
+RE_FUNC(0x00441820, void, __cdecl, Ai_ClearScripts, (void));
+RE_FUNC(0x00448E50, void, __cdecl, AiSys_Init, (void));
+RE_FUNC(0x00448E80, void, __cdecl, AiSys_Shutdown, (void));
+RE_FUNC(0x00448EF0, void, __fastcall, Ai_UpdateThreat, (UpdateMsg* msg));
 RE_FUNC(0x0044ADB0, void, __fastcall, Camera_Start, (u32 player, u8 mode, ObjId target));
-RE_FUNC(0x0044BFB0, void, __cdecl, Unk_44BFB0, (void));
-RE_FUNC(0x0044C020, void, __cdecl, Nop_44C020, (void));
+RE_FUNC(0x0044BFB0, void, __cdecl, Camera_ClearAll, (void));
+RE_FUNC(0x0044C020, void, __cdecl, Camera_Nop, (void));
 RE_FUNC(0x0044C450, void, __stdcall, Camera_Update, (f32 dt));
 RE_FUNC(0x0044C840, ModelCamera*, __fastcall, Camera_Get, (s32 player));
 RE_FUNC(0x0044C870, HalView*, __fastcall, Camera_SetupView, (s32 a, s32 b, u32 centerX, u32 centerY, u32 w, u32 h));
-RE_FUNC(0x00457EE0, void, __cdecl, Unk_457EE0, (void));
-RE_FUNC(0x00459730, void, __cdecl, Unk_459730, (void));
-RE_FUNC(0x004598D0, void, __fastcall, Unk_4598D0, (DrawView* views, f32 dt));
-RE_FUNC(0x0045AB80, void, __cdecl, Unk_45AB80, (void));
-RE_FUNC(0x0045ABB0, void, __cdecl, Unk_45ABB0, (void));
-RE_FUNC(0x0045F710, void, __fastcall, Unk_45F710, (AiLoopSlots* p));
-RE_FUNC(0x0046F370, void, __cdecl, Unk_46F370, (void));
-RE_FUNC(0x0046F3A0, void, __stdcall, Unk_46F3A0, (f32 dt));
-RE_FUNC(0x0046F750, void, __fastcall, Unk_46F750, (DrawView* views));
+RE_FUNC(0x00457EE0, void, __cdecl, StaticActors_Init, (void));
+RE_FUNC(0x00459730, void, __cdecl, StaticActors_Nop, (void));
+RE_FUNC(0x004598D0, void, __fastcall, StaticActors_Draw, (DrawView* views, f32 dt));
+RE_FUNC(0x0045AB80, void, __cdecl, ScenerySound_InitAll, (void));
+RE_FUNC(0x0045ABB0, void, __cdecl, ScenerySound_FreeAll, (void));
+RE_FUNC(0x0046F370, void, __cdecl, AiCallouts_Reset, (void));
+RE_FUNC(0x0046F3A0, void, __stdcall, AiCallouts_Tick, (f32 dt));
+RE_FUNC(0x0046F750, void, __fastcall, Ground_DrawView, (DrawView* views));
 RE_FUNC(0x00472A30, void, __cdecl, Ground_Load, (void));
 RE_FUNC(0x00472DF0, void, __cdecl, Ground_Free, (void));
 RE_FUNC(0x00476DB0, void, __fastcall, Terrain_MoveWindow, (DrawView* views));
@@ -191,26 +190,26 @@ RE_FUNC(0x00478F70, void, __cdecl, Terrain_SwapLitCells, (void));
 RE_FUNC(0x0047A490, void, __stdcall, Water_Scroll, (f32 dt));
 RE_FUNC(0x004A1560, void, __cdecl, Debris_DrawPending, (void));
 // Effects, cutscenes
-RE_FUNC(0x004CF1A0, void, __cdecl, Unk_4CF1A0, (void));
-RE_FUNC(0x004CF300, void, __cdecl, Unk_4CF300, (void));
-RE_FUNC(0x004DD2B0, void, __fastcall, Unk_4DD2B0, (UpdateMsg* msg));
+RE_FUNC(0x004CF1A0, void, __cdecl, GroundShadows_Init, (void));
+RE_FUNC(0x004CF300, void, __cdecl, GroundShadows_FreePool, (void));
+RE_FUNC(0x004DD2B0, void, __fastcall, Fireworks_UpdateShow, (UpdateMsg* msg));
 RE_FUNC(0x004E4030, struct LightSet*, __cdecl, LightSet_Create, (void));
-RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (struct LightSet* set, DrawView* views));
-RE_FUNC(0x004E5020, void, __stdcall, Unk_4E5020, (f32 dt));
-RE_FUNC(0x004E6560, void, __stdcall, Unk_4E6560, (f32 dt));
-RE_FUNC(0x004E6650, void, __stdcall, Unk_4E6650, (f32 dt));
+RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Update, (struct LightSet* set, DrawView* views));
+RE_FUNC(0x004E5020, void, __stdcall, LightSet_Animate, (f32 dt));
+RE_FUNC(0x004E6560, void, __stdcall, Cutscene_UpdateIntro, (f32 dt));
+RE_FUNC(0x004E6650, void, __stdcall, Cutscene_UpdateBar, (f32 dt));
 // ghidra: off
 RE_FUNC(0x004E6830, x87_ret, __cdecl, Cutscene_TimeLeft, (void));
 // ghidra: on
 RE_FUNC(0x004E7C30, void, __fastcall, Cutscene_Start, (u32 number));
-RE_FUNC(0x004E8180, void, __cdecl, Cutscene_Stop, (void));
+RE_FUNC(0x004E8180, void, __cdecl, Cutscene_End, (void));
 RE_FUNC(0x004E8490, void, __stdcall, Cutscene_Update, (f32 dt));
-RE_FUNC(0x004E9AB0, void, __cdecl, Unk_4E9AB0, (void));
-RE_FUNC(0x004E9B20, void, __cdecl, Unk_4E9B20, (void));
-RE_FUNC(0x004E9F40, void, __cdecl, Unk_4E9F40, (void));
-RE_FUNC(0x004EA210, void, __fastcall, Unk_4EA210, (s32 a, u8 b, u8 c));
-RE_FUNC(0x004EA9D0, void, __fastcall, Unk_4EA9D0, (UpdateMsg* msg));
-RE_FUNC(0x004EB8D0, void, __fastcall, Unk_4EB8D0, (DrawView* views));
+RE_FUNC(0x004E9AB0, void, __cdecl, Hangar_Clear, (void));
+RE_FUNC(0x004E9B20, void, __cdecl, Hangar_LoadArrows, (void));
+RE_FUNC(0x004E9F40, void, __cdecl, Hangar_InitAll, (void));
+RE_FUNC(0x004EA210, void, __fastcall, Hangar_Open, (s32 a, u8 b, u8 c));
+RE_FUNC(0x004EA9D0, void, __fastcall, Hangar_Update, (UpdateMsg* msg));
+RE_FUNC(0x004EB8D0, void, __fastcall, Hangar_Draw, (DrawView* views));
 // Platform layer
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
@@ -275,7 +274,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
     gsys_SetInputBuffer(4, (void*)g_MouseBuffer);
     Ctrl_Init();
     Random_SetSeed(1);
-    Profile_Unk_4C5AC0();
+    Save_Init();
     Profile_Reset(0, "DBG");
     Nop_42C430();
     g_LoopFlags = 0;
@@ -311,7 +310,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
         Sound_Init();
         Speech_Init(0, g_Unk_54307E);
         Subtitles_Init();
-        Unk_4A33D0();
+        Anim_Zero_4A33D0();
         for (int i = 0; i < 21; i++)
             g_ObjLists[i] = List_Create(NULL);
         for (int i = 0; i < 4; i++)
@@ -340,10 +339,10 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
             g_SelectedLevel--;
         if (cutscenes) {
             if ((g_LoopFlags & LOOP_UNK20000) == 0) {
-                Menu_Unk_4B6650(1);
+                Records_Run(1);
                 g_LoopFlags &= ~LOOP_CUTSCENES;
                 if ((g_LoopFlags & LOOP_UNK20000) == 0) {
-                    Credits_Unk_4C03F0();
+                    Menu_Close();
                     Title_Logos();
                 }
             }
@@ -351,7 +350,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
             g_LoopFlags &= ~(LOOP_CUTSCENES | LOOP_UNK20000);
             if (Title_Run())
                 hal_ShutdownCommon();
-        } else if (Menu_AfterLevel()) {
+        } else if (Results_Run()) {
             hal_ShutdownCommon();
         }
         if (g_SelectedLevel > 100)
@@ -413,9 +412,9 @@ void __cdecl GameLoop_Init(void)
     memset(&g_Stats, 0, sizeof(g_Stats));
     g_Stats.lives = 3;
     Weapons_ClearUnk54ccc0();
-    Unk_45F710(&g_VehicleLoops);
-    Unk_45AB80();
-    Unk_46F370();
+    AiLoopSlots_Reset(&g_VehicleLoops);
+    ScenerySound_InitAll();
+    AiCallouts_Reset();
 
     if (g_StartLevel == 1 || g_StartLevel == 15 || g_StartLevel == 18 || g_StartLevel == 21) {
         g_LevelHasRooms = 1;
@@ -440,24 +439,24 @@ void __cdecl GameLoop_Init(void)
     }
 
     Explosion_LoadTextures();
-    Unk_4CF1A0();
+    GroundShadows_Init();
     Particle_InitPool();
     Weapons_Init();
     Sfx_Init();
     Sfx_InitWater();
     g_LightSet = LightSet_Create();
-    Unk_4E9AB0();
+    Hangar_Clear();
     Ground_Load();
     Sky_Create(&g_LevelSky);
     if (g_LevelHasRooms)
         Room_Load(g_StartLevel);
     g_WorldObj = Obj_Create((void*)RE_CODE(0x00402031), NULL, 4, 100);
-    Ai_Unk_441820();
+    Ai_ClearScripts();
     sprintf(name, "level/l%02d", g_StartLevel);
     L3d_Load(name);
-    Unk_448E50();
+    AiSys_Init();
     g_StartActor = (StartActor*)L3d_FindByName("player_StartPosition");
-    Unk_457EE0();
+    StaticActors_Init();
     g_LevelScript = (u8*)g_StartActor + g_StartActor->script;
     if (g_LevelHasRooms)
         Room_SetStart((const ObjFrame*)&((LevelActor*)g_StartActor)->pos);
@@ -465,7 +464,7 @@ void __cdecl GameLoop_Init(void)
         Ground_SetStart(&((LevelActor*)g_StartActor)->pos);
     Stream_StartThread();
     Music_StartLevel();
-    Unk_44BFB0();
+    Camera_ClearAll();
     Ctrl_Init();
     Players_Init(&g_Players);
     Players_Create(&g_Players, 0, g_StartLevel < 20 ? g_StartCraft[g_StartLevel] : 4);
@@ -477,17 +476,17 @@ void __cdecl GameLoop_Init(void)
     TextFile_Load("txt_game", 0);
     g_LoopFlags &= ~0x100;
     Hud_Create();
-    Unk_4E9B20();
+    Hangar_LoadArrows();
     Secondary_InitFromConfig(0, 1);
     Subtitles_Init();
-    Unk_4E9F40();
+    Hangar_InitAll();
     g_EndFlags = 0;
     Level_RemoveSomeActors();
     Players_ApplyCheats(&g_Players, 0);
     g_BeforeFlipFn = (void*)RE_CODE(0x0042DDE0);
-    Unk_4C6960();
+    Menu_NopOpen();
     if (g_StartLevel == 20)
-        Title_Unk_4BFCF0();
+        Title_LoadLogoPictures();
 
     if ((g_LoopFlags & LOOP_CUTSCENES) == 0)
         return;
@@ -510,18 +509,18 @@ RE_HOOK(0x0042C490, GameLoop_Init);
 
 void __cdecl GameLoop_Shutdown(void)
 {
-    Unk_4C6980();
+    Menu_NopClose();
     for (s32 i = 0; i < 2; i++)
         Players_Remove(&g_Players, i);
     g_BeforeFlipFn = NULL;
     TextFile_FreeAll();
     Music_Nop();
-    Unk_459730();
+    StaticActors_Nop();
     Weapons_Shutdown();
-    Unk_4CF300();
+    GroundShadows_FreePool();
     CollideMesh_FreeAll();
     Sound_StopAmbient();
-    Unk_45ABB0();
+    ScenerySound_FreeAll();
     if (g_LevelHasRooms)
         Room_Free();
     g_LevelHasRooms = 0;
@@ -529,9 +528,9 @@ void __cdecl GameLoop_Shutdown(void)
         Ground_Free();
     g_HasGround = 0;
     Unk_4E4200_Free();
-    Nop_44C020();
+    Camera_Nop();
     Obj_ShutdownPool();
-    Unk_448E80();
+    AiSys_Shutdown();
     Node_ShutdownPool();
     Model_FreeAll();
     sndSilence();
@@ -751,12 +750,12 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
     f32 dt = msg->dt;
 
     if (g_Unk_542A1F)
-        Unk_4E6560(dt);
+        Cutscene_UpdateIntro(dt);
     if (!g_InCutscene && !firstFrame) {
         UpdateTimers(dt);
         if (g_LevelScript != NULL)
             Script_Run((ScriptBlock*)g_LevelScript, 0, 0, NULL);
-        Ai_Update();
+        Ai_RunScripts();
     }
     if (g_LoopFlags & LOOP_CUTDELAY) {
         long double left = (long double)g_CutsceneDelay - dt;
@@ -810,20 +809,20 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
         g_EndFadeTime = hal_Rounded(left);
         if (left < 0.0f && --g_EndFadeFrames == 0) {
             if (g_InCutscene)
-                Cutscene_Stop();
+                Cutscene_End();
             return FRAME_END;
         }
     }
 
-    Unk_46F3A0(dt);
+    AiCallouts_Tick(dt);
     msg_SendToList(g_ObjLists[13], MSG_UPDATE, msg);
     if (!g_InCutscene && (g_LoopFlags & LOOP_CUTSCENES) == 0)
         msg_SendToList(g_ObjLists[0], MSG_UPDATE, msg);
     SendToLists(MSG_UPDATE, msg);
-    Unk_448EF0(msg);
+    Ai_UpdateThreat(msg);
     FxScroll_Update(msg->dt);
     if (g_StartLevel == 21)
-        Unk_4DD2B0(msg);
+        Fireworks_UpdateShow(msg);
     Sound_UpdateReverb(msg->dt);
     Sound_KeepAmbient();
     Zone_UpdateList(g_StartActor, &g_GameConfig->obj->body.frame.pos);
@@ -871,27 +870,27 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
         if (g_LevelHasRooms) {
             roomNode = Room_Draw(dv);
         } else {
-            Unk_4E5020(dt);
+            LightSet_Animate(dt);
             if (g_HasGround)
                 Terrain_MoveWindow(dv);
-            HalLight* lights = LightSet_Collect(g_LightSet, dv);
+            HalLight* lights = LightSet_Update(g_LightSet, dv);
             dv->view->lights = lights;
         }
     }
     Subtitles_Draw(dv->view);
     if (!g_InCutscene && (g_LoopFlags & LOOP_UNK1000) == 0 && (g_GameConfig->unk_120 & 0x100000) == 0) {
         f32 frame[12];
-        Craft_GetHudFrame(g_GameConfig, frame);
+        Craft_GetSecondaryFrame(g_GameConfig, frame);
         Craft_DrawHud(0, dv, frame);
     }
     if ((g_LoopFlags & LOOP_UNK2000) == 0) {
         if (!g_InCutscene && (g_LoopFlags & (LOOP_CUTSCENES | LOOP_UNK1000)) == 0)
             msg_SendToList(g_ObjLists[0], MSG_4, dv);
         SendToLists(MSG_4, dv);
-        Unk_4598D0(dv, dt);
+        StaticActors_Draw(dv, dt);
     }
     if (g_LoopFlags & LOOP_UNK1000)
-        Unk_4EB8D0(dv);
+        Hangar_Draw(dv);
     if ((g_LoopFlags & LOOP_UNK1000) == 0)
         msg_SendToList(g_ObjLists[13], MSG_4, dv);
 
@@ -901,7 +900,7 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
     if ((g_LoopFlags & LOOP_UNK2000) == 0) {
         if (g_HasGround) {
             if (!g_NoSky)
-                Unk_46F750(dv);
+                Ground_DrawView(dv);
         } else if (g_LevelHasRooms && roomNode != NULL) {
             roomNode->next = dv->lists[1];
             dv->lists[1] = roomNode;
@@ -1001,7 +1000,7 @@ void __cdecl GameLoop_Run(void)
 
         if (!started && (g_LoopFlags & LOOP_CUTSCENES) == 0) {
             if (g_StartLevel != 20 && g_StartLevel != 21 && g_StartLevel != 13)
-                Unk_4EA210(0, 0, 1);
+                Hangar_Open(0, 0, 1);
             g_StartDelay = 0.2f;
             started = 1;
             firstFrame = 0;
@@ -1024,7 +1023,7 @@ void __cdecl GameLoop_Run(void)
         }
         if (g_LoopFlags & LOOP_UNK1000) {
             int notDrawn = (g_LoopFlags & LOOP_UNK2000) != 0;
-            Unk_4EA9D0(&msg);
+            Hangar_Update(&msg);
             Music_Update(dt);
             if ((g_LoopFlags & LOOP_UNK1000) == 0) {
                 if (notDrawn && GameLoop_IsEnding())
@@ -1034,7 +1033,7 @@ void __cdecl GameLoop_Run(void)
         }
         Subtitles_Update(dt);
         if (g_Unk_55B6FC != g_Unk_55B704)
-            Unk_4E6650(dt);
+            Cutscene_UpdateBar(dt);
         DrawFrame(dt, &envCentre);
         firstFrame = 0;
         g_FrameCount++;

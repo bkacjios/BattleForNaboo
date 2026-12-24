@@ -14,7 +14,7 @@ RE_VAR(0x00559B84, u16*, g_ParticleTex);
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
-RE_FUNC(0x004684A0, void, __fastcall, Node_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
+RE_FUNC(0x004684A0, void, __fastcall, ModelNode_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
 
 RE_VAR(0x0055D27C, HangarEngines*, g_Engines);
 RE_VAR_DEF(0x0055D27C, 4, HangarEngines*, g_Engines);
@@ -151,7 +151,7 @@ void __fastcall HangarEngines_Draw(ModelView* views)
     const HalVec3 scale = { 0.3f, 0.3f, 1.2f };
     for (int i = 0; i < (s8)g_Engines->count; i++) {
         HalMatrix world;
-        Node_WorldMatrix(&world, g_Engines->nodes[i]);
+        ModelNode_WorldMatrix(&world, g_Engines->nodes[i]);
         Frame_FromMatrix(&g_Engines->frame, &world);
         h = g_Engines;
         HalVec3 centre;

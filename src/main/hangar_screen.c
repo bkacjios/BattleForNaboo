@@ -103,8 +103,8 @@ RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
 RE_FUNC(0x004AEA80, void, __cdecl, Input_ClearQueue, (void));
 RE_FUNC(0x004AEB00, void, __cdecl, Input_Poll, (void));
 RE_FUNC(0x004AEB50, u32, __fastcall, Input_Buttons, (u32 device));
-RE_FUNC(0x004AA2C0, void, __cdecl, Speech_Unk_4AA2C0, (void));
-RE_FUNC(0x004AA300, void, __cdecl, Speech_Unk_4AA300, (void));
+RE_FUNC(0x004AA2C0, void, __cdecl, Speech_FadeOut, (void));
+RE_FUNC(0x004AA300, void, __cdecl, Speech_Enable, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 #define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
@@ -209,8 +209,8 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     PrintCraftLines(g_GameConfig->type);
     h_TurnTotal = 1.0f;
     sndVolume2(0, 500, 0xFE);
-    Speech_Unk_4AA2C0();
-    Speech_Unk_4AA300();
+    Speech_FadeOut();
+    Speech_Enable();
     sndFXAssignVolGroup2FX(0x59, 10);
     sndFXAssignVolGroup2FX(0x5A, 10);
     sndVolume(0x7F, 0, 10);
@@ -262,12 +262,12 @@ void __cdecl Hangar_Close(void)
         sndFXAssignVolGroup2FX(0x59, 0xFE);
         sndFXAssignVolGroup2FX(0x5A, 0xFE);
         sndVolume2(0x7F, 500, 0xFE);
-        Speech_Unk_4AA2C0();
-        Speech_Unk_4AA300();
+        Speech_FadeOut();
+        Speech_Enable();
         gsys_FFStub_424d00();
     } else {
         sndVolume(0, 500, 0xFF);
-        Speech_Unk_4AA2C0();
+        Speech_FadeOut();
     }
     h_State = 1;
 }
@@ -377,8 +377,8 @@ static void Choose(Hangar* h)
     h_TurnTotal = h->turnLeft;
     if (h->current != h->next) {
         sndFXStart(0x5A, 0x72, 0x40, 0);
-        Speech_Unk_4AA2C0();
-        Speech_Unk_4AA300();
+        Speech_FadeOut();
+        Speech_Enable();
         h_SpeechDelay = 10.0f;
     }
     if (h->crafts[h->next].inst == NULL)
@@ -445,7 +445,7 @@ void __fastcall Hangar_Update(const f32* dt)
                 GameLoop_RequestEnd(0);
                 g_Unk54381F = 1;
                 sndVolume(0, 500, 0xFF);
-                Speech_Unk_4AA2C0();
+                Speech_FadeOut();
                 return;
             }
         } else {

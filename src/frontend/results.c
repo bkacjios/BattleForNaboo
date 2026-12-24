@@ -26,7 +26,7 @@ RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
-RE_FUNC(0x004B6650, void, __fastcall, Menu_Unk_4B6650, (u8 a));
+RE_FUNC(0x004B6650, void, __fastcall, Records_Run, (u8 a));
 RE_FUNC(0x004BDCE0, u8, __fastcall, SelectLevel_Run, (u8 level));       // 0: back
 RE_FUNC(0x004C5D50, void, __fastcall, Save_Store, (u8 slot));
 RE_FUNC(0x004C6330, void, __fastcall, Ranking_Enter, (u8 level));
@@ -251,7 +251,7 @@ u8 __cdecl Results_Run(void)
             return 0;
         if (g_GameOver) {
             g_LoopFlags |= LOOP_CUTSCENES;
-            Menu_Unk_4B6650(0);
+            Records_Run(0);
             g_LoopFlags &= ~LOOP_CUTSCENES;
             return Title_Run();
         }
