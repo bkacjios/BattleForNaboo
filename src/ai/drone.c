@@ -90,7 +90,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
             break;
         }
-        ObjId shot = *(const ObjId*)data;
+        ObjId shot = ((const DamageMsg*)data)->sourceId;
         if (shot != 0xffff)
             Obj_Delete(shot);
         break;

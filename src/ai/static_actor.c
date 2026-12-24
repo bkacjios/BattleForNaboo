@@ -23,9 +23,11 @@ typedef struct ScenerySound {
     u8 used;                    /* +0x55 */
     u8 unk_56[2];
 } ScenerySound;                 /* 0x58 */
-#define g_ScenerySounds     RE_ARRAY(0x005493D8, ScenerySound)     // [16]
-#define g_ScenerySoundDir   RE_ADDR(0x0051AB90)
-#define g_WreckSoundDir     RE_ADDR(0x0051ABA0)
+RE_LAYOUT32(ScenerySound, 0x58);
+RE_VAR(0x005493D8, ScenerySound [16], g_ScenerySounds);
+RE_VAR_DEF(0x005493D8, 0x580, ScenerySound [16], g_ScenerySounds);
+#define g_ScenerySoundDir   RE_GLOBAL(0x0051AB90, HalVec3)
+#define g_WreckSoundDir     RE_GLOBAL(0x0051ABA0, HalVec3)
 
 // The instance slot of an actor that has one, else NULL.
 StaticSlot* __fastcall StaticActor_GetSlot(u32 index)
@@ -131,8 +133,8 @@ void __cdecl StaticActors_InitTable(void)
         s->flags = STATICF_DRAWN;
         s->condition = 0;
         s->shapes = 0xffff0000;
-        Actor_LoadCraftModel(a->model);
-        s->model = Model_Find(a->model);
+        Actor_LoadCraftModel(Actor_Model(a));
+        s->model = Model_Find(Actor_Model(a));
         if (s->model->skeleton->numNodes == 1 && s->model->skeleton->numObjects == 0)
             s->flags &= ~STATICF_DRAWN;
 
@@ -451,7 +453,7 @@ void __fastcall StaticActor_DamageFromHit(DamageMsg* msg)
 }
 RE_HOOK(0x0045A240, StaticActor_DamageFromHit);
 
-void __fastcall StaticActor_Damage(u32 id, void* msg)
+void __fastcall StaticActor_Damage(u32 id, DamageMsg* msg)
 {
     if (!(id & 0x80000000))
         return;
@@ -658,7 +660,7 @@ void __fastcall StaticActor_Sound(u16 handle, u8 on)
     if (on == s->playing)
         return;
     if (on) {
-        Sfx_AddEmitter(&s->emitter, &s->pos, (const HalVec3*)g_ScenerySoundDir, 0x2c);
+        Sfx_AddEmitter(&s->emitter, &s->pos, &g_ScenerySoundDir, 0x2c);
         Sfx_PlayAt(&s->pos, 0x37);
     } else {
         sndRemoveEmitter(&s->emitter);
@@ -748,7 +750,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         if (sound->playing == on)
             return 1;
         if (on)
-            Sfx_AddEmitter(&sound->emitter, &sound->pos, (const HalVec3*)g_WreckSoundDir, 0x2c);
+            Sfx_AddEmitter(&sound->emitter, &sound->pos, &g_WreckSoundDir, 0x2c);
         else
             sndRemoveEmitter(&sound->emitter);
         sound->playing = on;
@@ -791,17 +793,17 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
             }
             a->flags |= ACTOR_WRECKED;
             if (f->head.condition.script != 0)
-                Script_Run((ScriptBlock*)((u8*)a + f->head.condition.script), 0, (u32)a, NULL);
+                Script_Run((ScriptBlock*)((u8*)a + f->head.condition.script), 0, a, NULL);
             if (f->keepSolid == 0)
                 s->flags &= ~STATICF_SOLID;
             if (f->explosion != 3) {
                 StaticActor_Explode(&s->pos, &a->pos, hal_Rounded(__builtin_sqrtl(s->radius2)), volume,
                                     (const HalVec3*)sizes, f->explosion, a);
             } else {
-                // By a player: the upper bytes of the flag are the message's address.
+                // By a player: the upper bytes of the flag are the message's address, which nobody looks at.
                 u32 by = damage->ownerId;
                 const u32* players = g_PlayerObjIds;
-                u32 flag = (u32)damage & 0xffffff00;
+                u32 flag = (u32)(uintptr_t)damage & 0xffffff00;
                 if (by != 0xffff && (by == players[0] || by == players[1]))
                     flag |= 1;
                 Fx_Explosion_4A2CF0(&s->pos, (u8)f->explosion, hal_Rounded(__builtin_sqrtl(s->radius2)), s->room,
@@ -821,7 +823,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 Sfx_PlayAt(&s->pos, 0x7b);
                 break;
             }
-            if (Unk_4E63A0_InSet((u32)a))
+            if (Unk_4E63A0_InSet(a))
                 Cutscene_StartIntro(a);
         }
         if (s->model->scrollSet == 2)
@@ -829,7 +831,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         return 1;
     }
     case STATICMSG_LOAD:
-        Actor_LoadCraftModel(((LevelActor*)data)->model);
+        Actor_LoadCraftModel(Actor_Model(data));
         break;
     }
     return 0;

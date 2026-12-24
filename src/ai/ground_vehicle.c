@@ -10,6 +10,7 @@
 #include "main/ground_shadows.h"
 #include "main/light_set.h"
 #include "main/sfx.h"
+#include "main/sfx_bursts.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
 #include "main/frame_step.h"
@@ -21,10 +22,6 @@
 
 RE_FUNC(0x00488D00, x87_ret, __fastcall, Vehicle_GroundHeight, (const HalVec3* pos, u32 room, WorldHit* out));
 RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
-RE_FUNC(0x004D9DA0, void, __fastcall, Sfx_Unk_4D9DA0,
-        (const HalVec3* at, u32 kind, f32 a, f32 b, f32 c, f32 d, u32 room, f32 e));
-RE_FUNC(0x004DA270, void, __fastcall, Sfx_Unk_4DA270,
-        (const HalVec3* at, u32 kind, f32 a, f32 b, f32 c, f32 d, u32 room, f32 e));
 RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
@@ -59,7 +56,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
     AiVehicle* v = obj->mem;
     switch (msg & 0xffff) {
     case 6: {                                       // load
-        u16 type = *(const u16*)data;
+        u16 type = *(const u16*)data;       // LevelActor.type
         Actor_LoadCraftModel(type == 9 ? "dsf" : type == 10 ? "dbmbr" : "smg2a");
         return 0;
     }
@@ -264,13 +261,13 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
             u32 room = ((const ModelInst*)obj->inst)->unk_0e;
             f32 b = (f32)((Random_Float() - 0.5f) * 8.0f + 20.0f);
             f32 a = (f32)((Random_Float() - 0.5f) * 0.8f + 0.7f);
-            Sfx_Unk_4DA270(&body.frame.pos, 0, a, b, 2.0f, 0.5f, room, -1.0f);
+            Sfx_SpawnBurstSphereBody(&body, NULL, a, b, 2.0f, 0.5f, room, -1.0f);
         }
         break;
     }
     case 1: {
         Sfx_Unk_4DA8E0(pos, 6, 2.0f, 10, 0.06f, 0.09f);
-        Sfx_Unk_4DA270(pos, 0, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
         HalVec3 up;
         Sfx_RandomUnitVector(&up);
         f32 duration = (f32)(Random_Float() * 0.2f + 0.6f);
@@ -284,8 +281,8 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
         Sfx_RandomDirFromCamera(NULL, &up, 0.0f, 0x28, 0xf, 1);
         if (keepEffect)
             Sfx_SpawnExplosionFlash(1, pos, &up, c, 1.0f, 7.0f, 0.4f, 1.0f);
-        Sfx_Unk_4D9DA0(pos, 0, 0.3f, 12.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
-        Sfx_Unk_4DA270(pos, 0, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphere(pos, NULL, 0.3f, 12.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
         break;
     }
     }
@@ -452,7 +449,7 @@ void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* p
         u32 room = Vehicle_Room(obj);
         Sfx_Unk_4DAA00(pos, 3, 3.0f, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xa, 0x3c, room);
         Sfx_SpawnWaterSplash(pos, 0.02f, 0.1f, 1.0f, 10.0f, 1.0f);
-        Sfx_Unk_4D9DA0(pos, 0, 1.0f, 6.0f, 1.0f, 2.0f, Vehicle_Room(obj), 3.0f);
+        Sfx_SpawnBurstSphere(pos, NULL, 1.0f, 6.0f, 1.0f, 2.0f, Vehicle_Room(obj), 3.0f);
         break;
     }
     }

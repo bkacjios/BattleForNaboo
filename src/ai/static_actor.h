@@ -93,7 +93,7 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt);
 void __fastcall StaticSlots_Touch(u32* list, u32 index, u32 head);
 void __fastcall StaticActors_Sort(u32 which, const HalVec3* eye);
 void __fastcall StaticActor_DamageFromHit(DamageMsg* msg);
-void __fastcall StaticActor_Damage(u32 id, void* msg);
+void __fastcall StaticActor_Damage(u32 id, DamageMsg* msg);
 StaticActor* __fastcall StaticActor_GetRecord(u32 id);
 LevelActor* __fastcall StaticActor_Get(u32 id);
 void __fastcall StaticActor_GetPos(u32 id, ObjFrame* out);

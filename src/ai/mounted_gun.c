@@ -115,7 +115,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     case 5: {
-        const u8* hit = data;
+        const DamageMsg* hit = data;
         if (g->state != 3) {
             AiGunMount_DamageEffect(hit);
             if (Ai_Damage(g->ai, data)) {
@@ -137,7 +137,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
                 }
             }
         }
-        ObjId shot = *(const ObjId*)hit;
+        ObjId shot = hit->sourceId;
         if (shot != 0xffff)
             Obj_Delete(shot);
         break;
@@ -204,7 +204,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
         u32 shot = Ai_FireWeapon(g->ai, 0xa, &muzzle, &g_GunMissileSize, 1, 60.0f);
         GunShotMsg msg;
         memset(&msg, 0, sizeof msg);
-        msg.target = Ai_GetTargetId((AiRec*)obj->unk_10);
+        msg.target = Ai_GetTargetId(obj->unk_10);
         msg.unk_08 = 1.0f / 15.0f;
         msg.unk_14 = -1.0f;
         msg.unk_18 = 2;

@@ -10,8 +10,8 @@ typedef struct DrawSpan {
 void __fastcall Terrain_FindSpans(const GroundNode* draw, const s32* outline, const f32 (*points)[2]);
 void __thiscall Terrain_DrawGround(const GroundNode* draw, f32 dt);
 
-#define g_Map                   RE_GLOBAL(0x00543120, GroundMap*)
-#define g_WaterChain            RE_GLOBAL(0x00549E70, HalDLChain)  // the water has a list of its own
+RE_VAR(0x00543120, GroundMap*, g_Map);
+RE_VAR(0x00549E70, HalDLChain, g_WaterChain);                   // the water has a list of its own
 RE_VAR(0x00549ED4, u8*, g_GroundDL);
 RE_VAR_DEF(0x00549ED4, 4, u8*, g_GroundDL);
 #define g_Time                  RE_GLOBAL(0x00543040, f32)
@@ -21,7 +21,7 @@ RE_VAR_DEF(0x00549ED4, 4, u8*, g_GroundDL);
 #define g_MapOriginX            RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginY            RE_GLOBAL(0x00543138, f32)
 #define g_MapOriginZ            RE_GLOBAL(0x0054313C, f32)
-#define g_LevelSky              RE_GLOBAL(0x00543140, GroundNode)
+RE_VAR(0x00543140, GroundNode, g_LevelSky);
 #define g_Columns               RE_ARRAY(0x00549E30, DrawSpan)    // [2] columns the view covers in all
 #define g_Unk_549E3C            RE_GLOBAL(0x00549E3C, f32)        // the time the vector below is for
 #define g_EyeX                  RE_GLOBAL(0x00549E48, f32)        // the camera, in squares

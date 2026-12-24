@@ -107,7 +107,7 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
         } else {
             AiStap_AlarmNear(s);
         }
-        const ObjId shot = *(const ObjId*)data;
+        const ObjId shot = ((const DamageMsg*)data)->sourceId;
         if (shot != 0xffff)
             Obj_Delete(shot);
         break;
