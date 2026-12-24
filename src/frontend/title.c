@@ -59,7 +59,20 @@ enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_SmallFont g_Fonts[0]
 #define g_HudFont g_Fonts[1]
-#define g_TitlePictures     RE_ARRAY(0x0052D8D8, Picture)       // [10]
+RE_VAR_DATA(0x0052D8D8, 0x108, Picture [11], g_TitlePictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/msA07", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/msA08", 0, 0, 0x0, NULL, 0, 0 },
+    { 5, 0, "backdrop/fs02", 0, 0, 0x0, NULL, 0, 0 },
+    { 5, 0, "backdrop/fs03", 0, 0, 0x0, NULL, 0, 0 },
+    { 10, 0, "backdrop/fs01", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/fs04", 0, 0, 0x0, NULL, 0, 0 },
+    { 17, 0, "backdrop/msA01", 0, 0, 0x0, NULL, 0, 0 },
+    { 3, 0, "backdrop/msA05", 0, 0, 0x0, NULL, 0, 0 },
+    { 69, 0, "backdrop/bgA", 16, 128, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_TitleRects        RE_ARRAY(0x0052D9E0, MenuRect)      // [9]
 #define g_TitleAnims        RE_ARRAY(0x0052DA70, MenuAnim)      // [13]
 #define g_TitleLines        RE_ARRAY(0x0052DBE0, MenuLine)      // [6]

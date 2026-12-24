@@ -1,6 +1,7 @@
 // The legal notices shown at the start, the run of the level with the logos, and the logos drawn over it.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "craft/players.h"
 #include "frontend/backdrop.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
@@ -43,8 +44,6 @@ enum { LEGAL_WAIT, LEGAL_FADE_IN, LEGAL_SHOW, LEGAL_FADE_OUT };
 #define g_TextTableLoaded   RE_GLOBAL(0x0054303C, u8)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
-#define g_PlayersAddress    ((void*)RE_ADDR(0x0054C558))
-#define g_TextSets          RE_ARRAY(0x005233D8, TextSet*)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)     // [21]
 #define g_LevelCounters     RE_ARRAY(0x00542D54, s32)       // [0x80]
 #define g_LevelFlags        RE_ARRAY(0x00543110, u32)       // [4]
@@ -55,8 +54,38 @@ enum { LEGAL_WAIT, LEGAL_FADE_IN, LEGAL_SHOW, LEGAL_FADE_OUT };
 #define g_SliderFillColour  RE_ARRAY(0x0052BD68, u8)        // [3]
 #define g_EmptyLine         RE_ARRAY(0x00555ED4, char)
 #define g_BlankLine         RE_ARRAY(0x0052F214, char)      // one space
-#define g_LegalLines        RE_ARRAY(0x00530BF0, char*)     // [12]
-#define g_LegalLinesLoaded  RE_ARRAY(0x00530C20, char*)     // [12] used when the text table is loaded
+RE_VAR(0x00530BF0, char* [12], g_LegalLines);
+RE_VAR_DATA(0x00530BF0, 0x30, char* [12], g_LegalLines,
+{
+    "Star Wars\256 : Episode I",
+    "Battle for Naboo\231",
+    "\251 2001 LucasArts Entertainment Company LLC.\n",
+    "\251 2001 Lucasfilm Ltd. & \231 or \256 as indicated.\n",
+    "All rights reserved. Used under authorization.\n",
+    "LucasArts and the LucasArts logo are\n",
+    "registered trademarks of Lucasfilm Ltd.\n",
+    "The Factor 5 logo is a trademark of Factor 5, LLC.",
+    "Musy\002X\001 is a trademark of Factor 5, LLC.",
+    "Presented in Surround",
+    "using Musy\002X\001\231 Audio System",
+    "N64 Expansion Pak\231 enhanced",
+});
+RE_VAR(0x00530C20, char* [12], g_LegalLinesLoaded);  // used when the text table is loaded
+RE_VAR_DATA(0x00530C20, 0x30, char* [12], g_LegalLinesLoaded,
+{
+    "Star Wars\231 : Episode I",
+    "Battle for Naboo\231",
+    "\251 2001 LucasArts Entertainment Company LLC.\n",
+    "\251 2001 Lucasfilm Ltd. & \231.\n",
+    "All rights reserved. Used under authorization.\n",
+    "LucasArts and the LucasArts logo are\n",
+    "registered trademarks of Lucasfilm Ltd.\n",
+    "The Factor 5 logo is a trademark of Factor 5, LLC.",
+    "Musy\002X\001 is a trademark of Factor 5, LLC.",
+    "Presented in Surround",
+    "using Musy\002X\001\231 Audio System",
+    "N64 Expansion Pak\231 enhanced",
+});
 
 RE_VAR(0x00555EDC, Backdrop*, g_LogoPicture);   // "sw_logo"
 RE_VAR_DEF(0x00555EDC, 4, Backdrop*, g_LogoPicture);
@@ -295,7 +324,7 @@ void __cdecl Title_Logos(void)
     Model_InitSystem(0xffff, 0xffff);
     TextSet_ResetAll();
     Backdrop_ClearHeights();
-    Players_Init(g_PlayersAddress);
+    Players_Init(&g_Players);
     Sound_Init();
     Speech_Init(0, 0x7f);
     Anim_Zero_4A33D0();

@@ -15,13 +15,16 @@ typedef struct DsphereDef {
     u8 doppler;             // +11 in 1/128
     u16 unk_12;
 } DsphereDef;               // 0x14
+RE_LAYOUT(DsphereDef, 0x14);
 
 typedef struct DsphereHit {
     f32 time;               // negative: free
-    u32 id;                 // const DsphereDef*
+    const DsphereDef* def;
     u32 voice;              // +08 0xffffffff: not started
     f32 pan, surround;      // +0c
 } DsphereHit;               // 0x14
+RE_LAYOUT32(DsphereHit, 0x14);
+RE_VAR(0x005597D0, DsphereHit [6], g_SlotTimes);
 
 typedef struct DsphereParams {
     u16 unk_00;             // 0xffff
@@ -30,7 +33,7 @@ typedef struct DsphereParams {
     u32 arg;                // +20
 } DsphereParams;            // 0x24
 
-void __fastcall Dsphere_AddHit(u32 id);
+void __fastcall Dsphere_AddHit(const DsphereDef* def);
 void __cdecl Dsphere_Init(void);
 ObjId __thiscall Dsphere_Create(ObjId parent, u32 arg);
 void __fastcall Dsphere_SetPos(ObjId id, const HalVec3* pos);

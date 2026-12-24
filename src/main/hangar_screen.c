@@ -11,6 +11,7 @@
 #include "main/gameloop.h"
 #include "main/hal_helper.h"
 #include "main/hangar.h"
+#include "main/hangar_local.h"
 #include "main/hangar_engines.h"
 #include "main/rumble.h"
 #include "main/object.h"
@@ -18,7 +19,7 @@
 #include "musyx/lib.h"
 #include "sound/sound.h"
 #include "craft/craft_vars.h"
-#include "main/gameloop.h"
+#include "craft/players.h"
 #include "world/l3d.h"
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
@@ -32,14 +33,10 @@
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
 #define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
-#define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
-#define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            RE_GLOBAL(0x00548928, ObjFrame)      // player 0, slot 0
 RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define g_CraftClass        RE_ARRAY(0x0052B76C, u8)             // [craft]
 
-#define h_Hangars           ((Hangar*)RE_ADDR(0x0055B9A8))
 #define h_Count             RE_GLOBAL(0x0055CCFC, u32)
 #define h_Current           RE_GLOBAL(0x0055B988, u32)
 #define h_Choice            RE_GLOBAL(0x0055B7B8, u8)
@@ -62,13 +59,6 @@ RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define h_BlinkTime         RE_GLOBAL(0x0055CDE4, f32)
 #define h_Unk55CDE8         RE_GLOBAL(0x0055CDE8, u8)
 
-// The two arrows: display objects at 0x55b858 (left and right) and 0x55cd60.
-#define h_ArrowsY           RE_GLOBAL(0x0055B870, f32)
-#define h_ArrowY            RE_GLOBAL(0x0055CD78, f32)
-#define h_ArrowScaleX       RE_GLOBAL(0x0055B878, f32)
-#define h_ArrowLeftX        RE_GLOBAL(0x0055B86C, f32)
-#define h_ArrowRightX       RE_GLOBAL(0x0055CD74, f32)
-
 // The flight out.
 RE_VAR(0x0055CDEC, ModelInst*, h_Craft);
 RE_VAR_DEF(0x0055CDEC, 4, ModelInst*, h_Craft);
@@ -81,15 +71,18 @@ RE_VAR_DEF(0x0055CDF4, 4, struct EngineGlow*, h_Trail);
 #define h_Time              RE_GLOBAL(0x0055CDF0, f32)
 #define h_EndZ              RE_GLOBAL(0x00532F54, f32)          // of the flight, from the hangar
 #define h_ScaleLimit        RE_GLOBAL(0x00532F58, f32)
-#define h_Shrink            ((f32*)RE_ADDR(0x0055CD3C))                  // [3]
 #define h_Eye               RE_GLOBAL(0x0055CDA0, ObjFrame)
 #define h_EyeStart          RE_GLOBAL(0x0055B898, ObjFrame)
 #define COPY_BODY(to, from) memcpy(&(to), &(from), sizeof(ObjBody))    // all of it, not only the frame
 #define h_EyeOffset         RE_GLOBAL(0x0055CD08, HalVec3)
 
-// The models of the other craft standing in the hangar (26 with little memory, else 39) and their shared part settings.
-#define h_Models            ((ModelInst**)RE_ADDR(0x0055B7BC))
-#define h_PartSettings      ((u8*)RE_ADDR(0x0055CD18))
+// The models of the other craft standing in the hangar (26 with little memory, else 39) and their light, whose colour is
+// also what fades away with them.
+RE_VAR(0x0055B7BC, ModelInst* [39], h_Models);
+RE_VAR_DEF(0x0055B7BC, 0x9c, ModelInst* [39], h_Models);
+RE_VAR(0x0055CD18, HalLight, h_PreviewLight);
+RE_VAR_DEF(0x0055CD18, 0x44, HalLight, h_PreviewLight);
+#define h_Shrink            (&h_PreviewLight.color.x)        // [3]
 
 #define k_InitialForward    RE_GLOBAL(0x0051C340, f32)
 #define k_ForwardAccel      RE_GLOBAL(0x0051C33C, f32)
@@ -122,7 +115,7 @@ RE_FUNC(0x004E6630, void, __stdcall, Unk_4E6630_Set, (f32 value));
 RE_FUNC(0x004E9920, void, __stdcall, Unk_4E9920_Announce, (f32 seconds));
 RE_FUNC(0x004EF480, void, __cdecl, Unk_4EF480_SetFlag, (void));
 RE_FUNC(0x0048CCF0, void, __stdcall, Players_ChangeCraft, (u32 n, u32 type));
-RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (ModelInstNode* node, void* value));
+RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (HalNode* node, HalLight* lights));
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 
 // The four lines about a craft: name, weapons and the hint.
@@ -166,8 +159,8 @@ static f32 Nearest(long double v)
 static void PlaceArrows(void)
 {
     const HudSprite* name = g_Texts[1];
-    h_ArrowLeftX = Nearest((long double)name->verts[1][0] * name->scaleX - (long double)h_ArrowScaleX * 16.0f);
-    h_ArrowRightX = Nearest(-(long double)h_ArrowLeftX - (long double)h_ArrowScaleX * 8.0f);
+    h_Arrow1.x = Nearest((long double)name->verts[1][0] * name->scaleX - (long double)h_Arrow1.scaleX * 16.0f);
+    h_Arrow2.x = Nearest(-(long double)h_Arrow1.x - (long double)h_Arrow1.scaleX * 8.0f);
 }
 
 void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
@@ -222,7 +215,7 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     sndFXAssignVolGroup2FX(0x5A, 10);
     sndVolume(0x7F, 0, 10);
     Song_Play(0x31, 1, 0x5F);
-    Players_StopRumble((Players*)g_Players, 0);
+    Players_StopRumble(&g_Players, 0);
     gsys_FFStopAll(0);
     g_Unk532E34 = 1;
     h_SpeechDelay = 1.0f;
@@ -306,8 +299,8 @@ static void Enter(Hangar* h)
         f32 scale = RE_GLOBAL(0x00532F38, f32);
         long double y = (long double)40.0f / scale * ((long double)g_ScreenHeight * 0.002232143f) * scale * 0.7f;
         y = (long double)RE_GLOBAL(0x00532EA0, f32) - y;
-        h_ArrowsY = (f32)y;
-        h_ArrowY = (f32)y;
+        h_Arrow1.y = (f32)y;
+        h_Arrow2.y = (f32)y;
         PlaceArrows();
     }
     if ((g_LoopFlags & 0x2000) && (g_HasGround || g_LevelHasRooms))
@@ -587,18 +580,18 @@ void __fastcall Hangar_Draw(ModelView* views)
         else
             s->alpha = (u8)(s32)(alpha * 255.0f);
     }
-    HudSprite** list = (HudSprite**)views[0].view;
+    HudSprite** list = (HudSprite**)&views[0].view->overlays;
     if (h->numCrafts > 1) {
         u8 a = (u8)(s32)(alpha * 255.0f);
-        RE_GLOBAL(0x0055B883, u8) = a;
-        RE_GLOBAL(0x0055CD8B, u8) = a;
+        h_Arrow1.alpha = a;
+        h_Arrow2.alpha = a;
         if (h->current != h->next) {
             if (h->turnBack) {
-                RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B766);
-                RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055CCF8);
+                h_Arrow2.indices = &h_ArrowLitTile;
+                h_Arrow1.indices = &h_ArrowRightTile;
             } else {
-                RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055B764);
-                RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B762);
+                h_Arrow1.indices = &h_ArrowLeftLitTile;
+                h_Arrow2.indices = &h_ArrowTile;
             }
             h_BlinkTime = 0.0f;
             h_Unk55CDE8 = 0;
@@ -611,17 +604,17 @@ void __fastcall Hangar_Draw(ModelView* views)
             if (!(blink < 255.0f))
                 blink = 255.0f;
             u8 b = (u8)(s32)blink;
-            RE_GLOBAL(0x0055B883, u8) = b;
-            RE_GLOBAL(0x0055CD8B, u8) = b;
-            RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055CCF8);
-            RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B762);
+            h_Arrow1.alpha = b;
+            h_Arrow2.alpha = b;
+            h_Arrow1.indices = &h_ArrowRightTile;
+            h_Arrow2.indices = &h_ArrowTile;
         }
-        RE_GLOBAL(0x0055CD60, HudSprite*) = list[2];
-        list[2] = (HudSprite*)RE_ADDR(0x0055B858);
+        h_Arrow2.next = *list;
+        *list = &h_Arrow1;
     }
     HudSprite* head = Text_LinkLines();
-    g_Texts[0]->next = list[2];
-    list[2] = head;
+    g_Texts[0]->next = *list;
+    *list = head;
 }
 RE_HOOK(0x004EB8D0, Hangar_Draw);
 
@@ -662,7 +655,7 @@ static ModelInst* LoadModel(const char* name)
 static void Place(ModelInst** slot, const char* name)
 {
     *slot = LoadModel(name);
-    Parts_SetShared((*slot)->nodes, h_PartSettings);
+    Parts_SetShared(&(*slot)->nodes[0].node, &h_PreviewLight);
 }
 
 static u32 PlaceRow(u32 at, const char* format, u32 count)
@@ -707,11 +700,11 @@ RE_HOOK(0x004EC3D0, Hangar_LoadPreviewFull);
 void __cdecl Hangar_LoadPreview(void)
 {
     memset(h_Models, 0, 39 * sizeof(ModelInst*));
-    h_PartSettings[8] = 0;
+    h_PreviewLight.type = 0;
     h_Shrink[0] = 1.0f;
     h_Shrink[1] = 1.0f;
     h_Shrink[2] = 1.0f;
-    *(u32*)h_PartSettings = 0;
+    h_PreviewLight.next = NULL;
     h_Trail = NULL;
     if (!g_LevelHasRooms && !g_HasGround)
         return;
@@ -808,7 +801,7 @@ RE_HOOK(0x004EC990, Hangar_StartDeparture);
 static void SetLights(Hangar* h, long double t)
 {
     for (int i = 0; i < 3; i++)
-        h->ambient[i] = (f32)(k_Ambient * t);
+        (&h->ambient.color.x)[i] = (f32)(k_Ambient * t);
     h->light.color.x = (f32)(k_Light * t);
     h->light.color.y = (f32)(k_Light * t);
     h->light.color.z = (f32)(k_Light * t);
@@ -845,7 +838,7 @@ void __stdcall Hangar_UpdateDeparture(f32 dt)
         if (Hangar_ShrinkPreview(dt)) {
             h_State = 3;
             for (int i = 0; i < 3; i++)
-                h->ambient[i] = k_Ambient;
+                (&h->ambient.color.x)[i] = k_Ambient;
             h->light.color.x = k_Light;
             h->light.color.y = k_Light;
             h->light.color.z = k_Light;

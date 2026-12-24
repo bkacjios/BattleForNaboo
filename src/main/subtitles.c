@@ -14,7 +14,7 @@ typedef struct TextFileHeader {
     u16 numTexts;           // +02
     u32 offsets[8];         // +04 of each language, and the end
 } TextFileHeader;           // 0x24
-RE_CHECK_LAYOUT32(sizeof(TextFileHeader) == 0x24, "TextFileHeader");
+RE_CHECK_LAYOUT(sizeof(TextFileHeader) == 0x24, "TextFileHeader");
 
 // A line of speech, shown in pages of one row.
 typedef struct Subtitles {

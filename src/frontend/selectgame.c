@@ -45,10 +45,29 @@ enum { ANIM_GLOW = 6, MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY
 #define g_Medals            RE_ARRAY(0x00543088, u8)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+#define g_Alphabet          ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x00531374, u32)))
 RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 #define WHEEL_SPEED         (g_Wheel->speed)
-#define g_SelectGamePictures RE_ARRAY(0x00530108, Picture)      // [16]
+RE_VAR_DATA(0x00530108, 0x198, Picture [17], g_SelectGamePictures,
+{
+    { 24, 0, "backdrop/bgS", 64, 32, 0x0, NULL, 0, 0 },
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 42, 0, "backdrop/ls00", 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 1, 0, "backdrop/ls_shadow0", 64, 64, 0x20000005, NULL, 0, 0 },
+    { 1, 0, "backdrop/ls_shadow1", 64, 64, 0x20000005, NULL, 0, 0 },
+    { 1, 0, "backdrop/ls_shadow2", 32, 128, 0x20000005, NULL, 0, 0 },
+    { 4, 0, "backdrop/msMedals", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msC15", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msS70", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_SelectGameRects   RE_ARRAY(0x005302A0, MenuRect)      // [10]
 #define g_SelectGameAnims   RE_ARRAY(0x00530340, MenuAnim)      // [7]
 #define g_SelectGameLines   RE_ARRAY(0x00530408, MenuLine)      // [17]
@@ -64,7 +83,8 @@ RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 #define g_SelectAnswer      RE_GLOBAL(0x00555DEC, u32)          // 0 yes, 1 no
 #define g_WheelFade         RE_GLOBAL(0x00555DF0, f32)
 #define g_AskFade           RE_GLOBAL(0x00555DF4, f32)
-#define g_Cards             RE_ARRAY(0x00555DF8, SaveCard)      // [3]
+RE_VAR(0x00555DF8, SaveCard [3], g_Cards);  // [3]
+RE_VAR_DEF(0x00555DF8, 0x78, SaveCard [3], g_Cards);
 #define g_DrumTime          RE_GLOBAL(0x00555E70, f32)          // of the turn or the deleting
 #define g_Choice            RE_GLOBAL(0x00555E74, u32)
 

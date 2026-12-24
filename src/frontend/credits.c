@@ -3,6 +3,7 @@
 #include "gsys/gsys.h"
 #include "frontend/backdrop.h"
 #include "frontend/credits.h"
+#include "frontend/menu.h"
 #include "frontend/queue.h"
 #include "main/hal_helper.h"
 #include "musyx/lib.h"
@@ -12,11 +13,6 @@
 
 RE_CHECK_LAYOUT32(sizeof(Credits) == 0x60 && offsetof(Credits, scroll) == 0x58, "Credits");
 
-x87_ret __cdecl Frontend_GetFrameDelta(void);
-x87_ret __stdcall Math_EaseInOut(f32 t);
-RE_FUNC(0x004BFF20, void, __fastcall, Menu_Open, (u32 page, s32 resGroup, u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g, u32 h));
-RE_FUNC(0x004C03F0, void, __cdecl, Menu_Close, (void));
-RE_FUNC(0x004C04B0, void, __fastcall, Menu_StartMusic, (s32 song));
 RE_FUNC(0x004C6C10, u8, __fastcall, Save_IsSeen, (u8 item));
 RE_FUNC(0x004C6CB0, void, __fastcall, Save_SetSeen, (u8 item));
 
@@ -25,12 +21,7 @@ RE_FUNC(0x0040CFA0, u8, __fastcall, hal_Stub_40cfa0, (u8 mode));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 
-RE_VAR(0x00555F20, BitmapList*, g_MenuBitmaps);
 RE_VAR_DEF(0x00555F20, 4, BitmapList*, g_MenuBitmaps);
-#define g_MenuScaleX        RE_GLOBAL(0x00555F30, f32)          // screen pixels per pixel of the 640 x 480 layout
-#define g_MenuScaleY        RE_GLOBAL(0x00555F34, f32)
-#define g_MenuView          RE_GLOBAL(0x00555F58, HalView)
-#define g_MenuDelta         RE_GLOBAL(0x0055604C, f32)
 RE_VAR(0x00555C28, BitmapList*, g_CreditsOverlays);
 RE_VAR_DEF(0x00555C28, 4, BitmapList*, g_CreditsOverlays);
 RE_VAR(0x00555C2C, HalBitmap*, g_CreditsShade);
@@ -39,15 +30,14 @@ RE_VAR_DEF(0x00555C2C, 4, HalBitmap*, g_CreditsShade);
 RE_VAR(0x00555C34, Backdrop*, g_CreditsBackdrop);
 RE_VAR_DEF(0x00555C34, 4, Backdrop*, g_CreditsBackdrop);
 #define g_CreditsColour     RE_ARRAY(0x0052BD7C, u8)
-#define g_CreditsScript     RE_GLOBAL(0x0052BE24, char*)
-#define g_TextSets          RE_ARRAY(0x005233D8, TextSet*)
+#define g_CreditsScript     ((char*)RE_IMAGE_PTR(*RE_IMAGE(0x0052BE24, u32)))
 
 enum { SET = 3, NUM_TEXTS = 18, PAGE_TEXTS = 16, SEEN_CREDITS = 0x42 };
 
 // Quirk: the page, its texts and the backdrop are not freed.
 void __cdecl Credits_Run(void)
 {
-    Menu_Open(5, -1, 0, 0, 0, 0, 0, 0, 0, 0);
+    Menu_Open(5, -1, 0, 0, 0, 0, NULL, NULL, NULL, NULL);
     hal_SetDefaultRenderMode(0);
     hal_Stub_40cfa0(0);
     g_CreditsOverlays = BitmapList_Create(8);

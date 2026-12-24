@@ -10,6 +10,7 @@
 #include "main/hal_helper.h"
 #include "main/gameloop.h"
 #include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 #include "musyx/lib.h"
 #include "gsys/gsys.h"
@@ -19,8 +20,10 @@
 #include <math.h>
 #include <string.h>
 
-#define g_GameConfigs    RE_ARRAY(0x0054C700, CraftVars*)       // [2] players
-#define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
+// The upgrades of the player's craft
+#define g_ConfigFlags    (((const u8*)&g_Players.unk_13c)[0])
+#define g_ConfigWord     g_Players.unk_13c
+#define g_ConfigByte1    (((const u8*)&g_Players.unk_13c)[1])
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
 #define g_LevelFlagCount RE_GLOBAL(0x005438CB, u8)
@@ -28,9 +31,6 @@
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-#define g_GameConfig     RE_GLOBAL(0x0054C700, CraftVars*)
-#define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
-#define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)
 #define g_HealthRampLow  RE_ARRAY(0x00531B74, u8)          // two colours, 8 bytes apart
 #define g_HealthRampOver RE_ARRAY(0x00531B5C, u8)
 #define g_HealthRamps    RE_ARRAY(0x00531B64, u8)          // from full down, 8 bytes each
@@ -55,10 +55,15 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 RE_VAR(0x00555F4C, HudSprite**, g_Texts);   // the printed lines
 RE_VAR_DEF(0x00555F4C, 4, HudSprite**, g_Texts);
-#define g_Players        RE_ARRAY(0x0054C558, u8)
 #define g_ChromePhase    RE_GLOBAL(0x005570B8, f32)
-#define g_MenuLight      RE_ARRAY(0x00531D28, u8)
-#define g_MenuLightDir   RE_ARRAY(0x00531D84, f32)         // [3]
+RE_VAR(0x00531D28, HalLight [3], g_MenuLights);     // of the screen; the second one turns
+RE_VAR_DATA(0x00531D28, 0xcc, HalLight [3], g_MenuLights,
+{
+    { .next = &g_MenuLights[1], .type = 1, .dir = { 0.0f, 0.0f, 1.0f }, .color = { 0.25f, 0.25f, 0.25f } },
+    { .next = &g_MenuLights[2], .prev = &g_MenuLights[0], .type = 1, .dir = { -0.5f, 0.5f, 4.0f },
+      .color = { 1.0f, 1.0f, 1.0f }, .range = 10.0f },
+    { .prev = &g_MenuLights[1], .dir = { -0.5f, 0.5f, 4.0f }, .color = { 0.8f, 0.8f, 0.8f }, .range = 10.0f },
+});
 
 RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
 RE_FUNC(0x00480550, u16, __cdecl, Screen_GetWidth, (void));
@@ -129,11 +134,11 @@ RE_HOOK(0x004CB7D0, Hud_SetValue);
 // The player's craft's health as a fraction of full health.
 x87_ret __fastcall Hud_GetHealth(u32 player)
 {
-    const CraftVars* craft = player < 2 ? g_GameConfigs[player] : NULL;
+    const CraftVars* craft = player < 2 ? g_PlayerCraft[player] : NULL;
     f32 health = craft->obj->shield;
     if (!(health > 0.0f))
         return 0.0f;
-    x87_ret full = g_GameConfigs[0]->unk_EC;
+    x87_ret full = g_PlayerCraft[0]->unk_EC;
     if ((g_ConfigFlags >> 1) & 1)
         full *= (x87_ret)0.9090909f;
     return (x87_ret)health / full;
@@ -640,7 +645,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
         g_LoopFlags &= ~0x100u;
     else
         g_LoopFlags |= 0x100;
-    Players_ApplyCheats(g_Players, 0);
+    Players_ApplyCheats(&g_Players, 0);
     if (g_LoopMode != 5)
         hud->state = 2;
 }
@@ -926,10 +931,11 @@ static void DrawScreen(ModelView* views, Hud* hud)
     f32 offset = hal_Rounded((-1.0f - q) * c + q);
     f32 angle = hal_Rounded(c * 180.0f);
 
-    g_MenuLightDir[0] = (f32)__builtin_sinl(hud->spin);
-    g_MenuLightDir[2] = 0.0f;
-    g_MenuLightDir[1] = (f32)__builtin_cosl(hud->spin);
-    hal_VecNormalize((HalVec3*)g_MenuLightDir);
+    HalVec3* dir = &g_MenuLights[1].dir;
+    dir->x = (f32)__builtin_sinl(hud->spin);
+    dir->z = 0.0f;
+    dir->y = (f32)__builtin_cosl(hud->spin);
+    hal_VecNormalize(dir);
 
     ModelInst* models[2] = { hud->screen, hud->overlay };
     ObjFrame frame;
@@ -958,13 +964,13 @@ static void DrawScreen(ModelView* views, Hud* hud)
         for (s32 n = 0; n < inst->def->skeleton->numNodes; n++) {
             for (HalObject* o = inst->nodes[n].draw.objects; o != NULL; o = o->next) {
                 o->renderFlags = 0x800;
-                o->lights = (struct HalLight*)g_MenuLight;
+                o->lights = &g_MenuLights[0];
             }
         }
     }
     if (hud->chrome != NULL) {
         g_ChromePhase = (f32)((long double)g_ChromePhase + ((const DrawMsg*)views)->dt);
-        hud->chrome->object->lights = (struct HalLight*)g_MenuLight;
+        hud->chrome->object->lights = &g_MenuLights[0];
         long double t = (long double)g_ChromePhase * 0.800000011920929;
 #ifdef RE_FIXES
         static HalVec3 env;

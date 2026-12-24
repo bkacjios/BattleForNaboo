@@ -32,18 +32,31 @@ enum {
     GALLERY_ITEM_SHOW = 0x19            // the pictures one after the other
 };
 
-#define g_GalleryMenu              RE_GLOBAL(0x00556EE8, GalleryMenu)
+RE_VAR(0x00556EE8, GalleryMenu, g_GalleryMenu);
+RE_VAR_DEF(0x00556EE8, 0x118, GalleryMenu, g_GalleryMenu);
 RE_VAR(0x00557000, Backdrop*, g_GalleryBackdrop);
 RE_VAR_DEF(0x00557000, 4, Backdrop*, g_GalleryBackdrop);
 #define g_SongName          RE_ARRAY(0x00557004, char)
-#define g_SongNames         RE_ARRAY(0x005313B8, const char*)
+RE_VAR(0x005313B8, const char* [70], g_SongNames);
+RE_VAR_DATA(0x005313B8, 0x118, const char* [70], g_SongNames,
+{
+    "MAIN TITLE", "JINGLE1", "JINGLE2", "JINGLE3", "JINGLE4", "JINGLE5", "JINGLE6", "JINGLE7", "JINGLE8", "JINGLE9",
+    "JINGLE10", "JINGLE11", "JINGLE12", "JINGLE13", "ENCOUNTER", "FLAG PARADE", "BATTLEPLANS", "DROIDBATTLE",
+    "ANAKIN DESTROYS", "ANAKIN DESTROYS CUT", "PANAKA", "TRIP TO NABOO", "INVASION1", "INVASION1 HIDE",
+    "INVASION1 RUN", "THEED ALLEYS", "INVASION1 HIDE2", "INVASION1 ACTION", "INVASION1 THEME", "FARMLANDS ESCAPE1",
+    "FARMLANDS MAIN", "MOUNTAIN THEME", "FREE THE HOMESTEAD", "THE SMUGGLER", "ON THE HILL", "MOUNTAIN REPRISE",
+    "DARKNESS", "EVIL FORCES", "TRAPPED", "SUSPENSE ACTION", "BATTLE STAPS", "DRAMATIC ACTION", "HUNT FOR REVENGE",
+    "MISSION SELECT", "EXTENDED ACTION", "EASY FIGHT", "SADNESS & HOPE", "TENSION", "VICTORY", "THE HANGAR",
+    "HIGH MOUNTAINS", "TITLE THEME", "FATES REMIX", "ACTION 1", "ACTION 2", "ACTION 3", "ACTION 4", "ACTION 5",
+    "ACTION 6", "ACTION 7", "LIBERATION RUN", "CUTSCENE CHOIR", "MISSION COMPLETE", "MISSION FAILED",
+    "JINGLE GAME OVER", "JINGLE POWER UP", "LOGO INTRO", "MAIN TITLE 2", "CELEBRATION", "CREDITS",
+});
 #define g_GalleryReverb     RE_GLOBAL(0x005314D0, SAL_REVERB)
 #define g_GalleryTitle      RE_ARRAY(0x00555ED4, char)
 #define g_TextColour        RE_ARRAY(0x0052BD74, u8)
 #define g_BackColour    RE_GLOBAL(0x0052BD5C, u32)
-#define g_TextSets          RE_ARRAY(0x005233D8, TextSet*)
 #define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
-#define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 
 void __cdecl Gallery_CreateTexts(void)
 {

@@ -71,7 +71,11 @@ typedef struct LevelFailures {
 #define g_LevelQuit         RE_GLOBAL(0x0054381F, u8)           // no results
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_ResultsPictures   RE_ARRAY(0x0052DEE0, Picture)       // [1]
+RE_VAR_DATA(0x0052DEE0, 0x30, Picture [2], g_ResultsPictures,
+{
+    { 112, 0, "backdrop/bgM", 32, 64, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_ResultsRects      RE_ARRAY(0x0052DF10, MenuRect)      // [1]
 #define g_ResultsAnims      RE_ARRAY(0x0052DF20, MenuAnim)      // [3]
 #define g_ResultsLines      RE_ARRAY(0x0052DF78, MenuLine)      // [NUM_LINES]

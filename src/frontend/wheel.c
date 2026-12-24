@@ -14,9 +14,14 @@ RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 
 RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 RE_VAR_DEF(0x00556EE0, 4, Wheel*, g_Wheel);
-#define g_WheelLightDir     RE_GLOBAL(0x00531300, HalVec3)
-#define g_WheelLight        RE_GLOBAL(0x00531330, HalLight)
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+// The first light in the list is the second one here.
+RE_VAR(0x005312E8, HalLight, g_WheelLight2);
+RE_VAR_DATA(0x005312E8, 0x44, HalLight, g_WheelLight2,
+{ .type = 1, .dir = { 0.0f, 0.0f, 1.0f }, .color = { 1.0f, 0.9f, 0.8f } });
+RE_VAR(0x00531330, HalLight, g_WheelLight);
+RE_VAR_DATA(0x00531330, 0x44, HalLight, g_WheelLight,
+{ .next = &g_WheelLight2, .type = 1, .dir = { 0.0f, 0.0f, 1.0f }, .color = { 0.95f, 0.95f, 0.95f } });
+#define g_Alphabet          ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x00531374, u32)))
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_BackColour        RE_GLOBAL(0x0052BD5C, u32)
 #define g_CreditsColour       RE_GLOBAL(0x0052BD7C, u32)
@@ -217,7 +222,7 @@ u8 __fastcall Wheel_Update(u8 input, u8 pulse, f32 visibility)
         HalVec3 v = { 1.0f, 0.0f, 0.0f };
         hal_MtxSetRotY(&turn, (f32)((long double)g_Time * 85.0f));
         hal_MtxTransformPoint(&turn, &v, &v);
-        g_WheelLightDir = v;
+        g_WheelLight2.dir = v;
         Wheel_SetAlpha(visibility);
 
         w->node[0].next = &w->node[1];

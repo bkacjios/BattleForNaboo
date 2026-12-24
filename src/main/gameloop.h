@@ -17,7 +17,7 @@ typedef struct LevelStats {
     u8  failure;                // +0x15 why the level is lost: from its first text on
     u8  unk_16[2];
 } LevelStats;
-RE_CHECK_LAYOUT32(sizeof(LevelStats) == 24, "LevelStats");
+RE_CHECK_LAYOUT(sizeof(LevelStats) == 24, "LevelStats");
 
 // What is drawn in one view. The start is what the handlers see as ModelView.
 typedef struct DrawView {
@@ -28,10 +28,10 @@ typedef struct DrawView {
     HalNode  nearNode;          // +0x30
     HalNodeData farData;        // +0x40
     HalNodeData nearData;       // +0x74
-    HalObject farObject;        // +0xa8
+    HalObject farObject;        // +0xa8 its prims are the sprites of the effects
     HalObject nearObject;       // +0xf8
 } DrawView;
-RE_CHECK_LAYOUT32(sizeof(DrawView) == 0x148, "DrawView");
+RE_LAYOUT32(DrawView, 0x148);
 
 // Data of the draw message.
 typedef struct DrawMsg {

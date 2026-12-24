@@ -5,6 +5,7 @@
 #include "main/object.h"
 #include "main/hal_helper.h"
 #include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "ai/ai.h"
 #include "main/room.h"
@@ -15,16 +16,15 @@
 
 RE_VAR(0x00557110, Radar*, g_Radar);
 RE_VAR_DEF(0x00557110, 4, Radar*, g_Radar);
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
-#define g_GameConfig g_PlayerCraft[0]
 #define g_AlertTime     RE_GLOBAL(0x005570E0, f32)
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)
 #define g_AlertBlink    RE_GLOBAL(0x005570EC, u32)
 #define g_ListCount     RE_GLOBAL(0x005570F4, s16)
-#define g_List          RE_ARRAY(0x00557114, RadarMarker*) // [32]
+RE_VAR(0x00557114, RadarMarker* [32], g_RadarMarkers);
+RE_VAR_DEF(0x00557114, 0x80, RadarMarker* [32], g_RadarMarkers);
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain    RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain       RE_GLOBAL(0x00543120, const GroundMap*)
+RE_VAR(0x00543120, GroundMap*, g_Map);
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 #define g_LevelFile g_Level
@@ -119,7 +119,7 @@ void __fastcall Radar_AddToList(RadarMarker* marker)
 {
     s16 count = g_ListCount;
     if (count < 32) {
-        g_List[count] = marker;
+        g_RadarMarkers[count] = marker;
         g_ListCount = count + 1;
     }
 }
@@ -198,7 +198,7 @@ Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx)
         f32 scale = hal_Rounded(g_HasTerrain ? 0.05f : 0.025f);
         radar->scaleZ = scale;
         radar->scaleX = scale;
-        const GroundMap* terrain = g_Terrain;
+        const GroundMap* terrain = g_Map;
         radar->stepX = (f32)(1.0 / ((double)terrain->scale.x * 4.0f) * (1.0 / radar->scaleX));
         radar->stepZ = (f32)(1.0 / ((double)terrain->scale.z * 4.0f) * (1.0 / radar->scaleZ));
         radar->originX = (f32)(1.0 / ((double)terrain->scale.x * 4.0f) * terrain->origin.x);
@@ -390,7 +390,7 @@ void __fastcall Radar_TerrainRow(Radar* radar, s32 row)
     s32 i = radar->column - 32;
     s32 z = (s32)(((double)i * radar->stepZ + radar->originZ) * 256.0f);
     s32 zStep = (s32)((double)radar->stepZ * 256.0f);
-    const s8* heights = g_Terrain->heights;
+    const s8* heights = g_Map->heights;
     u8* out = radar->pixels + ((row >> 1) & 0x1F);
     for (s32 end = i + 64; i < end; i++) {
         u32 sample = Radar_SampleTerrain(heights, x0, x1, z);
@@ -409,7 +409,7 @@ void __fastcall Radar_TerrainColumn(Radar* radar, s32 column)
     s32 z = (s32)(((double)column * radar->stepZ + radar->originZ) * 256.0f);
     s32 z1 = z - (s32)((double)radar->stepZ * -256.0f);
     s32 xStep = (s32)((double)radar->stepX * 256.0f);
-    const s8* heights = g_Terrain->heights;
+    const s8* heights = g_Map->heights;
     u8* out = radar->pixels + ((column & 0x3F) << 6) / 2;
     s32 i = first / 2;
     for (s32 end = i + 32; i < end; i++) {
@@ -634,7 +634,7 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
     f32 bestDist = 0.0f; // rounded
     u8 ok = 1;
     for (s32 i = 0; i < g_ListCount; i++) {
-        RadarMarker* m = g_List[i];
+        RadarMarker* m = g_RadarMarkers[i];
         ok = 1;
         if (MarkerFlag(m->show.flagRef) == 0)
             goto hidden;
@@ -695,7 +695,7 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
     // Another marker takes over if it is clearly nearer.
     bool change = radar->marker < 0;
     if (!change && best != radar->marker && best >= 0) {
-        const RadarMarker* m = g_List[radar->marker];
+        const RadarMarker* m = g_RadarMarkers[radar->marker];
         long double dx = (long double)m->pos.x - frame->pos.x;
         long double dz = (long double)m->pos.z - frame->pos.z;
         change = (dz * dz + dx * dx) * 1.5625f > bestDist;
@@ -706,7 +706,7 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
     }
 
     if (radar->marker >= 0) {
-        const RadarMarker* m = g_List[radar->marker];
+        const RadarMarker* m = g_RadarMarkers[radar->marker];
         f32 dx = hal_Rounded((long double)m->pos.x - frame->pos.x);
         long double dz = (long double)m->pos.z - frame->pos.z;
         f32 dzf = hal_Rounded(dz);

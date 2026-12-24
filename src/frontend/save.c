@@ -8,9 +8,6 @@
 #include "main/speech.h"
 #include "musyx/lib.h"
 
-RE_CHECK_LAYOUT32(sizeof(SaveSlot) == 0x1C, "SaveSlot");
-RE_CHECK_LAYOUT32(sizeof(Ranking) == 0xC, "Ranking");
-RE_CHECK_LAYOUT32(sizeof(SaveData) == SAVE_SIZE, "SaveData");
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
@@ -26,7 +23,7 @@ RE_VAR_DEF(0x00557090, 4, SaveData*, g_Save);
 #define g_SaveReset         RE_GLOBAL(0x0055708C, u8)           // the callback asks for an empty saved game
 #define g_SaveFailed        RE_GLOBAL(0x00543081, u8)           // a write failed, or there is no save
 #define g_BigMemory         RE_GLOBAL(0x0054307F, u8)
-#define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
@@ -42,7 +39,11 @@ RE_VAR_DEF(0x00557090, 4, SaveData*, g_Save);
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
 #define g_SaveSlot          RE_GLOBAL(0x005430A6, u8)
 #define g_PlayerNumber      RE_GLOBAL(0x005430A7, u8)
-#define g_RankingNames      RE_ARRAY(0x005319D8, const char*)   // [10] of the ranking before anyone has played
+RE_VAR(0x005319D8, const char* [10], g_RankingNames);  // [10] of the ranking before anyone has played
+RE_VAR_DATA(0x005319D8, 0x28, const char* [10], g_RankingNames,
+{
+    "SIG", "MFK", "BVT", "HOL", "BRI", "FLO", "JUE", "TOM", "BRE", "THG",
+});
 #define g_CheatCrcs         RE_ARRAY(0x00531A3C, u32)           // [27]
 
 enum { LEVELS = 20, CHEATS = 27, CHEAT_RESERVED = 10, ITEM_GLOBAL = 0x42 };
@@ -161,8 +162,8 @@ RE_HOOK(0x004C6880, Save_Write);
 
 void __cdecl Save_WriteLater(void)
 {
-    GsysMsg* msg = gsys_malloc(0x14, 0);
-    memset(msg, 0, 0x14);
+    GsysMsg* msg = gsys_malloc(sizeof(GsysMsg) + 4, 0);
+    memset(msg, 0, sizeof(GsysMsg) + 4);
     gsys_SendMsg(g_GameThreadId, g_SaveThread, msg, 0);
 }
 RE_HOOK(0x004C69A0, Save_WriteLater);

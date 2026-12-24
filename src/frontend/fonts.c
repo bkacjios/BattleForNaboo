@@ -13,7 +13,7 @@
 #include <string.h>
 
 #define g_ImageNameCount RE_GLOBAL(0x0054C550, u16)
-#define g_AppDescriptor  RE_GLOBAL(0x00521590, AppDescriptor)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);  // its characters from 0x80 on are taken from g_HudFontHigh
 RE_VAR_DEF(0x00555FE0, 12, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
@@ -185,7 +185,7 @@ RE_HOOK(0x004856F0, Font_SetSpacing);
 
 TextBitmap* __fastcall Text_Create(s32 maxChars, u8 shadow, u8 shadowDx, u8 shadowDy)
 {
-    u32 size = (maxChars * 3 + 0x24) * 2;
+    u32 size = sizeof(TextBitmap) + maxChars * (2 * sizeof(s16) + sizeof(u16));
     TextBitmap* text = gsys_malloc(size, 0);
     memset(text, 0, size);
     s16* positions = (s16*)(text + 1);

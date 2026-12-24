@@ -38,6 +38,9 @@ typedef struct TextSet {
     u16  unk_2a;
     Font* font;                 /* +0x2c */
 } TextSet;                      /* 0x30 */
+RE_CHECK_LAYOUT32(sizeof(TextSet) == 0x30, "TextSet");
+
+RE_VAR(0x005233D8, TextSet* [9], g_TextSets);
 
 /* Two texts at one place, one fading into the other. */
 typedef struct TextFade {

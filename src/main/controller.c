@@ -5,6 +5,7 @@
 // buttons, or three keys. Joystick and mouse input can be switched off with Ctrl+J and Ctrl+M.
 #include "re/hook.h"
 #include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "main/controller.h"
 #include "pc/pc_registry.h"
 #include "pc/pad.h"
@@ -24,15 +25,18 @@ typedef f32 CtrlTimerRow[CTRL_TIMERS];
 #define g_MouseEnabled    RE_GLOBAL(0x00533261, u8)
 #define g_KeyboardEnabled RE_GLOBAL(0x00533262, u8)
 #define g_MouseRange      RE_ARRAY(0x00533264, s32)      // [3] mouse travel for a full deflection, per axis
-#define g_Keyboard        RE_GLOBAL(0x00533270, GsysKeyboardState*)
-#define g_PadNames        RE_ARRAY(0x00533404, const char*)    // pads with their own default bindings
+#define g_Keyboard        ((GsysKeyboardState*)RE_IMAGE_PTR(*RE_IMAGE(0x00533270, u32)))     // &g_KeyState
+RE_VAR(0x00533404, const char* [CTRL_PAD_TYPES], g_PadNames);     // pads with their own default bindings
+RE_VAR_DATA(0x00533404, 0xc, const char* [CTRL_PAD_TYPES], g_PadNames,
+{
+    "DirectPad Pro Controller", "WingMan RumblePad", "Interact Gaming Device",
+});
 #define g_PadBinds        RE_ARRAY(0x00533410, CtrlBindRow)
 #define g_KeyState        RE_GLOBAL(0x00542A20, GsysKeyboardState)
 #define g_Mouse           RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_Joysticks       RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_JoyInfo         RE_ARRAY(0x005424FC, GsysJoystickInfo)
 #define g_Unk_543858      RE_GLOBAL(0x00543858, u32)
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Timers          RE_ARRAY(0x0055D840, CtrlTimerRow)
 #define g_Analog          RE_ARRAY(0x0055D888, CtrlAnalogRow)
 #define g_Unk_55d830      RE_ARRAY(0x0055D830, u32)
@@ -768,7 +772,7 @@ void __cdecl Ctrl_SelectRegistryJoystick(void)
     }
 
     for (u8 joy = 0; joy < gsys_GetJoystickCount(); joy++) {
-        StringFromGUID2((const GUID*)((const u8*)gsys_GetJoystickInstance(joy) + 4), wide, 0x100);
+        StringFromGUID2((const GUID*)((const GsysDiInstance*)gsys_GetJoystickInstance(joy))->guid, wide, 0x100);
         // Takes the non-zero bytes of the wide string up to the closing brace.
         const char* p = (const char*)wide;
         u32 n = 0;

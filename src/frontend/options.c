@@ -46,7 +46,21 @@ RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_SliderFillColour  RE_GLOBAL(0x0052BD68, u32)
 #define g_BackColour      RE_GLOBAL(0x0052BD5C, u32)
-#define g_OptionsPictures   RE_ARRAY(0x0052E490, Picture)       // [24]
+RE_VAR_DATA(0x0052E490, 0x120, Picture [12], g_OptionsPictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/msC01", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC14", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC18", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC19", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msC15", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 28, 0, "backdrop/bgC", 64, 32, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_OptionsRects      RE_ARRAY(0x0052E5B0, MenuRect)      // [14]
 #define g_OptionsAnims      RE_ARRAY(0x0052E690, MenuAnim)      // [21]
 #define g_OptionsLines      RE_ARRAY(0x0052E8E0, MenuLine)      // [10]

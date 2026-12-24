@@ -30,9 +30,26 @@ RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Cheats       RE_GLOBAL(0x00543074, u32)
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+#define g_Alphabet          ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x00531374, u32)))
 RE_VAR(0x00556EE0, Wheel*, g_Wheel);
-#define g_CodePictures      RE_ARRAY(0x0052F230, Picture)       // [18]
+RE_VAR_DATA(0x0052F230, 0x168, Picture [15], g_CodePictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 9, 0, "backdrop/fs08", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC14", 0, 0, 0x0, NULL, 0, 0 },
+    { 2, 0, "backdrop/msE01", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE19", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE20", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE21", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE22", 0, 0, 0x0, NULL, 0, 0 },
+    { 2, 0, "backdrop/msE27", 0, 0, 0x0, NULL, 0, 0 },
+    { 29, 0, "backdrop/alphabet", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 33, 0, "backdrop/bgE", 32, 64, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_CodeRects         RE_ARRAY(0x0052F398, MenuRect)      // [18]
 #define g_CodeAnims         RE_ARRAY(0x0052F4B8, MenuAnim)      // [9]
 #define g_CodeLines         RE_ARRAY(0x0052F5B8, MenuLine)      // [7]

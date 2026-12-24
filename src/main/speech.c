@@ -17,7 +17,9 @@ enum { SPEECH_SLOTS = 8, SPEECH_QUEUE = 16 };
 
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-#define g_SpeechPackages    RE_ARRAY(0x0052BD3C, const char*)
+RE_VAR(0x0052BD3C, const char* [1], g_SpeechPackages);
+RE_VAR_DATA(0x0052BD3C, 4, const char* [1], g_SpeechPackages,
+{ "speech" });
 #define g_SpeechDisabled    RE_GLOBAL(0x00555558, u8)
 #define g_SpeechHold        RE_GLOBAL(0x00555559, u8)
 #define g_SpeechFree        RE_GLOBAL(0x0055555A, u8)               // entries of the queue, 16 = empty

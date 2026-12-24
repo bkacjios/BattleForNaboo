@@ -15,6 +15,7 @@ typedef struct RadarTri {
     s16 uv[3][2];           // +14 0x1000 = 1.0
     u8 rgba[4];             // +20
 } RadarTri;
+RE_LAYOUT(RadarTri, 0x24);
 
 typedef struct RadarVtx {
     s16 x, y, z;
@@ -43,14 +44,14 @@ typedef struct RadarMarker {
     u16 id;                 // +04
     u16 unk_06;
     u32 unk_08;
-    char* name;             // +0c
+    RecordRef name;         // +0c (Actor_Name)
     HalVec3 pos;            // +10
     u8 unk_1c[0x10];
     u32 follow;             // +2c id of the actor whose place it takes
     RadarCondition show;    // +30 have to hold
     RadarCondition hide;    // +40 hide it
 } RadarMarker;
-RE_CHECK_LAYOUT32(__builtin_offsetof(RadarMarker, show) == 0x30, "RadarMarker");
+RE_CHECK_LAYOUT(__builtin_offsetof(RadarMarker, show) == 0x30, "RadarMarker");
 
 typedef struct Radar {
     u8 pixels[0x800];       // +000 64 rows of 32, two 4 bit texels a byte

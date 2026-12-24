@@ -45,7 +45,16 @@ enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };  // of g_LoopFlags: 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_RecordPictures    RE_ARRAY(0x0052ECA8, Picture)       // [8]
+RE_VAR_DATA(0x0052ECA8, 0xa8, Picture [7], g_RecordPictures,
+{
+    { 27, 0, "backdrop/bgD", 32, 64, 0x0, NULL, 0, 0 },
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msMedals", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_RecordRects       RE_ARRAY(0x0052ED50, MenuRect)      // [8]
 #define g_RecordAnims       RE_ARRAY(0x0052EDD0, MenuAnim)      // [8]
 #define g_RecordLines       RE_ARRAY(0x0052EEB0, MenuLine)      // [15]

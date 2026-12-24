@@ -12,8 +12,23 @@
 #include <string.h>
 #include <windows.h>
 
-#define g_AppDescriptor   RE_GLOBAL(0x00521590, AppDescriptor)
-#define g_AppDescCopy     RE_GLOBAL(0x00542F68, AppDescriptor)     // for the options screens
+void __stdcall App_PreInit(VideoDeviceList* list);
+void __stdcall Game_ThreadMain(GsysThread* thread);
+
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+RE_VAR_DATA(0x00521590, 0x4c, AppDescriptor, g_AppDescriptor,
+{
+    .preInit = App_PreInit,
+    .appMain = Game_ThreadMain,
+    .video = { .driverPref = 2, .width = 640, .height = 480, .bpp = 16, .fullscreen = 1 },
+    .sound = { .sampleRate = 22050, .enabled = 20, .voices = 16, .channels = 7, .unk_08 = 2000, .qualityFlags = 0x50010000 },
+    .hal = { .unk_00 = 1, .flags = 2, .videoDevice = 0xff },
+    .dataDir = ".",
+    .resHeaderFile = "data.hdr",
+    .resDataFile = "data.bin",
+});
+RE_VAR(0x00542F68, AppDescriptor, g_AppDescCopy);  // for the options screens
+RE_VAR_DEF(0x00542F68, 0x4c, AppDescriptor, g_AppDescCopy);
 #define g_AppFirstPreInit RE_GLOBAL(0x005215E0, u8)
 #define g_RegDetailLevel  RE_GLOBAL(0x005215DC, u32)               // 0-2
 RE_VAR(0x0054341C, VideoDeviceList*, g_AppVideoDevices);

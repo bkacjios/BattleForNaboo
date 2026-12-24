@@ -55,7 +55,19 @@ RE_CHECK_LAYOUT32(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, 
 #define g_Medals            RE_ARRAY(0x00543088, u8)
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)           // the last one that is open
 #define g_SelectedLevel     RE_GLOBAL(0x005430A5, u8)
-#define g_LevelPictures     RE_ARRAY(0x005308A8, Picture)       // [10]; 1-3 hold the levels' pictures in turn
+RE_VAR_DATA(0x005308A8, 0xf0, Picture [10], g_LevelPictures,
+{
+    { 72, 0, "backdrop/bgB", 32, 64, 0x0, NULL, 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x0, NULL, 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x0, NULL, 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x0, NULL, 0, 0 },
+    { 16, 0, "backdrop/msB12", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 8, 0, "backdrop/msMedals_a", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_LevelRects        RE_ARRAY(0x00530998, MenuRect)      // [6]
 #define g_LevelAnims        RE_ARRAY(0x005309F8, MenuAnim)      // [1]
 #define g_LevelLines        RE_ARRAY(0x00530A18, MenuLine)      // [4]

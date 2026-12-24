@@ -42,7 +42,7 @@ typedef struct HudLine {
     u16 unk_24;
     u16 unk_26;
 } HudLine;                  // 0x28
-RE_CHECK_LAYOUT32(sizeof(HudLine) == 0x28, "HudLine");
+RE_CHECK_LAYOUT(sizeof(HudLine) == 0x28, "HudLine");
 
 // An entry of a page of the pause menu; the list ends at flags 0xffff.
 typedef struct HudMenuItem {
