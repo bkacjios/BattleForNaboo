@@ -459,20 +459,20 @@ typedef struct AppVideoMode {
 
 typedef struct AppSoundConfig {
     u32 sampleRate;              /* +0x00 */
-    u8  enabled;                 /* +0x04 */
-    u8  voices;                  /* +0x05 */
-    u8  channels;                /* +0x06 */
+    u8  enabled;                 /* +0x04 the number of voices, 0 = no sound */
+    u8  voices;                  /* +0x05 at most for music */
+    u8  channels;                /* +0x06 at most for effects */
     u8  unk_07;
-    u16 unk_08;                  /* +0x08 passed to sndInit */
+    u16 unk_08;                  /* +0x08 room for the aux bus (sal.c) */
     u8  unk_0a[2];
-    u32 qualityFlags;            /* +0x0c */
+    u32 qualityFlags;            /* +0x0c see musyx/ds.c */
 } AppSoundConfig;                /* 0x10 */
 
 typedef struct AppHalConfig {
-    u32 unk_00;                  /* +0x00 passed to hal_Init */
-    u32 flags;                   /* +0x04 bit 31 goes to ddraw_Init */
-    u16 unk_08;                  /* +0x08 passed to hal_Init */
-    u16 unk_0a;                  /* +0x0a passed to hal_Init */
+    u32 unk_00;                  /* +0x00 bit 0: wait for the vertical retrace */
+    u32 flags;                   /* +0x04 1 no joysticks, 2 they centre themselves, bit 31 goes to ddraw_Init */
+    u16 unk_08;                  /* +0x08 black lines above and below the picture */
+    u16 unk_0a;                  /* +0x0a */
     u8  videoDevice;             /* +0x0c index in VideoDeviceList, 0xff = default */
     u8  unk_0d[3];
 } AppHalConfig;                  /* 0x10 */
