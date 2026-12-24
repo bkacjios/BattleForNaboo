@@ -1,5 +1,6 @@
 // The effect objects: expanding shock waves and flashes, sprites, smoke, dust and water.
 #include "world/move.h"
+#include "craft/players.h"
 #include "re/hook.h"
 #include "gsys/gsys.h"
 #include "main/frame.h"
@@ -11,7 +12,10 @@
 #include "main/shadows.h"
 #include "hal/hal.h"
 #include "main/room.h"
+#include "weapons/explosions.h"
 #include "weapons/shot.h"
+
+#include <string.h>
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 RE_VAR(0x005587AC, ModelDef* [4], g_ShockModels);   // [4]
@@ -37,11 +41,8 @@ RE_VAR(0x00558590, const GlowTable*, g_GlowData);
 
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_Time             RE_GLOBAL(0x00543040, f32)
-#define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
-RE_FUNC(0x004A1C40, void, __fastcall, World_Unk_4A1C40, (const HalVec3* pos, u32 flag, f32 a, u32 b, s32 c));
-RE_FUNC(0x004A22A0, void, __fastcall, World_Unk_4A22A0, (const HalVec3* pos, const u8* colour, u32 a, u32 b));
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
@@ -187,7 +188,7 @@ s32 __fastcall Sfx_SpriteHandler(GameObj* obj, s32 msg, void* data)
         fx->sprite.rgba = 0xFFFFFFFF;
         fx->sprite.pivotY = 0;
         fx->sprite.pivotX = 0;
-        fx->sprite.flags = 0x300;
+        fx->sprite.flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
         fx->startSize = p->startSize;
         fx->aspect = p->aspect;
         fx->sprite.material = g_ParticleTex[16];
@@ -274,13 +275,13 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         obj->mem = s;
         FxInst* inst = (FxInst*)s;
         inst->unk_1c = &inst->object;
-        inst->unk_18 = 0;
+        inst->unk_18 = NULL;
         inst->object = &inst->obj;
-        inst->unk_14 = 0;
+        inst->unk_14 = NULL;
         inst->next = NULL;
         inst->obj.next = NULL;
         inst->obj.source = NULL;
-        inst->obj.flags = 0x49000000;
+        inst->obj.flags = HALOBJ_SPRITES | 0x09000000;
         inst->obj.renderFlags = 0;
         inst->obj.lights = NULL;
         inst->obj.prims = &s->sprite;
@@ -288,8 +289,8 @@ s32 __fastcall Sfx_WreckSmokeHandler(GameObj* obj, s32 msg, void* data)
         s->sprite.pos[2] = 0;
         s->sprite.pos[1] = 0;
         s->sprite.pos[0] = 0;
-        s->sprite.flags = 0x300;
-        s->sprite.flags |= (u16)(Random_Next() & 0x1C00);
+        s->sprite.flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
+        s->sprite.flags |= (u16)(Random_Next() & (HALSPR_ROT90 | HALSPR_FLIPU | HALSPR_FLIPV));
         s->sprite.rgba = 0xFFFFFFFF;
         s->alpha = 255.0f;
         s->size = p->size;
@@ -519,21 +520,22 @@ ObjId __thiscall Sfx_SpawnDustPuff(const HalVec3* pos, f32 size, f32 rise)
 }
 RE_HOOK(0x004D6BE0, Sfx_SpawnDustPuff);
 
-// Quirk: the parameter block is longer than the values set.
-ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 a, u32 b, u32 c, u8 d, u8 e)
+// width: the bits of an f32. Quirk: the locator of the parameters is not set.
+ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 width, const HalVec3* offset, const u32* color, u8 d,
+                                 u8 perSegment)
 {
     GameObj* obj = Obj_Get(id);
     if (obj == NULL || obj->inst == NULL)
         return 0xFFFF;
-    TrailParams p;
+    TrailCreate p;
     p.obj = id;
     p.count = count >= 1 ? count : 1;
-    p.unk_08 = -1;
-    p.a = a;
-    p.b = b;
-    p.c = c;
-    p.d = d;
-    p.e = e;
+    p.group = -1;
+    memcpy(&p.width, &width, 4);
+    p.offset = offset;
+    p.color = color;
+    p.unk_18 = d;
+    p.perSegment = perSegment;
     return Obj_Create((void*)RE_CODE(0x004D3560), &p, 4, (u8)(obj->priority + 1));
 }
 RE_HOOK(0x004D34A0, Sfx_CreateTrail);
@@ -612,7 +614,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
         if (size >= 0.0 && (Random_Next() & 3) != 0) {
             d->inst = Model_CreateInst("debris1", NULL);
             d->inst->unk_0e = p->room;
-            d->size = (f32)((double)*(const f32*)&d->inst->def->unk_3c * d->size);
+            d->size = (f32)((double)d->inst->def->unk_3c * d->size);
         } else {
             // Quirk: the parameters are changed.
             if (!(d->size >= 0.0f))
@@ -1003,18 +1005,15 @@ RE_HOOK(0x004D6010, Sfx_PerpendicularVector);
 void __fastcall Sfx_CreateColorCopies(HalObject** out, const char* name, const u16* colors, s32 count)
 {
     HalObject* obj = Model_FindSimple(name)->lods[0]->objects[0];
-    u32 size = ((u32*)obj)[-1];
+    u32 size = Model_ObjectSize(obj);
     out[0] = gsys_malloc(count * sizeof(HalObject), 0);
     HalObject* tmp = gsys_malloc(size, 0);
     for (s32 i = 0; i < count; i++) {
         out[i] = &out[0][i];
-        hal_MemCopy(tmp, obj, size);
+        Model_CopyObject(tmp, obj);
         tmp->flags |= HALOBJ_CACHE;
         tmp->next = NULL;
-        // The copy's pointers lead into the original.
-        HalMesh* mesh = (HalMesh*)((u8*)tmp->prims + ((u8*)tmp - (u8*)obj));
-        tmp->prims = mesh;
-        mesh->polys = (u32*)((u8*)mesh->polys + ((u8*)tmp - (u8*)obj));
+        HalMesh* mesh = tmp->prims;
         tmp->unk_18 = 0;
         tmp->lights = NULL;
         u32* poly = mesh->polys;
@@ -1044,20 +1043,20 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
         __builtin_memset(g, 0, sizeof(GlowFx));
         g->link.unk_0c = &g->link.object;
         g->link.object = &g->link.obj;
-        g->link.obj.flags = 0x320200;
+        g->link.obj.flags = FXOBJ_POINTS;
         g->link.obj.prims = &g->prim;
         g->link.obj.verts = (void*)(kind == 1 ? g_GlowData->dirs : g_GlowData->points);
-        g->prim.next = NULL;
-        g->prim.unk_06 = 0x80;
+        g->prim.flags = 0;
+        g->prim.size = 0x80;
         g->prim.unk_1c = 4;
         g->prim.unk_1e = 4;
         g->prim.material = g_ParticleTex[14];
-        g->prim.uv = g_GlowData->colors[0];
-        g->prim.color[3] = 0xFF;
-        g->prim.unk_18 = (const u8*)g_GlowData->uv;
-        g->prim.color[2] = 0xFF;
-        g->prim.color[1] = 0xFF;
-        g->prim.color[0] = 0xFF;
+        g->prim.colours = (const u8 (*)[4])g_GlowData->colors;
+        g->prim.rgba[3] = 0xFF;
+        g->prim.sizes = (const u16 (*)[2])g_GlowData->uv;
+        g->prim.rgba[2] = 0xFF;
+        g->prim.rgba[1] = 0xFF;
+        g->prim.rgba[0] = 0xFF;
         g->scale = p->scale;
         g->body = *p->body;
         g->flags = (u8)p->flags;
@@ -1088,25 +1087,25 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
             }
         }
         if (kind == 1) {
-            g->prim.size1 = p->size;
-            g->prim.size0 = p->size;
-            g->prim.unk_20 = p->unk_18;
+            g->prim.height = p->size;
+            g->prim.width = p->size;
+            g->prim.maxWidth = p->unk_18;
             *(u32*)g->color = *(u32*)g_GlowColor;
             g->flags &= ~0x10;
             g->light = 0xFF;
         } else {
             s32 dark = 0xFF - g->light;
             f32 size = g_LevelHasRooms ? 0.02f : 0.01f;
-            g->prim.size1 = size;
-            g->prim.size0 = size;
-            g->prim.unk_20 = g_LevelHasRooms ? 10.0f : 5.0f;
+            g->prim.height = size;
+            g->prim.width = size;
+            g->prim.maxWidth = g_LevelHasRooms ? 10.0f : 5.0f;
             g->color[0] = (u8)(g_GlowColor[0] * dark / 255);
             g->color[1] = (u8)(g_GlowColor[1] * dark / 255);
             g->color[2] = (u8)(g_GlowColor[2] * dark / 255);
             g->color[3] = 0xFF;
             g->flags |= 0x40;
         }
-        g->prim.unk_24 = (f32)((double)g->prim.unk_20 * 1.3333334f);
+        g->prim.maxHeight = (f32)((double)g->prim.maxWidth * 1.3333334f);
         List_Insert(g_FadingList, obj);
         break;
     }
@@ -1138,24 +1137,24 @@ s32 __fastcall Sfx_GlowHandler(GameObj* obj, s32 msg, void* data)
             break;
         Frame_ToMatrixScaled(&g->link.matrix, &g->body.frame, &scale);
         g->link.next = view->instances;
-        view->instances = g;
+        view->instances = &g->link;
         u8 flags = g->flags;
         if (flags & 0x10) {
             const u8* ramp = g_QupaColors - (s32)((double)g->time * -64.0f) * 4;
             s32 add = ramp[3] / 3;
             for (s32 i = 0; i < 3; i++) {
                 s32 c = g->color[i] + add;
-                g->prim.color[i] = c > 0xFF ? 0xFF : (u8)c;
+                g->prim.rgba[i] = c > 0xFF ? 0xFF : (u8)c;
             }
-            g->prim.color[3] = 0xFF;
+            g->prim.rgba[3] = 0xFF;
         } else {
             const u8* ramp = g->ramp != NULL ? g->ramp : g_QupaColors + 0x200;
             const u8* c = ramp - (s32)((double)g->time * -64.0f) * 4;
             s32 light = g->light;
-            g->prim.color[0] = (u8)(c[0] * light / 255);
-            g->prim.color[1] = (u8)(c[1] * light / 255);
-            g->prim.color[2] = (u8)(c[2] * light / 255);
-            g->prim.color[3] = c[3];
+            g->prim.rgba[0] = (u8)(c[0] * light / 255);
+            g->prim.rgba[1] = (u8)(c[1] * light / 255);
+            g->prim.rgba[2] = (u8)(c[2] * light / 255);
+            g->prim.rgba[3] = c[3];
         }
         if (flags & 0x40)
             g->prim.material = g_ParticleTex[19];
@@ -1275,8 +1274,8 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
     WorldHit hit;
     f32 height = Terrain_Probe(&hit, pos->x, pos->z);
     if (hit.unk_00 != 3) {
-        World_Unk_4A1C40(pos, 0, 0.02f, 0, -1);
-        World_Unk_4A22A0(pos, g_GlowColor, 0x3C23D70A /* 0.01f */, 0);
+        Explosion_Spawn(pos, 0, 0.02f, 0, 0xFFFFFFFF);
+        Explosion_SpawnOther(pos, g_GlowColor, 0.01f, 0.0f);
         if (id == g_PlayerObjIds[0]) {
             if (!((double)g_WakeShadowTime + 0.1f >= g_Time)) {
                 g_WakeShadowTime = g_Time;
@@ -1351,7 +1350,7 @@ void __fastcall Sfx_SurfaceBurst(const void* damage)
     body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
     Frame_Orthonormalize(&body.frame);
     Sfx_SpawnGlow(&body, &scale, 1.0f, 2.0f, NULL, 0xFFFF);
-    World_Unk_4A1C40(&body.frame.pos, 1, 0.008f, 0, -1);
+    Explosion_Spawn(&body.frame.pos, 1, 0.008f, 0, 0xFFFFFFFF);
 }
 RE_HOOK(0x004D8C90, Sfx_SurfaceBurst);
 
@@ -1395,35 +1394,25 @@ void __fastcall Sfx_SpawnWaterJet(u32 owner, const ObjBody* body, u32 a, u32 b, 
 }
 RE_HOOK(0x004D9590, Sfx_SpawnWaterJet);
 
-typedef struct TrailSpawnParams {
-    ObjId obj;
-    s16 count;
-    u8 locator;             // +06
-    u32 group;              // +08
-    u32 unk_0c;             // +0c
-    u32 unk_10;             // 0
-    u32 unk_14;
-    u8 unk_18, unk_19;
-    ObjFrame frame;         // +1c the locator
-} TrailSpawnParams;         // 0x4c (with padding)
-
-// Starts the trail object at a locator of an object's model.
-ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 a, const char* name, u32 n, u32 b, u8 c)
+// Starts the trail object at a locator of an object's model. width: the bits of an f32.
+ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 width, const char* name, u32 n, const u32* color,
+                                       u8 c)
 {
     GameObj* obj = Obj_Get(id);
     if (obj == NULL || obj->inst == NULL)
         return 0xFFFF;
-    TrailSpawnParams p;
-    if (!Model_GetLocatorFrameEx((ModelInst*)obj->inst, name, n & 0xFF, &p.group, &p.frame, NULL, 0))
+    TrailCreate p;
+    ObjFrame frame;
+    if (!Model_GetLocatorFrameEx((ModelInst*)obj->inst, name, n & 0xFF, &p.group, &frame, NULL, 0))
         return 0xFFFF;
     p.locator = (u8)n;
     p.obj = id;
     p.unk_18 = c;
-    p.unk_19 = 0;
-    p.unk_10 = 0;
+    p.perSegment = 0;
+    p.offset = NULL;
     p.count = count < 1 ? 1 : count;
-    p.unk_0c = a;
-    p.unk_14 = b;
+    memcpy(&p.width, &width, 4);
+    p.color = color;
     return Obj_Create((void*)(uintptr_t)RE_CODE(0x004D3560), &p, 4, (u8)(obj->priority + 1));
 }
 RE_HOOK(0x004D4430, Sfx_SpawnLocatorTrail);

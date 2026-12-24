@@ -1,5 +1,6 @@
 #include "main/gameloop.h"
 #include "main/glows.h"
+#include "main/light_set.h"
 #include "main/object.h"
 #include "re/hook.h"
 
@@ -22,7 +23,8 @@ RE_VAR_DEF(0x00559320, 4, u16*, g_GlowFrameFree);
 #define g_GlowSetCount    RE_GLOBAL(0x00559328, u32)
 #define g_GlowSlotFree    RE_ARRAY(0x0055932C, u8)
 #define g_GlowSlotFreeCount RE_GLOBAL(0x00558810, u8)
-#define g_GlowSprites     RE_ARRAY(0x00558818, HalSprite)     // [0x40]
+RE_VAR(0x00558818, HalSprite [0x40], g_GlowSprites);
+RE_VAR_DEF(0x00558818, 0xb00, HalSprite [0x40], g_GlowSprites);
 #define g_GlowSpriteCount RE_GLOBAL(0x005587A8, u32)
 RE_VAR(0x0055880C, const ObjFrame*, g_GlowCamera);
 RE_VAR_DEF(0x0055880C, 4, const ObjFrame*, g_GlowCamera);
@@ -33,7 +35,6 @@ RE_VAR(0x00559B84, u16*, g_ParticleTex);
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 
 RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
-RE_FUNC(0x004E4AF0, void, __fastcall, Unk_4E4AF0, (const ObjFrame* frame, const u8* rgb, f32 a, u32 b, u32 c, f32 d));
 
 // Gives an instance of a model with glows a slot. Returns 0 if the model has none or no slot is left.
 u8 __fastcall ModelGlow_Alloc(ModelInst* inst)
@@ -128,7 +129,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         g_GlowCamera = Camera_Frame(0);
         UpdatePulses(((const DrawMsg*)views)->dt);
     }
-    if (inst->flags & 0x2000) {
+    if (inst->flags & INSTF_SHADOW) {
         ModelGlow_Free(inst);
         return;
     }
@@ -151,7 +152,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         u8 cached = slot->frame[i];
         if (cached != 0) {
             frame = &g_GlowFrameSlots[cached - 1].frame;
-        } else if ((inst->flags & 0x20) && g_GlowFrameFreeCount > 0) { // a still instance keeps its frames
+        } else if ((inst->flags & INSTF_KEEPSPHERE) && g_GlowFrameFreeCount > 0) { // a still instance keeps its frames
             u16 index = g_GlowFrameFree[--g_GlowFrameFreeCount];
             u8 one = (u8)(index + 1);
             slot->frame[i] = one;
@@ -187,7 +188,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         if (alpha < 4)
             continue;
 
-        sprite->flags = 0x300;
+        sprite->flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
         sprite->pivotY = 0;
         sprite->pivotX = 0;
         sprite->height = size;
@@ -206,13 +207,13 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
         sprite->angle = (f32)((turn + turn) * 180.0f);
         if (set->type[i] == 0x1A) {
             if (g_LevelHasRooms)
-                Unk_4E4AF0(frame, rgb, 40.0f, 0xFFFF, 0x10, 1.0f);
+                LightSet_AddSteady(&frame->pos, (const u32*)rgb, 40.0f, 0xFFFF, LIGHTE_ONCE, 1.0f);
             else
-                Unk_4E4AF0(frame, rgb, 10.0f, 0xFFFF, 0x10, 0.7f);
+                LightSet_AddSteady(&frame->pos, (const u32*)rgb, 10.0f, 0xFFFF, LIGHTE_ONCE, 0.7f);
         }
 
-        sprite->next = (HalSprite*)views[0].lists[48];
-        views[0].lists[48] = (HalNode*)sprite;
+        sprite->next = views[0].farObject.prims;
+        views[0].farObject.prims = sprite;
         sprite++;
         g_GlowSpriteCount = ++count;
         if (count >= 0x40)

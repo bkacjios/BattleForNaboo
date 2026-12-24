@@ -33,7 +33,6 @@ RE_VAR_DEF(0x00557E54, 4, struct GroundShadow*, g_Pool);
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap*)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -51,7 +50,8 @@ typedef struct ShadowTemplate {
 } ShadowTemplate;                   // 0xb0
 RE_CHECK_LAYOUT32(sizeof(ShadowTemplate) == 0xb0, "ShadowTemplate");
 
-#define g_Templates         ((ShadowTemplate*)RE_ADDR(0x005571C8))
+RE_VAR(0x005571C8, ShadowTemplate [TEXTURES], g_Templates);
+RE_VAR_DEF(0x005571C8, 0xc60, ShadowTemplate [TEXTURES], g_Templates);
 
 void __cdecl GroundShadows_ClearPool(void)
 {
@@ -251,7 +251,7 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
         } else {
             pos.y = hal_Rounded(Terrain_Probe(&hit, pos.x, pos.z));
             long double shift = ((long double)pos.y - transform->pos.y) * shadow->sunFactor;
-            const GroundMap* terrain = g_Terrain;
+            const GroundMap* terrain = g_Map;
             pos.x = hal_Rounded(shift * terrain->lightDir.x + pos.x);
             pos.z = hal_Rounded(shift * terrain->lightDir.z + pos.z);
             pos.y = hal_Rounded(Terrain_Probe(&hit, pos.x, pos.z));
@@ -308,7 +308,7 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
             toCamera.y = (f32)((long double)camera->y - pos.y);
             toCamera.z = (f32)((long double)camera->z - pos.z);
             u8 hidden = g_LevelHasRooms
-                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, &hit, 0x20)
+                            ? World_HitRoom(g_ShadowMask, &pos, &toCamera, &hit, 0x20)
                             : Ground_HitSegment(&pos, &toCamera, &hit, 0x20);
             if (hidden) {
                 s32 s = shadow->strength;

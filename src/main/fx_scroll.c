@@ -5,9 +5,8 @@
 #include <math.h>
 #include <string.h>
 
-#define g_ScrollSets     RE_ARRAY(0x00559960, FxScrollSet)   // [4]
-#define g_Unk_5599ac     RE_GLOBAL(0x005599AC, u32)
-#define g_Unk_5599b0     RE_GLOBAL(0x005599B0, u32)
+RE_VAR(0x00559960, FxScrollSet[4], g_ScrollSets);
+RE_VAR_DEF(0x00559960, 0x1c0, FxScrollSet[4], g_ScrollSets);
 #define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)
 RE_VAR(0x005448EC, TexRecord*, g_Unk_5448ec);
 RE_VAR_DEF(0x005448EC, 4, TexRecord*, g_Unk_5448ec);
@@ -26,10 +25,11 @@ static void SetItemByte17(ModelInst* item, u8 value)
     FxScroll_SetNodesByte17(&item->nodes[0].node, value, 1);
 }
 
+// The phases of the first set, as bits.
 void __fastcall FxScroll_GetOffset(u32* a, u32* b)
 {
-    *a = g_Unk_5599ac;
-    *b = g_Unk_5599b0;
+    memcpy(a, &g_ScrollSets[0].phaseU, 4);
+    memcpy(b, &g_ScrollSets[0].phaseV, 4);
 }
 RE_HOOK(0x004DEDD0, FxScroll_GetOffset);
 
@@ -57,13 +57,13 @@ RE_HOOK(0x004DEE40, FxScroll_SetNodesByte17);
 
 void __cdecl FxScroll_Reset(void)
 {
-    memset(g_ScrollSets, 0, 4 * sizeof(FxScrollSet));
+    memset(g_ScrollSets, 0, sizeof(g_ScrollSets));
 }
 RE_HOOK(0x004DEE80, FxScroll_Reset);
 
 void __cdecl FxScroll_Shutdown(void)
 {
-    memset(g_ScrollSets, 0, 4 * sizeof(FxScrollSet));
+    memset(g_ScrollSets, 0, sizeof(g_ScrollSets));
 }
 RE_HOOK(0x004DEEB0, FxScroll_Shutdown);
 
@@ -76,7 +76,7 @@ u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, HalTexInfo* tex,
     u32 i = set - 1u;
     if (i > 3)
         return 0xFFFF;
-    tex->flags |= 0x10000000;
+    tex->flags |= HALTEXF_SINGLELEVEL;
     tex->mip[1] = tex->mip[0];
     u16 material = hal_MaterialCreateAuto(desc, tex, 0);
     g_ScrollSets[i].material = material;
@@ -206,8 +206,9 @@ void __fastcall FxScroll_AddItem(FxScrollSet* set, ModelInst* item)
 }
 RE_HOOK(0x004DF3D0, FxScroll_AddItem);
 
-void __fastcall FxScroll_RemoveFromSet(u32 unused, ModelInst* item, u16 set)
+void __fastcall FxScroll_RemoveFromSet(void* def, ModelInst* item, u16 set)
 {
+    (void)def;
     FxScroll_RemoveItem(&g_ScrollSets[set - 1], item);      // 1-4, as FxScroll_AddInst
 }
 RE_HOOK(0x004DF410, FxScroll_RemoveFromSet);
@@ -314,6 +315,6 @@ RE_FUNC(0x00505601, void*, __cdecl, crt_new, (u32 size));
 // Before WinMain: the constructor of the original's global.
 void __cdecl FxScroll_StaticInit(void)
 {
-    g_Unk_5448ec = crt_new(0x14000);
+    g_Unk_5448ec = crt_new(0x800 * sizeof(TexRecord));
 }
 RE_HOOK(0x00439A70, FxScroll_StaticInit);

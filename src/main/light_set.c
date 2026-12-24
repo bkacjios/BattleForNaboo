@@ -2,7 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "re/hook.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "main/fx_misc.h"
 #include "main/light_set.h"
@@ -13,15 +13,13 @@ RE_VAR(0x0055B618, LightSet*, g_LightSet);
 RE_VAR_DEF(0x0055B618, 4, LightSet*, g_LightSet);
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap*)
 RE_VAR(0x00544914, const RoomLevel*, g_LevelData);
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 RE_VAR(0x0054CA94, const u8*, g_WeaponLightsPal);
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
 #define g_FlickerFirst      RE_ARRAY(0x0052BBB0, u8)          // [kind]
 #define g_BlastFirst        RE_ARRAY(0x0052BBC0, u8)          // [kind]
-#define g_Unk532d6c         RE_GLOBAL(0x00532D6C, u8)
+#define g_RoomDrawCount     RE_GLOBAL(0x00532D6C, u8)
 #define g_LightMark         RE_GLOBAL(0x00532D6D, u8)
 #define g_ShadeScale        RE_GLOBAL(0x00521BBC, f32)
 #define g_ShadeBase         RE_ARRAY(0x00521BC0, u8)          // [3]
@@ -43,13 +41,13 @@ LightSet* __cdecl LightSet_Create(void)
     memset(set, 0, sizeof(LightSet));
     HalLight* lights = set->near;
     for (int i = 0; i < 7; i++)
-        lights[i].type = 4;
-    set->sentinel.type = 0;
+        lights[i].type = HALLIGHT_RADIAL_UNLIT;
+    set->sentinel.type = HALLIGHT_AMBIENT;
     set->sentinel.color = (HalVec3){ 1.0f, 1.0f, 1.0f };
-    set->ambient.type = 0;
+    set->ambient.type = HALLIGHT_AMBIENT;
     f32 sun = Min1(g_LevelSun[g_StartLevel]);
     set->ambient.color = (HalVec3){ sun, sun, sun };
-    set->sun.type = 1;
+    set->sun.type = HALLIGHT_DIRECTIONAL;
     set->sun.color = (HalVec3){ 1.0f, 1.0f, 1.0f };
     set->sun.dir = (HalVec3){ 1.0f, 1.0f, 1.0f };
     hal_VecNormalize(&set->sun.dir);
@@ -60,11 +58,11 @@ LightSet* __cdecl LightSet_Create(void)
         set->entries[i].next = i < LIGHTSET_ENTRIES - 1 ? &set->entries[i + 1] : NULL;
     }
     for (int i = 0; i < 30; i++)            // Quirk: from the first, so the last seven copies are left out
-        lights[i].type = 4;
+        lights[i].type = HALLIGHT_RADIAL_UNLIT;
     set->numCopies = 0;
     set->freeList = &set->entries[0];
     set->used = NULL;
-    g_Unk532d6c = 1;
+    g_RoomDrawCount = 1;
     g_LightMark = 0xCD;
     return set;
 }
@@ -417,7 +415,7 @@ void __fastcall Light_RoomColour(const RoomDef* room, u8* rgb, const HalVec3* po
         if (g_HasGround && pos != NULL) {
             WorldHit hit;
             Terrain_Probe(&hit, pos->x, pos->z);
-            const HalVec3* sun = &g_Terrain->lightDir;
+            const HalVec3* sun = &g_Map->lightDir;
             shade = ((long double)hit.normal.z * sun->z + (long double)hit.normal.y * sun->y +
                      (long double)hit.normal.x * sun->x) * 255.0f;
             if (shade < 0.0f)
@@ -521,9 +519,9 @@ void __fastcall Model_SetLit(ModelInst* inst, u8 lit)
 {
     if (inst->def->flags & MODELF_NORMALS)
         return;
-    u32 set = lit ? 5 : 0x809;
-    u32 keepFlags = lit ? 0xFFEFFFFF : 0xFFFFFFFF;
-    u32 keepRender = lit ? 0xFFFFF7F7 : 0xFFFFFFFB;
+    u32 set = lit ? HALOBJR_COLOUR | 4 : HALOBJR_UNK800 | HALOBJR_UNK8 | HALOBJR_COLOUR;
+    u32 keepFlags = lit ? ~(u32)HALOBJ_UNLIT : 0xFFFFFFFF;
+    u32 keepRender = lit ? ~(u32)(HALOBJR_UNK800 | HALOBJR_UNK8) : 0xFFFFFFFB;
     s32 n = inst->def->skeleton->numNodes;
     for (s32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
@@ -571,7 +569,7 @@ u8 __fastcall Model_AttachLights(ModelInst* inst)
     for (s32 i = 0; i < n; i++) {
         for (HalObject* o = inst->nodes[i].draw.objects; o != NULL; o = o->next) {
             o->lights = head;
-            o->renderFlags = (o->renderFlags & ~8u) | 0x804;
+            o->renderFlags = (o->renderFlags & ~(u32)HALOBJR_UNK8) | HALOBJR_UNK800 | 4;
         }
     }
     return 1;

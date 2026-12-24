@@ -10,15 +10,7 @@
 #define g_PuffFrame         RE_GLOBAL(0x0054CE14, u16)
 
 typedef struct VapourMem {
-    struct VapourMem* next;           // +00 in FxView.sprites
-    s16 x, y, z;                    // +04 from the camera, sixteenths
-    u16 unk_0a;
-    u16 flags;                      // +0c
-    u16 image;                      // +0e
-    u8 unk_10[0xc];
-    f32 width, height;              // +1c
-    u8 unk_24[4];
-    u8 color[4];                    // +28
+    HalSprite sprite;               // in FxView.sprites, sixteenths from the camera
     HalVec3 pos;                    // +2c
     f32 age;                        // +38
     f32 alpha;                      // +3c
@@ -43,14 +35,14 @@ static void Update(GameObj* obj, VapourMem* m, f32 dt)
 {
     m->age = m->age + dt;
     m->alpha = hal_Rounded((f32)((long double)m->alpha - (long double)dt * 512.0f));
-    m->width = (f32)((long double)m->grow * dt + m->width);
-    m->height = (f32)((long double)m->grow * dt + m->height);
+    m->sprite.width = (f32)((long double)m->grow * dt + m->sprite.width);
+    m->sprite.height = (f32)((long double)m->grow * dt + m->sprite.height);
     m->pos.y = (f32)((long double)m->pos.y - (long double)m->gravity * dt);
     if (!(m->alpha > 0.0f)) {
         Obj_Delete(obj->id);
         return;
     }
-    m->color[3] = (u8)(s32)m->alpha;
+    ((u8*)&m->sprite.rgba)[3] = (u8)(s32)m->alpha;
     if (m->owner == 0xFFFF)
         return;
     const ObjFrame* frame = Obj_GetFrame(m->owner);
@@ -73,16 +65,16 @@ static void Update(GameObj* obj, VapourMem* m, f32 dt)
 s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
 {
     VapourMem* m = obj->mem;
-    if ((u16)msg == 1) {
+    if ((u16)msg == MSG_CREATE) {
         const VapourParams* p = data;
-        m->flags = 0x300;
-        m->flags |= Random_Next() & 0x1C00;
-        *(u32*)m->color = p->color;
+        m->sprite.flags = HALSPR_TRANS | HALSPR_OWNCOLOUR;
+        m->sprite.flags |= Random_Next() & (HALSPR_ROT90 | HALSPR_FLIPU | HALSPR_FLIPV);
+        m->sprite.rgba = p->color;
         m->alpha = (f32)(s32)((const u8*)p)[3];
-        m->image = g_PuffFrame;
+        m->sprite.material = g_PuffFrame;
         f32 size = (f32)(((long double)Random_Float() + 2.5f) * p->size);
-        m->height = size;
-        m->width = size;
+        m->sprite.height = size;
+        m->sprite.width = size;
         m->pos = *p->pos;
         m->age = 0.0f;
         m->grow = p->grow;
@@ -100,18 +92,18 @@ s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
             m->moved = (HalVec3){ 0.0f, 0.0f, 0.0f };
         }
         List_Insert(g_FadingList, obj);
-    } else if ((u16)msg == 3) {
+    } else if ((u16)msg == MSG_UPDATE) {
         Update(obj, m, *(const f32*)data);
-    } else if ((u16)msg == 4) {
+    } else if ((u16)msg == MSG_4) {
         ModelView* views = data;
         if (Model_SphereVisibleViews(views, &m->pos, 1.0f)) {
             const HalVec3* camera = &views->camera->pos;
-            m->x = (s16)(s32)(((long double)m->pos.x - camera->x) * 16.0f);
-            m->y = (s16)(s32)(((long double)m->pos.y - camera->y) * 16.0f);
-            m->z = (s16)(s32)(((long double)m->pos.z - camera->z) * 16.0f);
-            VapourMem** head = (VapourMem**)&((FxView*)views)->sprites;
-            m->next = *head;
-            *head = m;
+            m->sprite.pos[0] = (s16)(s32)(((long double)m->pos.x - camera->x) * 16.0f);
+            m->sprite.pos[1] = (s16)(s32)(((long double)m->pos.y - camera->y) * 16.0f);
+            m->sprite.pos[2] = (s16)(s32)(((long double)m->pos.z - camera->z) * 16.0f);
+            FxView* view = (FxView*)views;
+            m->sprite.next = view->sprites;
+            view->sprites = &m->sprite;
         }
     }
     return 1;

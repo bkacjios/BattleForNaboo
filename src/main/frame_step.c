@@ -8,6 +8,7 @@
 #ifdef RE_ENHANCEMENTS
 
 #include "camera/camera.h"
+#include "craft/players.h"
 #include "main/object.h"
 
 #include <math.h>
@@ -17,7 +18,6 @@
 #define g_Time          RE_GLOBAL(0x00543040, f32)
 #define g_FrameCount    RE_GLOBAL(0x00542D28, u32)
 #define g_InCutscene    RE_GLOBAL(0x005430FC, u8)
-#define g_PlayerObjIds  RE_ARRAY(0x0054C708, u32)               // [2]
 #define g_PlayerShots   RE_GLOBAL(0x00543810, u32)
 
 f32 g_FrameSteps = 1.0f;

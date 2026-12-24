@@ -9,7 +9,10 @@
 
 enum {
     MODEL_NUM_LODS = 4,         // ModelDef.lods[4] is the shadow object
-    MODEL_BUCKETS  = 25
+    MODEL_BUCKETS  = 25,
+    // A package is used where it was loaded, its offsets turned into pointers. Where a pointer is larger than an offset, the
+    // structures with pointers are made anew from the ...File records at the end of this header (model.c, Package_Build).
+    MODELS_IN_PLACE = sizeof(void*) == 4
 };
 
 // ModelDef.flags
@@ -71,6 +74,7 @@ typedef struct ModelNodeName {
     char name[9];           // the list ends at name[0] == 0
     u8   node;
 } ModelNodeName;
+RE_LAYOUT(ModelNodeName, 0xa);
 
 typedef struct ModelObjectName {
     HalObject* object;      // the list ends at NULL
@@ -83,6 +87,7 @@ typedef struct ModelLocator {
     u8   node;
     u8   count;
 } ModelLocator;
+RE_LAYOUT(ModelLocator, 8);
 
 // Steps through the locator groups of a model.
 typedef struct ModelLocatorIter {
@@ -100,6 +105,7 @@ typedef struct ModelShape {
     HalVec3 min;            // +04 cylinder: centre of the bottom
     HalVec3 max;            // +10 cylinder: x = height, y = radius squared
 } ModelShape;
+RE_LAYOUT(ModelShape, 0x1c);
 
 typedef struct ModelDef {
     char   name[16];            // +00 not terminated when 16 long
@@ -110,7 +116,7 @@ typedef struct ModelDef {
     ModelObjectName* objectNames; // +30 objects that are not cached or streamed
     ModelLocator* locators;     // +34
     f32    radius;              // +38
-    u32    unk_3c;
+    f32    unk_3c;              // size of the model in the world, multiplied by the actor's scale
     void* unk_40;
     u16    flags;               // +44 MODELF_
     u16    unk_46;
@@ -133,6 +139,109 @@ typedef struct ModelDef {
 } ModelDef;                     // 0x80
 RE_CHECK_LAYOUT32(sizeof(ModelDef) == 0x80, "ModelDef");
 RE_CHECK_LAYOUT32(__builtin_offsetof(ModelDef, shapes) == 0x64, "ModelDef");
+
+// ---- the records of a NAME_HOB resource as the file has them: an offset from the file's start in the place of each pointer,
+// 0 for none. Names, locators, shapes, vertices, normals, polygons and animations hold no pointers.
+
+typedef struct HalNodeFile {
+    u32 next, prev, children;
+    u32 data;               // +0c always the ModelNodeFile's own draw part
+} HalNodeFile;
+
+typedef struct ModelNodeFile {  // ModelNode
+    HalNodeFile node;
+    u32         objects;    // +10
+    HalMatrix   local;      // +14 made by the loader
+    u32         flags;      // +44
+    HalVec3     pivot;
+    HalVec3     scale;
+    HalQuat     rot;
+    HalVec3     offset;
+} ModelNodeFile;
+RE_LAYOUT(ModelNodeFile, 0x7c);
+
+// A word stands before each: the offset of the end of its geometry.
+typedef struct HalObjectFile {  // HalObject
+    u32 next, source;
+    u32 flags;              // +08
+    u32 renderFlags;        // +0c
+    u32 lights;
+    u32 unk_14;             // +14 always 0xffffffff
+    u32 unk_18, unk_1c;
+    u32 prims;              // +20 one HalMeshFile
+    u32 verts, normals;
+    u32 flags2;             // +2c
+    u32 frameStamp;
+    u32 solidDL, transDL, dlBlocks, unk_40, dlTail;
+    u16 numVerts, numNormals;   // +48
+    f32 fogDist;            // +4c
+} HalObjectFile;
+RE_LAYOUT(HalObjectFile, 0x50);
+
+typedef struct HalMeshFile {    // HalMesh; the polygons follow
+    u32 next, prev;         // always 0
+    u32 polys;
+    u32 numPolys;
+} HalMeshFile;
+RE_LAYOUT(HalMeshFile, 0x10);
+
+typedef struct ModelSkeletonFile {
+    u16 numNodes;
+    u16 numObjects;
+    struct {
+        u32 links;
+        u32 node;
+    } nodes[1];
+} ModelSkeletonFile;
+RE_LAYOUT(ModelSkeletonFile, 0xc);
+
+typedef struct ModelLodFile {
+    u16 numNodes;
+    u16 numObjects;
+    u32 objects[1];
+} ModelLodFile;
+RE_LAYOUT(ModelLodFile, 8);
+
+typedef struct ModelObjectNameFile {
+    u32 object;
+    char name[8];
+} ModelObjectNameFile;
+RE_LAYOUT(ModelObjectNameFile, 0xc);
+
+typedef struct ModelDefFile {   // ModelDef
+    char name[16];
+    u32  root;              // +10
+    u32  skeleton;          // +14
+    u32  lods[5];           // +18
+    u32  nodeNames;         // +2c
+    u32  objectNames;       // +30
+    u32  locators;          // +34
+    f32  radius;            // +38
+    f32  unk_3c;
+    u32  unk_40;            // an AnimDataFile (world/anim.h)
+    u16  flags;             // +44 0, as the next four
+    u16  unk_46;
+    u16  unk_48;
+    u16  refCount;
+    u16  drawCount;
+    u8   numLods;
+    u8   scrollSet;
+    f32  drawScale;         // +50
+    f32  sphereRadius2;
+    HalVec3 sphereCentre;
+    u32  shapes;            // +64
+    HalVec3 boxLow;
+    HalVec3 boxHigh;
+} ModelDefFile;
+RE_LAYOUT(ModelDefFile, 0x80);
+
+typedef struct ModelPackageFile {
+    u16 numModels;
+    u16 unk_02;
+    u32 headerSize;         // without the first word; the geometry follows
+    ModelDefFile models[1];
+} ModelPackageFile;
+RE_LAYOUT(ModelPackageFile, 0x88);
 
 typedef struct ModelInstNode {
     HalNode     node;       // +00 prev is the parent
@@ -175,12 +284,20 @@ typedef struct ModelCamera {
     HalVec3 corners[4];     // +8c its far corners
 } ModelCamera;
 
+// A view to draw into: the lists of the view, and the two nodes it adds itself, before and after the models.
 typedef struct ModelView {
     HalView* view;
     ModelCamera* camera;    // NULL ends the views
-    HalNode* lists[80];
+    HalNode* lists[6];      // +08
+    HalNode farNode;        // +20
+    HalNode nearNode;       // +30
+    HalNodeData farData;    // +40
+    HalNodeData nearData;   // +74
+    HalObject farObject;    // +a8 its prims: the view's sprites (FxView.sprites)
+    HalObject nearObject;   // +f8
 } ModelView;                // 0x148
-RE_CHECK_LAYOUT32(sizeof(ModelView) == 0x148, "ModelView");
+RE_LAYOUT32(ModelView, 0x148);
+RE_CHECK_LAYOUT32(offsetof(ModelView, farObject.prims) == 0xc8, "ModelView.farObject.prims");
 
 // Data of message 4 (draw).
 typedef struct ModelViewsMsg {
@@ -209,6 +326,8 @@ ModelDef* __fastcall Model_Find(const char* name);
 ModelInst* __fastcall Model_CreateInst(const char* name, ModelDef* def);
 ModelInst* __fastcall Model_InitSimpleInst(ModelDef* def, ModelInst* inst);
 ModelInst* __fastcall Model_CloneSingleInst(const char* name);
+u32 Model_ObjectSize(const HalObject* object);
+void Model_CopyObject(HalObject* copy, const HalObject* object);
 void __fastcall Model_SetCloneColour(ModelInst* inst, const u8* rgba);
 void __fastcall Model_FreeInst(ModelInst* inst);
 void __fastcall Model_UncacheDef(ModelDef* def);
@@ -242,10 +361,10 @@ u8 __fastcall Model_FirstLocator(ModelInst* inst, ModelLocatorIter* it);
 u8 __fastcall Model_NextLocator(ModelLocatorIter* it);
 void __fastcall Model_SetObjectFlags(HalObject* object, u32 set1, u32 clear1, u32 set2, u32 clear2);
 void __fastcall Model_SetNodeFlags(HalNode* node, u32 set1, u32 clear1, u32 set2, u32 clear2);
-void __fastcall Model_RelocObjects(HalObject* object, u32 base, u32 geomBase, const u16* materials,
+void __fastcall Model_RelocObjects(HalObject* object, uintptr_t base, uintptr_t geomBase, const u16* materials,
                                    ModelObjectName* names, u8 lit);
-void __fastcall Model_RelocNodes(ModelNode* node, u32 base, u32 geomBase, const u16* materials, ModelObjectName* names,
-                                 u8 lit);
+void __fastcall Model_RelocNodes(ModelNode* node, uintptr_t base, uintptr_t geomBase, const u16* materials,
+                                 ModelObjectName* names, u8 lit);
 void __fastcall Model_TintObjects(HalObject* object, const f32* tint);
 void __fastcall Model_TintNodes(HalNode* node, const f32* tint);
 void __fastcall Model_MarkGlows(ModelDef* def);
@@ -256,7 +375,8 @@ void __cdecl Stream_DeleteThread(void);
 void __cdecl Stream_StartThread(void);
 void __stdcall Stream_Update(f32 dt);
 void __cdecl Stream_Flush(void);
-void __fastcall Stream_AddModel(ModelDef* def, const char* resName, u32 base, u32 geomBase, const u16* materials);
+void __fastcall Stream_AddModel(ModelDef* def, const char* resName, uintptr_t base, uintptr_t geomBase,
+                                const u16* materials);
 void __fastcall Stream_Request(ModelDef* def);
 
 // collide.c

@@ -3,6 +3,7 @@
 #pragma once
 #include "main/model.h"
 #include "main/particle.h"
+#include "main/sfx_trail.h"
 
 // Where an expanding effect sits: its frame and the scale of each axis.
 typedef struct SfxTransform {
@@ -31,6 +32,7 @@ typedef struct ShockwaveFx {
     f32 spin;               // +ec degrees per second
     f32 angle;              // +f0
 } ShockwaveFx;              // 0xf4
+RE_LAYOUT32(ShockwaveFx, 0xf4);
 
 typedef struct SpriteParams {
     const HalVec3* pos;
@@ -60,6 +62,7 @@ typedef struct SpriteFx {
     f32 t;                  // +5c 0 to 1
     f32 fadeStart;          // +60
 } SpriteFx;                 // 0x64
+RE_LAYOUT32(SpriteFx, 0x64);
 
 typedef struct WreckSmokeParams {
     f32 spread;
@@ -71,7 +74,7 @@ typedef struct WreckSmokeParams {
 typedef struct WreckSmoke {
     HalVec3 pos;
     f32 frame;              // +0c
-    u8 unk_10[0x94];        // +10 rest of the FxInst at +0
+    u8 unk_10[sizeof(FxInst) - 0x10]; // +10 rest of the FxInst at +0
     HalSprite sprite;       // +a4
     f32 t;                  // +d0 seconds since it rose
     f32 alpha;              // +d4
@@ -82,6 +85,7 @@ typedef struct WreckSmoke {
     HalVec3 point;          // +e8 on the wreck, in its frame
     ObjId wreck;            // +f4
 } WreckSmoke;               // 0xf8
+RE_LAYOUT32(WreckSmoke, 0xf8);
 
 // Creation data of the water spray handler.
 typedef struct SplashParams {
@@ -95,14 +99,6 @@ typedef struct SplashParams {
     u32 owner;              // +1c object followed by type 0
     u16 type;               // +20
 } SplashParams;
-
-typedef struct TrailParams {
-    ObjId obj;
-    s16 count;
-    s32 unk_08;             // -1
-    u32 a, b, c;
-    u8 d, e;
-} TrailParams;
 
 typedef struct DebrisParams {
     const HalVec3* pos;
@@ -133,7 +129,7 @@ typedef struct TerrainHit {
     HalVec3 normal;         // +10
     u8 unk_1c[0x18];
 } TerrainHit;               // 0x34, as CollideHit: World_HitRoom fills all of it
-RE_CHECK_LAYOUT32(sizeof(TerrainHit) == 0x34, "TerrainHit");
+RE_CHECK_LAYOUT(sizeof(TerrainHit) == 0x34, "TerrainHit");
 
 typedef struct WaterSprayFx {
     ObjBody body;
@@ -153,7 +149,10 @@ typedef struct WaterSprayFx {
     u8 flashed;             // +69
 } WaterSprayFx;
 
-// The head of an effect that draws one primitive: FxInst from its link on.
+// HalObject.flags of the effects that draw a HalHeightmap.
+enum { FXOBJ_POINTS = HALOBJ_HEIGHTMAP | HALOBJ_NOZWRITE | HALOBJ_UNLIT | 0x200000 };
+
+// The head of an effect that draws one primitive: FxInst from its link on. A HalNode, its HalNodeData and the object.
 typedef struct FxLink {
     void* next;             // link in FxView.instances
     void* unk_04;
@@ -163,6 +162,11 @@ typedef struct FxLink {
     HalMatrix matrix;       // +14
     HalObject obj;          // +44
 } FxLink;                   // 0x94
+RE_LAYOUT32(FxLink, 0x94);
+RE_CHECK_LAYOUT(sizeof(FxInst) - offsetof(FxInst, next) == sizeof(FxLink), "FxLink is the end of FxInst");
+RE_CHECK_LAYOUT(offsetof(FxLink, object) == sizeof(HalNode)
+                    && offsetof(FxLink, matrix) == sizeof(HalNode) + offsetof(HalNodeData, local),
+                "FxLink is a HalNode and its data");
 
 // What the quads of the glows are made of.
 typedef struct GlowTable {
@@ -171,7 +175,7 @@ typedef struct GlowTable {
     u8 colors[4][4];        // +800
     u16 uv[4][2];           // +810
 } GlowTable;                // 0x820
-RE_CHECK_LAYOUT32(sizeof(GlowTable) == 0x820, "GlowTable");
+RE_CHECK_LAYOUT(sizeof(GlowTable) == 0x820, "GlowTable");
 
 // What the balls of quads are made of.
 typedef struct BurstQuads {
@@ -179,21 +183,7 @@ typedef struct BurstQuads {
     u8 color[4];            // +800
     u16 uv[2];              // +804
 } BurstQuads;               // 0x808
-RE_CHECK_LAYOUT32(sizeof(BurstQuads) == 0x808, "BurstQuads");
-
-// The textured primitive of a glow.
-typedef struct GlowPrim {
-    void* next;
-    u16 material;           // +04
-    u16 unk_06;             // 0x80
-    f32 size0, size1;       // +08
-    u8 color[4];            // +10
-    const u8* uv;           // +14
-    const u8* unk_18;
-    u16 unk_1c, unk_1e;     // 4, 4
-    f32 unk_20, unk_24;     // +20
-    u8 unk_28[0x38];
-} GlowPrim;                 // 0x60
+RE_CHECK_LAYOUT(sizeof(BurstQuads) == 0x808, "BurstQuads");
 
 typedef struct GlowParams {
     const ObjBody* body;
@@ -210,7 +200,7 @@ typedef struct GlowParams {
 
 typedef struct GlowFx {
     FxLink link;
-    GlowPrim prim;          // +94
+    HalHeightmap prim;      // +94
     ObjBody body;           // +f4
     HalVec3 scale;          // +124
     HalVec3 accel;          // +130
@@ -222,6 +212,7 @@ typedef struct GlowFx {
     u8 light;               // +150
     u8 flags;               // +151 0x10: add a fading tint, 0x20: no gravity, 0x40: change the material when drawn
 } GlowFx;                   // 0x154
+RE_LAYOUT32(GlowFx, 0x154);
 
 // Creation data of the jet handler (0x4d8e10).
 typedef struct JetParams {
@@ -270,7 +261,7 @@ typedef struct BurstSphereParams {
 
 typedef struct BurstSphereFx {
     FxLink link;
-    GlowPrim prim;          // +94
+    HalHeightmap prim;      // +94
     ObjBody body;           // +f4
     f32 radius;             // +124
     f32 startSize, grow;    // +128
@@ -296,6 +287,7 @@ typedef struct QupaDef {
     HalVec3 accel;          // +28
 } QupaDef;
 
+// A HalHeightCell.
 typedef struct QupaGroup {
     u32 alive;              // bit per particle
     u32 unk_04;
@@ -305,6 +297,11 @@ typedef struct QupaGroup {
     void* extra;            // +14
     s16 particles[32][4];   // +18
 } QupaGroup;                // 0x118
+RE_CHECK_LAYOUT(sizeof(QupaGroup) == sizeof(HalHeightCell)
+                    && offsetof(QupaGroup, next) == offsetof(HalHeightCell, next)
+                    && offsetof(QupaGroup, ages) == offsetof(HalHeightCell, state)
+                    && offsetof(QupaGroup, particles) == offsetof(HalHeightCell, points),
+                "QupaGroup is a HalHeightCell");
 
 // The first state of the streams.
 typedef struct QupaTable {
@@ -317,25 +314,9 @@ typedef struct QupaTable {
 } QupaTable;                // 0xb60
 RE_CHECK_LAYOUT32(sizeof(QupaTable) == 0xb60, "QupaTable");
 
-typedef struct QupaPrim {
-    u32 type;               // 0x10a3
-    u16 material;           // +04
-    u16 points;             // +06
-    u32 colorB, colorC;     // +08
-    u8 color[4];            // +10
-    const u8* colors;       // +14
-    const u8* unk_18;
-    u16 unk_1c, unk_1e;
-    f32 width, height;      // +20
-    QupaGroup* groups;      // +28
-    f32 dt;                 // +2c
-    s16 accel[3];           // +30 in 1/256
-} QupaPrim;
-
 typedef struct QupaFx {
     FxLink link;
-    QupaPrim prim;          // +94
-    u8 unk_cc[0x28];
+    HalHeightmap prim;      // +94
     ObjBody body;           // +f4
     QupaGroup groups[4];    // +124
     s16 ages[4][32][4];     // +584

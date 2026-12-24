@@ -146,7 +146,7 @@ RE_HOOK(0x004DA270, Sfx_SpawnBurstSphereBody);
 static void InitLink(FxLink* link, void* prim)
 {
     link->unk_0c = &link->object;
-    link->obj.flags = 0x320200;
+    link->obj.flags = FXOBJ_POINTS;
     link->object = &link->obj;
     link->obj.prims = prim;
 }
@@ -161,14 +161,14 @@ s32 __fastcall Sfx_BurstSphereHandler(GameObj* obj, s32 msg, void* data)
         obj->mem = fx;
         memset(fx, 0, sizeof(*fx));
         InitLink(&fx->link, &fx->prim);
-        fx->prim.next = NULL;
+        fx->prim.flags = 0;
         fx->link.obj.verts = g_BurstQuads->dirs;
-        fx->prim.unk_06 = p->count;
+        fx->prim.size = p->count;
         fx->prim.unk_1c = 1;
         fx->prim.unk_1e = 1;
         fx->prim.material = g_ParticleTex[15];
-        fx->prim.uv = g_BurstQuads->color;
-        fx->prim.unk_18 = (const u8*)g_BurstQuads->uv;
+        fx->prim.colours = (const u8 (*)[4])&g_BurstQuads->color;
+        fx->prim.sizes = (const u16 (*)[2])&g_BurstQuads->uv;
         fx->radius = p->radius;
         fx->body = p->body;
         fx->flags = 0;
@@ -181,9 +181,9 @@ s32 __fastcall Sfx_BurstSphereHandler(GameObj* obj, s32 msg, void* data)
         if (p->color == NULL)
             fx->flags = 0x10;
         else
-            *(u32*)fx->prim.color = *(const u32*)p->color;
-        fx->prim.unk_20 = 3.5f;
-        fx->prim.unk_24 = 4.6666669f;
+            *(u32*)fx->prim.rgba = *(const u32*)p->color;
+        fx->prim.maxWidth = 3.5f;
+        fx->prim.maxHeight = 4.6666669f;
         List_Insert(g_FadingList, obj);
         break;
     }
@@ -215,11 +215,11 @@ s32 __fastcall Sfx_BurstSphereHandler(GameObj* obj, s32 msg, void* data)
         view->instances = &fx->link;
         if (fx->flags & 0x10) {
             const u32* ramp = (const u32*)RE_ADDR(0x00559EC4);
-            *(u32*)fx->prim.color = ramp[-(s32)((long double)fx->time * -64.0f)];
+            *(u32*)fx->prim.rgba = ramp[-(s32)((long double)fx->time * -64.0f)];
         }
         long double grown = (long double)wave * fx->grow + fx->startSize;
-        fx->prim.size1 = hal_Rounded(grown);
-        fx->prim.size0 = hal_Rounded(grown);
+        fx->prim.height = hal_Rounded(grown);
+        fx->prim.width = hal_Rounded(grown);
         break;
     }
     }
@@ -237,29 +237,29 @@ static void QupaCreate(GameObj* obj, const void* data)
     obj->frame = &fx->body.frame;
     memset(fx, 0, sizeof(*fx));
     InitLink(&fx->link, &fx->prim);
-    QupaPrim* prim = &fx->prim;
+    HalHeightmap* prim = &fx->prim;
     const QupaDef* def = *param;
-    prim->type = 0x10a3;
+    prim->flags = HALHM_CELLS | HALHM_DETAIL | HALHM_COLOUR_BY_AGE | HALHM_A_BY_AGE | HALHM_B_BY_POINT;
     prim->material = g_ParticleTex[14];
 #ifdef RE_FIXES
     const u8 groups = (u8)def->groups > 4 ? 4 : (u8)def->groups;
-    prim->points = (u16)(groups << 5);
+    prim->size = (u16)(groups << 5);
 #else
-    prim->points = (u16)(def->groups << 5);
+    prim->size = (u16)(def->groups << 5);
 #endif
-    prim->colorB = def->colorB;
-    prim->colorC = def->colorB;
-    memcpy(prim->color, def->color, 4);
-    prim->colors = g_QupaColors;
-    prim->unk_18 = (const u8*)g_QupaData->uv;
+    memcpy(&prim->width, &def->colorB, 4);
+    memcpy(&prim->height, &def->colorB, 4);
+    memcpy(prim->rgba, def->color, 4);
+    prim->colours = (const u8 (*)[4])g_QupaColors;
+    prim->sizes = (const u16 (*)[2])&g_QupaData->uv;
     prim->unk_1c = 0x40;
     prim->unk_1e = 1;
-    prim->height = def->size;
-    prim->groups = fx->groups;
-    prim->width = hal_Rounded((long double)def->size * 1.3333334f);
-    prim->accel[0] = (s16)(s32)((long double)def->accel.x * 256.0f);
-    prim->accel[1] = (s16)(s32)((long double)def->accel.y * 256.0f);
-    prim->accel[2] = (s16)(s32)((long double)def->accel.z * 256.0f);
+    prim->maxHeight = def->size;
+    prim->cells = (HalHeightCell*)fx->groups;
+    prim->maxWidth = hal_Rounded((long double)def->size * 1.3333334f);
+    prim->velocity[0] = (s16)(s32)((long double)def->accel.x * 256.0f);
+    prim->velocity[1] = (s16)(s32)((long double)def->accel.y * 256.0f);
+    prim->velocity[2] = (s16)(s32)((long double)def->accel.z * 256.0f);
 #ifdef RE_FIXES
     fx->count = groups;
 #else
@@ -326,7 +326,7 @@ s32 __fastcall Sfx_QupaHandler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
             break;
         }
-        fx->prim.dt = hal_Rounded((long double)fx->rate * *(const f32*)data);
+        fx->prim.frameTime = hal_Rounded((long double)fx->rate * *(const f32*)data);
         break;
     }
     case MSG_4:
@@ -417,7 +417,7 @@ static void SparkShower(const HalVec3* pos)
         v.z = hal_Rounded(v.z * speed);
         f32 size = hal_Rounded((long double)Random_Float() * 10.0f + 5.0f);
         f32 one = 1.0f;
-        Sfx_Spawn_4DB630((u32)pos, (u32)&v, 0, *(const u32*)&size, *(const u32*)&one);
+        Sfx_Spawn_4DB630(pos, &v, 0, *(const u32*)&size, *(const u32*)&one);
         LoopSound s = Loud(7);
         Sound_Add3d(pos, &s);
         s.fxId = 3;
@@ -461,12 +461,12 @@ static void Blast(const HalVec3* pos)
     body.vel = (HalVec3){0.0f, 0.0f, 0.0f};
     HalVec3 scale = {40.0f, 40.0f, 40.0f};
     // Quirk: the third value is a pointer into the stack that the handler does not read.
-    Fireworks_SpawnBurst((u32)&body, &scale, 0x3F800000, 0, 0x41000000, (u32)RE_ADDR(0x00559EC4));
+    Fireworks_SpawnBurst(&body, &scale, 0x3F800000, NULL, 0x41000000, (const u32*)RE_ADDR(0x00559EC4));
 }
 
 static void Timed(u32 kind, const HalVec3* pos, f32 delay, const HalVec3* up)
 {
-    Sfx_Spawn_4DBA10(kind, (u32)pos, *(const u32*)&delay, (u32)up, 0, 0);
+    Sfx_Spawn_4DBA10(kind, pos, *(const u32*)&delay, up, NULL, NULL);
 }
 
 // The stages of the largest explosion, about the camera's direction.
@@ -507,7 +507,7 @@ static void LogoExplosion(void)
         GameObj* obj = Obj_Get(id);
         if (obj == NULL || obj->inst == NULL)
             continue;
-        if (strcmp(*(const char* const*)obj->inst, (const char*)RE_ADDR(0x00532B00)) != 0)
+        if (strcmp(((const ModelInst*)obj->inst)->def->name, (const char*)RE_ADDR(0x00532B00)) != 0)
             continue;
         g_LogoId = id;
         HalVec3 c, half;
@@ -542,7 +542,7 @@ static void LogoExplosion(void)
         }
         LoopSound s = Loud(3);
         Sound_Add3d(&c, &s);
-        Sfx_Spawn_4DBA10(8, (u32)&c, 0, (u32)&half, (u32)&side, (u32)obj->frame);
+        Sfx_Spawn_4DBA10(8, &c, 0, &half, &side, (const ObjBody*)obj->frame);
         break;
     }
 }
@@ -590,12 +590,12 @@ static void ChunkCreate(GameObj* obj, const ChunkParams* p)
 #ifdef RE_FIXES
     if (inst != NULL) {
         inst->unk_0e = p->room;
-        fx->size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * fx->size);
+        fx->size = hal_Rounded((long double)inst->def->unk_3c * fx->size);
     }
 #else
     inst->unk_0e = p->room;
     // Quirk: no test for a missing model.
-    fx->size = hal_Rounded((long double)*(const f32*)&inst->def->unk_3c * fx->size);
+    fx->size = hal_Rounded((long double)inst->def->unk_3c * fx->size);
 #endif
     List_Insert(g_FadingList, obj);
 }

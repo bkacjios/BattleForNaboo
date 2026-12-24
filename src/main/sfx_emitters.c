@@ -220,9 +220,9 @@ void __fastcall Sfx_DamageEffect(const void* damage, u32 type)
     if (wide < least)
         reach = least;
     body.frame.pos = ((const ShotHit*)msg->hit)->pos;
-    Explosion_SpawnPair(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.02f),
+    Explosion_SpawnPair(&body.frame.pos, color, hal_Rounded((long double)reach * 0.02f),
                         hal_Rounded((long double)reach * 0.04f));
-    Explosion_SpawnDouble(&body.frame.pos, (u32)color, hal_Rounded((long double)reach * 0.005f));
+    Explosion_SpawnDouble(&body.frame.pos, color, hal_Rounded((long double)reach * 0.005f));
     scale.x = hal_Rounded((long double)reach * 8.0f);
     scale.y = hal_Rounded((long double)reach * 16.0f);
     scale.z = scale.x;

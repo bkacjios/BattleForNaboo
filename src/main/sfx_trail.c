@@ -11,8 +11,7 @@
 #include <stddef.h>
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
-#define g_StripLink        RE_ARRAY(0x00558598, u32)
-#define g_Unk559324       RE_GLOBAL(0x00559324, u32)
+#define g_TrailCount       RE_GLOBAL(0x00559324, u32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 
@@ -21,24 +20,9 @@ enum {
     TRAIL_SEGMENTS = 7,
     TRAIL_LIFE = 6,             // frames kept after the object is gone
     TRAIL_FADE = 0x80,
-    TRAIL_STRIP_SIZE = 0x210,   // the part copied from the effects' shared strip
     TRAIL_LIST = 3,             // of the view
     TRAIL_U_END = 0x1000,
 };
-
-// The block both starters fill. A negative group: the trail leaves from offset in the object's frame.
-typedef struct TrailCreate {
-    u32 obj;                    // copied as a whole word
-    s16 count;                  // +04 the phase runs 7 / count points per unit
-    u8 locator;                 // +06
-    u8 unk_07;
-    s32 group;                  // +08
-    f32 width;                  // +0c
-    const HalVec3* offset;      // +10 may be NULL with a locator
-    const u32* color;           // +14 may be NULL
-    u8 unk_18;
-    u8 perSegment;              // +19 color is a list, one per cross line
-} TrailCreate;
 
 typedef struct TrailVertex {
     s16 x, y, z, w;             // 1/64 units about the newest position
@@ -68,7 +52,7 @@ typedef struct TrailFx {
     HalVec3 offset;             // +34
     u32 color;                  // +40
     const u8* colors;           // +44
-    HalNode node;               // +48 the copy of the shared strip from here
+    HalNode node;               // +48 from here to prim as Strip: a copy of g_Strip
     HalNodeData data;           // +58
     HalObject object;           // +8c
     HalMesh mesh;               // +dc
@@ -80,6 +64,10 @@ RE_CHECK_LAYOUT32(offsetof(TrailFx, data.local) == 0x5c, "TrailFx.data");
 RE_CHECK_LAYOUT32(offsetof(TrailFx, prim) == 0xec, "TrailFx.prim");
 RE_CHECK_LAYOUT32(offsetof(TrailFx, vertex) == 0x258, "TrailFx.vertex");
 RE_CHECK_LAYOUT32(sizeof(TrailFx) == 0x2d8, "TrailFx");
+RE_CHECK_LAYOUT(offsetof(TrailFx, prim) - offsetof(TrailFx, node) == offsetof(Strip, polys)
+                    && offsetof(TrailFx, mesh) - offsetof(TrailFx, node) == offsetof(Strip, mesh)
+                    && sizeof(TrailPrim) == sizeof(StripPoly),
+                "TrailFx holds a Strip");
 
 static s16 Fix(long double v)
 {
@@ -91,7 +79,7 @@ static void TrailCreateFx(GameObj* obj, const TrailCreate* p)
     TrailFx* fx = gsys_malloc(sizeof(TrailFx), 0);
     obj->mem = fx;
     fx->target = p->obj;
-    hal_MemCopy(&fx->node, g_StripLink, TRAIL_STRIP_SIZE);
+    hal_MemCopy(&fx->node, &g_Strip, offsetof(Strip, polys) + sizeof(g_Strip.polys));
     fx->node.data = &fx->data;
     fx->data.objects = &fx->object;
     fx->object.prims = &fx->mesh;
@@ -123,7 +111,7 @@ static void TrailCreateFx(GameObj* obj, const TrailCreate* p)
     fx->phase = 0.0f;
     fx->rate = hal_Rounded(7.0f / (long double)p->count);
     List_Insert(g_FadingList, obj);
-    g_Unk559324++;
+    g_TrailCount++;
 }
 
 static void TrailUpdate(GameObj* obj, TrailFx* fx, const f32* dt)
@@ -348,19 +336,19 @@ u32 __fastcall Sfx_TrailHandler(GameObj* obj, s32 msg, void* data)
 {
     TrailFx* fx = obj->mem;
     switch ((u16)msg) {
-    case 1:
+    case MSG_CREATE:
         TrailCreateFx(obj, data);
         break;
-    case 2:
-        g_Unk559324--;
+    case MSG_DESTROY:
+        g_TrailCount--;
         break;
-    case 3:
+    case MSG_UPDATE:
         TrailUpdate(obj, fx, data);
         break;
-    case 4:
+    case MSG_4:
         TrailDraw(fx, data);
         break;
-    case 9:
+    case MSG_RELEASE:
         fx->fade = TRAIL_FADE;
         break;
     }

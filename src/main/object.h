@@ -14,7 +14,13 @@ typedef enum ObjMsg {
     MSG_CREATE = 1,      // data: the parameters given to Obj_Create
     MSG_DESTROY = 2,
     MSG_UPDATE = 3,      // data: f32* seconds
-    MSG_4 = 4,           // not for objects with OBJF_NO_MSG4
+    MSG_4 = 4,           // data: the views; not for objects with OBJF_NO_MSG4
+    MSG_HIT = 5,         // data: DamageMsg*
+    MSG_LOAD = 6,        // sent once to a handler, before the level starts: load the models
+    MSG_NOTE = 7,        // data: AiOrderMsg*, an order of a script
+    MSG_MODIFY_SHOT = 8, // data: WeaponModifyMsg*
+    MSG_RELEASE = 9,     // to a trail whose owner is gone: fade and end; to the display: show the lives
+    MSG_END_SHOW = 0x2000, // the fireworks
 } ObjMsg;
 
 enum {
@@ -42,7 +48,7 @@ typedef struct GameObj {
     void* mem;           // the handler's variables
     ObjFrame* frame;     // often an ObjBody
     void* inst;          // model instance
-    u32 unk_10;
+    struct AiRec* unk_10; // the variables of a computer-controlled object
     ObjId id;            // +14
     u16 flags;           // OBJF_
     u16 unk_1a;
@@ -61,14 +67,21 @@ typedef struct ObjNode {
     GameObj* obj;
 } ObjNode;
 
+// The size of the memory blocks: with larger pointers the handlers' variables take more, up to twice as much.
+enum {
+    OBJMEM_LARGE = 0x100 * sizeof(void*) / 4,
+    OBJMEM_SMALL = 0x80 * sizeof(void*) / 4,    // with OBJF_SMALL_MEM
+};
+
 typedef struct ObjMemPage {
     s8 freeCount;        // free blocks - 1
     s8 freeSlots[0x40];
     u8 unk_41[3];
     struct ObjMemPage* prev;
     struct ObjMemPage* next;
-    u8 data[0x2000];     // +4c
+    u8 data[32 * OBJMEM_LARGE]; // +4c 32 large blocks or 64 small ones
 } ObjMemPage;
+RE_LAYOUT32(ObjMemPage, 0x204c);
 
 // ghidra: off
 typedef s32 (__fastcall *ObjHandlerFn)(GameObj* obj, s32 msg, void* data); // 0 stops the broadcast

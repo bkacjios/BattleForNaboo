@@ -1,6 +1,7 @@
 // Particles and their emitters. An emitter is a game object: the update message counts the particles due, the draw
 // message spawns them and moves and animates all of them.
 #include "re/hook.h"
+#include "craft/players.h"
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
 #include "main/model.h"
@@ -14,11 +15,10 @@ RE_VAR(0x00559BB4, Particle*, g_Particles);   // [128]
 RE_VAR_DEF(0x00559BB4, 4, Particle*, g_Particles);
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
 RE_VAR(0x00559B84, u16*, g_ParticleTex);
-RE_VAR(0x00559B88, u8*, g_ParticlePal);
+RE_VAR(0x00559B88, u32*, g_ParticlePal);
 #define g_FadingList     RE_GLOBAL(0x005430D0, ObjId)
 #define g_ObjFreeTop     RE_GLOBAL(0x00543C68, s32)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
-#define g_Player         RE_GLOBAL(0x0054C708, ObjId)
 #define g_TestForce      RE_GLOBAL(0x00559B90, ParticleForce)
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -104,8 +104,9 @@ void __cdecl Particle_InitPool(void)
     g_ParticleTex = Texture_LoadSet("genrc/part", NULL, NULL, 0, 0, NULL);
     g_ParticlePal = Data_LoadResourceEx("genrc/part_pal", 0);
     // The alpha of the first 128 colours is the red of the second 128.
+    u8* pal = (u8*)g_ParticlePal;
     for (int i = 0; i < 0x200; i += 4)
-        g_ParticlePal[i + 3] = g_ParticlePal[i + 0x200];
+        pal[i + 3] = pal[i + 0x200];
 }
 RE_HOOK(0x004DF930, Particle_InitPool);
 
@@ -126,8 +127,8 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         obj->mem = e;
         e->p = *(const ParticleParams*)data;
         e->unk_90 = &e->object;
-        e->unk_8c = 0;
-        e->unk_88 = 0;
+        e->unk_8c = NULL;
+        e->unk_88 = NULL;
         e->next = NULL;
         e->object = &e->obj;
         e->particles = NO_PARTICLE;
@@ -140,7 +141,7 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         e->dead = 0;
         e->obj.next = NULL;
         e->obj.source = NULL;
-        e->obj.flags = e->p.objFlags | 0x40000000;
+        e->obj.flags = e->p.objFlags | HALOBJ_SPRITES;
         e->obj.renderFlags = 0;
         e->obj.lights = NULL;
         e->obj.unk_18 = 0;
@@ -333,7 +334,7 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
 
     p->sprite.flags = 0;
     if (e->p.flags & PF_RANDOM_FLIP)
-        p->sprite.flags |= (u16)(Random_Next() & 0x1C00);
+        p->sprite.flags |= (u16)(Random_Next() & (HALSPR_ROT90 | HALSPR_FLIPU | HALSPR_FLIPV));
     p->frames = e->p.frames;
     if (e->p.numFrames > 1) {
         p->frameCount = (u16)(e->p.numFrames << 8);
@@ -372,7 +373,7 @@ u16 __fastcall Particle_Spawn(ParticleEmitter* e, const HalVec3* vel, u16* list,
         p->sizeSpeed = (f32)((double)p->sizeSpeed * 4.0f);
     }
     if (e->p.flags & PF_TRANSLUCENT)
-        p->sprite.flags |= 0x100;
+        p->sprite.flags |= HALSPR_TRANS;
     return index;
 }
 RE_HOOK(0x004E0230, Particle_Spawn);
@@ -585,7 +586,7 @@ void __fastcall Particle_CreateTestEmitter(ObjId obj)
     ParticleParams p;
     Particle_InitParams(&p, frame, 0);
     p.flags |= PF_FOLLOW;
-    p.colors = (u32*)g_ParticlePal;
+    p.colors = g_ParticlePal;
     p.frames = g_ParticleTex;
     p.numFrames = 6;
     p.numColors = 16;
@@ -595,7 +596,7 @@ void __fastcall Particle_CreateTestEmitter(ObjId obj)
     p.vel.y = -1.0f;
     p.spreadDir = 360;
     ObjId emitter = Particle_CreateEmitter(&p);
-    ObjId parent = g_Player;
+    ObjId parent = g_PlayerObjIds[0];
     g_TestForce.isPoint = 1;
     g_TestForce.pos = (HalVec3){113.0f, 0.0f, 115.0f};
     g_TestForce.accel = (HalVec3){0.0f, 0.0f, 0.0f};

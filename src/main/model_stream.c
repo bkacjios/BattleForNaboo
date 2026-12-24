@@ -35,7 +35,7 @@ typedef struct StreamPart {
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
-#define g_Unk_54310c        RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_StreamBufferSize  RE_GLOBAL(0x00543D68, u32)
 RE_VAR(0x00543D70, u8* [16], g_StreamPages);               // [16] of 0x400 bytes: names and material ids
@@ -197,7 +197,7 @@ void __cdecl Stream_Flush(void)
             g_StreamRequest = s;
     }
     g_StreamRestart = 1;
-    if (g_Unk_54310c)
+    if (g_HasGround)
         Game_Sleep401BE0(100);
 }
 RE_HOOK(0x004349B0, Stream_Flush);
@@ -267,9 +267,15 @@ static void __fastcall Stream_AddPart(u8 kind, u32 size, u32 offset, void** dest
 RE_HOOK(0x004350E0, Stream_AddPart);
 
 // Notes where the geometry of all unnamed objects is in the resource and takes it from them. base: the block of the
-// models, geomBase: that of the whole resource, which the caller frees.
-void __fastcall Stream_AddModel(ModelDef* def, const char* resName, u32 base, u32 geomBase, const u16* materials)
+// models, geomBase: that of the whole resource, which the caller frees. Never called in the released game, and only
+// possible with models that are used in place: Package_Build has their geometry in the block that stays.
+// Quirk: the numbers of vertices and normals are read behind the object, where the next one's size is; they are
+// HalObject.numVerts and numNormals.
+void __fastcall Stream_AddModel(ModelDef* def, const char* resName, uintptr_t base, uintptr_t geomBase,
+                                const u16* materials)
 {
+    if (!MODELS_IN_PLACE)
+        return;
     g_StreamModelSize = 0;
     if (g_StreamModels[g_StreamNumModels / 64] == NULL)
         g_StreamModels[g_StreamNumModels / 64] = gsys_malloc(64 * sizeof(StreamModel), 0);
@@ -297,12 +303,12 @@ void __fastcall Stream_AddModel(ModelDef* def, const char* resName, u32 base, u3
                     continue;
                 // The word before an object is its size, geometry included; after it come the numbers of vertices and
                 // normals, 8 bytes each.
-                u32 offset = (u32)o->prims - geomBase;
-                u32 size = ((u32*)o)[-1] - offset - base + (u32)o;
+                u32 offset = (u32)((uintptr_t)o->prims - geomBase);
+                u32 size = ((u32*)o)[-1] - offset - (u32)(base - (uintptr_t)o);
                 Stream_AddPart((u8)((o->renderFlags & 0xfc) << 5), size, offset, &o->prims);
-                Stream_AddPart(1, ((u16*)(o + 1))[0] * 8, (u32)o->verts - geomBase, &o->verts);
+                Stream_AddPart(1, ((u16*)(o + 1))[0] * 8, (u32)((uintptr_t)o->verts - geomBase), &o->verts);
                 if (o->normals != NULL)
-                    Stream_AddPart(1, ((u16*)(o + 1))[1] * 8, (u32)o->normals - geomBase, &o->normals);
+                    Stream_AddPart(1, ((u16*)(o + 1))[1] * 8, (u32)((uintptr_t)o->normals - geomBase), &o->normals);
                 o->prims = NULL;
                 o->verts = NULL;
                 o->normals = NULL;
@@ -354,7 +360,7 @@ static void __fastcall Stream_Load(StreamModel* s)
         if ((p->kind & 0x3f) == 0) {
             HalMesh* mesh = (HalMesh*)(buf + p->skip);
             u32 lit = (p->kind >> 1) & HALPOLY_LIT;
-            u32* poly = (u32*)((u8*)mesh->polys - p->offset + (u32)buf);
+            u32* poly = (u32*)((uintptr_t)mesh->polys - p->offset + (uintptr_t)buf);
             mesh->polys = poly;
             for (s32 n = (s32)mesh->numPolys; n > 0; n--) {
                 poly[0] |= lit;

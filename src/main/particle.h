@@ -3,6 +3,7 @@
 #pragma once
 #include "hal/hal.h"
 #include "main/gameloop.h"
+#include "main/model.h"
 #include "main/object.h"
 
 // What the draw message of the effect objects gets: a DrawView. The visible effects link themselves into its lists.
@@ -37,6 +38,12 @@ typedef struct FxInst {
     HalMatrix matrix;       // +24
     HalObject obj;          // +54
 } FxInst;                   // 0xa4
+RE_LAYOUT32(FxInst, 0xa4);
+RE_CHECK_LAYOUT(sizeof(FxInst) == sizeof(ModelSimpleInst)
+                    && offsetof(FxInst, next) == offsetof(ModelSimpleInst, inst.nodes)
+                    && offsetof(FxInst, matrix) == offsetof(ModelSimpleInst, inst.nodes[0].draw.local)
+                    && offsetof(FxInst, obj) == offsetof(ModelSimpleInst, object),
+                "FxInst is a ModelSimpleInst");
 
 enum {
     PF_TRANSLUCENT  = 0x01,
@@ -80,6 +87,7 @@ typedef struct ParticleParams {
     u16 flags;              // +80 PF_
     u16 unk_82;
 } ParticleParams;           // 0x84
+RE_LAYOUT32(ParticleParams, 0x84);
 
 typedef struct ParticleForce {
     HalVec3 pos;
@@ -120,9 +128,9 @@ RE_CHECK_LAYOUT32(sizeof(Particle) == 0x68, "Particle");
 
 typedef struct ParticleEmitter {
     ParticleParams p;
-    void* next;             // +84 the last 0x10 bytes of p and these are the head of an FxInst
-    u32 unk_88;
-    u32 unk_8c;
+    void* next;             // +84 link in FxView.instances; from here on an FxLink
+    void* unk_88;
+    void* unk_8c;
     HalObject** unk_90;
     HalObject* object;      // +94
     HalMatrix matrix;       // +98
@@ -139,6 +147,7 @@ typedef struct ParticleEmitter {
     u8 dead;                // +150 no more particles
     u8 unk_151[3];
 } ParticleEmitter;          // 0x154
+RE_LAYOUT32(ParticleEmitter, 0x154);
 
 void __fastcall Particle_AddForce(u32 emitter, const ParticleForce* force);
 void __fastcall Particle_AttachEmitter(u32 emitter, u32 parent, const HalVec3* offset, f32 velInherit);

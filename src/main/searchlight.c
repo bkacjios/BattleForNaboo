@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "re/hook.h"
+#include "craft/players.h"
 #include "main/sfx_bursts.h"
 #include "main/frame.h"
 #include "main/gameloop.h"
@@ -17,7 +18,6 @@
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
-#define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 
 RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (LevelActor* actor, const HalVec3* pos, u16 sector));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (ModelInst* inst, const u8* color));
@@ -26,14 +26,14 @@ RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, cons
 
 // The level record: the head of a LevelActor, then from +68 the swing of the two joints.
 typedef struct SearchlightDef {
-    u8 actor[0x68];                 // LevelActor
+    u8 actor[0x68];                 // LevelActor, see ActorOf
     f32 low1, size1, period1;       // +68
     u32 random1;                    // +74
     f32 low2, size2, period2;       // +78
     u32 random2;                    // +84
     u32 range;                      // +88 of its light
 } SearchlightDef;
-RE_CHECK_LAYOUT32(__builtin_offsetof(SearchlightDef, low1) == 0x68, "SearchlightDef");
+RE_CHECK_LAYOUT(__builtin_offsetof(SearchlightDef, low1) == 0x68, "SearchlightDef");
 
 typedef struct SearchlightMem {
     ModelInst* inst;
@@ -55,7 +55,7 @@ typedef struct SearchlightMem {
     f32 length;                     // +64 of the beam
     f32 brightness;                 // +68
     f32 target;                     // +6c
-    u8 emitter[0x48];               // +70 SND_EMITTER
+    SND_EMITTER emitter;            // +70
     u8 sounding;                    // +b8
 } SearchlightMem;
 RE_CHECK_LAYOUT32(__builtin_offsetof(SearchlightMem, sounding) == 0xb8, "SearchlightMem");
@@ -201,7 +201,7 @@ static void Damage(GameObj* obj, SearchlightMem* m, const DamageMsg* msg)
         return;
     if (m->sounding) {
         m->sounding = 0;
-        sndRemoveEmitter((SND_EMITTER*)m->emitter);
+        sndRemoveEmitter(&m->emitter);
     }
     Model_ShowShadow(m->inst);
     ActorOf(m->def)->flags |= 0x2000;
@@ -222,10 +222,10 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
 {
     SearchlightMem* m = obj->mem;
     switch ((u16)msg) {
-    case 6:
+    case MSG_LOAD:
         Actor_LoadCraftModel((const char*)RE_ADDR(0x0052AA78));      // "sch_twr"
         return 1;
-    case 1: {
+    case MSG_CREATE: {
         m->def = data;
         ModelInst* inst = Model_CreateInst((const char*)RE_ADDR(0x0052AA78), NULL);
         m->inst = inst;
@@ -242,7 +242,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         Model_SetColor(m->inst, ActorOf(m->def)->colour);
         m->sounding = 0;
         ModelInst* model = obj->inst;
-        long double size = (long double)*(const f32*)&model->def->unk_3c * ActorOf(m->def)->scale.x;
+        long double size = (long double)model->def->unk_3c * ActorOf(m->def)->scale.x;
         m->scale = (f32)size;
         m->radius = (f32)(size * model->def->drawScale);
         model->lodDist = ActorOf(m->def)->range;
@@ -274,17 +274,17 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         Frame_ToMatrix(&m->inst->nodes[0].draw.local, &m->frame, m->scale);
         return 1;
     }
-    case 2:
+    case MSG_DESTROY:
         ModelGlow_Free(m->inst);
         if (m->sounding)
-            sndRemoveEmitter((SND_EMITTER*)m->emitter);
+            sndRemoveEmitter(&m->emitter);
         Model_FreeInst(obj->inst);
         Spawn_AddToGrid((LevelActor*)m->def);
         return 1;
-    case 3:
+    case MSG_UPDATE:
         Update(obj, m, data);
         return 1;
-    case 4: {
+    case MSG_4: {
         ModelView* views = data;
         if (Model_Draw(views, obj->inst, NULL, m->radius, 3) && !(ActorOf(m->def)->flags & 0x2000)) {
             Searchlight_Aim(m, ((const DrawMsg*)views)->dt);
@@ -292,7 +292,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         }
         return 1;
     }
-    case 5:
+    case MSG_HIT:
         Damage(obj, m, data);
         return 1;
     }

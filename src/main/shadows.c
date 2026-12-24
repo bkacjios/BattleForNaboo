@@ -2,6 +2,7 @@
 // vertices laid on the terrain (flat in rooms).
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "main/hal_helper.h"
 #include "main/shadows.h"
 #include "main/object.h"
 #include "main/random.h"
@@ -14,22 +15,20 @@
 #define g_FadingList      RE_GLOBAL(0x005430D0, u32)
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
-RE_FUNC(0x00484A80, u8*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
-RE_FUNC(0x00484B00, void, __fastcall, Bitmap_Relocate, (void* base, void* bitmap));
 #define g_ShadowProbes    RE_GLOBAL(0x005571B8, u16)        // looks at the camera this frame, at most 3
 RE_VAR(0x005571C0, const ObjFrame*, g_ShadowTransform);
 #define g_ShadowMask      RE_GLOBAL(0x00557E4C, u16)
 #define g_ShadowFrame     RE_GLOBAL(0x00557E50, u32)
 #define g_ShadowQuads     RE_ARRAY(0x00532168, HalQuad)     // [4] the template
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
+#define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const GroundMap*)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
-RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, u32 unused));
-RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (u32 a, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (u32 a, f32 x, f32 z));
+RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, void* hit));
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* hit, f32 x, f32 z));
 RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
@@ -42,11 +41,11 @@ void __fastcall Shadow_LoadTexture(u32 kind)
         return;
     char name[0x40];
     crt_sprintf(name, "pl_crafts/sh%02d", kind);
-    u8* data = Data_LoadResourceEx(name, 0);
-    HalTexInfo* info = (HalTexInfo*)(data + 4);
-    Bitmap_Relocate(info, info);
+    BitmapRes* data = Data_LoadResourceEx(name, 0);
+    HalTexInfo copy;
+    HalTexInfo* info = Bitmap_Native(&data->tex, &copy);
     HalMaterial material;
-    info->flags |= 0x20000000;
+    info->flags |= HALTEXF_INTENSITY_A;
     material.flags = 1;
     material.name[0] = 0;
     g_ShadowTextures[kind] = hal_MaterialCreateAuto(&material, info, 0);
@@ -131,7 +130,7 @@ s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data)
 {
     ShadowObj* mem = obj->mem;
     switch (msg) {
-    case 1: {
+    case MSG_CREATE: {
         const ShadowParams* params = data;
         Shadow* shadow = Shadow_Create((u8)params->kind, params->width, params->length);
         mem->shadow = shadow;
@@ -144,10 +143,10 @@ s32 __fastcall ShadowObj_Handler(GameObj* obj, u16 msg, void* data)
         Attach(obj, mem, shadow, params->transform, g_ShadowList);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         gsys_free(mem->shadow);
         break;
-    case 4:
+    case MSG_4:
         Shadow_Project(data, NULL, mem->shadow, 0xFFFF, 0);
         break;
     }
@@ -169,7 +168,7 @@ RE_HOOK(0x004CED80, ShadowObj_Create);
 // A shadow that fades out and then deletes itself. Only on the levels with this flag set; returns the object's id.
 u32 __thiscall ShadowObj_CreateFading(u16 kind, f32 x, f32 z, u32 width, u32 length, f32 rate)
 {
-    if (RE_GLOBAL(0x0054310C, u8) == 0)
+    if (g_HasGround == 0)
         return 0xFFFF;
     FadingParams params;
     params.x = x;
@@ -186,7 +185,7 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
 {
     ShadowObj* mem = obj->mem;
     switch (msg) {
-    case 1: {
+    case MSG_CREATE: {
         const FadingParams* params = data;
         mem->alpha = 1.0f;
         mem->rate = params->rate;
@@ -203,10 +202,10 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
         Attach(obj, mem, shadow, transform, g_FadingList);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         gsys_free(mem->shadow);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         double alpha = (double)mem->alpha - (double)mem->rate * *(const f32*)data;
         mem->alpha = (f32)alpha;
         if (!(alpha > 0.0))
@@ -215,7 +214,7 @@ s32 __fastcall ShadowObj_FadingHandler(GameObj* obj, u16 msg, void* data)
             mem->shadow->alpha = (f32)alpha;
         break;
     }
-    case 4:
+    case MSG_4:
         Shadow_Project(data, NULL, mem->shadow, 0xFFFF, 0);
         break;
     }
@@ -278,7 +277,7 @@ static f32 Drop(const HalVec3* pos, long double x, long double z)
 {
     f32 wz = hal_Rounded(z + pos->z);
     f32 wx = hal_Rounded(x + pos->x);
-    return (f32)(Terrain_Height(0, wx, wz) - (long double)pos->y);
+    return (f32)(Terrain_Height(NULL, wx, wz) - (long double)pos->y);
 }
 
 // The grid: the corners are width to the sides of the transform's forward direction and length along it.
@@ -357,17 +356,17 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
                       + (long double)fwd->z * shadow->offsetForward + transform->pos.z);
         if (g_LevelHasRooms) {
             pos.y = transform->pos.y;
-            long double y = Ground_Height(&pos, mask, 0);
+            long double y = Ground_Height(&pos, mask, NULL);
             pos.y = hal_Rounded(y);
             if (y == -690000.0f)
                 return;
         } else {
-            pos.y = hal_Rounded(Terrain_Height2(0, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_Height2(NULL, pos.x, pos.z));
             long double shift = ((long double)pos.y - transform->pos.y) * shadow->sunFactor;
-            const GroundMap* terrain = g_Terrain;
+            const GroundMap* terrain = g_Map;
             pos.x = hal_Rounded(shift * terrain->lightDir.x + pos.x);
             pos.z = hal_Rounded(shift * terrain->lightDir.z + pos.z);
-            pos.y = hal_Rounded(Terrain_Height2(0, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_Height2(NULL, pos.x, pos.z));
         }
     } else {
         pos = shadow->nodeData.local.t;
@@ -405,7 +404,7 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
             toCamera.z = (f32)((long double)camera.z - pos.z);
             WorldHit hit;
             u8 hidden = g_LevelHasRooms
-                            ? World_HitRoom(*(const u32*)&g_ShadowMask, &pos, &toCamera, &hit, 0x20)
+                            ? World_HitRoom(g_ShadowMask, &pos, &toCamera, &hit, 0x20)
                             : Ground_HitSegment(&pos, &toCamera, &hit, 0x20);
             if (hidden) {
                 s32 s = shadow->strength;

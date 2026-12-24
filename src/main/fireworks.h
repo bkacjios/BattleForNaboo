@@ -21,15 +21,16 @@ typedef struct FireworkParams {
 } FireworkParams;           // 0x1c
 
 typedef struct FireworkBurstParams {
-    u32 body;               // +00 const ObjBody*
-    u32 colors;             // +04 64 RGBA colours, the last first
+    const ObjBody* body;
+    const u32* colors;      // +04 64 RGBA colours, the last first
     HalVec3 scale;          // +08
     u32 seconds;            // +14 f32
     u32 size;               // +18 f32
     f32 unk_1c;             // 5.0
-    u32 unk_20;             // not read
-    u32 colors2;            // = colors
+    const HalVec3* unk_20;  // not read
+    const u32* colors2;     // = colors
 } FireworkBurstParams;      // 0x28
+RE_LAYOUT32(FireworkBurstParams, 0x28);
 
 typedef struct FireworkState {
     u8* ramps;              // 16 ramps of 64 RGBA colours
@@ -40,6 +41,7 @@ typedef struct FireworkState {
     struct { f32 time; u8 kind; u8 unk_05[3]; } entries[15]; // +10 the planned bursts, kind 0xff: done
     f32 time;               // +88 since the show began, from -4
 } FireworkState;            // 0x8c
+RE_LAYOUT32(FireworkState, 0x8c);
 
 u8 __cdecl Fireworks_InitSparks(void);
 void __cdecl Fireworks_FreeSparks(void);
@@ -49,7 +51,8 @@ void __cdecl Fireworks_Init(void);
 void __cdecl Fireworks_ClearSlots(void);
 void __fastcall Fireworks_SampleRamp(u8* out, const u8* palette, f32 index);
 void __cdecl Fireworks_Free(void);
-u32 __fastcall Fireworks_SpawnBurst(u32 a, const HalVec3* pos, u32 b, u32 c, u32 d, u32 e);
+u32 __fastcall Fireworks_SpawnBurst(const ObjBody* body, const HalVec3* scale, u32 seconds, const HalVec3* unused,
+                                    u32 size, const u32* colors);
 s32 __fastcall Fireworks_SparkHandler(GameObj* obj, s32 msg, void* data);
 s32 __fastcall Fireworks_BurstHandler(GameObj* obj, s32 msg, void* data);
 void __fastcall Fireworks_UpdateShow(const UpdateMsg* msg);

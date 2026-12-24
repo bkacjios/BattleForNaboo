@@ -1,6 +1,7 @@
 // Models: loading packages, the directory, instances, drawing and named parts. See model.h.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "dx_glue/d3d.h"
 #include "main/fx_scroll.h"
 #include "main/frame.h"
 #include "main/model.h"
@@ -16,8 +17,6 @@
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
 #define g_AppUnk_543418     RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-#define g_MaxTextureWidth   RE_GLOBAL(0x0059E76C, u32)      // 0 = no limit
-#define g_MaxTextureHeight  RE_GLOBAL(0x0059E770, u32)
 
 #define g_ModelBuckets       RE_ARRAY(0x00543C90, u16)              // [25]
 #define g_ModelCountA        RE_GLOBAL(0x00543CC2, u16)             // instances with INSTF_COUNT_A
@@ -139,9 +138,10 @@ typedef struct ModelMaterials {
     u16 unk_02;
     u16 numTextures;
     u16 unk_06;
-    HalTexInfo** textures;
+    u32 textures;               // offsets of the HalTexInfoFile records, then a 0
     HalMaterial materials[1];
 } ModelMaterials;
+RE_LAYOUT(ModelMaterials, 0x30);
 
 typedef struct ModelPackage {
     u16 numModels;
@@ -149,13 +149,30 @@ typedef struct ModelPackage {
     u32 headerSize;             // without the first word; the geometry follows
     ModelDef models[1];
 } ModelPackage;
+RE_LAYOUT32(ModelPackage, 0x88);
 
-static void RelocTextures(ModelMaterials* mt, u32 flags)
+// The table of the textures, which ends at NULL. A record's offsets count from the record itself. In place, or where pointers
+// are larger a block of its own: the table and the descriptions.
+static HalTexInfo** MakeTextures(ModelMaterials* mt)
 {
-    mt->textures = (HalTexInfo**)((u8*)mt->textures + (u32)mt);
-    for (HalTexInfo** p = mt->textures; *p != NULL; p++) {
-        HalTexInfo* tex = (HalTexInfo*)((u8*)*p + (u32)mt);
-        *p = tex;
+    u32* offsets = (u32*)((u8*)mt + mt->textures);
+#if UINTPTR_MAX > 0xffffffffu
+    u32 num = 0;
+    while (offsets[num] != 0)
+        num++;
+    HalTexInfo** textures = gsys_malloc((num + 1) * sizeof(HalTexInfo*) + num * sizeof(HalTexInfo), 0);
+    HalTexInfo* tex = (HalTexInfo*)(textures + num + 1);
+    for (u32 i = 0; i < num; i++) {
+        HalTexInfoFile* file = (HalTexInfoFile*)((u8*)mt + offsets[i]);
+        textures[i] = HalTexInfo_FromFile(&tex[i], file, file);
+    }
+    textures[num] = NULL;
+    return textures;
+#else
+    mt->textures = (u32)offsets;
+    for (; *offsets != 0; offsets++) {
+        HalTexInfo* tex = (HalTexInfo*)((u8*)mt + *offsets);
+        *offsets = (u32)tex;
         if (tex->palette != NULL)
             tex->palette += (u32)tex;
         if (tex->name != NULL)
@@ -164,10 +181,20 @@ static void RelocTextures(ModelMaterials* mt, u32 flags)
             if (tex->mip[i] != NULL)
                 tex->mip[i] += (u32)tex;
         }
+    }
+    return (HalTexInfo**)mt->textures;
+#endif
+}
+
+// Fewer colours and smaller sizes, as the settings and the card ask for.
+static void AdaptTextures(HalTexInfo** textures, u32 flags)
+{
+    for (HalTexInfo** p = textures; *p != NULL; p++) {
+        HalTexInfo* tex = *p;
         if (!g_HighColorTextures && !(flags & 2))
             Texture_ReduceColours(tex);
-        if (g_MaxTextureWidth != 0 && g_MaxTextureHeight != 0) {
-            while ((u32)(s16)tex->width > g_MaxTextureWidth || (u32)(s16)tex->height > g_MaxTextureHeight) {
+        if (g_d3dMaxTextureWidth != 0 && g_d3dMaxTextureHeight != 0) {
+            while ((u32)(s16)tex->width > g_d3dMaxTextureWidth || (u32)(s16)tex->height > g_d3dMaxTextureHeight) {
                 if (!Texture_HalveSize(tex)) {
                     tex->width = (u16)((s16)tex->width >> 1);
                     tex->height = (u16)((s16)tex->height >> 1);
@@ -177,7 +204,230 @@ static void RelocTextures(ModelMaterials* mt, u32 flags)
     }
 }
 
-#define RELOC(field, base) ((field) = (void*)((u8*)(field) + (u32)(base)))
+#if UINTPTR_MAX > 0xffffffffu
+// ---- the structures of a NAME_HOB resource with pointers larger than the file's offsets
+
+typedef struct PackageBuilder {
+    u8*    file;
+    u32    size;
+    u8*    out;                 // the structures go here
+    size_t used;
+    void** made;                // for each word of the file: the structure made of the record that starts there
+} PackageBuilder;
+
+static void* Build_New(PackageBuilder* b, size_t size)
+{
+    void* p = b->out + b->used;
+    b->used += (size + 7) & ~(size_t)7;
+    return p;
+}
+
+// What the file has at an offset; data without pointers is used there. NULL for 0 and for what is not in the file.
+static void* Build_Data(const PackageBuilder* b, u32 offset)
+{
+    return offset == 0 || offset >= b->size ? NULL : b->file + offset;
+}
+
+// The structure that was made of the record at an offset, NULL if there is none.
+static void* Build_Made(const PackageBuilder* b, u32 offset)
+{
+    return offset == 0 || offset >= b->size ? NULL : b->made[offset / 4];
+}
+
+static HalMesh* Build_Mesh(PackageBuilder* b, u32 offset)
+{
+    HalMesh* first = NULL;
+    HalMesh** link = &first;
+    const HalMeshFile* f;
+    for (; (f = Build_Data(b, offset)) != NULL; offset = f->next) {
+        if ((*link = Build_Made(b, offset)) != NULL)
+            break;
+        HalMesh* m = Build_New(b, sizeof(HalMesh));
+        b->made[offset / 4] = *link = m;
+        memset(m, 0, sizeof(HalMesh));      // unk_04, the mesh before: no file has it
+        m->polys = Build_Data(b, f->polys);
+        m->numPolys = f->numPolys;
+        link = &m->next;
+    }
+    return first;
+}
+
+// An object and, in the list of a node, those after it.
+static HalObject* Build_Object(PackageBuilder* b, u32 offset, bool list)
+{
+    HalObject* first = NULL;
+    HalObject** link = &first;
+    const HalObjectFile* f;
+    for (; (f = Build_Data(b, offset)) != NULL; offset = list ? f->next : 0) {
+        if ((*link = Build_Made(b, offset)) != NULL)
+            break;
+        HalObject* o = Build_New(b, sizeof(HalObject));
+        b->made[offset / 4] = *link = o;
+        memset(o, 0, sizeof(HalObject));
+        o->flags = f->flags;
+        o->renderFlags = f->renderFlags;
+        o->unk_14 = f->unk_14;
+        o->prims = Build_Mesh(b, f->prims);
+        o->verts = Build_Data(b, f->verts);
+        o->normals = Build_Data(b, f->normals);
+        o->flags2 = f->flags2;
+        o->frameStamp = f->frameStamp;
+        o->numVerts = f->numVerts;
+        o->numNormals = f->numNormals;
+        o->fogDist = f->fogDist;
+        link = &o->next;
+    }
+    return first;
+}
+
+// A node with its objects, its children and the nodes after it.
+static ModelNode* Build_Node(PackageBuilder* b, u32 offset)
+{
+    HalNode* first = NULL;
+    HalNode** link = &first;
+    const ModelNodeFile* f;
+    for (; (f = Build_Data(b, offset)) != NULL; offset = f->node.next) {
+        if ((*link = Build_Made(b, offset)) != NULL)
+            break;
+        ModelNode* n = Build_New(b, sizeof(ModelNode));
+        b->made[offset / 4] = n;
+        *link = &n->node;
+        n->node.next = NULL;
+        n->node.prev = Build_Made(b, f->node.prev);     // the parent
+        n->node.data = f->node.data != 0 ? &n->draw : NULL;
+        n->draw.local = f->local;
+        n->flags = f->flags;
+        n->pivot = f->pivot;
+        n->scale = f->scale;
+        n->rot = f->rot;
+        n->offset = f->offset;
+        n->draw.objects = Build_Object(b, f->objects, true);
+        n->node.children = (HalNode*)Build_Node(b, f->node.children);
+        link = &n->node.next;
+    }
+    return (ModelNode*)first;
+}
+
+static ModelSkeleton* Build_Skeleton(PackageBuilder* b, u32 offset)
+{
+    const ModelSkeletonFile* f = Build_Data(b, offset);
+    if (f == NULL)
+        return NULL;
+    ModelSkeleton* sk = Build_New(b, sizeof(ModelSkeleton) + f->numNodes * sizeof(ModelSkelNode));
+    sk->numNodes = f->numNodes;
+    sk->numObjects = f->numObjects;
+    for (u32 i = 0; i < f->numNodes; i++) {
+        sk->nodes[i].links = f->nodes[i].links;
+        sk->nodes[i].node = Build_Made(b, f->nodes[i].node);
+    }
+    return sk;
+}
+
+// The objects of the first level are those of the nodes; the other levels have their own. The last is the shadow: one group, whatever
+// numNodes says.
+static ModelLod* Build_Lod(PackageBuilder* b, u32 offset, s32 level)
+{
+    const ModelLodFile* f = Build_Data(b, offset);
+    if (f == NULL)
+        return NULL;
+    u32 groups = level == MODEL_NUM_LODS && f->numNodes > 1 ? 1 : f->numNodes;
+    u32 num = 0;
+    for (u32 i = 0; i < groups; i++) {
+        while (f->objects[num] != 0)
+            num++;
+        num++;
+    }
+    ModelLod* lod = Build_New(b, sizeof(ModelLod) + num * sizeof(HalObject*));
+    lod->numNodes = f->numNodes;
+    lod->numObjects = f->numObjects;
+    for (u32 i = 0; i < num; i++)
+        lod->objects[i] = level == 0 ? Build_Made(b, f->objects[i]) : Build_Object(b, f->objects[i], false);
+    return lod;
+}
+
+static ModelObjectName* Build_ObjectNames(PackageBuilder* b, u32 offset)
+{
+    const ModelObjectNameFile* f = Build_Data(b, offset);
+    u32 num = 0;
+    while (f != NULL && f[num].object != 0)
+        num++;
+    ModelObjectName* names = Build_New(b, (num + 1) * sizeof(ModelObjectName));
+    for (u32 i = 0; i < num; i++) {
+        names[i].object = Build_Made(b, f[i].object);
+        memcpy(names[i].name, f[i].name, sizeof names[i].name);
+    }
+    memset(&names[num], 0, sizeof(ModelObjectName));
+    return names;
+}
+
+static void Build_Models(PackageBuilder* b)
+{
+    const ModelPackageFile* in = (const ModelPackageFile*)b->file;
+    ModelPackage* out = Build_New(b, sizeof(ModelPackage) + in->numModels * sizeof(ModelDef));
+    out->numModels = in->numModels;
+    out->unk_02 = in->unk_02;
+    out->headerSize = in->headerSize;
+    for (u32 i = 0; i < in->numModels; i++) {
+        const ModelDefFile* f = &in->models[i];
+        ModelDef* def = &out->models[i];
+        memset(def, 0, sizeof(ModelDef));
+        memcpy(def->name, f->name, sizeof def->name);
+        def->radius = f->radius;
+        def->unk_3c = f->unk_3c;
+        def->flags = f->flags;
+        def->unk_46 = f->unk_46;
+        def->unk_48 = f->unk_48;
+        def->refCount = f->refCount;
+        def->drawCount = f->drawCount;
+        def->numLods = f->numLods;
+        def->scrollSet = f->scrollSet;
+        def->drawScale = f->drawScale;
+        def->sphereRadius2 = f->sphereRadius2;
+        def->sphereCentre = f->sphereCentre;
+        def->boxLow = f->boxLow;
+        def->boxHigh = f->boxHigh;
+        // The nodes and the objects first: the tables only name them.
+        def->root = Build_Node(b, f->root);
+        for (s32 l = 0; l < 5; l++)
+            def->lods[l] = Build_Lod(b, f->lods[l], l);
+        def->skeleton = Build_Skeleton(b, f->skeleton);
+        def->objectNames = Build_ObjectNames(b, f->objectNames);
+        def->nodeNames = Build_Data(b, f->nodeNames);
+        def->locators = Build_Data(b, f->locators);
+        def->shapes = Build_Data(b, f->shapes);
+        def->unk_40 = Build_Data(b, f->unk_40);
+    }
+}
+
+// Makes the package of a file: one block as the original has, with the structures and behind them the whole file, whose geometry,
+// names, locators, shapes and animations are used where they are. Frees `file`.
+static ModelPackage* Package_Build(void* file, u32 size)
+{
+    PackageBuilder b = {file, size, NULL, 0, NULL};
+    const u32 madeSize = (size / 4 + 1) * sizeof(void*);
+    b.made = gsys_malloc(madeSize, 0);
+    // A first run into spare memory counts. Nothing takes more than twice its size in the file, but for the extra elements of the
+    // tables: up to 0x100 bytes for a model.
+    b.out = gsys_malloc(size * 2 + ((const ModelPackageFile*)file)->numModels * 0x100 + 0x100, 0);
+    memset(b.made, 0, madeSize);
+    Build_Models(&b);
+    const size_t used = b.used;
+    gsys_free(b.out);
+
+    b.out = gsys_malloc((u32)used + size, 0x100);
+    b.file = b.out + used;
+    b.used = 0;
+    memcpy(b.file, file, size);
+    memset(b.made, 0, madeSize);
+    Build_Models(&b);
+    gsys_free(b.made);
+    gsys_free(file);
+    return (ModelPackage*)b.out;
+}
+#endif
+
+// base is 0 for the structures of Package_Build, which have pointers already.
+#define RELOC(field, base) ((field) = (void*)((uintptr_t)(field) + (uintptr_t)(base)))
 
 // Loads the package `name` and enters its models in the directory. tint (red, green, blue) scales the vertex colours if
 // it is not NULL. flags: 2 keeps the texture colours, bits 8-11 are the scroll set. The other arguments change the flags
@@ -197,9 +447,12 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
     ModelMaterials* mt = gsys_malloc(length, length < 0x23f00 ? 4 : 0);
     LoadResource(resName, length, mt);
     if (mt->numTextures == 0)
-        mt->textures = NULL;
-    if (mt->textures != NULL)
-        RelocTextures(mt, flags);
+        mt->textures = 0;
+    HalTexInfo** textures = NULL;
+    if (mt->textures != 0) {
+        textures = MakeTextures(mt);
+        AdaptTextures(textures, flags);
+    }
 
     if (mt->numMaterials == 0)
         return;
@@ -207,7 +460,6 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
     u16* ids = gsys_malloc(idBytes, 4);
     if (ids == NULL)
         ids = gsys_malloc(mt->numMaterials * 2 + 2, 0);
-    HalTexInfo** textures = mt->textures;
     if (textures != NULL) {
         s32 i;
         for (i = 0; i < mt->numMaterials; i++) {
@@ -216,6 +468,10 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
         }
         ids[i] = 0xffff;
     }
+#if UINTPTR_MAX > 0xffffffffu
+    if (textures != NULL)
+        gsys_free(textures);
+#endif
     gsys_free(mt);
 
     sprintf(resName, "%s_HOB", name);
@@ -225,6 +481,9 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
     if (geom == NULL)
         geom = gsys_malloc(length, 0x100);
     LoadResource(resName, length, geom);
+#if UINTPTR_MAX > 0xffffffffu
+    geom = Package_Build(geom, length);
+#endif
 
     // When the geometry is not kept, the models get a block of their own.
     ModelPackage* pkg = geom;
@@ -232,6 +491,8 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
         pkg = gsys_malloc(geom->headerSize + 4, 0x100);
         hal_MemCopy(pkg, geom, geom->headerSize + 4);
     }
+    const uintptr_t base = MODELS_IN_PLACE ? (uintptr_t)pkg : 0;
+    const uintptr_t geomBase = MODELS_IN_PLACE ? (uintptr_t)geom : 0;
 
     u8 changeFlags = set1 != 0 || clear1 != 0 || set2 != 0 || clear2 != 0;
     u8 lit = (set2 >> 2) & 1;
@@ -241,24 +502,24 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
         def->refCount = 1;
         def->unk_46 = 0;
         def->scrollSet = (flags >> 8) & 0xf;
-        RELOC(def->nodeNames, pkg);
-        RELOC(def->objectNames, pkg);
+        RELOC(def->nodeNames, base);
+        RELOC(def->objectNames, base);
         ModelObjectName* names = def->objectNames;
         for (ModelObjectName* o = names; o->object != NULL; o++)
-            RELOC(o->object, pkg);
-        RELOC(def->locators, pkg);
-        RELOC(def->shapes, pkg);
+            RELOC(o->object, base);
+        RELOC(def->locators, base);
+        RELOC(def->shapes, base);
         if (def->root != NULL)
-            RELOC(def->root, pkg);
+            RELOC(def->root, base);
         if (def->skeleton != NULL) {
-            RELOC(def->skeleton, pkg);
+            RELOC(def->skeleton, base);
             ModelSkeleton* sk = def->skeleton;
             for (s32 i = 0; i < sk->numNodes; i++)
-                RELOC(sk->nodes[i].node, pkg);
+                RELOC(sk->nodes[i].node, base);
             if (sk->numNodes > 1 || sk->numObjects > 1)
                 def->flags &= ~MODELF_SIMPLE;
             if (def->unk_40 != NULL) {
-                RELOC(def->unk_40, pkg);
+                RELOC(def->unk_40, base);
                 Model_PrepareUnk40(def);
             }
         }
@@ -268,15 +529,15 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
         for (s32 l = 0; l < 5; l++) {
             if (def->lods[l] == NULL)
                 continue;
-            RELOC(def->lods[l], pkg);
+            RELOC(def->lods[l], base);
             ModelLod* lod = def->lods[l];
             HalObject** p = lod->objects;
             for (s32 group = 0; group < lod->numNodes; group++, p++) {
                 for (; *p != NULL; p++) {
-                    RELOC(*p, pkg);
+                    RELOC(*p, base);
                     if (l > 0) {
                         (*p)->next = NULL;
-                        Model_RelocObjects(*p, (u32)pkg, (u32)geom, ids, names, lit);
+                        Model_RelocObjects(*p, base, geomBase, ids, names, lit);
                         if (tint != NULL)
                             Model_TintObjects(*p, tint);
                         if (changeFlags)
@@ -295,7 +556,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
             numLods++;
         def->numLods = (u8)(numLods - 1);
 
-        Model_RelocNodes(def->root, (u32)pkg, (u32)geom, ids, names, lit);
+        Model_RelocNodes(def->root, base, geomBase, ids, names, lit);
         if (changeFlags)
             Model_SetNodeFlags(&def->root->node, set1, clear1, set2, clear2);
         if (tint != NULL)
@@ -337,7 +598,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
         e->def = def;
         e->block = n == 0 ? pkg : NULL;
         if (flags & 4)
-            Stream_AddModel(e->def, resName, (u32)pkg, (u32)geom, ids);
+            Stream_AddModel(e->def, resName, base, geomBase, ids);
     }
 
     if (compile || (flags & 4))
@@ -442,7 +703,7 @@ ModelInst* __fastcall Model_CreateInst(const char* name, ModelDef* def)
 }
 RE_HOOK(0x00431B60, Model_CreateInst);
 
-// An instance with one node and one object, in the 0xa4 bytes at inst or, if that is NULL, in a new block.
+// An instance with one node and one object, in the ModelSimpleInst at inst or, if that is NULL, in a new block.
 ModelInst* __fastcall Model_InitSimpleInst(ModelDef* def, ModelInst* inst)
 {
     if (inst == NULL)
@@ -477,6 +738,41 @@ ModelInst* __fastcall Model_InitSimpleInst(ModelDef* def, ModelInst* inst)
 }
 RE_HOOK(0x00431F20, Model_InitSimpleInst);
 
+// The bytes that a copy of a package's object takes, its geometry without the vertices and normals included. In place, the word
+// before the object says how far it is to the end of its polygons, and that much is copied. Made of the file, the object stands
+// apart from its polygons: the copy gets the object, its one mesh and the polygons behind each other.
+u32 Model_ObjectSize(const HalObject* object)
+{
+    if (MODELS_IN_PLACE)
+        return ((const u32*)object)[-1];
+    const HalMesh* mesh = object->prims;
+    const u32* poly = mesh->polys;
+    for (s32 n = (s32)mesh->numPolys; n > 0; n--)
+        poly = (const u32*)((const u8*)poly + ((poly[1] >> 22) & 0xfc));
+    return (u32)(sizeof(HalObject) + sizeof(HalMesh) + ((const u8*)poly - (const u8*)mesh->polys));
+}
+
+// copy: Model_ObjectSize bytes. Its mesh is that of the copy, its vertices and normals are the original's.
+void Model_CopyObject(HalObject* copy, const HalObject* object)
+{
+    const u32 size = Model_ObjectSize(object);
+    if (MODELS_IN_PLACE) {
+        hal_MemCopy(copy, object, size);
+        const uintptr_t delta = (uintptr_t)copy - (uintptr_t)object;
+        HalMesh* mesh = (HalMesh*)((uintptr_t)copy->prims + delta);
+        copy->prims = mesh;
+        mesh->polys = (u32*)((uintptr_t)mesh->polys + delta);
+        return;
+    }
+    const HalMesh* from = object->prims;
+    HalMesh* mesh = (HalMesh*)(copy + 1);
+    *copy = *object;
+    *mesh = *from;
+    copy->prims = mesh;
+    mesh->polys = (u32*)(mesh + 1);
+    memcpy(mesh->polys, from->polys, size - sizeof(HalObject) - sizeof(HalMesh));
+}
+
 // An instance of a model with one mesh, with a copy of the geometry that can be changed. Does not count as a reference.
 // Quirk: unk_0a, alpha and unk_0e are not set.
 ModelInst* __fastcall Model_CloneSingleInst(const char* name)
@@ -485,12 +781,10 @@ ModelInst* __fastcall Model_CloneSingleInst(const char* name)
     if (def == NULL)
         return NULL;
     HalObject* src = def->lods[0]->objects[0];
-    u32 size = ((u32*)src)[-1];
-    ModelInst* inst = gsys_malloc(size + sizeof(ModelInst), 0);
+    ModelInst* inst = gsys_malloc(Model_ObjectSize(src) + sizeof(ModelInst), 0);
     HalObject* obj = SimpleObject(inst);
-    hal_MemCopy(obj, src, ((u32*)src)[-1]);
+    Model_CopyObject(obj, src);
 
-    u32 delta = (u32)obj - (u32)src;
     ModelInstNode* node = &inst->nodes[0];
     node->node.data = &node->draw;
     node->draw.objects = obj;
@@ -509,9 +803,6 @@ ModelInst* __fastcall Model_CloneSingleInst(const char* name)
     node->node.next = NULL;
     obj->next = NULL;
     obj->flags &= ~HALOBJ_CACHE;
-    HalMesh* mesh = (HalMesh*)((u8*)obj->prims + delta);
-    obj->prims = mesh;
-    mesh->polys = (u32*)((u8*)mesh->polys + delta);
     obj->unk_18 = 0;
     obj->lights = NULL;
     hal_ClearObjectViewFlags(obj);
@@ -580,7 +871,7 @@ void __fastcall Model_FreeInst(ModelInst* inst)
 {
     ModelDef* def = inst->def;
     if (def->scrollSet != 0)
-        FxScroll_RemoveFromSet((u32)def, inst, def->scrollSet);
+        FxScroll_RemoveFromSet(def, inst, def->scrollSet);
     if (!(inst->flags & (INSTF_CLONE | INSTF_NOREF)) && !(def->flags & (MODELF_STREAMED | MODELF_KEEP))) {
         def->refCount--;
         if (def->refCount == 0)
@@ -593,7 +884,7 @@ void __fastcall Model_FreeInst(ModelInst* inst)
     if (inst->flags & INSTF_COUNT_B)
         g_ModelCountB--;
     if (inst->flags & INSTF_POOLED) {
-        g_ModelSimpleFree[g_ModelSimpleNumFree] = (u8)(((u32)inst - (u32)g_ModelSimplePool) / SIMPLE_INST_SIZE);
+        g_ModelSimpleFree[g_ModelSimpleNumFree] = (u8)(((uintptr_t)inst - (uintptr_t)g_ModelSimplePool) / SIMPLE_INST_SIZE);
         g_ModelSimpleNumFree++;
         g_ModelSimpleUsed--;
     } else if (!(inst->flags & INSTF_SINGLE) || (inst->flags & INSTF_CLONE)) {
@@ -1153,13 +1444,15 @@ void __fastcall Model_SetNodeFlags(HalNode* node, u32 set1, u32 clear1, u32 set2
 RE_HOOK(0x00433B60, Model_SetNodeFlags);
 
 // Turns the offsets in objects into pointers and the package's material numbers into material ids. Named objects have
-// their geometry at base, the others at geomBase. The word before an object, the offset of its end, becomes its size.
-void __fastcall Model_RelocObjects(HalObject* object, u32 base, u32 geomBase, const u16* materials,
+// their geometry at base, the others at geomBase. The word before an object, the offset of its end, becomes its size;
+// only objects used in place have it.
+void __fastcall Model_RelocObjects(HalObject* object, uintptr_t base, uintptr_t geomBase, const u16* materials,
                                    ModelObjectName* names, u8 lit)
 {
     for (; object != NULL; object = object->next) {
-        u32 geom = IsNamedObject(names, object) ? base : geomBase;
-        ((u32*)object)[-1] += base - (u32)object;
+        uintptr_t geom = IsNamedObject(names, object) ? base : geomBase;
+        if (MODELS_IN_PLACE)
+            ((u32*)object)[-1] += (u32)(base - (uintptr_t)object);
         hal_ClearObjectViewFlags(object);
         object->flags |= HALOBJ_UNLIT | HALOBJ_CACHE;
         object->renderFlags &= ~HALOBJR_UNK800;
@@ -1171,7 +1464,7 @@ void __fastcall Model_RelocObjects(HalObject* object, u32 base, u32 geomBase, co
             if (mesh->next != NULL)
                 RELOC(mesh->next, geom);
             if (mesh->unk_04 != 0)
-                mesh->unk_04 += geom;
+                mesh->unk_04 = (__typeof__(mesh->unk_04))((uintptr_t)mesh->unk_04 + geom);
             if (mesh->polys == NULL || materials == NULL)
                 continue;
             RELOC(mesh->polys, geom);
@@ -1206,8 +1499,8 @@ static void SnapToZero(f32* v)
 }
 
 // Also makes the nodes' matrices: rotation and scale about the pivot, then the offset.
-void __fastcall Model_RelocNodes(ModelNode* node, u32 base, u32 geomBase, const u16* materials, ModelObjectName* names,
-                                 u8 lit)
+void __fastcall Model_RelocNodes(ModelNode* node, uintptr_t base, uintptr_t geomBase, const u16* materials,
+                                 ModelObjectName* names, u8 lit)
 {
     for (; node != NULL; node = (ModelNode*)node->node.next) {
         if (node->node.next != NULL)

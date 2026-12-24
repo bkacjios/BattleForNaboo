@@ -7,6 +7,7 @@
 #include "main/light_set.h"
 #include "main/room.h"
 #include "main/texpool.h"
+#include "dx_glue/d3d.h"
 #include "dx_glue/screen_size.h"
 
 #include <math.h>
@@ -21,15 +22,15 @@ RE_VAR_DEF(0x00544914, 4, RoomLevel*, g_LevelData);
 #define g_GameThreadId    RE_GLOBAL(0x00543298, u32)
 #define g_ScreenWidth     RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight    RE_GLOBAL(0x00542D2E, u16)
-#define g_BorderTop       RE_GLOBAL(0x005215C4, u16)                // g_AppDescriptor +34
-#define g_BorderBottom    RE_GLOBAL(0x005215C6, u16)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+#define g_BorderTop       g_AppDescriptor.hal.unk_08
+#define g_BorderBottom    g_AppDescriptor.hal.unk_0a
 #define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
 RE_VAR(0x00543E20, u8*, g_StreamBuffer);
 RE_VAR(0x0055B618, LightSet*, g_LightSet);
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
 #define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)                  // [3]
 #define g_halMaterials    RE_ARRAY(0x00604D00, HalMaterial)
-#define g_halTexRecords   RE_ARRAY(0x00594920, const u16*)
 #define g_DrawCount       RE_GLOBAL(0x00532D6C, u8)
 #define g_LastDrawCount   RE_GLOBAL(0x00532D6D, u8)
 
@@ -94,7 +95,6 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 RE_FUNC(0x004E4A70, void, __cdecl, Unk_4E4A70_Reset, (void));
 RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (LightSet* set, DrawView* views));
 RE_FUNC(0x004E4650, u8, __fastcall, LightSet_ReachesRoom, (const RoomDef* room));
-RE_FUNC(0x004E5020, void, __stdcall, Unk_4E5020, (f32 dt));
 
 void __fastcall Room_GetColour(u16 room, u8* rgb)
 {
@@ -277,9 +277,9 @@ void __fastcall Room_BuildPoly(RoomLevel* level, u32** out, u32 surface, u32* co
         if (TexPool_IsTransparent(slot))
             *transparent = 1;
         material = TexPool_GetMaterial(slot);
-        const u16* texture = g_halTexRecords[g_halMaterials[material].texture];
-        scaleU = hal_Rounded(64.0L / texture[3]);
-        scaleV = hal_Rounded(64.0L / texture[4]);
+        const D3DTexRecord* texture = g_d3dTextures[g_halMaterials[material].texture];
+        scaleU = hal_Rounded(64.0L / texture->srcW);
+        scaleV = hal_Rounded(64.0L / texture->srcH);
     }
     // after the header: colours, vertex indices, texture coordinates; all offsets in words
     u32 indexAt = n + 3;
@@ -337,7 +337,7 @@ void __fastcall Room_Build(RoomLevel* level, u16 room)
         ids[k] = RoomLevel_AllocObject(level);
     g_BuildPoint = 0;
     g_BuildTexCoords = gsys_malloc(numPoints * 6 + numPoints * 2 + 16, 0);
-    g_BuildPoints = (u16*)(((u32)g_BuildTexCoords + numPoints * 6 + 15) & ~15u);
+    g_BuildPoints = (u16*)(((uintptr_t)g_BuildTexCoords + numPoints * 6 + 15) & ~(uintptr_t)15);
     u32 first = def->points | (u32)(def->numPoints & 0x8000) << 1;
     gsys_GetData(g_GameThreadId, NULL, level->cache->pointsRes, first * 2, numPoints * 2, g_BuildPoints);
     gsys_GetData(g_GameThreadId, NULL, level->cache->pointsRes, (level->header->texCoords + first * 3) * 2, numPoints * 6,
@@ -408,7 +408,7 @@ void __fastcall Room_Build(RoomLevel* level, u16 room)
     } else {
         u32 id = counts[0] != 0 ? ids[0] : ids[1];
         level->roomObject[room] = id;
-        level->objects[id].source = (HalObject*)(counts[0] != 0 && counts[1] != 0 ? ids[1] : 0xffff);
+        level->objects[id].source = (HalObject*)(uintptr_t)(counts[0] != 0 && counts[1] != 0 ? ids[1] : 0xffff);
     }
     gsys_free(g_BuildTexCoords);
 }
@@ -604,7 +604,7 @@ void __fastcall RoomCache_Purge(RoomLevel* level, u16 room)
             continue;
         u32 first = level->roomObject[n];
         if (first != 0xffff) {
-            u32 second = (u32)level->objects[first].source;
+            u32 second = (u32)(uintptr_t)level->objects[first].source;
             hal_UncacheObject(&level->objects[first]);
             if (second != 0xffff)
                 hal_UncacheObject(&level->objects[second]);
@@ -903,7 +903,7 @@ static void Join(RoomRect* rect, const RoomRect* other)
 
 static void AddToScene(RoomLevel* level, HalObject* obj, const RoomRect* rect)
 {
-    obj->unk_18 = (u32)rect;
+    obj->unk_18 = (__typeof__(obj->unk_18))(uintptr_t)rect;     // nothing reads it
     obj->next = level->data.objects;
     level->data.objects = obj;
 }
@@ -924,7 +924,7 @@ static void DrawRoom(RoomCache* cache, u32 room, const RoomDef* def, const RoomR
         obj->renderFlags |= 8;
     cache->lastDrawn[room] = cache->clock;
     obj->unk_14 = level->colour[0] | level->colour[1] << 8 | level->colour[2] << 16 | 0xff000000;
-    u32 second = (u32)obj->source;
+    u32 second = (u32)(uintptr_t)obj->source;
     if (second != 0xffff) {
         HalObject* obj2 = &level->objects[second];
         obj2->unk_14 = obj->unk_14;
@@ -1084,7 +1084,7 @@ HalNode* __fastcall Room_Draw(DrawView* view)
     Frame_ToMatrix(&g_RoomCamera, (const ObjFrame*)view->camera, 1.0f);
     hal_MtxInverse(&g_RoomView, &g_RoomCamera);
     g_CameraPos = &g_RoomCamera.t;
-    Unk_4E5020(*(const f32*)&view[2]);          // the time step behind the two views; Quirk: wrong for the second one
+    LightSet_Animate(*(const f32*)&view[2]);          // the time step behind the two views; Quirk: wrong for the second one
     HalNode* node = Room_FindVisible(view);
     view->view->lights = LightSet_Collect(g_LightSet, view);
     return node;
