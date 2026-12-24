@@ -91,6 +91,10 @@ u8 __fastcall gsys_CreateMainWindow(const char* name)
     g_MainWndClass.cbClsExtra = 0;
     g_MainWndClass.cbWndExtra = 0;
     g_MainWndClass.hInstance = g_hInstance;
+#ifdef RE_STANDALONE        // the launcher's (tools/make_icon.py); the original shows Windows' own
+    g_MainWndClass.hIcon = LoadIconA(g_hInstance, (LPCSTR)(uintptr_t)1);
+    if (g_MainWndClass.hIcon == NULL)
+#endif
     g_MainWndClass.hIcon = LoadIconA(NULL, (LPCSTR)IDI_APPLICATION);
     g_MainWndClass.hCursor = LoadCursorA(NULL, (LPCSTR)IDC_ARROW);
     g_MainWndClass.hbrBackground = GetStockObject(BLACK_BRUSH);

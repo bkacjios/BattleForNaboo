@@ -117,6 +117,22 @@ add_custom_command(OUTPUT ${RE_IMAGE}
     DEPENDS tools/make_image.py ${RE_ORIGINAL_EXE} ${RE_SOURCES} VERBATIM COMMAND_EXPAND_LISTS)
 set_source_files_properties(${RE_IMAGE} PROPERTIES COMPILE_OPTIONS "-x;assembler")
 target_sources(bfn_re PRIVATE ${RE_IMAGE})
+# The icon of the original's launcher, if it is there: for the EXE and the window.
+cmake_path(GET RE_ORIGINAL_EXE PARENT_PATH game_dir)
+set(RE_LAUNCHER_EXE "${game_dir}/../BattleforNaboo.exe" CACHE FILEPATH "the original's launcher, for its icon")
+if(EXISTS ${RE_LAUNCHER_EXE})
+    if(WIN32)
+        enable_language(RC)
+        set(icon ${CMAKE_BINARY_DIR}/icon.rc)
+    else()
+        set(icon ${CMAKE_BINARY_DIR}/icon.S)
+        set_source_files_properties(${icon} PROPERTIES COMPILE_OPTIONS "-x;assembler")
+    endif()
+    add_custom_command(OUTPUT ${icon}
+        COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_icon.py ${RE_LAUNCHER_EXE} ${icon}
+        DEPENDS tools/make_icon.py tools/exe_icon.py ${RE_LAUNCHER_EXE} VERBATIM)
+    target_sources(bfn_re PRIVATE ${icon})
+endif()
 if(RE_MODERN_RENDERER)
     include(third_party/bgfx.cmake)
     target_link_libraries(bfn_re PRIVATE re_bgfx)
