@@ -8,8 +8,7 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
-#define g_DefaultHeight  RE_GLOBAL(0x0054C690, f32)    // the height where there is no ground at all
+#define g_DefaultHeight  g_Players.unk_138             // the height where there is no ground at all
 
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (WorldHit* out, f32 x, f32 z));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, WorldHit* hit,
@@ -28,10 +27,10 @@ static long double Craft_SampleTerrain(CraftObj* v, WorldHit* out)
     long double h = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
     v->groundNormal = hit.normal;
     v->ground = (f32)h;
-    long double k = Craft_OfPlayer(v->player)->type == 5 ? 0.5 : 0.0;
+    long double k = Craft_OfPlayer(v->player)->type == CRAFT_GUNBOAT ? 0.5 : 0.0;
     f32 lift = hal_Rounded(k);
     f32 sum = hal_Rounded(k + h);
-    if (!(hit.unk_00 == 3 && hit.normal.y >= 0.9f)) {
+    if (!(hit.unk_00 == HITTYPE_WATER && hit.normal.y >= 0.9f)) {
         out->normal = v->floorNormal;
         out->pos = v->body.frame.pos;
         out->pos.y = sum;
@@ -54,7 +53,7 @@ static long double Craft_SampleTerrain(CraftObj* v, WorldHit* out)
             p.z = hal_Rounded(v->body.frame.pos.z - ((long double)axis->z + axis->z));
         }
         f32 sample = hal_Rounded(Terrain_Height2(&hit, p.x, p.z) + lift);
-        if (hit.unk_00 == 3 && hit.normal.y > 0.9f) {
+        if (hit.unk_00 == HITTYPE_WATER && hit.normal.y > 0.9f) {
             sum = hal_Rounded((long double)sample + sum);
             n.x = hal_Rounded((long double)hit.normal.x + n.x);
             n.y = hal_Rounded((long double)n.y + hit.normal.y);
@@ -105,7 +104,7 @@ static long double Craft_SampleGround(CraftObj* v, WorldHit* out)
 {
     Slope s = { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f };
     // Quirk: the wet flag is always the first player's.
-    g_PlayerCraft[0]->unk_120 &= ~0x40000000u;
+    g_PlayerCraft[0]->unk_120 &= ~(u32)CRAFTST_UNDER_BRIDGE;
     WorldHit hit;
     long double first = Ground_Height(&v->body.frame.pos, v->inst->unk_0e, &hit);
     v->groundNormal = hit.normal;
@@ -125,9 +124,9 @@ static long double Craft_SampleGround(CraftObj* v, WorldHit* out)
         move.z = hal_Rounded((long double)dz * i * 60.0f);
         if (!Ground_HitSegment(&v->body.frame.pos, &move, &hit, 0xff))
             continue;
-        if (!(hit.unk_00 == 1 || hit.unk_00 == 2) || hit.normal.y >= -0.8f || hit.dist > 30.0f)
+        if (!(hit.unk_00 == HITTYPE_LEVEL || hit.unk_00 == HITTYPE_STATIC) || hit.normal.y >= -0.8f || hit.dist > 30.0f)
             continue;
-        if (hit.unk_00 == 2) {
+        if (hit.unk_00 == HITTYPE_STATIC) {
             hit.normal.x = hal_Rounded((long double)hit.normal.x * -1.0f);
             wet = 1;
             waterY = hit.pos.y;
@@ -139,7 +138,7 @@ static long double Craft_SampleGround(CraftObj* v, WorldHit* out)
     }
 
     if (wet) {
-        g_PlayerCraft[0]->unk_120 |= 0x40000000;
+        g_PlayerCraft[0]->unk_120 |= CRAFTST_UNDER_BRIDGE;
     } else {
         // two points to each side
         HalVec3 side = v->right;
@@ -189,7 +188,7 @@ x87_ret __fastcall Craft_GetHeight(CraftObj* v, WorldHit* out)
 {
     if (!g_LevelHasRooms) {
         CraftVars* first = g_PlayerCraft[0];
-        if (first->unk_120 & 4) {
+        if (first->unk_120 & CRAFTST_FLIES) {
             if ((u32)first->numMounts <= 1) {
                 long double h = Ground_Height(&v->body.frame.pos, v->inst->unk_0e, out);
                 v->ground = (f32)h;
@@ -216,7 +215,7 @@ x87_ret __fastcall Craft_GetHeight(CraftObj* v, WorldHit* out)
             v->groundNormal = v->floorNormal;
             return best;
         }
-        if (Craft_OfPlayer(v->player)->unk_120 & 8) {
+        if (Craft_OfPlayer(v->player)->unk_120 & CRAFTST_GROUND) {
             if (!g_HasGround) {
                 if (out) {
                     out->normal.x = 0.0f;
@@ -227,7 +226,7 @@ x87_ret __fastcall Craft_GetHeight(CraftObj* v, WorldHit* out)
                 v->groundNormal = (HalVec3){ 0.0f, 1.0f, 0.0f };
                 return g_DefaultHeight;
             }
-            if (Craft_OfPlayer(v->player)->unk_120 & 0x100)
+            if (Craft_OfPlayer(v->player)->unk_120 & CRAFTST_WATER)
                 return Craft_SampleTerrain(v, out);
             return Craft_SampleGround(v, out);
         }
@@ -235,7 +234,7 @@ x87_ret __fastcall Craft_GetHeight(CraftObj* v, WorldHit* out)
 
     long double h = Ground_Height(&v->body.frame.pos, v->inst->unk_0e, out);
     if (!(h < -690000.0f || h > -690000.0f)) {
-        if (g_LevelHasRooms && (Craft_OfPlayer(v->player)->unk_120 & 8)) {
+        if (g_LevelHasRooms && (Craft_OfPlayer(v->player)->unk_120 & CRAFTST_GROUND)) {
             HalVec3 pos;
             pos.x = (f32)((long double)v->body.frame.pos.x * 0.1f + g_LevelData->header->origin.x);
             pos.y = (f32)((long double)v->body.frame.pos.z * 0.1f + g_LevelData->header->origin.y);

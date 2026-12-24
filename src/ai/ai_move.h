@@ -57,7 +57,7 @@ typedef struct AiPathBlock {
     f32 height;                 /* +0x20 above the ground, 0 = none */
     u32 unk_24;
 } AiPathBlock;
-RE_LAYOUT32(AiPathBlock, 0x28);
+RE_LAYOUT(AiPathBlock, 0x28);
 
 // The level actor's block of the moves away from a hit (Actor_GetBlock4823A0).
 typedef struct AiDodgeBlock {
@@ -67,8 +67,17 @@ typedef struct AiDodgeBlock {
     f32 jinkTime;               /* +0x0c */
 } AiDodgeBlock;
 
-// A level actor run when an object reaches its path event: type 0x11 flag, counter and script, 0x12 speed,
-// 0x13 orientation.
+// AiPathState.rotFlags.
+enum {
+    PATHROT_ACTIVE      = 0x1,
+    PATHROT_BY_DISTANCE = 0x2,      // not by time
+    PATHROT_FROM_PATH   = 0x10,     // the turn starts at the path's orientation
+    PATHROT_TO_PATH     = 0x20,     // the turn ends at it
+    PATHROT_HOLD        = 0x40      // the turn is over, its orientation stays
+};
+
+// A level actor run when an object reaches its path event. Its types:
+enum { PATHEVENT_FLAGS = 0x11 /* flag, counter and script */, PATHEVENT_SPEED = 0x12, PATHEVENT_TURN = 0x13 };
 typedef union AiEventArg {
     u32 u;
     f32 f;
@@ -89,107 +98,6 @@ typedef struct AiEventActor {
     AiEventArg e;               /* +0x84 11: script offset */
 } AiEventActor;
 
-// A point of the path's spline as Spline_Eval (0x480600) writes it; the bank factor is its input.
-typedef struct AiSplinePoint {
-    HalVec3 pos;                /* +0x00 */
-    HalVec3 unk_0c;
-    HalVec3 unk_18;
-    HalVec3 fwd;                /* +0x24 */
-    HalVec3 up;                 /* +0x30 */
-    f32 bank;                   /* +0x3c */
-} AiSplinePoint;                /* 0x40 */
-
-// AiRec.move in mode 1: follow a path.
-typedef struct AiPathState {
-    f32 unk_00;
-    f32 unk_04;
-    f32 weaveScale;             /* +0x008 */
-    HalVec3 groundUp;           /* +0x00c smoothed ground normal */
-    s32 numPoints;              /* +0x018 the spline: points and lengths */
-    f32* lengths;               /* +0x01c */
-    f32 pathSpeed;              /* +0x020 */
-    AiSplinePoint point;        /* +0x024 */
-    u32 unk_64;
-    s32 unk_68;                 /* -1 */
-    AiPathDef* path;            /* +0x06c */
-    AiPathDef* next;            /* +0x070 */
-    f32 speed;                  /* +0x074 */
-    f32 dist;                   /* +0x078 along the path */
-    f32 speedFrom;              /* +0x07c */
-    f32 speedTo;                /* +0x080 */
-    f32 blendT;                 /* +0x084 time, or the distance the blend ends at */
-    f32 blendRate;              /* +0x088 per second, or the distance the blend spans */
-    u8  blending;               /* +0x08c */
-    u8  blendByDist;            /* +0x08d */
-    u8  unk_8e;
-    u8  rotFlags;               /* +0x08f 1 active, 2 by distance, 0x10 from the path, 0x20 to it, 0x40 hold */
-    HalQuat rotFrom;            /* +0x090 */
-    HalQuat rotTo;              /* +0x0a0 */
-    f32 rotT;                   /* +0x0b0 */
-    f32 rotRate;                /* +0x0b4 */
-    u8  boostFlags;             /* +0x0b8 2 active */
-    u8  unk_b9[3];
-    f32 boostT;                 /* +0x0bc */
-    f32 boostRate;              /* +0x0c0 */
-    f32 boostWidth;             /* +0x0c4 */
-    f32 boostAmount;            /* +0x0c8 */
-    u8  waitFlag;               /* +0x0cc */
-    u8  unk_cd[3];
-    s32 ends;                   /* +0x0d0 paths finished */
-    f32 height;                 /* +0x0d4 */
-    s32 event;                  /* +0x0d8 next event */
-    f32 eventDist;              /* +0x0dc */
-    f32 bankArg;                /* +0x0e0 */
-    f32 bankTarget;             /* +0x0e4 degrees */
-    f32 bankTarget2;            /* +0x0e8 used instead when not 0 */
-    f32 bankAngle;              /* +0x0ec */
-    f32 bankRate;               /* +0x0f0 */
-    f32 bankTime;               /* +0x0f4 2.0 */
-    f32 bobStep;                /* +0x0f8 0.05 */
-    f32 weaveStep;              /* +0x0fc 0.022 */
-    f32 bobScale;               /* +0x100 */
-    f32 bob;                    /* +0x104 0..1, angle as half turns */
-    f32 bobTo;                  /* +0x108 */
-    f32 bobTimer;               /* +0x10c in seconds */
-    f32 bobPhase;               /* +0x110 */
-    f32 bobDelta;               /* +0x114 */
-    f32 bobFrom;                /* +0x118 */
-    f32 weave;                  /* +0x11c degrees */
-    f32 weaveTo;                /* +0x120 */
-    f32 weaveTimer;             /* +0x124 */
-    f32 weavePhase;             /* +0x128 */
-    f32 weaveDelta;             /* +0x12c */
-    f32 weaveFrom;              /* +0x130 */
-    HalVec3 lastMove;           /* +0x134 offset and velocity of the last frame */
-    HalQuat turn;               /* +0x140 the turn applied to the frame last */
-    f32 maxTurn;                /* +0x150 degrees */
-    HalVec3 pos;                /* +0x154 point of the path, without the offsets */
-    f32 radius;                 /* +0x160 */
-    f32 angle;                  /* +0x164 */
-    f32 jinkAngle;              /* +0x168 */
-    f32 jink;                   /* +0x16c distance, 0 = none */
-    f32 jinkT;                  /* +0x170 */
-    f32 jinkRate;               /* +0x174 */
-    f32 jinkWidth;              /* +0x178 */
-    f32 swayAmp;                /* +0x17c vertical sway */
-    f32 swayRate;               /* +0x180 */
-    f32 swayPhase;              /* +0x184 */
-    u8  swayKind;               /* +0x188 0 sine, 1 half sine */
-    u8  swaying;                /* +0x189 */
-    u8  unk_18a[2];
-    f32 rollRate;               /* +0x18c */
-    f32 roll;                   /* +0x190 0..1 */
-    u8  unk_194;                /* +0x194 set by AiMove_447000 */
-    u8  unk_195;
-    u8  unk_196;
-    u8  unk_197;
-    u32 unk_198;
-    u32 unk_19c;
-} AiPathState;                  /* 0x1a0 */
-RE_CHECK_LAYOUT32(sizeof(AiPathState) == 0x1a0, "AiPathState");
-RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathState, path) == 0x6c, "AiPathState.path");
-RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathState, turn) == 0x140, "AiPathState.turn");
-
 // The level record of the area of modes 2 and 3.
 typedef struct AiRoamArea {
     u8  unk_00[0x10];
@@ -198,36 +106,6 @@ typedef struct AiRoamArea {
     u8  unk_20[8];
     HalVec3 size;               /* +0x28 mode 3 */
 } AiRoamArea;
-
-// AiRec.move in modes 2 (within a radius) and 3 (within a box).
-typedef struct AiRoamState {
-    HalVec3 dir;                /* +0x00 wanted direction */
-    f32 turnBase;               /* +0x0c */
-    f32 turnRate;               /* +0x10 */
-    f32 speed;                  /* +0x14 */
-    f32 timer;                  /* +0x18 to the next random turn */
-    f32 angle;                  /* +0x1c */
-    f32 angleVar;               /* +0x20 */
-    f32 period;                 /* +0x24 0 = no random turns */
-    f32 periodVar;              /* +0x28 */
-    f32 randomRate;             /* +0x2c turn rate of a random turn */
-    AiRoamArea* area;           /* +0x30 */
-    u8  turning;                /* +0x34 */
-    u8  turned;                 /* +0x35 */
-} AiRoamState;
-
-// AiRec.move in mode 6: the object is falling.
-typedef struct AiCrashState {
-    u8  done;                   /* +0x00 */
-    u8  phase;                  /* +0x01 0 falling, 1 sliding, 2 spiralling */
-    u8  unk_02[2];
-    u32 spin;                   /* +0x04 4 about fwd, 8 about the side axis */
-    f32 slideTime;              /* +0x08 */
-    u8  unk_0c[0x10];
-    HalVec3 axis;               /* +0x1c of the spiral */
-    u32 emitter;                /* +0x28 0xffff none */
-    u32 unk_2c;                 /* 0xffff */
-} AiCrashState;
 
 // A node of the lists of objects on a path, one per actor of the level.
 typedef struct AiPathUser {
@@ -240,7 +118,10 @@ typedef struct AiPathUser {
 void __cdecl AiSys_Init(void);
 void __cdecl AiSys_Shutdown(void);
 void __cdecl Ai_UpdateThreat(void);
-u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param);
+// ghidra: off
+typedef void (__fastcall *AiInitFn)(GameObj* obj, void* vars, void* param);
+// ghidra: on
+u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, AiInitFn init, void* param);
 AiRec* __fastcall AiSys_AllocRec(s32 size);
 u8 __fastcall AiSys_Remove(AiRec** rec);
 void __fastcall AiSys_FreeRec(AiRec* ai);
@@ -266,7 +147,7 @@ u8 __fastcall AiMove_StartPathKeep(AiRec* ai, AiPathDef* path, f32 speed, f32 st
                                    f32 bankArg);
 u8 __thiscall AiMove_SetBank(AiRec* ai, f32 target, f32 bobScale, f32 maxTurn);
 void __fastcall AiMove_RandomOffset(AiRec* ai, const HalVec3* offset);
-void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg);
+void __fastcall AiMove_Hit(AiRec* ai, const DamageMsg* msg);
 void __thiscall AiMove_Update(AiRec* ai, f32 dt);
 u8 __fastcall AiMove_447000(AiRec* ai, u8 a, u32 b, u32 c, u32 d, u32 e);
 void __fastcall AiMove_ChangeFlags(AiRec* ai, u16 set, u32 clear);

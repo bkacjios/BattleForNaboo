@@ -5,7 +5,7 @@
 #include "main/sfx.h"
 #include "main/frame_step.h"
 
-#define CRASH(ai) ((AiCrashState*)(ai)->move)
+#define CRASH(ai) (&(ai)->move.crash)
 
 // Keeps the room of the model instance up to date after a move from prevPos.
 void __fastcall Ai_TrackRoom(AiRec* ai, const HalVec3* prevPos)
@@ -45,7 +45,7 @@ static f32 AiCrash_Size(f32 radius2, f32 factor)
 void __fastcall AiMove_StartCrash(AiRec* ai, const ObjId* srcId, u32 spinMask)
 {
     AiCrashState* m = CRASH(ai);
-    ai->moveMode = 6;
+    ai->moveMode = AIMOVE_CRASH;
     m->done = 1;
     m->unk_2c = 0xffff;
     m->emitter = 0xffff;
@@ -105,7 +105,7 @@ RE_HOOK(0x004484A0, AiMove_StartCrash);
 
 u8 __fastcall AiMove_CrashDone(AiRec* ai)
 {
-    return ai->moveMode == 6 && CRASH(ai)->done != 0;
+    return ai->moveMode == AIMOVE_CRASH && CRASH(ai)->done != 0;
 }
 RE_HOOK(0x004487A0, AiMove_CrashDone);
 

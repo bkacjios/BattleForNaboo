@@ -25,11 +25,14 @@ typedef struct AiDroneActor {
     AiWeaponDef weapon;         // +a8
     AiPathBlock path;           // +d0
 } AiDroneActor;
-RE_LAYOUT32(AiDroneActor, 0xf8);
+RE_LAYOUT(AiDroneActor, 0xf8);
+// AiDrone.state.
+enum { DRONE_LOOKING = 1, DRONE_ALIVE = 2, DRONE_FALLING = 3, DRONE_BLOWN_UP = 4 };
+
 typedef struct AiDrone {
     const AiDroneActor* actor;  // +00
     AiRec* ai;                  // +04
-    u8 state;                   // +08 1 looking, 2 alive, 3 falling, 4 blown up
+    u8 state;                   // +08 DRONE_
     u8 kind;                    // +09
     u8 unk_0a[2];
     f32 radius;                 // +0c
@@ -53,7 +56,7 @@ RE_CHECK_LAYOUT32(sizeof(AiDrone) == 0x80, "AiDrone");
 
 u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall AiDrone_Explode(AiDrone* d, GameObj* obj);
-void __fastcall AiDrone_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiDrone_Init(GameObj* obj, void* unused, void* param);
 u32 __fastcall AiDrone_Fire(GameObj* obj, s32 burst);
 u8 __fastcall AiDrone_Update(AiDrone* d, GameObj* obj, const FxUpdate* u);
 void __thiscall AiDrone_Look(AiDrone* d, f32 dt);

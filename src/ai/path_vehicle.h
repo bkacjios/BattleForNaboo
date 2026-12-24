@@ -24,7 +24,10 @@ typedef struct AiPathVehicleActor {
     AiDodgeBlock dodge;         // +b0
     AiWeaponDef weapon;         // +c0
 } AiPathVehicleActor;
-RE_LAYOUT32(AiPathVehicleActor, 0xe8);
+RE_LAYOUT(AiPathVehicleActor, 0xe8);
+
+// AiPathVehicle.state.
+enum { PATHV_ALIVE = 1, PATHV_GOES_DOWN = 2 };
 
 // The object's variables (obj->mem).
 typedef struct AiPathVehicle {
@@ -33,7 +36,7 @@ typedef struct AiPathVehicle {
     SND_EMITTER em;             // +08 engine
     u8 emitterOn;               // +50
     u8 unk_51;
-    u8 state;                   // +52 1 alive, 2 going down
+    u8 state;                   // +52 PATHV_
     u8 barrel;                  // +53 its low bit the locator group of the next shot
     u32 kind;                   // +54 PATHVEHICLE_
     u8 moving;                  // +58 it has a movement
@@ -78,9 +81,9 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall AiPathVehicle_ResetJets(AiPathVehicle* v);
 void __cdecl AiPathVehicle_Nop(void);
 void __fastcall AiPathVehicle_Jets(GameObj* obj, AiPathVehicle* v, f32 seconds);
-void __fastcall AiPathVehicle_DamageEffect(const u8* damage);
+void __fastcall AiPathVehicle_DamageEffect(const DamageMsg* damage);
 void __fastcall AiPathVehicle_Wreck(GameObj* obj, AiPathVehicle* v);
-void __fastcall AiPathVehicle_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiPathVehicle_Init(GameObj* obj, void* unused, void* param);
 u32 __fastcall AiPathVehicle_Fire(GameObj* obj, s32 burst);
 u8 __fastcall AiPathVehicle_Update(AiPathVehicle* v, const FxUpdate* u);
 u8 __fastcall AiPathVehicle_GoDown(GameObj* obj, AiPathVehicle* v, f32 seconds);

@@ -2,7 +2,7 @@
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
 
-#define ROAM(ai) ((AiRoamState*)(ai)->move)
+#define ROAM(ai) (&(ai)->move.roam)
 
 static void AiRoam_Init(AiRec* ai, AiRoamArea* area, f32 speed, f32 turnRate)
 {
@@ -36,7 +36,7 @@ static void AiRoam_SetTurns(AiRec* ai, f32 period, f32 periodVar, f32 angle, f32
 
 u8 __fastcall AiMove_StartRoam(AiRec* ai, AiRoamArea* area, f32 speed, f32 turnRate)
 {
-    ai->moveMode = 2;
+    ai->moveMode = AIMOVE_ROAM;
     AiRoam_Init(ai, area, speed, turnRate);
     return 1;
 }
@@ -46,7 +46,7 @@ u8 __fastcall AiMove_SetRoamTurns(AiRec* ai, u32 unused, f32 period, f32 periodV
                                   f32 rate)
 {
     (void)unused;
-    if (ai->moveMode != 2)
+    if (ai->moveMode != AIMOVE_ROAM)
         return 0;
     AiRoam_SetTurns(ai, period, periodVar, angle, angleVar, rate);
     return 1;
@@ -111,7 +111,7 @@ static void AiRoam_Move(AiRec* ai, AiRoamState* m, ObjBody* body, f32 dt)
 {
     ObjFrame* frame = &body->frame;
     f32 maxTurn = hal_Rounded((long double)dt * m->turnRate * 30.0f);
-    if (ai->moveFlags & 4) {
+    if (ai->moveFlags & MOVEF_FOLLOW_GROUND) {
         m->dir.y = 0.0f;
         (void)hal_VecNormalize(&m->dir);
     }
@@ -145,7 +145,7 @@ static void AiRoam_Move(AiRec* ai, AiRoamState* m, ObjBody* body, f32 dt)
     frame->pos.y = hal_Rounded((long double)dt * body->vel.y + frame->pos.y);
     f32 fz = hal_Rounded((long double)dt * body->vel.z + frame->pos.z);
     frame->pos.z = fz;
-    if (ai->moveFlags & 4)
+    if (ai->moveFlags & MOVEF_FOLLOW_GROUND)
         frame->pos.y = hal_Rounded(Terrain_Height(0, fx, fz));
 }
 
@@ -188,7 +188,7 @@ RE_HOOK(0x00447510, AiMove_UpdateRoam);
 
 u8 __fastcall AiMove_StartRoamBox(AiRec* ai, AiRoamArea* area, f32 speed, f32 turnRate)
 {
-    ai->moveMode = 3;
+    ai->moveMode = AIMOVE_ROAM_BOX;
     AiRoam_Init(ai, area, speed, turnRate);
     return 1;
 }
@@ -198,7 +198,7 @@ u8 __fastcall AiMove_SetRoamBoxTurns(AiRec* ai, u32 unused, f32 period, f32 peri
                                      f32 rate)
 {
     (void)unused;
-    if (ai->moveMode != 3)
+    if (ai->moveMode != AIMOVE_ROAM_BOX)
         return 0;
     AiRoam_SetTurns(ai, period, periodVar, angle, angleVar, rate);
     return 1;

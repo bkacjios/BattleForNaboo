@@ -1,6 +1,8 @@
 // The object handlers of the player craft types and their spray effects. The variables (obj->mem) start with the
 // craft's frame and velocity; the flying itself is craft/.
+#include <string.h>
 #include "ai/craft_types.h"
+#include "craft/players.h"
 #include "main/random.h"
 #include "main/sfx.h"
 #include "main/death.h"
@@ -8,19 +10,12 @@
 #include "sound/sound.h"
 #include "world/move.h"
 
-#define g_Players           RE_ADDR(0x0054C558)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Analog            RE_ARRAY(0x0055D888, f32)      // [9]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
 #define g_Type1AnimTime     RE_ARRAY(0x00549AE8, f32)      // by player
 
-RE_FUNC(0x00489A70, void, __thiscall, Players_UpdateCraft, (u32 players, u32 n, f32 dt));
-RE_FUNC(0x0048D120, void, __thiscall, Players_CreateObject, (u32 players, u32 n, GameObj* obj));
-RE_FUNC(0x0048D700, void, __thiscall, Players_Draw, (u32 players, u32 n, void* view));
-RE_FUNC(0x0048BE50, void, __thiscall, Players_Damage, (u32 players, u32 n, void* msg));
-RE_FUNC(0x0048D900, void, __fastcall, Craft_FreeVars, (u32 players, u32 unused, CraftObj* vars));
 RE_FUNC(0x004308A0, void, __fastcall, Frame_ToMatrix, (HalMatrix* out, const ObjFrame* f, f32 scale));
 RE_FUNC(0x0044BED0, u8, __fastcall, Camera_Unk44BED0, (u32 player));
 RE_FUNC(0x004A4250, x87_ret, __fastcall, Anim_Get24, (const void* inst));
@@ -32,23 +27,6 @@ RE_FUNC(0x004DAB60, x87_ret, __fastcall, Fx_SurfaceHeight_4DAB60, (const GameObj
 // ghidra: off
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height_473270, (void* hit, f32 x, f32 z));
 // ghidra: on
-
-// The parameters of the exhaust at type 5's third locator.
-typedef struct ExhaustParams {
-    const HalVec3* pos;         // +00
-    ObjId owner;
-    u32 colour;                 // +08
-    f32 unk_0c;
-    f32 unk_10;
-    f32 unk_14;
-    f32 unk_18;
-    f32 unk_1c;
-    s32 unk_20;                 // +20 at most 4
-    f32 unk_24;
-    u32 unk_28;
-    u32 unk_2c;
-    f32 unk_30;
-} ExhaustParams;                   // 0x34
 
 static inline u32 Bits(f32 f)
 {
@@ -79,19 +57,19 @@ static inline void PlaceModel(GameObj* obj)
 // The messages every type handles the same way.
 static inline void Draw(GameObj* obj, void* data)
 {
-    Players_Draw(g_Players, ((const CraftObj*)obj->mem)->player, data);
+    Players_Draw(&g_Players, ((const CraftObj*)obj->mem)->player, data);
 }
 
 static inline void Damage(GameObj* obj, void* data)
 {
-    Players_Damage(g_Players, ((const CraftObj*)obj->mem)->player, data);
+    Players_Damage(&g_Players, ((const CraftObj*)obj->mem)->player, data);
     Sfx_SurfaceBurst(data);
 }
 
 static inline void Create(GameObj* obj, void* data)
 {
     const CraftObj* vars = ((const CraftVars*)data)->obj;
-    Players_CreateObject(g_Players, vars->player, obj);
+    Players_CreateObject(&g_Players, vars->player, obj);
 }
 
 static inline void ZeroTimers(GameObj* obj, u32 first, u32 count)
@@ -169,22 +147,23 @@ void __fastcall CraftType5_Effects(GameObj* obj, CraftObj* vars, f32 dt)
         pos->y = hal_Rounded(r * fwd->y + pos->y);
         pos->z = hal_Rounded(r * fwd->z + pos->z);
 
-        ExhaustParams p;
-        p.pos = pos;
+        QupaDef p;                          // the exhaust
+        p.body = &body;
         p.owner = obj->id;
-        p.colour = *(const u32*)glow;
-        p.unk_0c = hal_Rounded(((long double)speed * 0.8f + 0.1f) * 0.8f);
-        p.unk_14 = 1.0f;
-        p.unk_10 = hal_Rounded(((long double)speed * 6.0f + 14.0f) * 0.8f);
-        p.unk_18 = hal_Rounded((speed > 0.6f ? (long double)speed * 0.02f : 0.0L) + 0.05f);
-        p.unk_1c = hal_Rounded((long double)speed * 0.2f + 0.4f);
+        memcpy(p.color, glow, sizeof p.color);
+        p.colorB = Bits(hal_Rounded(((long double)speed * 0.8f + 0.1f) * 0.8f));
+        p.scaleX = 1.0f;
+        p.size = hal_Rounded(((long double)speed * 6.0f + 14.0f) * 0.8f);
+        p.scaleZ = hal_Rounded((speed > 0.6f ? (long double)speed * 0.02f : 0.0L) + 0.05f);
+        p.scaleY = hal_Rounded((long double)speed * 0.2f + 0.4f);
         s32 n = (s32)(((long double)speed + 0.5f) * 0.5f + 2.0f);
-        p.unk_20 = n > 4 ? 4 : n;
-        p.unk_24 = hal_Rounded((long double)speed + speed + 4.0f);
-        p.unk_28 = 0;
-        p.unk_2c = 0;
-        p.unk_30 = hal_Rounded(-5.0f - (long double)speed * 10.0f);
-        Sfx_Spawn_4DA3A0((u32)&p, ((const ModelInst*)obj->inst)->unk_0e);
+        p.groups = (u16)(n > 4 ? 4 : n);
+        p.unk_22 = 0;
+        p.rate = hal_Rounded((long double)speed + speed + 4.0f);
+        p.accel.x = 0.0f;
+        p.accel.y = 0.0f;
+        p.accel.z = hal_Rounded(-5.0f - (long double)speed * 10.0f);
+        Sfx_Spawn_4DA3A0(&p, ((const ModelInst*)obj->inst)->unk_0e);
     }
 
     t = (long double)timers[3] - dt;
@@ -247,11 +226,11 @@ s32 __fastcall CraftType1_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 1);
         Type1_Animate(vars, dt);
         PlaceModel(obj);
@@ -259,10 +238,10 @@ s32 __fastcall CraftType1_Handler(GameObj* obj, s32 msg, void* data)
             CraftType1_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -281,11 +260,11 @@ s32 __fastcall CraftType2_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         if (vars->emitterOn != 0) {
             u32 sound = g_Unk_543074 & 0x80000 ? 0x22 : 8;
             Engine(vars, &vars->emitter, sound);
@@ -296,10 +275,10 @@ s32 __fastcall CraftType2_Handler(GameObj* obj, s32 msg, void* data)
             CraftType2_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -316,21 +295,21 @@ s32 __fastcall CraftType3_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 7);
         PlaceModel(obj);
         if (Camera_Unk44BED0(0))
             CraftType3_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -347,21 +326,21 @@ s32 __fastcall CraftType4_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0x1c);
         PlaceModel(obj);
         if (Camera_Unk44BED0(0))
             CraftType4_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -378,11 +357,11 @@ s32 __fastcall CraftType5_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 0, 4);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 9);
         if (vars->emitter2On != 0) {
             hwDisableIrq();
@@ -396,10 +375,10 @@ s32 __fastcall CraftType5_Handler(GameObj* obj, s32 msg, void* data)
             CraftType5_Effects(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -416,21 +395,21 @@ s32 __fastcall CraftType6_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0x20);
         PlaceModel(obj);
         if (Camera_Unk44BED0(0))
             CraftType6_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -447,21 +426,21 @@ s32 __fastcall CraftType7_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0x1b);
         PlaceModel(obj);
         if (Camera_Unk44BED0(0))
             CraftType7_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -478,21 +457,21 @@ s32 __fastcall CraftType8_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0);
         PlaceModel(obj);
         if (Camera_Unk44BED0(0))
             CraftType8_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -509,11 +488,11 @@ s32 __fastcall CraftType9_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 0, 2);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         if (vars->emitterOn != 0) {
             hwDisableIrq();
             Engine(vars, &vars->emitter, 0x26);
@@ -530,10 +509,10 @@ s32 __fastcall CraftType9_Handler(GameObj* obj, s32 msg, void* data)
             CraftType9_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -551,11 +530,11 @@ s32 __fastcall CraftType10_Handler(GameObj* obj, s32 msg, void* data)
         Create(obj, data);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         const HalVec3* v = &vars->body.vel;
         long double speed = __builtin_sqrtl((long double)v->x * v->x + (long double)v->y * v->y +
                                             (long double)v->z * v->z);
@@ -567,11 +546,11 @@ s32 __fastcall CraftType10_Handler(GameObj* obj, s32 msg, void* data)
         PlaceModel(obj);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
-        Players_Damage(g_Players, vars->player, data);
+    case MSG_HIT:
+        Players_Damage(&g_Players, vars->player, data);
         break;
     }
     return 1;
@@ -587,21 +566,21 @@ s32 __fastcall CraftType11_Handler(GameObj* obj, s32 msg, void* data)
         ZeroTimers(obj, 2, 6);
         break;
     case MSG_DESTROY:
-        Craft_FreeVars(g_Players, 0, vars);
+        Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
-        Players_UpdateCraft(g_Players, 0, dt);
+        Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0xa);
         PlaceModel(obj);
         if (Camera_Unk44BED0(0))
             CraftType11_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }

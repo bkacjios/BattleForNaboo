@@ -16,8 +16,8 @@ typedef struct GroundOutline {
     HalVec3 points[OUTLINE_POINTS]; // [0] the eye, [1..4] the far corners
     f32 uv[OUTLINE_ORDER][2];       // of the outline, in squares of the map
 } GroundOutline;
-RE_CHECK_LAYOUT32(__builtin_offsetof(GroundOutline, points) == 0x28, "GroundOutline");
-RE_CHECK_LAYOUT32(__builtin_offsetof(GroundOutline, uv) == 0x64, "GroundOutline");
+RE_CHECK_LAYOUT(__builtin_offsetof(GroundOutline, points) == 0x28, "GroundOutline");
+RE_CHECK_LAYOUT(__builtin_offsetof(GroundOutline, uv) == 0x64, "GroundOutline");
 
 void __fastcall Ground_DrawView(DrawView* views);
 void __fastcall Ground_ClipPyramid(const ModelCamera* camera, HalVec3* out);

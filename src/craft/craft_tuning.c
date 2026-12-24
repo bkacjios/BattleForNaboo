@@ -2,6 +2,7 @@
 // setup picks one and keeps a pointer to it in CraftVars.tune.
 #include "re/hook.h"
 #include "craft/craft_vars.h"
+#include "craft/secondary.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)    // levels 1, 15, 18 and 21
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
@@ -24,7 +25,7 @@ static inline void CraftTuning_ResetMounts(CraftVars* cv)
 void __fastcall CraftTuning_Unused(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->unk_120 = 0x20003b;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND;
     cv->unk_88 = 0.8f;
     cv->unk_8C = 0.8f;
     cv->unk_90 = -0.8f;
@@ -58,7 +59,7 @@ void __fastcall CraftTuning_Unused(CraftVars* cv)
     cv->unk_D0 = 0.0f;
     cv->unk_D4 = 0.0f;
     cv->unk_D8 = 0.0f;
-    cv->unk_110 = 2;
+    cv->unk_110 = SECONDARY_MISSILE;
     cv->unk_114 = 0;
     cv->unk_E8 = 6;
     cv->unk_EC = 320.0f;
@@ -69,8 +70,8 @@ RE_HOOK(0x00485CA0, CraftTuning_Unused);
 void __fastcall CraftTuning_Type1(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 1;
-    cv->unk_120 = 0x20003b;
+    cv->type = CRAFT_STAP;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND;
     cv->unk_88 = 1.6f;
     cv->unk_8C = 1.6f;
     cv->unk_90 = -1.6f;
@@ -119,8 +120,8 @@ RE_HOOK(0x00485E80, CraftTuning_Type1);
 void __fastcall CraftTuning_Type5(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 5;
-    cv->unk_120 = 0x20213b;
+    cv->type = CRAFT_GUNBOAT;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND | CRAFTST_WATER | CRAFTST_LEVEL_GUNS;
     cv->unk_88 = 1.6f;
     cv->unk_8C = 1.6f;
     cv->unk_90 = -1.6f;
@@ -169,8 +170,8 @@ RE_HOOK(0x004860B0, CraftTuning_Type5);
 void __fastcall CraftTuning_Type8(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 8;
-    cv->unk_120 = 0x20003b;
+    cv->type = CRAFT_AAT;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND;
     cv->unk_88 = 1.2f;
     cv->unk_8C = 1.2f;
     cv->unk_90 = -1.2f;
@@ -219,8 +220,8 @@ RE_HOOK(0x004862E0, CraftTuning_Type8);
 void __fastcall CraftTuning_Type2B(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 2;
-    cv->unk_120 = 0x20083b;
+    cv->type = CRAFT_GIAN;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND | CRAFTST_SLIDES;
     cv->unk_88 = 1.6f;
     cv->unk_8C = 1.6f;
     cv->unk_90 = -1.6f;
@@ -269,8 +270,8 @@ RE_HOOK(0x00486510, CraftTuning_Type2B);
 void __fastcall CraftTuning_Type2(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 2;
-    cv->unk_120 = 0x20083b;
+    cv->type = CRAFT_GIAN;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND | CRAFTST_SLIDES;
     cv->mountWeight[0] = 1.8f;
     cv->unk_88 = 0.8f;
     cv->unk_8C = 0.8f;
@@ -320,8 +321,8 @@ RE_HOOK(0x00486740, CraftTuning_Type2);
 void __fastcall CraftTuning_Type7(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 7;
-    cv->unk_120 = 0x2000b7;
+    cv->type = CRAFT_BOMBER;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_FLIES | CRAFTST_RELOADS;
     cv->mount[1].x = 3.0f;
     cv->mountWeight[1] = 1.0f;
     cv->mount[2].x = -3.0f;
@@ -375,8 +376,8 @@ RE_HOOK(0x00486970, CraftTuning_Type7);
 void __fastcall CraftTuning_Type4(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 4;
-    cv->unk_120 = 0x200077;
+    cv->type = CRAFT_NABOO;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_FLIES | CRAFTST_RECHARGES;
     cv->unk_88 = 2.5f;
     cv->unk_8C = 2.5f;
     cv->unk_90 = -2.5f;
@@ -425,8 +426,8 @@ RE_HOOK(0x00486C60, CraftTuning_Type4);
 void __fastcall CraftTuning_Type10(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 10;
-    cv->unk_120 = 0x200037;
+    cv->type = CRAFT_ROYAL;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_FLIES;
     cv->unk_88 = 2.5f;
     cv->unk_8C = 2.5f;
     cv->unk_90 = -2.5f;
@@ -475,8 +476,8 @@ RE_HOOK(0x00486F20, CraftTuning_Type10);
 void __fastcall CraftTuning_Type11(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 11;
-    cv->unk_120 = 0x200037;
+    cv->type = CRAFT_INFILTRATOR;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_FLIES;
     cv->unk_78 = g_LevelHasRooms ? 46.0f : g_Unk_54310c ? 58.0f : 71.0f;
     cv->unk_74 = g_LevelHasRooms ? 83.0f : g_Unk_54310c ? 90.0f : 118.0f;
     cv->unk_70 = g_LevelHasRooms ? 26.0f : g_Unk_54310c ? 30.0f : 37.5f;
@@ -527,8 +528,8 @@ RE_HOOK(0x00487190, CraftTuning_Type11);
 void __fastcall CraftTuning_Type6(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 6;
-    cv->unk_120 = 0x200037;
+    cv->type = CRAFT_CRUISER;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_FLIES;
     cv->unk_88 = 2.5f;
     cv->unk_8C = 2.5f;
     cv->unk_90 = -2.5f;
@@ -577,8 +578,8 @@ RE_HOOK(0x00487460, CraftTuning_Type6);
 void __fastcall CraftTuning_Type3B(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 3;
-    cv->unk_120 = 0x20083b;
+    cv->type = CRAFT_FLASH;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND | CRAFTST_SLIDES;
     cv->unk_88 = 0.8f;
     cv->unk_8C = 0.8f;
     cv->unk_90 = -1.6f;
@@ -627,8 +628,8 @@ RE_HOOK(0x00487700, CraftTuning_Type3B);
 void __fastcall CraftTuning_Type3(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 3;
-    cv->unk_120 = 0x20083b;
+    cv->type = CRAFT_FLASH;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND | CRAFTST_SLIDES;
     cv->unk_88 = 1.0f;
     cv->unk_8C = 0.6f;
     cv->unk_90 = -1.0f;
@@ -677,8 +678,8 @@ RE_HOOK(0x00487920, CraftTuning_Type3);
 void __fastcall CraftTuning_Type9(CraftVars* cv)
 {
     CraftTuning_ResetMounts(cv);
-    cv->type = 9;
-    cv->unk_120 = 0x20213b;
+    cv->type = CRAFT_SWAMP;
+    cv->unk_120 = CRAFTST_BASE | CRAFTST_GROUND | CRAFTST_WATER | CRAFTST_LEVEL_GUNS;
     cv->unk_88 = 1.6f;
     cv->unk_8C = 1.6f;
     cv->unk_90 = -1.6f;

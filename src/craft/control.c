@@ -3,7 +3,6 @@
 #include "main/controller.h"
 #include "craft/players.h"
 
-#define g_Players          RE_GLOBAL(0x0054C558, Players)
 #define g_ControlPresets   RE_ARRAY(0x0052FED0, ControlPreset)
 
 static inline void SetCommon(ControlParams* p)
@@ -125,9 +124,9 @@ void __thiscall ControlParams_InitForCraft(ControlParams* p, u32 unused)
     ControlParams_SetCraft(p);
     Ctrl_LoadSettings();
     if (g_Players.craft[0] != NULL) {
-        g_Players.craft[0]->unk_120 |= 0x200;
-        p->unk_64 = g_Players.craft[0]->unk_120 & 0x1000 ? 0x20000 : 0;
-        p->unk_54 = g_Players.craft[0]->unk_120 & 0x800 ? 1.5f : 2.0f;
+        g_Players.craft[0]->unk_120 |= CRAFTST_PARTS_CENTRE;
+        p->unk_64 = g_Players.craft[0]->unk_120 & CRAFTST_UNK_1000 ? 0x20000 : 0;
+        p->unk_54 = g_Players.craft[0]->unk_120 & CRAFTST_SLIDES ? 1.5f : 2.0f;
     }
 }
 RE_HOOK(0x0048E8A0, ControlParams_InitForCraft);

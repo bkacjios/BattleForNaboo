@@ -15,7 +15,6 @@
 #define g_SteepNormal    RE_GLOBAL(0x0054CA48, HalVec3)
 #define g_OnSteep        RE_GLOBAL(0x0054CA54, u8)
 #define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, s32 sound));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
@@ -24,16 +23,6 @@ RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const
 RE_FUNC(0x004968B0, u8, __thiscall, Players_ApplyKnocks, (CraftObj* v, f32 dt));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const void* pos, const HalVec3* move, WorldHit* hit, u32 mask));
-
-// The damage message of a hard landing.
-typedef struct LandingHit {
-    u32 from, to;
-    u16 kind;
-    u16 damage;
-    HalVec3 push;
-    const WorldHit* hit;
-    s32 sound;                  // set by the receiver, below 0 for none
-} LandingHit;
 
 void __thiscall Players_Fall(Players* p, u32 n, f32 dt);
 void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt);
@@ -51,7 +40,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     CraftVars* c = p->craft[n];
     CraftObj* v = c->obj;
     f32 gravity = p->camDistance;
-    if (c->unk_120 & 0x10000)
+    if (c->unk_120 & CRAFTST_OUT_OF_BOUNDS)
         return;
 
     f32 grip = v->grip;
@@ -68,7 +57,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     f32 floor = v->floor;
     HalVec3 normal = Vec_Negated(&v->groundNormal);
     HalVec3 away;
-    if ((c->unk_120 & 0x100) && Craft_ProbeGround(v, vel, &away)) {
+    if ((c->unk_120 & CRAFTST_WATER) && Craft_ProbeGround(v, vel, &away)) {
         g_SteepNormal = Vec_Negated(&away);
         g_OnSteep = 1;
         v->body.vel.y = 0.0f;
@@ -77,16 +66,18 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
 
     f32 depth = hal_Rounded((long double)floor - pos.y);
     u32 flags = c->unk_120;
-    if ((flags & 8) && (flags & 0x4000000) && (long double)v->body.frame.pos.y - v->fallHeight > 20.0f) {
+    if ((flags & CRAFTST_GROUND) && (flags & CRAFTST_FALLING) &&
+        (long double)v->body.frame.pos.y - v->fallHeight > 20.0f) {
         if (!(g_LoopFlags & 0x4000)) {
             v->shield = 0.0f;
-            Players_Kill(p, n, 1, NULL);
+            Players_Kill(p, n, CRAFTDEATH_FALLS, NULL);
         }
         return;
     }
 
-    if (!g_LevelHasRooms && (flags & 8) && !(flags & 0x100) && !(flags & 0x10000) && !(flags & 0x400000) &&
-        normal.y >= -0.8f && !(flags & 0x40000000) && !(flags & 0x20000000)) {
+    if (!g_LevelHasRooms && (flags & CRAFTST_GROUND) && !(flags & CRAFTST_WATER) &&
+        !(flags & CRAFTST_OUT_OF_BOUNDS) && !(flags & CRAFTST_HELD_BY_ZONE) &&
+        normal.y >= -0.8f && !(flags & CRAFTST_UNDER_BRIDGE) && !(flags & CRAFTST_ON_WATER)) {
         // Slides down the slope.
         long double along = (long double)normal.x * 5.0f;
         f32 side = hal_Rounded((long double)normal.z * 5.0f);
@@ -97,23 +88,23 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
         vel->y = hal_Rounded((long double)timef * sink + vel->y);
         vel->z = hal_Rounded((long double)timef * side + vel->z);
         Vec_Deflect(p, vel, &normal, 1.0f);
-        if (!(c->unk_120 & 0x4000000))
+        if (!(c->unk_120 & CRAFTST_FALLING))
             v->fallHeight = v->body.frame.pos.y;
-        c->unk_120 |= 0x4000000;
+        c->unk_120 |= CRAFTST_FALLING;
         return;
     }
 
     if ((long double)c->unk_F4 + c->unk_F4 > depth)
-        c->unk_120 = flags & 0xfbffffff;
-    if (c->unk_120 & 0x4000000)
+        c->unk_120 = flags & ~(u32)CRAFTST_FALLING;
+    if (c->unk_120 & CRAFTST_FALLING)
         v->body.vel.y = hal_Rounded((long double)dt * gravity * 4.0f + v->body.vel.y);
-    if (c->unk_120 & 0x4000000)
+    if (c->unk_120 & CRAFTST_FALLING)
         return;
 
     normal = Vec_Negated(&v->floorNormal);
     g_OnSteep = 0;
     flags = c->unk_120;
-    if (!(flags & 8) || (flags & 0x8000))
+    if (!(flags & CRAFTST_GROUND) || (flags & CRAFTST_FREE_PITCH))
         return;
 
     long double phase = ((long double)v->speed / c->unk_74 + 3.0f) * dt + g_BobPhase;
@@ -121,13 +112,13 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     if (phase > 100000.0f)
         g_BobPhase = -100000.0f;
     f32 bob = 0.0f;
-    if (!(c->unk_120 & 0x40000) && c->type != 8) {
+    if (!(c->unk_120 & CRAFTST_TOUCHING) && c->type != CRAFT_AAT) {
         long double wave = g_BobPhase;
         __asm__("fsin" : "=t"(wave) : "0"(wave));
         bob = hal_Rounded(wave * 0.1f);
     }
     flags = c->unk_120;
-    if (flags & 0x100)
+    if (flags & CRAFTST_WATER)
         bob = 0.0f;
     if (!(grip >= 0.5f))
         bob = 0.0f;
@@ -135,12 +126,12 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     HalVec3 flat = *vel;
     flat.y = 0.0f;
     u8 uphill = 0;
-    if (!g_LevelHasRooms && !(flags & 0x10000) && !(flags & 0x400000) && normal.y > -0.8f &&
+    if (!g_LevelHasRooms && !(flags & CRAFTST_OUT_OF_BOUNDS) && !(flags & CRAFTST_HELD_BY_ZONE) && normal.y > -0.8f &&
         (long double)flat.z * normal.z + (long double)flat.x * normal.x >= 0.0f)
         uphill = 1;
 
     long double lift = 0.0f;
-    if (!(flags & 0x8000))
+    if (!(flags & CRAFTST_FREE_PITCH))
         lift = -((long double)depth * gravity * 0.1f / c->unk_FC);
     f32 rest = hal_Rounded((long double)bob + c->unk_F4);
     if (!(depth >= rest) && !uphill) {
@@ -153,7 +144,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
             lift = lift - (damp + (long double)c->unk_104 * size) * sign;
         }
     }
-    if ((flags & 0x100) && lift > 0.0f && lift > 10.0f)
+    if ((flags & CRAFTST_WATER) && lift > 0.0f && lift > 10.0f)
         lift = 10.0f;
     if (!((long double)gravity >= __builtin_fabsl(lift)))
         lift = !(lift >= 0.0f) ? -(long double)gravity : (long double)gravity;
@@ -198,12 +189,12 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = p->craft[n];
     CraftObj* v = c->obj;
-    if (!(c->unk_120 & 0x10000) && Players_ApplyKnocks(v, dt)) {
-        c->unk_120 |= 0x4000;
+    if (!(c->unk_120 & CRAFTST_OUT_OF_BOUNDS) && Players_ApplyKnocks(v, dt)) {
+        c->unk_120 |= CRAFTST_KNOCKED;
         v->speed = 0.0f;
         v->rawSpeed = 0.0f;
     } else {
-        c->unk_120 &= ~0x4000u;
+        c->unk_120 &= ~(u32)CRAFTST_KNOCKED;
     }
 
     long double step = (long double)dt * c->throttle * 20.0f;
@@ -211,9 +202,10 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
     long double goal = step + v->speed;
     u8 coasting = !(c->throttle < 0.0f || c->throttle > 0.0f);
     u32 flags = c->unk_120;
-    if (coasting && (goal < c->unk_78 || goal > c->unk_78) && !(flags & 0x10000) && !(flags & 0x4000000))
+    if (coasting && (goal < c->unk_78 || goal > c->unk_78) && !(flags & CRAFTST_OUT_OF_BOUNDS) &&
+        !(flags & CRAFTST_FALLING))
         goal = Speed_Toward(c, goal, c->unk_78, dt);
-    if (!(flags & 0x10000) && !(flags & 0x4000000)) {
+    if (!(flags & CRAFTST_OUT_OF_BOUNDS) && !(flags & CRAFTST_FALLING)) {
         if (goal > c->unk_74)
             goal = c->unk_74;
         else if (!(goal >= c->unk_70))
@@ -222,27 +214,29 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
 
     f32 base = hal_Rounded((long double)stepf + v->rawSpeed);
     v->rawSpeed = base;
-    if (coasting && (base < c->unk_78 || base > c->unk_78) && !(flags & 0x10000) && !(flags & 0x4000000)) {
+    if (coasting && (base < c->unk_78 || base > c->unk_78) && !(flags & CRAFTST_OUT_OF_BOUNDS) &&
+        !(flags & CRAFTST_FALLING)) {
         if (base > c->unk_78)
             v->rawSpeed = hal_Rounded(base - AtMost((long double)base - c->unk_78, c->unk_8C) * dt * 20.0f);
         else if (!(base >= c->unk_78))
             v->rawSpeed = hal_Rounded(AtMost((long double)c->unk_78 - base, c->unk_8C) * dt * 20.0f + base);
     }
-    if (!(c->unk_120 & 0x10000)) {
+    if (!(c->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
         if (v->rawSpeed > c->unk_74)
             v->rawSpeed = c->unk_74;
         else if (!(v->rawSpeed >= c->unk_70))
             v->rawSpeed = c->unk_70;
     }
     flags = c->unk_120;
-    if (!(flags & 0x10000) && !(flags & 0x4000000) && (flags & 8) && !(v->rawSpeed < 0.0f || v->rawSpeed > 0.0f))
+    if (!(flags & CRAFTST_OUT_OF_BOUNDS) && !(flags & CRAFTST_FALLING) && (flags & CRAFTST_GROUND) &&
+        !(v->rawSpeed < 0.0f || v->rawSpeed > 0.0f))
         goal = 0.0f;
     f32 speed = hal_Rounded(goal * v->grip);
     v->speed = speed;
 
-    if (!(c->unk_120 & 0x4000000) && !(c->unk_120 & 0x4000)) {
+    if (!(c->unk_120 & CRAFTST_FALLING) && !(c->unk_120 & CRAFTST_KNOCKED)) {
         c->move.x = hal_Rounded((long double)speed * v->body.frame.fwd.x + c->move.x);
-        if (!(c->unk_120 & 8) || (c->unk_120 & 0x8000))
+        if (!(c->unk_120 & CRAFTST_GROUND) || (c->unk_120 & CRAFTST_FREE_PITCH))
             c->move.y = hal_Rounded((long double)speed * v->body.frame.fwd.y + c->move.y);
         c->move.z = hal_Rounded((long double)speed * v->body.frame.fwd.z + c->move.z);
 
@@ -284,12 +278,12 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
         }
 
         // `s` is how fast the velocity follows the speed where the craft slides (0x800).
-        u8 slides = (c->unk_120 & 0x800) && !(c->unk_120 & 0x10000);
+        u8 slides = (c->unk_120 & CRAFTST_SLIDES) && !(c->unk_120 & CRAFTST_OUT_OF_BOUNDS);
         if (slides)
             v->body.vel.x = hal_Rounded(s * c->move.x * dt * 20.0f + v->body.vel.x);
         else
             v->body.vel.x = c->move.x;
-        if ((c->unk_120 & 8) && !(c->unk_120 & 0x8000))
+        if ((c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_FREE_PITCH))
             v->body.vel.y = hal_Rounded((long double)c->move.y + v->body.vel.y);
         else
             v->body.vel.y = c->move.y;
@@ -301,28 +295,29 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
     }
 
     u8 landed = 0;
-    if (g_HasGround && (c->unk_120 & 8) && !(c->unk_120 & 0x100) && !(c->unk_120 & 0x40000000)) {
+    if (g_HasGround && (c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_WATER) &&
+        !(c->unk_120 & CRAFTST_UNDER_BRIDGE)) {
         WorldHit hit;
         long double height = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
-        if (hit.unk_00 == 3 && (long double)c->unk_F4 + c->unk_F4 > height - v->body.frame.pos.y) {
-            LandingHit msg;
-            msg.from = 0xffff;
-            msg.to = 0xffff;
-            msg.kind = 0x11;
+        if (hit.unk_00 == HITTYPE_WATER && (long double)c->unk_F4 + c->unk_F4 > height - v->body.frame.pos.y) {
+            DamageMsg msg;
+            msg.sourceId = 0xffff;
+            msg.ownerId = 0xffff;
+            msg.kind = DAMAGE_WATER;
 #ifdef RE_ENHANCEMENTS
             msg.damage = (u16)Frame_Count((s32)((long double)c->unk_EC * 0.2f / FRAME_RATE), g_FrameSteps);
 #else
             msg.damage = (u16)(s32)((long double)dt * c->unk_EC * 0.2f);
 #endif
-            msg.push.x = hal_Rounded((long double)v->body.vel.x * -20.0f);
-            msg.push.y = hal_Rounded((long double)v->body.vel.y * -20.0f);
-            msg.push.z = hal_Rounded((long double)v->body.vel.z * -20.0f);
+            msg.force.x = hal_Rounded((long double)v->body.vel.x * -20.0f);
+            msg.force.y = hal_Rounded((long double)v->body.vel.y * -20.0f);
+            msg.force.z = hal_Rounded((long double)v->body.vel.z * -20.0f);
             msg.hit = &hit;
             msg.sound = -2;
-            msg_SendToList(g_PlayerObjIds[n], 5, &msg);
+            msg_SendToList(g_PlayerObjIds[n], MSG_HIT, &msg);
             if (msg.sound >= 0)
                 Sfx_PlayOnCraft(v, msg.sound);
-            c->unk_120 |= 0x20000000;
+            c->unk_120 |= CRAFTST_ON_WATER;
 #ifdef RE_ENHANCEMENTS
             const f32 slow = Frame_Factor(0.8f, g_FrameSteps);
             v->body.vel.x = hal_Rounded((long double)v->body.vel.x * slow);
@@ -337,7 +332,7 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
         }
     }
     if (!landed)
-        c->unk_120 &= ~0x20000000u;
+        c->unk_120 &= ~(u32)CRAFTST_ON_WATER;
     v->turnRate = c->turn;
 }
 RE_HOOK(0x00494AF0, Players_Accelerate);

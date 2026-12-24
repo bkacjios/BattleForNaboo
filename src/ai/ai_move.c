@@ -2,7 +2,7 @@
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
 
-#define PATH(ai) ((AiPathState*)(ai)->move)
+#define PATH(ai) (&(ai)->move.path)
 
 // Starts the path of the level actor's path block.
 u8 __fastcall AiMove_StartFromActor(AiRec* ai, LevelActor* actor)
@@ -15,7 +15,7 @@ u8 __fastcall AiMove_StartFromActor(AiRec* ai, LevelActor* actor)
                               hal_Rounded((long double)scale * b->radius), b->angle, b->bankArg))
         return 0;
     if (b->height != 0.0f && g_HasGround) {
-        AiMove_ChangeFlags(ai, 0x14, 0);
+        AiMove_ChangeFlags(ai, MOVEF_FOLLOW_GROUND | MOVEF_ALIGN, 0);
         (void)AiMove_SetHeight(ai, hal_Rounded((long double)scale * b->height));
     }
     AiPathState* m = PATH(ai);
@@ -44,16 +44,16 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
                                u8 reset)
 {
     AiPathState* m = PATH(ai);
-    ai->moveMode2 = 1;
-    ai->moveMode = 1;
+    ai->moveMode2 = AIMOVE_PATH;
+    ai->moveMode = AIMOVE_PATH;
     m->path = path;
     m->next = NULL;
-    m->numPoints = path->numPoints;
-    m->lengths = path->lengths;
-    m->pathSpeed = path->lengths[path->numPoints - 2];
+    m->spline.numPoints = path->numPoints;
+    m->spline.knots = Path_Lengths(path);
+    m->spline.offset = RE_AT(&Path_Lengths(path)[path->numPoints - 2], u32);
     m->point.bank = bankArg;
-    m->unk_64 = 0;
-    m->unk_68 = -1;
+    m->point.segment = 0;
+    m->point.cacheHandle = 0xffffffff;
     m->weaveScale = 0.0f;
     m->unk_04 = 0.0f;
     m->unk_00 = 0.0f;
@@ -70,13 +70,13 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
     m->unk_19c = 0;
     m->unk_194 = 0;
     m->unk_196 = 0;
-    m->dist = start > 1.0f ? 0.0f : hal_Rounded((long double)m->lengths[m->numPoints - 3] * start);
-    m->eventDist = path->numEvents != 0 ? path->events[0].at : 1e7f;
+    m->dist = start > 1.0f ? 0.0f : hal_Rounded((long double)m->spline.knots[m->spline.numPoints - 3] * start);
+    m->eventDist = path->numEvents != 0 ? Path_Events(path)[0].at : 1e7f;
     m->bankArg = bankArg;
     m->event = 0;
     m->height = 0.0f;
     ObjFrame* frame = Obj_GetFrame(ai->objId);
-    Spline_Eval(&m->numPoints, &m->point, m->dist);
+    Spline_Eval(&m->spline, &m->point, m->dist);
     frame->pos.x = hal_Rounded((long double)m->point.pos.x + m->path->pos.x);
     frame->pos.y = hal_Rounded((long double)m->point.pos.y + m->path->pos.y);
     frame->pos.z = hal_Rounded((long double)m->point.pos.z + m->path->pos.z);
@@ -121,11 +121,11 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
     AiPath_AddUser(m->path, ai);
     // Events before the start run at once; only the orientation ones (type 0x13) do.
     while (!(m->dist < m->eventDist)) {
-        LevelActor* a = L3d_GetById((u16)m->path->events[m->event].actorId);
-        if (a != NULL && *(const u16*)a == 0x13)
-            AiPath_RunEvent(ai, (u16)m->path->events[m->event].actorId);
+        LevelActor* a = L3d_GetById((u16)Path_Events(m->path)[m->event].actorId);
+        if (a != NULL && a->type == PATHEVENT_TURN)
+            AiPath_RunEvent(ai, (u16)Path_Events(m->path)[m->event].actorId);
         s32 i = ++m->event;
-        m->eventDist = i < m->path->numEvents ? m->path->events[i].at : 1e6f;
+        m->eventDist = i < m->path->numEvents ? Path_Events(m->path)[i].at : 1e6f;
     }
     return 1;
 }
@@ -148,7 +148,7 @@ RE_HOOK(0x00444AE0, AiMove_StartPathKeep);
 
 u8 __thiscall AiMove_SetBank(AiRec* ai, f32 target, f32 bobScale, f32 maxTurn)
 {
-    if (ai->moveMode != 1)
+    if (ai->moveMode != AIMOVE_PATH)
         return 0;
     AiPathState* m = PATH(ai);
     m->bankTarget = target;
@@ -162,7 +162,7 @@ RE_HOOK(0x00444B20, AiMove_SetBank);
 void __fastcall AiMove_RandomOffset(AiRec* ai, const HalVec3* offset)
 {
     AiPathState* m = PATH(ai);
-    if (ai->moveMode != 1 || m->jink != 0.0f)
+    if (ai->moveMode != AIMOVE_PATH || m->jink != 0.0f)
         return;
     HalMatrix frameMtx, inverse;
     HalVec3 v;
@@ -183,12 +183,12 @@ void __fastcall AiMove_RandomOffset(AiRec* ai, const HalVec3* offset)
 RE_HOOK(0x00445070, AiMove_RandomOffset);
 
 // Evasion of a hit: a spurt (forward or back) and a jink to the side, by the actor's dodge block.
-void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg)
+void __fastcall AiMove_Hit(AiRec* ai, const DamageMsg* msg)
 {
     AiPathState* m = PATH(ai);
-    if (msg->sourceId == 0xffff)
+    if (msg->ownerId == 0xffff)
         return;
-    ObjFrame* src = Obj_GetFrame(msg->sourceId);
+    ObjFrame* src = Obj_GetFrame(msg->ownerId);
     if (src == NULL)
         return;
     const AiDodgeBlock* b = Actor_GetBlock4823A0(ai->actor);
@@ -233,30 +233,30 @@ void __thiscall AiMove_Update(AiRec* ai, f32 dt)
 {
     (void)Obj_Get(ai->objId);
     switch (ai->moveMode) {
-    case 1: {
+    case AIMOVE_PATH: {
         ObjBody before = ai->body;
         (void)AiMove_UpdatePath(ai, dt);
         Ai_TrackRoom(ai, &before.frame.pos);
         if (ai->threat > 0.9f && PATH(ai)->boostFlags == 0) {
             // a made-up hit by the first player
-            u32 msg[8] = { 0xffff, g_PlayerObjIds[0], 0xe };
-            AiMove_Hit(ai, (const AiHitMsg*)msg);
+            DamageMsg msg = { .sourceId = 0xffff, .ownerId = g_PlayerObjIds[0], .kind = DAMAGE_RAM };
+            AiMove_Hit(ai, &msg);
         }
         break;
     }
-    case 2:
+    case AIMOVE_ROAM:
         AiMove_UpdateRoam(ai, dt);
         break;
-    case 3:
+    case AIMOVE_ROAM_BOX:
         AiMove_UpdateRoamBox(ai, dt);
         break;
-    case 4: {
+    case AIMOVE_COLLIDE: {
         GameObj* obj = Obj_Get(ai->objId);
         if (obj != NULL && obj->inst != NULL)
-            (void)Body_Move_49A2A0((void*)obj->id, obj->inst, &ai->body, dt, 1.8f);
+            (void)Body_MoveColliding(obj->id, obj->inst, &ai->body, dt, 1.8f);
         break;
     }
-    case 6: {
+    case AIMOVE_CRASH: {
         ObjBody before = ai->body;
         AiMove_UpdateCrash(ai, dt);
         Ai_TrackRoom(ai, &before.frame.pos);
@@ -271,7 +271,7 @@ RE_HOOK(0x00445470, AiMove_Update);
 
 u8 __fastcall AiMove_447000(AiRec* ai, u8 a, u32 b, u32 c, u32 d, u32 e)
 {
-    if (ai->moveMode != 1)
+    if (ai->moveMode != AIMOVE_PATH)
         return 0;
     AiPathState* m = PATH(ai);
     m->unk_194 = a;
@@ -292,7 +292,7 @@ RE_HOOK(0x00447070, AiMove_ChangeFlags);
 // Starts a full roll (the roll value held at 1).
 void __fastcall AiMove_FullRoll(AiRec* ai)
 {
-    if (ai->moveMode != 1)
+    if (ai->moveMode != AIMOVE_PATH)
         return;
     PATH(ai)->rollRate = 0.0f;
     PATH(ai)->roll = 1.0f;
@@ -303,18 +303,18 @@ RE_HOOK(0x004470A0, AiMove_FullRoll);
 u8 __fastcall AiMove_SetMode(AiRec* ai, u8 mode)
 {
     switch (mode) {
-    case 0:
+    case AIMOVE_NONE:
         ai->body.vel.x = 0.0f;
         ai->body.vel.y = 0.0f;
         ai->body.vel.z = 0.0f;
         break;
-    case 1:
-        if (ai->moveMode2 != 1) {
-            (void)AiMove_SetMode(ai, 0);
+    case AIMOVE_PATH:
+        if (ai->moveMode2 != AIMOVE_PATH) {
+            (void)AiMove_SetMode(ai, AIMOVE_NONE);
             return 0;
         }
         break;
-    case 4:
+    case AIMOVE_COLLIDE:
         break;
     default:
         return 0;
@@ -328,7 +328,7 @@ RE_HOOK(0x004470D0, AiMove_SetMode);
 void __fastcall AiMove_SetSpeed(AiRec* ai, u8 byDist, f32 speed, f32 arg)
 {
     AiPathState* m = PATH(ai);
-    if (ai->moveMode != 1)
+    if (ai->moveMode != AIMOVE_PATH)
         return;
     m->speedTo = speed;
     if (speed == m->speed)
@@ -356,13 +356,13 @@ RE_HOOK(0x00447150, AiMove_SetSpeed);
 
 x87_ret __fastcall AiMove_GetSpeed(AiRec* ai)
 {
-    return ai->moveMode == 1 ? PATH(ai)->speed : 0.0f;
+    return ai->moveMode == AIMOVE_PATH ? PATH(ai)->speed : 0.0f;
 }
 RE_HOOK(0x00447290, AiMove_GetSpeed);
 
 void __fastcall AiMove_Stop(AiRec* ai)
 {
-    ai->moveMode = 0;
+    ai->moveMode = AIMOVE_NONE;
 }
 RE_HOOK(0x004472C0, AiMove_Stop);
 
@@ -372,13 +372,13 @@ x87_ret __thiscall AiMove_SetHeight(AiRec* ai, f32 height)
     f32 old = 0.0f;
     if (!g_HasGround)
         return 0.0f;
-    if (ai->moveMode == 1) {
+    if (ai->moveMode == AIMOVE_PATH) {
         old = PATH(ai)->height;
         // Quirk: a height of 0 clears the two ground flags.
         if (height == 0.0f)
-            AiMove_ChangeFlags(ai, 0, 0x14);
+            AiMove_ChangeFlags(ai, 0, MOVEF_FOLLOW_GROUND | MOVEF_ALIGN);
         else
-            AiMove_ChangeFlags(ai, 0x14, 0);
+            AiMove_ChangeFlags(ai, MOVEF_FOLLOW_GROUND | MOVEF_ALIGN, 0);
         PATH(ai)->height = height;
     }
     return old;
@@ -388,7 +388,7 @@ RE_HOOK(0x004472E0, AiMove_SetHeight);
 // Starts a vertical sway of the path.
 u8 __fastcall AiMove_SetSway(AiRec* ai, u32 kind, f32 amp, f32 period, f32 phase)
 {
-    if (ai->moveMode == 1) {
+    if (ai->moveMode == AIMOVE_PATH) {
         AiPathState* m = PATH(ai);
         m->swayKind = (u8)kind;
         m->swaying = 1;

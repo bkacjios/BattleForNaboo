@@ -8,7 +8,7 @@
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_Cheats         RE_GLOBAL(0x00543074, u32)
-#define g_Map            RE_GLOBAL(0x00543120, GroundMap*)
+RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_LevelShade     RE_ARRAY(0x0052BB00, f32)            // ambient brightness by level
 
 RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (HalNode* node, HalLight* lights));

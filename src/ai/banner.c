@@ -21,13 +21,13 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
 {
     LevelBanner* b = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         Actor_LoadCraftModel("banner");
         break;
-    case 1: {
+    case MSG_CREATE: {
         LevelActor* actor = data;
         b->actor = actor;
-        ModelInst* inst = Model_CreateInst(actor->model, NULL);
+        ModelInst* inst = Model_CreateInst(Actor_Model(actor), NULL);
         b->inst = inst;
         obj->inst = inst;
         obj->frame = &b->body.frame;
@@ -56,13 +56,13 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
         b->cloth->flags &= ~(u32)0x10;
         hal_ClearObjectViewFlags(b->cloth);
 
-        b->kind = strcmp(b->actor->model, "banner_new03") == 0 ? 1 : 2;
+        b->kind = strcmp(Actor_Model(b->actor), "banner_new03") == 0 ? 1 : 2;
         b->wave = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         b->unk_4c = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         b->sway = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         Nop_439BA0();
         hal_UncacheObject(b->cloth);
         Nop_439BC0();
@@ -72,11 +72,11 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
         Model_FreeInst(obj->inst);
         Spawn_AddToGrid(b->actor);
         break;
-    case 3:
+    case MSG_UPDATE:
         if (!Spawn_IsNear(&b->body.frame.pos))
             Obj_Delete(obj->id);
         break;
-    case 4:
+    case MSG_4:
         if (Model_Draw(data, obj->inst, NULL, b->radius, 3))
             LevelBanner_Wave(b, ((const DrawMsg*)data)->dt);
         break;

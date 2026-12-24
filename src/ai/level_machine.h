@@ -23,7 +23,7 @@ typedef struct AiMachineActor {
     f32 shotCone;               // +ec degrees in which a shot follows the target, below 1: it does not
     f32 shotTurn;               // +f0 and how fast it turns
 } AiMachineActor;
-RE_LAYOUT32(AiMachineActor, 0xf4);
+RE_LAYOUT(AiMachineActor, 0xf4);
 
 // The level actor of type 0x1b, a machine with an animation.
 typedef struct AiAnimMachineActor {
@@ -40,7 +40,7 @@ typedef struct AiAnimMachineActor {
     AiDodgeBlock dodge;         // +c0
     AiWeaponDef weapon;         // +d0
 } AiAnimMachineActor;
-RE_LAYOUT32(AiAnimMachineActor, 0xf8);
+RE_LAYOUT(AiAnimMachineActor, 0xf8);
 
 // What the lightning sphere has caught, from gsys_malloc.
 typedef struct AiMachineSphere {
@@ -50,7 +50,21 @@ typedef struct AiMachineSphere {
     f32 wait;                   // +8c until the next one
     f32 spin;                   // +90 degrees
 } AiMachineSphere;
-RE_LAYOUT32(AiMachineSphere, 0x94);
+RE_LAYOUT(AiMachineSphere, 0x94);
+
+// AiMachine.state: alive, or the way it goes.
+enum {
+    MACHINE_ALIVE = 1,
+    MACHINE_SINKS = 2,          // then blows up
+    MACHINE_SPINS_DOWN = 3,
+    MACHINE_STANDS = 4,         // only its effects run
+    MACHINE_SOLID = 5,          // the same; hits are heard and counted
+    MACHINE_BURSTS = 6,         // along its hull
+    MACHINE_EXPLODES = 7,       // one blast
+    MACHINE_BLASTS = 8,         // the satellite's chain of them
+    MACHINE_FALLS_IN_WATER = 9,
+    MACHINE_TUMBLES = 10
+};
 
 // The object's variables (obj->mem), from gsys_malloc.
 typedef struct AiMachine {
@@ -59,7 +73,7 @@ typedef struct AiMachine {
     SND_EMITTER em;             // +08
     u8 emitterOn;               // +50
     u8 unk_51;
-    u8 state;                   // +52 1 alive, above: the ways it goes
+    u8 state;                   // +52 MACHINE_
     u8 animated;                // +53 actor type 0x1b
     u8 moving;                  // +54
     u8 structure;               // +55
@@ -116,7 +130,7 @@ typedef struct AiMachine {
             u8 ended;           // +09
         } blasts;
     } u;
-    u32 effect;                 // +128 handle of an effect of 0x4DEAA0, 0 none
+    u8 ripples[4];              // +128 where the sphere was hit: slots of main/dsphere.c, 0 free
 } AiMachine;                    // 0x12c
 RE_CHECK_LAYOUT32(__builtin_offsetof(AiMachine, radius) == 0x60, "AiMachine");
 RE_CHECK_LAYOUT32(__builtin_offsetof(AiMachine, spans) == 0xa0, "AiMachine");
@@ -137,9 +151,9 @@ enum {
 s32 __fastcall AiMachine_Handler(GameObj* obj, s32 msg, void* data);
 void __fastcall AiMachine_StartSpecial(GameObj* obj, AiMachine* m);
 void __cdecl AiMachine_Nop(void);
-void __fastcall AiMachine_Hit(GameObj* obj, AiMachine* m, void* hit);
+void __fastcall AiMachine_Hit(GameObj* obj, AiMachine* m, DamageMsg* hit);
 void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit);
-void __fastcall AiMachine_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiMachine_Init(GameObj* obj, void* unused, void* param);
 u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u);
 void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds);
 u32 __fastcall AiMachine_Fire(GameObj* obj, s32 burst);

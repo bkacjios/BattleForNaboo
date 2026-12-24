@@ -34,10 +34,10 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
     u8 block[0x30];
     Unk_4E8FD0_CopyPlayer(0, block);    // the copy is not used
     u32 flags = c->unk_120;
-    if ((flags & 0x100000) || (flags & 0x80000))
+    if ((flags & CRAFTST_DYING) || (flags & CRAFTST_EXPLODED))
         return 0;
 
-    if (flags & 0x2000000) {
+    if (flags & CRAFTST_LEAVES_HANGAR) {
         v->speed = g_StartLevel == 0xd ? 15.0f : 20.0f;
         v->body.vel = v->body.frame.fwd;
         long double speed = v->speed;
@@ -50,14 +50,14 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         long double left = (long double)g_HangarTimer - dt;
         g_HangarTimer = hal_Rounded(left);
         if (!(left > 0.0f))
-            c->unk_120 &= 0xfd7fffff;
+            c->unk_120 &= ~(CRAFTST_IN_HANGAR | CRAFTST_LEAVES_HANGAR);
         return 1;
     }
 
-    if (flags & 0x1000000) {
+    if (flags & CRAFTST_CHANGES_CRAFT) {
         u8 choice = Hangar_GetChoice();
         u8 other = choice == 0;
-        if (!Hangar_CraftFits((const u8*)c, other))
+        if (!Hangar_CraftFits(c, other))
             other = choice;
         v->unk_37e = choice;
         v->unk_37d = other;
@@ -76,18 +76,18 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
         v->quat = q;
         Craft_ApplyQuat(v, &m, Craft_QuatLengthSq(v));
         v->body.frame.pos = v->door.frame.pos;
-        c->unk_120 = (c->unk_120 & 0xfeffffff) | 0x2000000;
+        c->unk_120 = (c->unk_120 & ~(u32)CRAFTST_CHANGES_CRAFT) | CRAFTST_LEAVES_HANGAR;
         g_HangarTimer = 10.0f;
         return 1;
     }
 
-    if ((flags & 0x800000) && Players_IsNear(p, n, &v->door.frame.pos)) {
-        c->unk_120 |= 0x1000000;
+    if ((flags & CRAFTST_IN_HANGAR) && Players_IsNear(p, n, &v->door.frame.pos)) {
+        c->unk_120 |= CRAFTST_CHANGES_CRAFT;
         Hangar_Open(v->hangar, v->doorSide, 0);
         return 1;
     }
 
-    if (!(c->unk_120 & 0x800000)) {
+    if (!(c->unk_120 & CRAFTST_IN_HANGAR)) {
         u32 i = 0;
         u32 frame[12];
         u8 which = 0;
@@ -123,13 +123,13 @@ u8 __thiscall Players_UpdateHangar(Players* p, u32 n, f32 dt)
                     x = (long double)at[0] - v->body.frame.pos.x;
         if (!(__builtin_sqrtl(x * x + y * y + z * z) < 80.0f) && !(g_HangarTimer >= 2.0f))
             return 0;
-        c->unk_120 |= 0x800000;
+        c->unk_120 |= CRAFTST_IN_HANGAR;
         __builtin_memcpy(&v->door, frame, sizeof frame);
         v->doorSide = which;
         v->hangar = i;
         Camera_StartFlyby(n, v->id, &v->door);
     }
-    if (c->unk_120 & 0x800000)
+    if (c->unk_120 & CRAFTST_IN_HANGAR)
         Players_Follow(p, n, &v->door.frame.pos, dt);
     return 1;
 }

@@ -37,14 +37,14 @@ static void Ai_AddToCounter(u32 ref, u32 add)
 static s32 AiPath_FindEvent(const AiPathState* m, u32 actorId)
 {
     s32 i = m->event;
-    while (i < m->path->numEvents && m->path->events[i].actorId != actorId)
+    while (i < m->path->numEvents && Path_Events(m->path)[i].actorId != actorId)
         i++;
     return i;
 }
 
 void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
 {
-    AiPathState* m = (AiPathState*)ai->move;
+    AiPathState* m = &ai->move.path;
     AiEventActor* a = (AiEventActor*)L3d_GetById(actorId);
     if (a == NULL)
         return;
@@ -56,13 +56,13 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
         && g_LevelCounters[ref & 0x7f] < a->counterMin)
         return;
     switch (a->type) {
-    case 0x11:
+    case PATHEVENT_FLAGS:
         Ai_ChangeLevelFlag(a->a.u, a->b.u);
         Ai_AddToCounter(a->c.u, a->d.u);
         if (a->e.u != 0)
             (void)Script_Run_43F420((u8*)a + a->e.u, 1, a, ai->actor);
         break;
-    case 0x12: {
+    case PATHEVENT_SPEED: {
         f32 speed;
         if (a->b.u != 0)
             speed = hal_Rounded((long double)a->a.f * m->speed);
@@ -75,21 +75,21 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
         } else {
             s32 i = AiPath_FindEvent(m, a->d.u);
             if (i < m->path->numEvents)
-                AiMove_SetSpeed(ai, 1, speed, m->path->events[i].at);
+                AiMove_SetSpeed(ai, 1, speed, Path_Events(m->path)[i].at);
         }
         break;
     }
-    case 0x13: {
+    case PATHEVENT_TURN: {
         if (a->b.u != 0)
             break;
         m->rotFrom = m->rotTo;
-        u8 flags = m->rotFlags & 0xcf;
+        u8 flags = m->rotFlags & ~(PATHROT_FROM_PATH | PATHROT_TO_PATH);
         m->rotFlags = flags;
         if (a->a.u != 0) {
-            m->rotFlags = flags | 0x20;     // turn back to the path's own orientation
+            m->rotFlags = flags | PATHROT_TO_PATH;     // turn back to the path's own orientation
         } else {
             if (flags == 0)
-                m->rotFlags = 0x10;
+                m->rotFlags = PATHROT_FROM_PATH;
             HalMatrix mtx;
             hal_MtxSetRotX(&mtx, a->euler.x);
             hal_MtxRotateY(&mtx, a->euler.y);
@@ -105,10 +105,10 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
             s32 i = AiPath_FindEvent(m, a->d.u);
             if (i >= m->path->numEvents)
                 return;
-            long double span = (long double)m->path->events[i].at - m->dist;
+            long double span = (long double)Path_Events(m->path)[i].at - m->dist;
             if (span > 0.0f) {
                 m->rotRate = hal_Rounded(span);
-                m->rotT = m->path->events[i].at;
+                m->rotT = Path_Events(m->path)[i].at;
                 flags |= 2;
             } else {
                 m->rotRate = 1e9f;
@@ -116,7 +116,7 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
                 flags &= ~2;
             }
         }
-        m->rotFlags = (flags & ~0x40) | 1;
+        m->rotFlags = (flags & ~PATHROT_HOLD) | PATHROT_ACTIVE;
         break;
     }
     }
@@ -133,7 +133,7 @@ static void AiPath_RotateBy(const HalQuat* q, HalVec3* v)
 // One frame along the path. Always returns 0.
 u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
 {
-    AiPathState* m = (AiPathState*)ai->move;
+    AiPathState* m = &ai->move.path;
     ObjBody* body = (ObjBody*)Obj_GetFrame(ai->objId);
     ObjFrame* frame = &body->frame;
     HalVec3 prev = m->pos;
@@ -160,7 +160,7 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
             m->speed = hal_Rounded(((long double)m->speedTo - m->speedFrom) * t + m->speedFrom);
         }
     }
-    if (m->rotFlags != 0 && !(m->rotFlags & 2))
+    if (m->rotFlags != 0 && !(m->rotFlags & PATHROT_BY_DISTANCE))
         m->rotT = hal_Rounded((long double)dt * m->rotRate + m->rotT);
 
     f32 step = hal_Rounded((long double)dt * m->speed);
@@ -174,14 +174,14 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
             step = hal_Rounded(((long double)AiMove_EaseCurve(stored, m->boostWidth) * m->boostAmount + 1.0f) * step);
     }
     while (!((long double)step + m->dist < m->eventDist)) {
-        AiPath_RunEvent(ai, (u16)m->path->events[m->event].actorId);
+        AiPath_RunEvent(ai, (u16)Path_Events(m->path)[m->event].actorId);
         s32 i = ++m->event;
-        m->eventDist = i < m->path->numEvents ? m->path->events[i].at : 1e6f;
+        m->eventDist = i < m->path->numEvents ? Path_Events(m->path)[i].at : 1e6f;
     }
     long double dist = (long double)step + m->dist;
     m->dist = hal_Rounded(dist);
 
-    if (dist > m->lengths[m->numPoints - 3]) {
+    if (dist > m->spline.knots[m->spline.numPoints - 3]) {
         m->ends++;
         AiPathDef* def = m->path;
         Ai_AddToCounter(def->endCounterRef, def->endCounterAdd);
@@ -194,13 +194,13 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
             return 0;
         }
         AiPathDef* next = m->next;
-        m->dist = hal_Rounded((long double)m->dist - m->lengths[m->numPoints - 3]);
+        m->dist = hal_Rounded((long double)m->dist - m->spline.knots[m->spline.numPoints - 3]);
         m->path = next;
         m->next = NULL;
-        m->numPoints = next->numPoints;
-        m->lengths = next->lengths;
-        m->unk_64 = 0;
-        m->pathSpeed = next->lengths[m->numPoints - 2];
+        m->spline.numPoints = next->numPoints;
+        m->spline.knots = Path_Lengths(next);
+        m->point.segment = 0;
+        m->spline.offset = RE_AT(&Path_Lengths(next)[m->spline.numPoints - 2], u32);
         if (Obj_Get(ai->objId) != NULL) {
             ModelInst* inst = Obj_Get(ai->objId)->inst;
             if (inst != NULL)
@@ -208,32 +208,32 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
         }
         AiPath_AddUser(m->path, ai);
         m->event = 0;
-        m->eventDist = m->path->numEvents != 0 ? m->path->events[0].at : 1e7f;
+        m->eventDist = m->path->numEvents != 0 ? Path_Events(m->path)[0].at : 1e7f;
     }
 
-    Spline_Eval(&m->numPoints, &m->point, m->dist);
+    Spline_Eval(&m->spline, &m->point, m->dist);
     m->pos.x = hal_Rounded((long double)m->point.pos.x + m->path->pos.x);
     m->pos.y = hal_Rounded((long double)m->point.pos.y + m->path->pos.y);
     m->pos.z = hal_Rounded((long double)m->point.pos.z + m->path->pos.z);
 
-    if (!(ai->moveFlags & 0x100)) {
+    if (!(ai->moveFlags & MOVEF_OWN_ORIENTATION)) {
         if (m->rotFlags != 0) {
-            if (m->rotFlags & 0x40) {
+            if (m->rotFlags & PATHROT_HOLD) {
                 Frame_SetQuat(frame, &m->rotTo);
             } else {
-                if (m->rotFlags & 0x10)
+                if (m->rotFlags & PATHROT_FROM_PATH)
                     AiQuat_FromDirUp(&m->rotFrom, &m->point.fwd, &m->point.up);
-                else if (m->rotFlags & 0x20)
+                else if (m->rotFlags & PATHROT_TO_PATH)
                     AiQuat_FromDirUp(&m->rotTo, &m->point.fwd, &m->point.up);
                 long double t = m->rotT;
-                if (m->rotFlags & 2)
+                if (m->rotFlags & PATHROT_BY_DISTANCE)
                     t = (m->rotRate - (t - m->dist)) / m->rotRate;
                 f32 stored = hal_Rounded(t);
                 if (!(t < 1.0f)) {
-                    if (m->rotFlags & 0x20)
+                    if (m->rotFlags & PATHROT_TO_PATH)
                         m->rotFlags = 0;
                     else
-                        m->rotFlags = (m->rotFlags & 0xcf) | 0x40;
+                        m->rotFlags = (m->rotFlags & ~(PATHROT_FROM_PATH | PATHROT_TO_PATH)) | PATHROT_HOLD;
                     Frame_SetQuat(frame, &m->rotTo);
                 } else {
                     HalQuat q;
@@ -328,8 +328,8 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
         height = m->height;
     }
 
-    if (ai->moveFlags & 4) {
-        if (!(ai->moveFlags & 0x10)) {
+    if (ai->moveFlags & MOVEF_FOLLOW_GROUND) {
+        if (!(ai->moveFlags & MOVEF_ALIGN)) {
             frame->pos.y = hal_Rounded((long double)Terrain_Probe(NULL, frame->pos.x, frame->pos.z) - height);
             return 0;
         }

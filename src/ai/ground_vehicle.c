@@ -10,22 +10,18 @@
 #include "main/ground_shadows.h"
 #include "main/light_set.h"
 #include "main/sfx.h"
+#include "main/sfx_bursts.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
 #include "main/frame_step.h"
 
 #define g_HitList           RE_ARRAY(0x005430EC, ObjId)        // [4]
-#define g_VehicleLoops      ((AiLoopSlots*)RE_ADDR(0x00549AF8))
 #define g_VehicleLodDists   RE_ADDR(0x005278D8)
 #define g_VehicleGunSize    ((const HalVec3*)RE_ADDR(0x005278F0))
 #define g_VehicleMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
 RE_FUNC(0x00488D00, x87_ret, __fastcall, Vehicle_GroundHeight, (const HalVec3* pos, u32 room, WorldHit* out));
-RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (void* msg, u32 type));
-RE_FUNC(0x004D9DA0, void, __fastcall, Sfx_Unk_4D9DA0,
-        (const HalVec3* at, u32 kind, f32 a, f32 b, f32 c, f32 d, u32 room, f32 e));
-RE_FUNC(0x004DA270, void, __fastcall, Sfx_Unk_4DA270,
-        (const HalVec3* at, u32 kind, f32 a, f32 b, f32 c, f32 d, u32 room, f32 e));
+RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
 RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
@@ -59,8 +55,8 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
 {
     AiVehicle* v = obj->mem;
     switch (msg & 0xffff) {
-    case 6: {                                       // load
-        u16 type = *(const u16*)data;
+    case MSG_LOAD: {
+        u16 type = *(const u16*)data;       // LevelActor.type
         Actor_LoadCraftModel(type == 9 ? "dsf" : type == 10 ? "dbmbr" : "smg2a");
         return 0;
     }
@@ -90,14 +86,14 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         inst->lodDist = (f32*)g_VehicleLodDists;
         inst->flags |= INSTF_FADE;
         v->emitterOn = 0;
-        AiSys_Create(&v->ai, obj, actor, 0, (void*)AiVehicle_Init, NULL);
+        AiSys_Create(&v->ai, obj, actor, 0, AiVehicle_Init, NULL);
         AiMove_StartFromActor(v->ai, actor);
         Ai_UpdateRoom(v->ai);
         v->emitterOn = 0;
         inst = obj->inst;
         if (inst != NULL)
             Frame_ToMatrix(&inst->nodes[0].node.data->local, obj->frame, v->scale);
-        Unk_4E62F0_Query(obj->inst, v->colour, 0, 0);
+        Unk_4E62F0_Query(obj->inst, v->colour, NULL, NULL);
 
         if (g_HasGround || (g_LevelHasRooms && ((ModelInst*)obj->inst)->unk_0e != 0xffff)) {
             f32 width, length;
@@ -123,14 +119,14 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
             v->shadow = NULL;
         }
         v->callout.set = -1;
-        if (v->kind == AIVEHICLE_SMG2A && Ai_GetMode(v->ai) == 0)
+        if (v->kind == AIVEHICLE_SMG2A && Ai_GetMode(v->ai) == SIDE_FRIEND)
             AiCallout_Init(&v->callout, 0x45);
         return 1;
     }
     case MSG_DESTROY:
         if (v->emitterOn)
             sndRemoveEmitter(&v->em);
-        AiLoopSlots_Stop(g_VehicleLoops, v->loopSlot);
+        AiLoopSlots_Stop(&g_VehicleLoops, v->loopSlot);
         AiCallout_Release(&v->callout);
         if (v->shadow != NULL)
             GroundShadow_Free(v->shadow);
@@ -149,7 +145,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         }
         return 1;
     }
-    case MSG_4: {                                   // draw
+    case MSG_4: {
         ModelView* view = data;
         u8 seen = 0;
         if (Model_DrawFrame(view, obj->inst, obj->frame, v->scale, (f32)((long double)v->scale * 0.65f), 3)) {
@@ -172,24 +168,23 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         }
         return 1;
     }
-    case 5: {                                       // hit
+    case MSG_HIT: {
         if (g_LevelHasRooms)
             return 1;
-        u32* hit = data;
-        const AiHitMsg* m = data;
+        DamageMsg* hit = data;
         Fx_Damage_4D8920(hit, 0);
-        if (v->state == 1) {
-            if (Ai_Damage(v->ai, m)) {
+        if (v->state == VEHICLE_ALIVE) {
+            if (Ai_Damage(v->ai, hit)) {
                 List_Remove(g_HitList[2], obj);
                 List_Remove(g_HitList[1], obj);
                 List_Remove(g_HitList[3], obj);
                 AiVehicle_Wreck(obj, v, hit);
-                v->state = 2;
+                v->state = VEHICLE_DYING;
                 AiMove_Stop(v->ai);
                 v->dying = 0.0f;
                 Sfx_PlayAt(&obj->frame->pos, 0x19);
-            } else if ((u8)v->callout.set != 0xff && m->unk_08 < 0xe && m->unk_08 != 6 && m->sourceId != 0xffff
-                       && (m->sourceId == g_PlayerObjIds[0] || m->sourceId == g_PlayerObjIds[1])) {
+            } else if ((u8)v->callout.set != 0xff && hit->kind < DAMAGE_RAM && hit->kind != 6 && hit->ownerId != 0xffff
+                       && (hit->ownerId == g_PlayerObjIds[0] || hit->ownerId == g_PlayerObjIds[1])) {
                 if (!(Ai_GetHealthPercent(v->ai) >= 50.0f)) {
                     v->callout.unk_08 = 1;
                     if (v->callout.unk_09 == 0)
@@ -198,8 +193,8 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
                 AiCallout_Speak(&v->callout);
             }
         }
-        if (hit[0] != 0xffff)
-            Obj_Delete(hit[0]);
+        if (hit->sourceId != 0xffff)
+            Obj_Delete(hit->sourceId);
         return 1;
     }
     }
@@ -208,14 +203,14 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
 RE_HOOK(0x0045E140, AiVehicle_Handler);
 
 // The effects of the killing hit: the wreck goes on for a while with smoke, or it goes at once in one of three ways.
-void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const u32* hit)
+void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit)
 {
     const HalVec3* pos = &obj->frame->pos;
     u8 keepEffect = 1;
     if (g_HasGround + g_LevelHasRooms != 0) {
         u8 burn = 1;
-        if (hit[0] != 0xffff && hit[1] != 0xffff && g_PlayerObjIds[0] == hit[1]) {
-            const ObjFrame* shot = Obj_GetFrame(hit[0]);
+        if (hit->sourceId != 0xffff && hit->ownerId != 0xffff && g_PlayerObjIds[0] == hit->ownerId) {
+            const ObjFrame* shot = Obj_GetFrame(hit->sourceId);
             if (shot != NULL && !(hal_VecDot(&shot->fwd, &obj->frame->fwd) > -0.9063077f))
                 burn = 0;                           // hit head on
         }
@@ -266,13 +261,13 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const u32* hit)
             u32 room = ((const ModelInst*)obj->inst)->unk_0e;
             f32 b = (f32)((Random_Float() - 0.5f) * 8.0f + 20.0f);
             f32 a = (f32)((Random_Float() - 0.5f) * 0.8f + 0.7f);
-            Sfx_Unk_4DA270(&body.frame.pos, 0, a, b, 2.0f, 0.5f, room, -1.0f);
+            Sfx_SpawnBurstSphereBody(&body, NULL, a, b, 2.0f, 0.5f, room, -1.0f);
         }
         break;
     }
     case 1: {
         Sfx_Unk_4DA8E0(pos, 6, 2.0f, 10, 0.06f, 0.09f);
-        Sfx_Unk_4DA270(pos, 0, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
         HalVec3 up;
         Sfx_RandomUnitVector(&up);
         f32 duration = (f32)(Random_Float() * 0.2f + 0.6f);
@@ -286,8 +281,8 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const u32* hit)
         Sfx_RandomDirFromCamera(NULL, &up, 0.0f, 0x28, 0xf, 1);
         if (keepEffect)
             Sfx_SpawnExplosionFlash(1, pos, &up, c, 1.0f, 7.0f, 0.4f, 1.0f);
-        Sfx_Unk_4D9DA0(pos, 0, 0.3f, 12.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
-        Sfx_Unk_4DA270(pos, 0, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphere(pos, NULL, 0.3f, 12.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
+        Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->unk_0e, -1.0f);
         break;
     }
     }
@@ -295,22 +290,22 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const u32* hit)
 }
 RE_HOOK(0x0045E7B0, AiVehicle_Wreck);
 
-void __fastcall AiVehicle_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiVehicle_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
     AiVehicle* v = obj->mem;
-    v->state = 1;
+    v->state = VEHICLE_ALIVE;
     v->ai->flags |= 0x10;
-    Ai_InitFromActor(v->ai, (AiGunCallback)AiVehicle_FireGun, 0, 300.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(v->ai, AiVehicle_FireGun, 0, 300.0f, 450.0f, 0.0f);
     if (v->kind == AIVEHICLE_DBMBR)
-        AiGun_Setup(&v->ai->guns[1], (AiGunCallback)AiVehicle_FireBomb, 1.0f, 0.0f, 1.0f, 0.0f, 300.0f, 450.0f, 0.0f);
-    switch (Ai_GetMode((AiRec*)(uintptr_t)obj->unk_10)) {
-    case 0:
+        AiGun_Setup(&v->ai->guns[1], AiVehicle_FireBomb, 1.0f, 0.0f, 1.0f, 0.0f, 300.0f, 450.0f, 0.0f);
+    switch (Ai_GetMode(obj->unk_10)) {
+    case SIDE_FRIEND:
         List_Insert(g_ObjLists[4], obj);
         List_Insert(g_HitList[2], obj);
         break;
-    case 1:
+    case SIDE_ENEMY:
         List_Insert(g_ObjLists[1], obj);
         List_Insert(g_HitList[1], obj);
         break;
@@ -350,20 +345,20 @@ u32 __fastcall AiVehicle_FireGun(GameObj* obj, s32 burst)
     ObjId shot;
     // Quirk: the original reads uninitialised stack for a kind above 2; there is none.
     if (homing && cone > 0.0f) {
-        u32 type = ((v->ai->flags & 0x20) | 0x80) >> 5;
+        u32 type = ((v->ai->flags & AIF_ENEMY_SHOTS) | 0x80) >> 5;
         shot = Ai_FireWeapon(v->ai, type, &body.frame, g_VehicleGunSize, 1, 360.0f);
         s.type = 0;
         s.target = Ai_GetTargetId(v->ai);
         s.coneDeg = cone;
         s.turnRate = rate > 0.1f ? rate : 0.1f;
-        msg_SendToList(shot, 8, &s);
+        msg_SendToList(shot, MSG_MODIFY_SHOT, &s);
     } else {
-        u32 type = ((v->ai->flags & 0x20) | 0x40) >> 5;
+        u32 type = ((v->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5;
         shot = Ai_FireWeapon(v->ai, type, &body.frame, g_VehicleGunSize, 1, 300.0f);
     }
     s.type = 1;
     s.unk_1c = 1.6666666f;
-    msg_SendToList(shot, 8, &s);
+    msg_SendToList(shot, MSG_MODIFY_SHOT, &s);
     Sfx_PlayAt(&body.frame.pos, 0x1a);
     return 0;
 }
@@ -380,7 +375,7 @@ u32 __fastcall AiVehicle_FireBomb(GameObj* obj, s32 burst)
     body.vel.x = (f32)((long double)from->frame.fwd.x * 10.0f + from->vel.x);
     body.vel.y = (f32)(((long double)from->frame.fwd.y + 1.0f) * 10.0f + from->vel.y);
     body.vel.z = (f32)((long double)from->frame.fwd.z * 10.0f + from->vel.z);
-    Ai_FireWeapon((AiRec*)(uintptr_t)obj->unk_10, 8, &body.frame, &size, 0, 0.0f);
+    Ai_FireWeapon((AiRec*)obj->unk_10, 8, &body.frame, &size, 0, 0.0f);
     Sfx_PlayAt(&body.frame.pos, 0x57);
     return 0;
 }
@@ -390,7 +385,7 @@ RE_HOOK(0x0045F050, AiVehicle_FireBomb);
 u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u)
 {
     ObjBody* body = &v->ai->body;
-    if (v->state == 1) {
+    if (v->state == VEHICLE_ALIVE) {
         if (!g_LevelHasRooms) {
             Ai_SelectTarget(v->ai, 5, 0, u->seconds);
             if (Ai_TargetInRange2(v->ai, NULL))
@@ -398,7 +393,7 @@ u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u)
         }
         return 1;
     }
-    if (v->state != 2)
+    if (v->state != VEHICLE_DYING)
         return 1;
 
 #ifdef RE_ENHANCEMENTS
@@ -454,7 +449,7 @@ void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* p
         u32 room = Vehicle_Room(obj);
         Sfx_Unk_4DAA00(pos, 3, 3.0f, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xa, 0x3c, room);
         Sfx_SpawnWaterSplash(pos, 0.02f, 0.1f, 1.0f, 10.0f, 1.0f);
-        Sfx_Unk_4D9DA0(pos, 0, 1.0f, 6.0f, 1.0f, 2.0f, Vehicle_Room(obj), 3.0f);
+        Sfx_SpawnBurstSphere(pos, NULL, 1.0f, 6.0f, 1.0f, 2.0f, Vehicle_Room(obj), 3.0f);
         break;
     }
     }
@@ -491,7 +486,7 @@ void __fastcall AiVehicle_Sounds(AiVehicle* v, const ObjBody* body, const FxUpda
     }
 
     if (d2 > v->nearDist2) {
-        AiLoopSlots_Stop(g_VehicleLoops, v->loopSlot);
+        AiLoopSlots_Stop(&g_VehicleLoops, v->loopSlot);
         v->loopSlot = 0xff;
         return;
     }
@@ -504,14 +499,14 @@ void __fastcall AiVehicle_Sounds(AiVehicle* v, const ObjBody* body, const FxUpda
             long double z = (long double)eyeVel->z - body->vel.z;
             if (!(__builtin_sqrtl(z * z + y * y + x * x) >= v->farSound))
                 return;
-            v->loopSlot = AiLoopSlots_Start(g_VehicleLoops, pos, 0x1c);
+            v->loopSlot = AiLoopSlots_Start(&g_VehicleLoops, pos, 0x1c);
             return;
         }
     } else if (v->emitterOn) {
-        AiLoopSlots_Move(g_VehicleLoops, v->loopSlot, pos);
+        AiLoopSlots_Move(&g_VehicleLoops, v->loopSlot, pos);
         return;
     }
-    AiLoopSlots_Stop(g_VehicleLoops, v->loopSlot);
+    AiLoopSlots_Stop(&g_VehicleLoops, v->loopSlot);
     v->loopSlot = 0xff;
 }
 RE_HOOK(0x0045F530, AiVehicle_Sounds);

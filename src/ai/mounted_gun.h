@@ -17,13 +17,16 @@ typedef struct AiGunActor {
     f32 maxYaw;                 // +b0 of the quad, degrees to both sides
     f32 maxPitch;               // +b4
 } AiGunActor;
-RE_LAYOUT32(AiGunActor, 0xb8);
+RE_LAYOUT(AiGunActor, 0xb8);
+
+// AiMountedGun.state.
+enum { GUN_LOOKING = 1, GUN_ALIVE = 2, GUN_DYING = 3, GUN_WRECK = 4 };
 
 // The object's variables (obj->mem).
 typedef struct AiMountedGun {
     const AiGunActor* actor;    // +00
     AiRec* ai;                  // +04
-    u8 state;                   // +08 1 looking, 2 alive, 3 dying, 4 wreck
+    u8 state;                   // +08 GUN_
     u8 kind;                    // +09 AIGUN_
     u8 blasts;                  // +0a explosions left while dying
     u8 fixed;                   // +0b the missile kinds: one "Turret" node turned both ways
@@ -51,9 +54,9 @@ RE_CHECK_LAYOUT32(sizeof(AiMountedGun) == 0xa4, "AiMountedGun");
 enum { AIGUN_LASER = 0, AIGUN_LASER_W = 1, AIGUN_MISSILE = 2, AIGUN_MISSILE_W = 3, AIGUN_QUAD = 4 };
 
 u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data);
-void __fastcall AiGunMount_DamageEffect(const u8* hit);
+void __fastcall AiGunMount_DamageEffect(const DamageMsg* hit);
 void __fastcall AiGunMount_Smoke(const GameObj* obj, const AiMountedGun* g);
-void __fastcall AiGunMount_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiGunMount_Init(GameObj* obj, void* unused, void* param);
 u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst);
 u8 __fastcall AiGunMount_Update(AiMountedGun* g, GameObj* obj, const FxUpdate* u);
 void __thiscall AiGunMount_Look(AiMountedGun* g, f32 dt);

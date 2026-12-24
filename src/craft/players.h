@@ -4,6 +4,7 @@
 #include "hal/hal.h"
 #include "main/object.h"
 #include "craft/craft_vars.h"
+#include "weapons/shot.h"
 #include "world/move.h"
 
 // Handling of a craft. Which fields are which is not known yet, only their types.
@@ -65,10 +66,48 @@ typedef struct Players {
     const struct CraftPoint* saved[2]; /* +0x1a0 where the players restart, NULL = the level's start */
     CraftVars* craft[2];        /* +0x1a8 */
     u32 objId[2];               /* +0x1b0 0xffff = none */
-    u32 unk_1b8[2];             /* the lives left */
+    s32 unk_1b8[2];             /* the lives left */
 } Players;                      /* 0x1c0 */
 RE_LAYOUT32(Players, 0x1c0);
+RE_VAR(0x0054C558, Players, g_Players);
+RE_VAR(0x0054C778, CraftVars [2], g_CraftRecords);
 
+// Bits of Players.unk_13c, and the index of the upgrade's factor in unk_140.
+enum {
+    UPGRADE_BLASTERS         = 0,   // damage
+    UPGRADE_SHIELD           = 1,
+    UPGRADE_MISSILES         = 2,
+    UPGRADE_TORPEDOES        = 3,
+    UPGRADE_BOMBS            = 4,
+    UPGRADE_SEEKER_MISSILES  = 6,
+    UPGRADE_SEEKER_TORPEDOES = 7,
+    UPGRADE_SEEKER_CLUSTER   = 8,
+    UPGRADE_RELOAD           = 9    // time between the shots
+};
+
+// The upgrades that the player has found (0x543082), in the order of Rogue Squadron's.
+enum {
+    TECH_ADV_BLASTERS     = 0x1,
+    TECH_ADV_MISSILES     = 0x2,
+    TECH_SEEKER_MISSILES  = 0x4,
+    TECH_ADV_TORPEDOES    = 0x8,
+    TECH_SEEKER_TORPEDOES = 0x10,
+    TECH_SEEKER_CLUSTER   = 0x20,
+    TECH_ADV_BOMBS        = 0x40,
+    TECH_ADV_SHIELD       = 0x80,
+    TECH_FAST_RELOAD      = 0x100
+};
+
+#define g_PlayerCraft       g_Players.craft         // [2]
+#define g_GameConfig        g_Players.craft[0]
+#define g_PlayerObjIds      g_Players.objId         // [2]
+#define g_PlayerLives       g_Players.unk_1b8[0]
+
+void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
+void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj);
+void __thiscall Players_Draw(Players* p, u32 n, ModelView* view);
+void __thiscall Players_Damage(Players* p, u32 n, DamageMsg* msg);
+void __fastcall Craft_FreeVars(u32 unused, u32 unused2, CraftObj* v);
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
 x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);
 x87_ret __fastcall Players_GetExtent(u32 n);

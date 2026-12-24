@@ -28,7 +28,7 @@ typedef struct AiBdroidActor {
     u32 kneeling;               // +b8 a kneeling one
     AiWeaponDef weapon;         // +bc
 } AiBdroidActor;
-RE_LAYOUT32(AiBdroidActor, 0xe4);
+RE_LAYOUT(AiBdroidActor, 0xe4);
 
 // The object's variables (obj->mem).
 typedef struct AiBdroid {

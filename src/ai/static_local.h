@@ -48,7 +48,7 @@ RE_VAR(0x0054999C, u16*, g_RoomLists);   // per room the offset of its list, 0xf
 #define g_CellRow1          RE_GLOBAL(0x005499A0, s32)
 #define g_CellRow           RE_GLOBAL(0x005493AC, s32)
 
-#define g_Map               RE_GLOBAL(0x00543120, GroundMap*)
+RE_VAR(0x00543120, GroundMap*, g_Map);
 RE_VAR(0x00543124, u16*, g_CellLists);
 #define g_MapScaleX         RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ         RE_GLOBAL(0x00543130, f32)

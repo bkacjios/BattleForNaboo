@@ -13,14 +13,17 @@ typedef struct AiTankActor {
     AiPathBlock path;           // +80
     AiWeaponDef weapon;         // +a8
 } AiTankActor;
-RE_LAYOUT32(AiTankActor, 0xd0);
+RE_LAYOUT(AiTankActor, 0xd0);
+
+// AiTank.state.
+enum { TANK_LOOKING = 1, TANK_ALIVE = 2, TANK_FALLING = 3, TANK_ON_GROUND = 4 };
 
 typedef struct AiTank {
     const LevelActor* actor;    // +00
     AiRec* ai;                  // +04
     SND_EMITTER em;             // +08
     u8 emitterOn;               // +50
-    u8 state;                   // +51 1 looking, 2 alive, 3 falling, 4 on the ground
+    u8 state;                   // +51 TANK_
     u8 unk_52[2];
     u8 barrel;                  // +54 counts the shots, its low bit the barrel
     u8 unk_55[3];
@@ -37,7 +40,7 @@ RE_CHECK_LAYOUT32(__builtin_offsetof(AiTank, emitterOn) == 0x50, "AiTank");
 RE_CHECK_LAYOUT32(sizeof(AiTank) == 0x80, "AiTank");
 
 u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data);
-void __fastcall AiTank_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiTank_Init(GameObj* obj, void* unused, void* param);
 u32 __fastcall AiTank_Fire(GameObj* obj, s32 burst);
 u8 __fastcall AiTank_Update(AiTank* t, GameObj* obj, const f32* seconds);
 void __thiscall AiTank_Look(AiTank* t, f32 dt);

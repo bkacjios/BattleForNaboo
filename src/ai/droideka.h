@@ -29,7 +29,7 @@ typedef struct AiDroidekaActor {
     u16 unk_ae;
     AiWeaponDef weapon;         // +b0
 } AiDroidekaActor;
-RE_LAYOUT32(AiDroidekaActor, 0xd8);
+RE_LAYOUT(AiDroidekaActor, 0xd8);
 
 // The object's variables (obj->mem).
 typedef struct AiDroideka {
@@ -82,7 +82,7 @@ RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, turn) == 0xb4, "AiDroideka");
 RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, shadow) == 0xd0, "AiDroideka");
 
 u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data);
-void __fastcall AiDroideka_DamageEffect(GameObj* obj, const u8* hit);
+void __fastcall AiDroideka_DamageEffect(GameObj* obj, const DamageMsg* hit);
 void __fastcall AiDroideka_CallOthers(AiDroideka* d, u32 sourceId);
 void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state);
 void __fastcall AiDroideka_Blast(GameObj* obj, const HalVec3* pos, f32 radius);

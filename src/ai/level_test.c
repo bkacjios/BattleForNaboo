@@ -12,7 +12,6 @@
 
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_TestAnimFrame     RE_GLOBAL(0x00549390, f32)
@@ -73,10 +72,10 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Model_FreeInst(cube->inst);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         cube->body.vel.y += 1.0f;
         const f32* dt = data;
-        Body_MoveColliding((void*)(uintptr_t)obj->id, cube->inst, &cube->body, *dt, 1.8f);
+        Body_MoveColliding(obj->id, cube->inst, &cube->body, *dt, 1.8f);
         if (!(g_TestAnimStarted & 1)) {
             g_TestAnimStarted |= 1;
             g_TestAnimFrame = hal_Rounded(Anim_Get20(cube->inst));
@@ -91,7 +90,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
             g_TestAnimFrame = hal_Rounded(Anim_Get20(cube->inst));
         break;
     }
-    case 5:
+    case MSG_HIT:
         cube->body.vel = ((const DamageMsg*)data)->force;
         cube->body.vel.x *= 0.2f;
         cube->body.vel.y *= 0.2f;

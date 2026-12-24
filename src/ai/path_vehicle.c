@@ -17,23 +17,27 @@
 
 #define g_InCutscene            RE_GLOBAL(0x005430FC, u8)
 #define g_StartCraft            RE_ARRAY(0x005216BC, u8)            // [level]
-#define g_PathVehicleNames      RE_ARRAY(0x00527CB0, const char*)   // by kind
+#define g_PathVehicleNames      RE_ARRAY(0x00527CB0, u32)           // by kind: const char*
 #define g_PathVehicleShadows    RE_ARRAY(0x00527CE0, PathVehicleShadow)
 #define g_PathVehicleLoop       RE_ARRAY(0x0051AFD8, u32)           // engine sound by kind
 #define g_PathVehicleShot       RE_ARRAY(0x0051B004, u32)           // fire sound by kind
 #define g_MachineJetName        RE_ARRAY(0x005278C8, char)          // "wkX"
-#define g_PathVehicleLoops      ((AiLoopSlots*)RE_ADDR(0x00549AF8))
 #define g_CalloutTime           RE_GLOBAL(0x00549E20, f32)
 #define g_CalloutGap            RE_GLOBAL(0x0051AFD4, f32)
+
+static inline const char* PathVehicle_Name(u32 kind)
+{
+    return (const char*)RE_IMAGE_PTR(g_PathVehicleNames[kind]);
+}
 
 u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiPathVehicle* v = obj->mem;
     switch (msg) {
-    case 6:
-        Actor_LoadCraftModel(g_PathVehicleNames[((const AiPathVehicleActor*)data)->kind]);
+    case MSG_LOAD:
+        Actor_LoadCraftModel(PathVehicle_Name(((const AiPathVehicleActor*)data)->kind));
         return 0;
-    case 1: {
+    case MSG_CREATE: {
         AiPathVehicleActor* actor = data;
         long double d = Sfx_GetDistanceUnit() * 50.0f;
         v->nearDist2 = (f32)(d * d);
@@ -42,11 +46,11 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         v->actor = &actor->head;
         v->kind = actor->kind;
         if (g_InCutscene) {
-            Actor_LoadCraftModel(g_PathVehicleNames[actor->kind]);
+            Actor_LoadCraftModel(PathVehicle_Name(actor->kind));
             if (actor->kind == PATHVEHICLE_BSTAP)
                 actor->path.height = g_StartCraft[g_StartLevel] == 1 ? 0.35f : 0.6f;
         }
-        obj->inst = Model_CreateInst(g_PathVehicleNames[actor->kind], NULL);
+        obj->inst = Model_CreateInst(PathVehicle_Name(actor->kind), NULL);
         ModelInst* inst = obj->inst;
         if (g_HasGround)
             inst->flags |= INSTF_FADE;
@@ -62,13 +66,13 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         v->emitterOn = 0;
         Model_CountLocators(obj->inst, "gn1", &v->group[0]);
         Model_CountLocators(obj->inst, "gn2", &v->group[1]);
-        AiSys_Create(&v->ai, obj, &actor->head, 0, (void*)AiPathVehicle_Init, NULL);
+        AiSys_Create(&v->ai, obj, &actor->head, 0, AiPathVehicle_Init, NULL);
         switch (actor->kind) {
         case PATHVEHICLE_BSTAP: case PATHVEHICLE_TFWC: case PATHVEHICLE_AAT: case PATHVEHICLE_SINF2:
-            v->ai->flags |= AIF_UNK_20;
+            v->ai->flags |= AIF_ENEMY_SHOTS;
             break;
         default:
-            v->ai->flags &= ~(u32)AIF_UNK_20;
+            v->ai->flags &= ~(u32)AIF_ENEMY_SHOTS;
             break;
         }
         v->moving = AiMove_StartFromActor(v->ai, &actor->head) != 0;
@@ -79,7 +83,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         Ai_UpdateRoom(v->ai);
         ModelInst* placed = obj->inst;
         Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, v->scale);
-        Unk_4E62F0_Query(obj->inst, v->colour, (u32)(uintptr_t)&v->ai->body, (u32)(uintptr_t)v->ai->actor);
+        Unk_4E62F0_Query(obj->inst, v->colour, &v->ai->body, v->ai->actor);
         const PathVehicleShadow* kind = &g_PathVehicleShadows[actor->kind];
         v->shadow = NULL;
         if (__builtin_islessgreater(kind->fadeHeight, 0.0f)
@@ -102,9 +106,9 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         AiCallout_Init(&v->callout, (s32)actor->kind);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         AiPathVehicle_Nop();
-        AiLoopSlots_Stop(g_PathVehicleLoops, v->loopSlot);
+        AiLoopSlots_Stop(&g_VehicleLoops, v->loopSlot);
         AiCallout_Release(&v->callout);
         if (v->shadow != NULL)
             GroundShadow_Free(v->shadow);
@@ -113,7 +117,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Remove(&v->ai);
         Model_FreeInst(obj->inst);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         const FxUpdate* u = data;
         AiMove_Update(v->ai, u->seconds);
         if (AiPathVehicle_Update(v, u) && Ai_CheckDespawn(v->ai))
@@ -122,7 +126,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4: {
+    case MSG_4: {
         u8 drawn;
         if (v->frameDist > 0.0f) {
             drawn = Model_DrawFrame(data, obj->inst, obj->frame, v->scale,
@@ -157,14 +161,14 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 5: {
+    case MSG_HIT: {
         if (g_LevelHasRooms && ((const ModelInst*)obj->inst)->unk_0e == 0xffff)
             break;
         AiPathVehicle_DamageEffect(data);
-        if (v->state != 1)
+        if (v->state != PATHV_ALIVE)
             break;
         if (Ai_Damage(v->ai, data)) {
-            v->state = 2;
+            v->state = PATHV_GOES_DOWN;
             v->wreckTime = 5.0f;
             AiMove_Stop(v->ai);
             Sfx_PlayAt(&v->ai->body.frame.pos, 0x85);
@@ -248,7 +252,7 @@ void __fastcall AiPathVehicle_Jets(GameObj* obj, AiPathVehicle* v, f32 seconds)
 }
 RE_HOOK(0x0046E050, AiPathVehicle_Jets);
 
-void __fastcall AiPathVehicle_DamageEffect(const u8* damage)
+void __fastcall AiPathVehicle_DamageEffect(const DamageMsg* damage)
 {
     Sfx_DamageEffect(damage, 0);
 }
@@ -315,15 +319,15 @@ void __fastcall AiPathVehicle_Wreck(GameObj* obj, AiPathVehicle* v)
 RE_HOOK(0x0046E270, AiPathVehicle_Wreck);
 
 // Set up by AiSys_Create.
-void __fastcall AiPathVehicle_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiPathVehicle_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
     AiPathVehicle* v = obj->mem;
-    ((AiRec*)(uintptr_t)obj->unk_10)->flags |= AIF_UNK_10;
-    Ai_InitFromActor((AiRec*)(uintptr_t)obj->unk_10, (AiGunCallback)AiPathVehicle_Fire, 0, 400.0f, 450.0f, 0.0f);
+    ((AiRec*)obj->unk_10)->flags |= AIF_DODGES;
+    Ai_InitFromActor(obj->unk_10, AiPathVehicle_Fire, 0, 400.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
-    v->state = 1;
+    v->state = PATHV_ALIVE;
 }
 RE_HOOK(0x0046E5C0, AiPathVehicle_Init);
 
@@ -374,7 +378,7 @@ u32 __fastcall AiPathVehicle_Fire(GameObj* obj, s32 burst)
     Ai_Wobble(v->ai, &muzzle.frame, 0);
     f32 clear;
     if (Ai_CheckLineOfFire(v->ai, &muzzle.frame, 0, &clear)) {
-        Ai_FireWeapon(v->ai, ((v->ai->flags & 0x20) | 0x40) >> 5, &muzzle.frame, &size, 1, speed);
+        Ai_FireWeapon(v->ai, ((v->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, &muzzle.frame, &size, 1, speed);
         Sfx_PlayAt(&v->ai->body.frame.pos, g_PathVehicleShot[v->kind]);
     }
     return 0;
@@ -385,9 +389,9 @@ RE_HOOK(0x0046E690, AiPathVehicle_Fire);
 u8 __fastcall AiPathVehicle_Update(AiPathVehicle* v, const FxUpdate* u)
 {
     switch (v->state) {
-    case 2:
+    case PATHV_GOES_DOWN:
         return !AiPathVehicle_GoDown(Obj_Get(v->ai->objId), v, u->seconds);
-    case 1:
+    case PATHV_ALIVE:
         if (g_LevelHasRooms && ((const ModelInst*)Obj_Get(v->ai->objId)->inst)->unk_0e == 0xffff)
             break;
         Ai_SelectTarget(v->ai, 5, 0, u->seconds);
@@ -570,15 +574,15 @@ void __fastcall AiPathVehicle_Sounds(AiPathVehicle* v, const ObjBody* body, cons
                 if (!(__builtin_sqrtl(z * z + y * y + x * x) >= v->passSpeed))
                     return;
                 u32 sound = 0x5a + (((s16)Random_Next() & 7) != 0);
-                v->loopSlot = AiLoopSlots_Start(g_PathVehicleLoops, &body->frame.pos, sound);
+                v->loopSlot = AiLoopSlots_Start(&g_VehicleLoops, &body->frame.pos, sound);
                 return;
             }
         } else if (v->emitterOn) {
-            AiLoopSlots_Move(g_PathVehicleLoops, v->loopSlot, &body->frame.pos);
+            AiLoopSlots_Move(&g_VehicleLoops, v->loopSlot, &body->frame.pos);
             return;
         }
     }
-    AiLoopSlots_Stop(g_PathVehicleLoops, v->loopSlot);
+    AiLoopSlots_Stop(&g_VehicleLoops, v->loopSlot);
     v->loopSlot = 0xff;
 }
 RE_HOOK(0x0046F190, AiPathVehicle_Sounds);

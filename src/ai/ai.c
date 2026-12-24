@@ -5,6 +5,8 @@
 #include "ai/ai_move.h"
 #include "main/frame_step.h"
 
+RE_VAR_DEF(0x005483D0, 0x180, AiScriptCall [32], g_AiScripts);
+
 // Queues a script call for Ai_RunScripts. 0 when the queue is full.
 u8 __fastcall Ai_QueueScript(const void* script, u8 flag, void* zone)
 {
@@ -39,7 +41,7 @@ RE_HOOK(0x00441820, Ai_ClearScripts);
 // Returns the new count.
 s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32 count)
 {
-    if (actor->type != 0x1a) {
+    if (actor->type != ACTORTYPE_GROUP) {
         out[count] = actor;
         return count + 1;
     }
@@ -48,7 +50,7 @@ s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32
         if (ids[i] == 0)
             continue;
         LevelActor* a = g_Level->byId[ids[i] - 1];
-        if (a->type == 0x1a) {
+        if (a->type == ACTORTYPE_GROUP) {
             if (++g_AiGroupDepth < 5)
                 count = Ai_CollectGroup(out, max, a, count);
             g_AiGroupDepth--;
@@ -97,15 +99,15 @@ x87_ret __fastcall Ai_GetHealthPercent(AiRec* ai)
 RE_HOOK(0x004419B0, Ai_GetHealthPercent);
 
 // A hit on the object. Returns 1 when it is destroyed.
-u8 __fastcall Ai_Damage(AiRec* ai, const AiHitMsg* msg)
+u8 __fastcall Ai_Damage(AiRec* ai, const DamageMsg* msg)
 {
     if (Ai_SubHealth(ai, msg->damage) <= 0) {
         Ai_Destroyed(ai);
-        if (msg->sourceId == g_PlayerObjIds[0] && Ai_GetMode(ai) == 1)
+        if (msg->ownerId == g_PlayerObjIds[0] && Ai_GetMode(ai) == SIDE_ENEMY)
             *(u16*)&g_PlayerShots[2] += 1;
         return 1;
     }
-    if ((ai->flags & AIF_UNK_10) && ai->alert != 0 && ai->moveMode == 1) {
+    if ((ai->flags & AIF_DODGES) && ai->alert != 0 && ai->moveMode == AIMOVE_PATH) {
         AiMove_Hit(ai, msg);
         return 0;
     }
@@ -340,30 +342,30 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             idleOnly = 1;
             // fall through
         case 2:
-            lists[0] = ai->mode == 1 ? 6 : 3;
+            lists[0] = ai->mode == SIDE_ENEMY ? 6 : 3;
             break;
         case 9:
             noPlayerRoll = 1;
             idleOnly = 1;
             // fall through
         case 3:
-            lists[0] = ai->mode == 1 ? 4 : 1;
+            lists[0] = ai->mode == SIDE_ENEMY ? 4 : 1;
             break;
         case 10:
             noPlayerRoll = 1;
             idleOnly = 1;
             // fall through
         case 4:
-            lists[0] = ai->mode == 1 ? 5 : 2;
+            lists[0] = ai->mode == SIDE_ENEMY ? 5 : 2;
             break;
         case 6:
-            lists[0] = ai->mode != 1 ? 16 : 15;
+            lists[0] = ai->mode != SIDE_ENEMY ? 16 : 15;
             break;
         case 5:
-            if (ai->mode == 1) {
+            if (ai->mode == SIDE_ENEMY) {
                 lists[0] = 15; lists[1] = 4; lists[2] = 6; lists[3] = 5;
                 count = 4;
-            } else if (ai->mode == 0) {
+            } else if (ai->mode == SIDE_FRIEND) {
                 lists[0] = 16; lists[1] = 1; lists[2] = 3; lists[3] = 2;
                 count = 4;
             } else {
@@ -387,7 +389,7 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             for (s32 i = 0; i < count; i++) {
                 u32 it;
                 for (ObjId id = List_First(g_ObjLists[lists[i]], &it); id != NODE_NIL; id = List_Next(&it)) {
-                    if (idleOnly && Obj_GetAiMode(id) != 0)
+                    if (idleOnly && Obj_GetAiMode(id) != SIDE_FRIEND)
                         continue;
                     if (Obj_Get(id)->flags & 0x40)
                         continue;
@@ -407,7 +409,7 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
         cls2 = 0;
     }
 
-    if (!noPlayerRoll && ai->mode == 1) {
+    if (!noPlayerRoll && ai->mode == SIDE_ENEMY) {
         bool roll = best == NODE_NIL;
         if (!roll)
             roll = (s16)Random_Next() % 100 < g_AiPlayerPickChance[g_AiSkill];
@@ -624,7 +626,7 @@ void __fastcall AiGun_Setup(AiGun* gun, AiGunCallback callback, f32 period, f32 
     gun->shots = (s16)(s32)shots;
     if (gun->shots == 0)
         gun->shots = 1;
-    gun->callback = (void*)callback;
+    gun->callback = callback;
     gun->variance = variance;
     gun->timer = 0.0f;
     gun->armed = 1;
@@ -667,7 +669,7 @@ void __fastcall AiGun_Update(AiRec* ai, AiGun* gun, f32 dt, u32 unused)
         gun->delay = 0.0f;
         gun->burst++;
         s32 burst = gun->burst;
-        if (((AiGunCallback)gun->callback)(Obj_Get(ai->objId), burst) != 0)
+        if (gun->callback(Obj_Get(ai->objId), burst) != 0)
             gun->callback = NULL;
         return;
     }
@@ -682,7 +684,7 @@ void __fastcall AiGun_Update(AiRec* ai, AiGun* gun, f32 dt, u32 unused)
     }
     gun->delay = 0.0f;
     gun->burst = 0;
-    if (((AiGunCallback)gun->callback)(Obj_Get(ai->objId), 0) != 0)
+    if (gun->callback(Obj_Get(ai->objId), 0) != 0)
         gun->callback = NULL;
     gun->shot++;
     if (gun->shot >= gun->shots) {
@@ -941,7 +943,7 @@ RE_HOOK(0x004438C0, Ai_FindBestTarget);
 s32 __fastcall Obj_GetAiMode(ObjId id)
 {
     GameObj* obj = Obj_Get(id);
-    const AiRec* ai = (const AiRec*)(uintptr_t)obj->unk_10;
+    const AiRec* ai = obj->unk_10;
     if (ai != NULL)
         return (s16)ai->mode;
     return 3 - ((obj->flags >> 9) & 3);
@@ -950,7 +952,7 @@ RE_HOOK(0x00443B40, Obj_GetAiMode);
 
 // May gun `which` (0, 1 or an AiGun*) fire along the ray? Stores the range in the gun. Looks at the objects of list 17:
 // the first one that is not this object decides by its AI mode.
-u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32* out)
+u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, uintptr_t which, f32* out)
 {
     f32 range;
     if (which == 0)
@@ -958,7 +960,7 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32*
     else if (which == 1)
         range = ai->guns[1].range;
     else
-        range = ((const AiGun*)(uintptr_t)which)->range;
+        range = ((const AiGun*)which)->range;
 
     AiRayQuery q;
     q.range = range;
@@ -971,7 +973,7 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32*
     } else if (out != NULL) {
         *out = 0.0f;
     }
-    AiGun* gun = which == 0 ? &ai->guns[0] : which == 1 ? &ai->guns[1] : (AiGun*)(uintptr_t)which;
+    AiGun* gun = which == 0 ? &ai->guns[0] : which == 1 ? &ai->guns[1] : (AiGun*)which;
     gun->fireRange = q.range;
     gun->blocked = blocked;
     if (n == 0)
@@ -981,17 +983,17 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32*
         if (q.ids[i] == ai->objId)
             continue;
         s32 mode = Obj_GetAiMode(q.ids[i]);
-        if (ai->mode != 1)
-            return mode == 1;
+        if (ai->mode != SIDE_ENEMY)
+            return mode == SIDE_ENEMY;
         if (!ai->target.idleOnly)
-            return mode != 1;
-        return mode == 0;
+            return mode != SIDE_ENEMY;
+        return mode == SIDE_FRIEND;
     }
     return 1;
 }
 RE_HOOK(0x00443B80, Ai_CheckLineOfFire);
 
-u8 __fastcall Ai_CheckLineOfFireAhead(AiRec* ai, const ObjBody* from, f32 dist, s32 which, f32* out)
+u8 __fastcall Ai_CheckLineOfFireAhead(AiRec* ai, const ObjBody* from, f32 dist, uintptr_t which, f32* out)
 {
     ObjBody b;
     hal_MemCopy(&b, from, sizeof(ObjBody));

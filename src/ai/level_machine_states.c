@@ -13,7 +13,6 @@
 #include "main/sfx.h"
 #include "main/sfx_emitters.h"
 #include "sound/sound.h"
-#include "sound/sound.h"
 #include "weapons/explosions.h"
 
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
@@ -28,18 +27,6 @@
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
          f32 life5, u32 e, u32 f, u32 g));
-
-// What the glowing streaks of a convoy wheel are made from (0x4DA3A0).
-typedef struct MachineSparks {
-    const HalVec3* pos;         // +00
-    u32 owner;                  // +04
-    u32 color;                  // +08
-    f32 unk_0c, unk_10, unk_14, unk_18, unk_1c;
-    s32 count;                  // +20
-    f32 unk_24;
-    u32 unk_28, unk_2c;
-    f32 unk_30;
-} MachineSparks;                // 0x34
 
 static inline u32 Machine_Bits(f32 f)
 {
@@ -76,17 +63,17 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
     HalVec3* axis = &m->u.spin.axis;
 
     switch (m->state) {
-    case 1:
+    case MACHINE_ALIVE:
         Ai_SelectTarget(m->ai, 5, 0, u->seconds);
         if (Ai_TargetInRange2(m->ai, NULL))
             Ai_UpdateGun(m->ai, 0, u->seconds, 0);
         AiMachine_Effects(obj, m, u->seconds);
         return 1;
-    case 4:
-    case 5:
+    case MACHINE_STANDS:
+    case MACHINE_SOLID:
         AiMachine_Effects(obj, m, u->seconds);
         return 1;
-    case 3: {                                       // spins down until it hits the ground
+    case MACHINE_SPINS_DOWN: {    // spins down until it hits the ground
         f32* spun = &m->u.spin.spun;
         f32* dust = &m->u.spin.dust;
         if (!(*spun >= 30.0f)) {
@@ -116,7 +103,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         }
         return 1;
     }
-    case 2: {                                       // sinks, then blows up
+    case MACHINE_SINKS: {    // sinks, then blows up
         pos->x = (f32)((long double)body->vel.x * u->seconds + pos->x);
         pos->z = (f32)((long double)body->vel.z * u->seconds + pos->z);
         pos->y = (f32)((long double)u->seconds * 20.0f + pos->y);
@@ -137,7 +124,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
             Sfx_PlayAt((const HalVec3*)(const void*)sphere, g_MachineDeathSound[m->cls]);
         return 0;
     }
-    case 6: {                                       // bursts along its hull
+    case MACHINE_BURSTS: {    // bursts along its hull
         long double left = (long double)m->u.seconds - u->seconds;
         m->u.seconds = (f32)left;
         if (left >= 0.0f)
@@ -185,7 +172,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         }
         return 1;
     }
-    case 7: {                                       // one blast and gone
+    case MACHINE_EXPLODES: {    // one blast and gone
         long double left = (long double)m->u.seconds - u->seconds;
         m->u.seconds = (f32)left;
         if (left > 0.0f)
@@ -199,7 +186,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         Obj_Delete(obj->id);
         return 1;
     }
-    case 8: {                                       // a satellite's chain of blasts
+    case MACHINE_BLASTS: {    // a satellite's chain of blasts
         f32* age = &m->u.blasts.age;
         *age = (f32)((long double)*age + u->seconds);
         long double left = (long double)m->u.seconds - u->seconds;
@@ -233,9 +220,9 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
             }
             if (kind == 1) {
                 f32 size = (f32)((long double)Random_Float() * 0.05f + 0.1f);
-                Explosion_SpawnPair(&at, 0, 0.05f, size);
+                Explosion_SpawnPair(&at, NULL, 0.05f, size);
             } else if (kind == 2) {
-                Explosion_SpawnDouble(&at, 0, 0.03f);
+                Explosion_SpawnDouble(&at, NULL, 0.03f);
             } else {
                 f32 a = (f32)((long double)Random_Float() * 0.4f);
                 f32 size = (f32)((long double)Random_Float() * 0.2f + 0.1f);
@@ -264,7 +251,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         Machine_Sound3d(pos, 3);
         return 1;
     }
-    case 9: {                                       // falls into the water
+    case MACHINE_FALLS_IN_WATER: {    // falls into the water
         body->vel.y = (f32)((long double)u->seconds * 30.0f + body->vel.y);
         Obj_MoveByVelocity(obj, 0, u->seconds);
         long double scale = (long double)m->scale - (long double)u->seconds * 10.0f;
@@ -289,7 +276,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         Frame_Orthonormalize(&body->frame);
         return 1;
     }
-    case 10: {                                      // tumbles away
+    case MACHINE_TUMBLES: {    // tumbles away
         body->vel.y = (f32)((long double)u->seconds * 30.0f + body->vel.y);
         Obj_MoveByVelocity(obj, 0, u->seconds);
         Frame_Rotate(&body->frame, axis, (f32)((long double)u->seconds * 400.0f), 0);
@@ -391,38 +378,39 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         f32 s = (f32)part;
         if (part > 1.0f)
             s = 1.0f;
-        HalVec3 at;
-        ModelNode_Point(&at, m->u.convoy.wheel, m->u.convoy.wheelDef);
         ObjBody body;
         hal_MemCopy(&body, obj->frame, sizeof body);
+        HalVec3* at = &body.frame.pos;
+        ModelNode_Point(at, m->u.convoy.wheel, m->u.convoy.wheelDef);
         HalVec3 side;
         hal_VecCross(&side, &body.frame.up, &body.frame.fwd);
         long double r = (long double)Random_Float() - 0.5f;
-        MachineSparks k;
-        k.pos = &at;
+        QupaDef k;
+        k.body = &body;
         k.owner = obj->id;
-        k.color = g_GlowColor2;
-        at.x = (f32)((long double)side.x * r + at.x);
-        at.y = (f32)((long double)side.y * r + at.y);
-        long double z = (long double)side.z * r + at.z;
-        at.x = (f32)((long double)body.frame.up.x * 0.8f + at.x);
-        at.y = (f32)((long double)body.frame.up.y * 0.8f + at.y);
+        memcpy(k.color, &g_GlowColor2, sizeof k.color);
+        at->x = (f32)((long double)side.x * r + at->x);
+        at->y = (f32)((long double)side.y * r + at->y);
+        long double z = (long double)side.z * r + at->z;
+        at->x = (f32)((long double)body.frame.up.x * 0.8f + at->x);
+        at->y = (f32)((long double)body.frame.up.y * 0.8f + at->y);
         z = (long double)body.frame.up.z * 0.8f + z;
-        at.x = (f32)((long double)body.frame.fwd.x * 1.6f + at.x);
-        at.y = (f32)((long double)body.frame.fwd.y * 1.6f + at.y);
-        at.z = (f32)((long double)body.frame.fwd.z * 1.6f + z);
-        k.unk_0c = (f32)((long double)s * 0.8f + 0.1f);
-        k.unk_10 = (f32)((long double)s * 6.0f + 14.0f);
-        k.unk_14 = 2.0f;
-        k.unk_18 = (f32)((s > 0.6f ? (long double)s * 0.02f : 0.0L) + 0.05f);
-        k.unk_1c = (f32)((long double)s * 0.2f + 0.4f);
+        at->x = (f32)((long double)body.frame.fwd.x * 1.6f + at->x);
+        at->y = (f32)((long double)body.frame.fwd.y * 1.6f + at->y);
+        at->z = (f32)((long double)body.frame.fwd.z * 1.6f + z);
+        k.colorB = Machine_Bits((f32)((long double)s * 0.8f + 0.1f));
+        k.size = (f32)((long double)s * 6.0f + 14.0f);
+        k.scaleX = 2.0f;
+        k.scaleZ = (f32)((s > 0.6f ? (long double)s * 0.02f : 0.0L) + 0.05f);
+        k.scaleY = (f32)((long double)s * 0.2f + 0.4f);
         s32 count = (s32)(((long double)s + 0.5f) * 0.5f + 2.0f);
-        k.count = count > 4 ? 4 : count;
-        k.unk_24 = (f32)((long double)s + s + 4.0f);
-        k.unk_28 = 0;
-        k.unk_2c = 0;
-        k.unk_30 = (f32)(-5.0f - (long double)s * 10.0f);
-        Sfx_Spawn_4DA3A0((u32)(uintptr_t)&k, ((const ModelInst*)obj->inst)->unk_0e);
+        k.groups = (u16)(count > 4 ? 4 : count);
+        k.unk_22 = 0;
+        k.rate = (f32)((long double)s + s + 4.0f);
+        k.accel.x = 0.0f;
+        k.accel.y = 0.0f;
+        k.accel.z = (f32)(-5.0f - (long double)s * 10.0f);
+        Sfx_Spawn_4DA3A0(&k, ((const ModelInst*)obj->inst)->unk_0e);
         break;
     }
     case AIMACHINE_SPHERE: {                        // lightning from a turning point to what it caught
@@ -469,7 +457,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
                 to.x = (f32)((long double)from->x + points[i].x);
                 to.y = (f32)((long double)from->y + points[i].y);
                 to.z = (f32)((long double)from->z + points[i].z);
-                msg_SendToList((ObjId)ids[i], 8, &to);
+                msg_SendToList((ObjId)ids[i], MSG_MODIFY_SHOT, &to);
             }
         }
         f32* wait = &p->wait;
@@ -496,7 +484,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
         at.x = (f32)((long double)at.x + from->x);
         at.y = (f32)((long double)at.y + from->y);
         at.z = (f32)((long double)at.z + from->z);
-        ids[i] = Explosion_SpawnPair(&at, (u32)(uintptr_t)color, 0.02f, 0.06f);
+        ids[i] = Explosion_SpawnPair(&at, color, 0.02f, 0.06f);
         break;
     }
     case AIMACHINE_BEAM: {                          // fades out once its level flag says so

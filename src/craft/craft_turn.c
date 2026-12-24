@@ -20,15 +20,6 @@ RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
 
-typedef struct ImpactHit {
-    u32 from, to;
-    u16 kind;
-    u16 damage;
-    HalVec3 push;
-    const WorldHit* hit;
-    s32 sound;                  // set by the receiver, below 0 for none
-} ImpactHit;
-
 void __thiscall Players_Turn(Players* p, u32 n, f32 dt);
 
 // `angle` + 180 reduced to one turn, then 180 back.
@@ -130,24 +121,24 @@ static void Craft_HitSlope(Players* p, u32 n, CraftObj* v, f32 dt)
 
     if (into < -0.2f) {
         f32 damage = hal_Rounded((long double)intof * 0.006666667f * -400.0f);
-        ImpactHit msg;
+        DamageMsg msg;
         WorldHit hit;
-        msg.from = 0xffff;
-        msg.to = 0xffff;
+        msg.sourceId = 0xffff;
+        msg.ownerId = 0xffff;
         if (g_HasGround) {
             Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
             msg.hit = &hit;
-            msg.kind = hit.unk_00 == 3 ? 0x11 : 0xf;
+            msg.kind = hit.unk_00 == HITTYPE_WATER ? DAMAGE_WATER : DAMAGE_GROUND;
         } else {
-            msg.kind = 0xf;
+            msg.kind = DAMAGE_GROUND;
             msg.hit = NULL;
         }
         msg.damage = (u16)(s32)damage;
         msg.sound = -2;
-        msg.push.x = hal_Rounded((long double)vel->x * -20.0f);
-        msg.push.y = hal_Rounded((long double)vel->y * -20.0f);
-        msg.push.z = hal_Rounded((long double)vel->z * -20.0f);
-        msg_SendToList(p->objId[n], 5, &msg);
+        msg.force.x = hal_Rounded((long double)vel->x * -20.0f);
+        msg.force.y = hal_Rounded((long double)vel->y * -20.0f);
+        msg.force.z = hal_Rounded((long double)vel->z * -20.0f);
+        msg_SendToList(p->objId[n], MSG_HIT, &msg);
         if (msg.sound >= 0)
             Sfx_PlayOnCraft(v, msg.sound);
     }
@@ -215,7 +206,7 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     f32 oldPitch = v->angles.x;
     v->angles.x = Angle_Wrap((long double)dt * v->turnRate.x + v->angles.x);
     f32 pitchHi = c->unk_9C, pitchLo = c->unk_98;
-    if ((c->unk_120 & 8) && !(__builtin_fabsl((long double)v->body.frame.fwd.y) >= 0.949999988079071)) {
+    if ((c->unk_120 & CRAFTST_GROUND) && !(__builtin_fabsl((long double)v->body.frame.fwd.y) >= 0.949999988079071)) {
         long double tilt = Ground_Tilt(v, &v->body.frame.fwd);
         pitchHi = hal_Rounded(tilt + pitchHi);
         pitchLo = hal_Rounded(tilt + pitchLo);
@@ -229,17 +220,17 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
 
     v->angles.y = Angle_Wrap((long double)dt * v->turnRate.y + v->angles.y);
     f32 speed = 1.0f;
-    if (c->unk_120 & 8)
+    if (c->unk_120 & CRAFTST_GROUND)
         speed = hal_Rounded((long double)v->speed / c->unk_74);
     v->angles.z = Angle_Wrap((long double)dt * v->turnRate.z + v->angles.z);
 
     f32 rollHi = c->unk_B4, rollLo = c->unk_B0;
-    if ((c->unk_120 & 8) && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071)) {
+    if ((c->unk_120 & CRAFTST_GROUND) && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071)) {
         long double tilt = -Ground_Tilt(v, &v->right);
         rollHi = hal_Rounded(tilt + rollHi);
         rollLo = hal_Rounded(tilt + rollLo);
     }
-    if (v->body.frame.up.y > 0.1f && !Ctrl_IsActionPressed(0, 0x10)) {
+    if (v->body.frame.up.y > 0.1f && !Ctrl_IsActionPressed(0, ACT_VIEW)) {
         u8 stop = !((long double)rollHi * speed > v->angles.z) && g_Analog[1] > 0.0f;
         if (!stop)
             stop = (long double)rollLo * speed > v->angles.z && !(g_Analog[1] >= 0.0f);
@@ -248,7 +239,7 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     }
 
     HalVec3* vel = &v->body.vel;
-    if ((c->unk_120 & 0x800) && !(c->unk_120 & 0x10000)) {
+    if ((c->unk_120 & CRAFTST_SLIDES) && !(c->unk_120 & CRAFTST_OUT_OF_BOUNDS)) {
         long double level = __builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z);
         if (level > v->speed) {
             vel->x = hal_Rounded(vel->x / level * v->speed);
@@ -259,7 +250,7 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
             vel->x = c->unk_74;
         else if (-(long double)c->unk_74 > vel->x)
             vel->x = (f32)-(long double)c->unk_74;
-        if (!(c->unk_120 & 8)) {
+        if (!(c->unk_120 & CRAFTST_GROUND)) {
             if (vel->y > c->unk_74)
                 vel->y = c->unk_74;
             else if (-(long double)c->unk_74 > vel->y)
@@ -272,12 +263,12 @@ void __thiscall Players_Turn(Players* p, u32 n, f32 dt)
     }
 
     u32 flags = c->unk_120;
-    if ((g_LevelHasRooms || g_HasGround) && !(flags & 0x100) && !(flags & 0x20000000)) {
+    if ((g_LevelHasRooms || g_HasGround) && !(flags & CRAFTST_WATER) && !(flags & CRAFTST_ON_WATER)) {
         long double below = (long double)v->ground - v->body.frame.pos.y;
-        u8 close = (flags & 4) ? !(below >= (long double)c->unk_F8 + 1.0f) : !(below >= c->unk_F8);
+        u8 close = (flags & CRAFTST_FLIES) ? !(below >= (long double)c->unk_F8 + 1.0f) : !(below >= c->unk_F8);
         if (close) {
             f32 floor = hal_Rounded((long double)v->ground - c->unk_F8);
-            if ((flags & 8) && !(flags & 0x8000)) {
+            if ((flags & CRAFTST_GROUND) && !(flags & CRAFTST_FREE_PITCH)) {
                 if ((long double)vel->z * v->groundNormal.z + (long double)vel->y * v->groundNormal.y +
                         (long double)v->groundNormal.x * vel->x >
                     0.0f)
