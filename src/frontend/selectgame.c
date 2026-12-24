@@ -16,7 +16,7 @@ RE_VAR_DEF(0x00556048, 4, HalBitmap*, g_MenuPictures);
 
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (u32 value));
+RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (HalRectList* rects));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 
 
@@ -38,17 +38,36 @@ enum {
 enum { CARD_START, CARD_DELETE, CARD_BACK, NUM_CHOICES };          // g_Choice
 enum { LINE_TITLE, LINE_DELETE, LINE_BACK, LINE_ASK, LINE_SURE, LINE_YES, LINE_NO, LINE_NAME,
        LINE_COUNTS = 10, NUM_COUNTS = 4 };                          // lines 7-9 are the names of the three cards
-enum { ANIM_GLOW = 6, MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
+enum { ANIM_GLOW = 6 };
 
 #define g_LoadedSlot        RE_GLOBAL(0x005430A4, u8)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Medals            RE_ARRAY(0x00543088, u8)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+#define g_Alphabet          ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x00531374, u32)))
 RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 #define WHEEL_SPEED         (g_Wheel->speed)
-#define g_SelectGamePictures RE_ARRAY(0x00530108, Picture)      // [16]
+RE_VAR_DATA(0x00530108, 0x198, Picture [17], g_SelectGamePictures,
+{
+    { 24, 0, "backdrop/bgS", 64, 32, 0x0, NULL, 0, 0 },
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 42, 0, "backdrop/ls00", 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 42, 0, NULL, 32, 32, 0x4000000, "backdrop/ls_alpha", 0, 0 },
+    { 1, 0, "backdrop/ls_shadow0", 64, 64, 0x20000005, NULL, 0, 0 },
+    { 1, 0, "backdrop/ls_shadow1", 64, 64, 0x20000005, NULL, 0, 0 },
+    { 1, 0, "backdrop/ls_shadow2", 32, 128, 0x20000005, NULL, 0, 0 },
+    { 4, 0, "backdrop/msMedals", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msC15", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msS70", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_SelectGameRects   RE_ARRAY(0x005302A0, MenuRect)      // [10]
 #define g_SelectGameAnims   RE_ARRAY(0x00530340, MenuAnim)      // [7]
 #define g_SelectGameLines   RE_ARRAY(0x00530408, MenuLine)      // [17]
@@ -64,7 +83,8 @@ RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 #define g_SelectAnswer      RE_GLOBAL(0x00555DEC, u32)          // 0 yes, 1 no
 #define g_WheelFade         RE_GLOBAL(0x00555DF0, f32)
 #define g_AskFade           RE_GLOBAL(0x00555DF4, f32)
-#define g_Cards             RE_ARRAY(0x00555DF8, SaveCard)      // [3]
+RE_VAR(0x00555DF8, SaveCard [3], g_Cards);  // [3]
+RE_VAR_DEF(0x00555DF8, 0x78, SaveCard [3], g_Cards);
 #define g_DrumTime          RE_GLOBAL(0x00555E70, f32)          // of the turn or the deleting
 #define g_Choice            RE_GLOBAL(0x00555E74, u32)
 
@@ -157,7 +177,7 @@ u8 __cdecl SelectGame_Run(void)
                     Menu_AnimateOut();
                     state = SELECT_CHOOSE;
                 } else {
-                    hal_SetUnk5394F8(0);
+                    hal_SetUnk5394F8(NULL);
                     state = SELECT_SLIDE_IN;
                 }
             }

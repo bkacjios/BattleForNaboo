@@ -11,6 +11,14 @@ enum {
     HANGAR_CRAFTS = 12
 };
 
+// The state of the hangar's screen (h_State)
+enum {
+    HANGAR_CLOSED = 1,
+    HANGAR_ENTER  = 2,      // flying in
+    HANGAR_CHOOSE = 3,
+    HANGAR_LEAVE  = 4
+};
+
 // A craft on the carousel.
 typedef struct HangarCraft {
     u32 craft;              // +00
@@ -34,14 +42,9 @@ typedef struct Hangar {
     f32 spin;                        // +1f0 of the craft on show, degrees
     u32 current;                     // +1f4 the craft in front
     u32 next;                        // +1f8 and the one the carousel turns to
-    HalLight* lights;                // +1fc
-    u8 unk_200[4];
-    u8 unk_204;
-    u8 unk_205[0x220 - 0x205];
-    f32 ambient[3];                  // +220
-    u8 unk_22c[0x240 - 0x22c];
-    HalLight light;                  // +240
-    u8 unk_284[0x394 - 0x284];
+    HalLight ambient;                // +1fc the lights of the craft: this one, then
+    HalLight light;                  // +240 one with a direction
+    HalLight unk_284[4];
     f32 turnLeft;                    // +394 degrees the carousel still has to turn
     u8 turnBack;                     // +398
     u8 unk_399[3];
@@ -63,6 +66,9 @@ RE_CHECK_LAYOUT32(sizeof(Hangar) == 0x4d4, "Hangar");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Hangar, light) == 0x240, "Hangar");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Hangar, doorGroup) == 0x3a0, "Hangar");
 RE_CHECK_LAYOUT32(__builtin_offsetof(Hangar, ready) == 0x4cc, "Hangar");
+RE_VAR(0x0055B9A8, Hangar [HANGARS], h_Hangars);
+RE_VAR(0x0052B7C0, const char* [HANGAR_CRAFTS], g_CraftModelName);     // by craft type
+RE_VAR(0x0052B7F0, const char* [2], g_CraftModelAlt);                  // with the cheat: any level, level 5
 
 u8 __fastcall Hangar_CraftFits(const void* craftVars, u32 wingman);
 u32 __cdecl Hangar_Count(void);

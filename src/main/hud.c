@@ -2,6 +2,7 @@
 // date, puts the sprites into the view and draws the wipe between two scenes.
 #include "re/hook.h"
 #include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "main/score.h"
 #include "main/radar.h"
 #include "main/object.h"
@@ -11,12 +12,11 @@
 #include "gsys/gsys.h"
 #include "dx_glue/screen_size.h"
 #include "main/frame_step.h"
+#include "main/game_flags.h"
 
 #include <stdio.h>
 #include <string.h>
 
-#define g_HudCraft       RE_ARRAY(0x0054C700, CraftVars*)         // [2] CraftVars
-#define g_HudLives       RE_GLOBAL(0x0054C710, s32)
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)        // colour of the wipe; alpha set: the wipe closes
 #define g_RadarAlpha     RE_GLOBAL(0x005570D4, f32)
 #define g_HudList        RE_GLOBAL(0x005430DC, ObjId)      // g_ObjLists[13]
@@ -28,9 +28,18 @@ RE_VAR(0x00555F3C, u8*, g_PictureBuffer);
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);       // [2]
 #define g_ScreenWidth    RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight   RE_GLOBAL(0x00542D2E, u16)
-#define g_CraftPictures  RE_ARRAY(0x00531AD0, const char*) // [12] by craft type
+RE_VAR(0x00531AD0, const char* [12], g_CraftPictures);  // [12] by craft type
+RE_VAR_DATA(0x00531AD0, 0x30, const char* [12], g_CraftPictures,
+{
+    "ov/ovstap2", "ov/ovstap2", "ov/ovgian2", "ov/ovflash2", "ov/ovstarf2", "ov/ovtfgun2", "ov/ovnpc2",
+    "ov/ovnbmbr2", "ov/ovaat2", "ov/ovswsp2", "ov/ovstarf2", "ov/ovsith2",
+});
 #define g_CraftOffsets   RE_ARRAY(0x00531B00, s8)          // [12][2]
-#define g_WeaponPictures RE_ARRAY(0x00531B18, const char*) // [9]
+RE_VAR(0x00531B18, const char* [9], g_WeaponPictures);  // [9]
+RE_VAR_DATA(0x00531B18, 0x24, const char* [9], g_WeaponPictures,
+{
+    "ovmiss", "ovcm", "ovtorp", "ovbombs", "ovion", "ovhomer", "ovmissa", "ovabombs", "ovsithw",
+});
 #define g_WeaponOffsets  RE_ARRAY(0x00531B3C, s8)          // [9][2] with little memory, else
 #define g_WeaponColours  RE_ARRAY(0x00531B50, u32)         // rgba
 
@@ -60,7 +69,7 @@ static f32 Floor(f32 v)
 
 static CraftVars* PlayerCraft(const Hud* hud)
 {
-    return hud->player < 2 ? g_HudCraft[hud->player] : NULL;
+    return hud->player < 2 ? g_PlayerCraft[hud->player] : NULL;
 }
 
 static void SetColour(Hud* hud, u32 index, u8 r, u8 g, u8 b)
@@ -317,7 +326,7 @@ static void Update(Hud* hud, const f32* dt)
 
         // The display fades while either flag is set.
         long double step = (long double)*dt + *dt;
-        if (g_LoopFlags & 0x300) {
+        if (g_LoopFlags & (LOOP_DISPLAYS_OFF | LOOP_NO_HUD)) {
             g_RadarAlpha = (f32)(g_RadarAlpha - step);
             if (!(g_RadarAlpha >= 0.0f))
                 g_RadarAlpha = 0.0f;
@@ -368,7 +377,7 @@ static void DrawWipe(HalView* view, Hud* hud)
     s->scaleX = (f32)((long double)view->width * 0.071428575f);
     s->scaleY = (f32)((long double)view->height * 0.33333334f);
     Link(view, s);
-    if (g_StartLevel == 20) {
+    if (g_StartLevel == LEVEL_INTRO) {
         // Here it is a fade.
         s->indices = &hud->barIndex;
         s->x = (f32)-(view->width / 2);
@@ -378,7 +387,7 @@ static void DrawWipe(HalView* view, Hud* hud)
 
 static void Draw(Hud* hud, ModelView* views)
 {
-    HalView* view = *(HalView**)views;
+    HalView* view = views->view;
     if (!g_InCutscene) {
         Radar_Update(hud->radar);
 #ifdef RE_ENHANCEMENTS
@@ -387,7 +396,7 @@ static void Draw(Hud* hud, ModelView* views)
         const long double half = (long double)view->fovDeg * 0.008726646f;
         at->t.x += (f32)(2.0L * screen_SideWidth() / view->height * at->t.z * __builtin_sinl(half) / __builtin_cosl(half));
 #endif
-        if (!(g_LoopFlags & 0x300) || g_RadarAlpha > 0.0f) {
+        if (!(g_LoopFlags & (LOOP_DISPLAYS_OFF | LOOP_NO_HUD)) || g_RadarAlpha > 0.0f) {
             hud->radarNode->next = views->lists[5];
             views->lists[5] = hud->radarNode;
             for (int i = 13; i >= 0; i--) {
@@ -414,25 +423,25 @@ s32 __fastcall Hud_Handler(GameObj* obj, u16 event, void* data)
 {
     Hud* hud = obj->mem;
     switch (event) {
-    case 1:
+    case MSG_CREATE:
         Create(obj);
         break;
-    case 2:
+    case MSG_DESTROY:
         Destroy(hud);
         break;
-    case 3:
+    case MSG_UPDATE:
         Update(hud, data);
         break;
-    case 4:
+    case MSG_4:
         Draw(hud, data);
         break;
-    case 5:     // start a wipe
+    case HUDMSG_WIPE:       // start a wipe
         hud->wipe = 1.0f;
         hud->wipeSpeed = *(const f32*)data;
         hud->unk_816 = Random_Next() & 1;
         break;
-    case 9:     // show the lives
-        hud->sprites[1].indices = &hud->digits[g_HudLives];
+    case HUDMSG_SHOW_LIVES: // show the lives
+        hud->sprites[1].indices = &hud->digits[g_PlayerLives];
         hud->livesTime = 0;
         hud->healthPhase = 0.0f;
         hud->healthFlash = 0.0f;

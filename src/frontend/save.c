@@ -7,15 +7,13 @@
 #include "main/hal_helper.h"
 #include "main/speech.h"
 #include "musyx/lib.h"
+#include "main/game_flags.h"
 
-RE_CHECK_LAYOUT32(sizeof(SaveSlot) == 0x1C, "SaveSlot");
-RE_CHECK_LAYOUT32(sizeof(Ranking) == 0xC, "Ranking");
-RE_CHECK_LAYOUT32(sizeof(SaveData) == SAVE_SIZE, "SaveData");
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (u32 value));
+RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (HalRectList* rects));
 RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 RE_FUNC(0x00427440, u8, __cdecl, gsys_GetMemoryModel, (void));
 RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
@@ -26,14 +24,14 @@ RE_VAR_DEF(0x00557090, 4, SaveData*, g_Save);
 #define g_SaveReset         RE_GLOBAL(0x0055708C, u8)           // the callback asks for an empty saved game
 #define g_SaveFailed        RE_GLOBAL(0x00543081, u8)           // a write failed, or there is no save
 #define g_BigMemory         RE_GLOBAL(0x0054307F, u8)
-#define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_InputLocked       RE_GLOBAL(0x00543080, u8)
 #define g_Language          RE_GLOBAL(0x00543048, u8)           // first of the 0x60 bytes of the player's settings
 #define g_Keys              RE_ARRAY(0x00543049, u8)            // [42]
-#define g_OptionFlags       RE_GLOBAL(0x00543074, u32)          // options and cheats
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)          // options and cheats
 #define g_OptionFlags2      RE_GLOBAL(0x00543078, u32)
 #define g_Volumes           RE_ARRAY(0x0054307C, u8)            // [3] effects, music, speech
 #define g_CheatBits         RE_GLOBAL(0x00543082, u16)
@@ -42,7 +40,11 @@ RE_VAR_DEF(0x00557090, 4, SaveData*, g_Save);
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
 #define g_SaveSlot          RE_GLOBAL(0x005430A6, u8)
 #define g_PlayerNumber      RE_GLOBAL(0x005430A7, u8)
-#define g_RankingNames      RE_ARRAY(0x005319D8, const char*)   // [10] of the ranking before anyone has played
+RE_VAR(0x005319D8, const char* [10], g_RankingNames);  // [10] of the ranking before anyone has played
+RE_VAR_DATA(0x005319D8, 0x28, const char* [10], g_RankingNames,
+{
+    "SIG", "MFK", "BVT", "HOL", "BRI", "FLO", "JUE", "TOM", "BRE", "THG",
+});
 #define g_CheatCrcs         RE_ARRAY(0x00531A3C, u32)           // [27]
 
 enum { LEVELS = 20, CHEATS = 27, CHEAT_RESERVED = 10, ITEM_GLOBAL = 0x42 };
@@ -79,7 +81,7 @@ void __fastcall Video_ShowBlankFrames(s32 frames)
     hal_SetBorderFlagA(1);
     hal_SetBorderFlagC(1);
     hal_SetBorderFlagB(1);
-    hal_SetUnk5394F8(0);
+    hal_SetUnk5394F8(NULL);
     for (s32 i = 0; i < frames; i++) {
         gsys_PollInput();
         hal_Nop_406990();
@@ -161,8 +163,8 @@ RE_HOOK(0x004C6880, Save_Write);
 
 void __cdecl Save_WriteLater(void)
 {
-    GsysMsg* msg = gsys_malloc(0x14, 0);
-    memset(msg, 0, 0x14);
+    GsysMsg* msg = gsys_malloc(sizeof(GsysMsg) + 4, 0);
+    memset(msg, 0, sizeof(GsysMsg) + 4);
     gsys_SendMsg(g_GameThreadId, g_SaveThread, msg, 0);
 }
 RE_HOOK(0x004C69A0, Save_WriteLater);
@@ -239,7 +241,7 @@ void __fastcall Profile_Reset(u8 slot, const char* name)
     memset(g_Medals, 0, LEVELS);
     g_CheatBits = 0;
     g_SaveSlot = slot;
-    g_StartLevel = 1;
+    g_StartLevel = LEVEL_ESCAPE_FROM_THEED;
     g_LastLevel = 1;
     g_PlayerNumber = Save_FreePlayerNumber();
     memcpy(g_PlayerName, name, strlen(name) + 1);
@@ -450,7 +452,7 @@ void __cdecl Save_ApplyOptions(void)
     Options_UnpackVolumes(g_Save->volumes);
     g_OptionFlags = g_Save->options;
     hal_MemCopy(g_Keys, g_Save->keys, SAVE_KEYS);
-    g_OptionFlags &= 0x100FF;
+    g_OptionFlags &= 0xFF | OPT_HARD;
     g_OptionFlags2 &= ~1u;
 }
 RE_HOOK(0x004C69E0, Save_ApplyOptions);
@@ -488,13 +490,13 @@ RE_HOOK(0x004C6DC0, Options_Clear);
 
 void __cdecl Options_SetDefaultFlags(void)
 {
-    g_OptionFlags = (g_OptionFlags & ~0xC0u) | 0x3E;
+    g_OptionFlags = (g_OptionFlags & ~(OPT_SHOWROOM | OPT_SHOWROOM_ART)) | OPT_DEFAULTS;
 }
 RE_HOOK(0x004C6DF0, Options_SetDefaultFlags);
 
 void __cdecl Options_SetDefaultSound(void)
 {
-    g_OptionFlags &= ~1u;
+    g_OptionFlags &= ~OPT_MONO;
     g_Volumes[0] = 0x7F;
     g_Volumes[1] = 0x7F;
     g_Volumes[2] = 0x7F;
@@ -507,7 +509,7 @@ void __cdecl Options_ApplyVolumes(void)
     sndMasterVolume(g_Volumes[0], 0, 1, 0);
     sndMasterVolume(g_Volumes[1], 0, 0, 1);
     Speech_SetVolume(g_Volumes[2]);
-    sndOutputMode((u8)g_OptionFlags & 1);
+    sndOutputMode((u8)g_OptionFlags & OPT_MONO);
 }
 RE_HOOK(0x004C6D70, Options_ApplyVolumes);
 
@@ -581,14 +583,14 @@ u8 __fastcall Cheat_Enter(const char* code)
 {
     const s32 cheat = Cheat_Find(code);
     if (cheat >= 0 && cheat < CHEAT_RESERVED)
-        g_OptionFlags |= 0x100u << cheat;
+        g_OptionFlags |= OPT_OPEN_STORY << cheat;
     else if (cheat == 11)
-        g_OptionFlags |= 0x80000;
+        g_OptionFlags |= OPT_CAR;
     else if (cheat == 12 || cheat == 13) {
-        g_OptionFlags |= cheat == 12 ? 0x40 : 0x80;
+        g_OptionFlags |= cheat == 12 ? OPT_SHOWROOM : OPT_SHOWROOM_ART;
         Save_StoreOptions();
     } else if (cheat >= 14 && cheat <= 25)
-        g_OptionFlags |= 1u << (cheat + 6);
+        g_OptionFlags |= OPT_FAST_RELOAD << (cheat - 14);
     else if (cheat == 26)
         g_OptionFlags2 |= 1;
     return cheat != -1;

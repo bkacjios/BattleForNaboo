@@ -2,6 +2,7 @@
 // ghidra: 75
 #pragma once
 #include "hal/hal.h"
+#include "main/game_flags.h"
 #include "main/model.h"
 
 typedef struct LevelStats {
@@ -17,21 +18,10 @@ typedef struct LevelStats {
     u8  failure;                // +0x15 why the level is lost: from its first text on
     u8  unk_16[2];
 } LevelStats;
-RE_CHECK_LAYOUT32(sizeof(LevelStats) == 24, "LevelStats");
+RE_CHECK_LAYOUT(sizeof(LevelStats) == 24, "LevelStats");
 
-// What is drawn in one view. The start is what the handlers see as ModelView.
-typedef struct DrawView {
-    HalView* view;              // +0x00
-    ModelCamera* camera;        // +0x04 NULL = not used
-    HalNode* lists[6];          // +0x08
-    HalNode  farNode;           // +0x20
-    HalNode  nearNode;          // +0x30
-    HalNodeData farData;        // +0x40
-    HalNodeData nearData;       // +0x74
-    HalObject farObject;        // +0xa8
-    HalObject nearObject;       // +0xf8
-} DrawView;
-RE_CHECK_LAYOUT32(sizeof(DrawView) == 0x148, "DrawView");
+// What is drawn in one view: the handlers get two of them.
+typedef ModelView DrawView;
 
 // Data of the draw message.
 typedef struct DrawMsg {

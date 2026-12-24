@@ -26,7 +26,7 @@ RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
-RE_FUNC(0x004B6650, void, __fastcall, Menu_Unk_4B6650, (u8 a));
+RE_FUNC(0x004B6650, void, __fastcall, Records_Run, (u8 a));
 RE_FUNC(0x004BDCE0, u8, __fastcall, SelectLevel_Run, (u8 level));       // 0: back
 RE_FUNC(0x004C5D50, void, __fastcall, Save_Store, (u8 slot));
 RE_FUNC(0x004C6330, void, __fastcall, Ranking_Enter, (u8 level));
@@ -51,7 +51,6 @@ enum {
     TEXT_FAILED, TEXT_COMPLETE, TEXT_GAME_OVER
 };
 enum { MEDAL_NONE, MEDAL_BRONZE, MEDAL_SILVER, MEDAL_GOLD, MEDAL_PLATINUM };
-enum { LEVEL_LAST = 16, LEVEL_BONUS1 = 17, LEVEL_CREDITS = 21, LOOP_CUTSCENES = 0x10000 };
 
 typedef struct MedalLight { HalVec3 key, fill; } MedalLight;
 typedef struct LevelFailures {
@@ -71,7 +70,11 @@ typedef struct LevelFailures {
 #define g_LevelQuit         RE_GLOBAL(0x0054381F, u8)           // no results
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_ResultsPictures   RE_ARRAY(0x0052DEE0, Picture)       // [1]
+RE_VAR_DATA(0x0052DEE0, 0x30, Picture [2], g_ResultsPictures,
+{
+    { 112, 0, "backdrop/bgM", 32, 64, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_ResultsRects      RE_ARRAY(0x0052DF10, MenuRect)      // [1]
 #define g_ResultsAnims      RE_ARRAY(0x0052DF20, MenuAnim)      // [3]
 #define g_ResultsLines      RE_ARRAY(0x0052DF78, MenuLine)      // [NUM_LINES]
@@ -137,16 +140,16 @@ static void OpenLevels(void)
         if (g_StartLevel < LEVEL_LAST) {
             if (g_StartLevel == g_LastLevel)
                 g_LastLevel++;
-            else if (g_StartLevel == 13 && g_LastLevel == 12)
-                g_LastLevel = 14;
+            else if (g_StartLevel == LEVEL_CAMP_4_PART2 && g_LastLevel == LEVEL_CAMP_4)
+                g_LastLevel = LEVEL_QUEENS_GAMBIT;
         }
     }
     if (Medals_AtLeast(MEDAL_BRONZE, 16, g_Medals)) {
-        g_LastLevel = 17;
+        g_LastLevel = LEVEL_BONUS1;
         if (Medals_AtLeast(MEDAL_SILVER, 17, g_Medals)) {
-            g_LastLevel = 18;
+            g_LastLevel = LEVEL_BONUS2;
             if (Medals_AtLeast(MEDAL_GOLD, 18, g_Medals))
-                g_LastLevel = 19;
+                g_LastLevel = LEVEL_BONUS3;
         }
     }
 }
@@ -182,14 +185,14 @@ static void Results_Draw(void)
 // Returns 1 to leave the game, 0 to start a level. Quirk: the copy of the lines is not freed.
 u8 __cdecl Results_Run(void)
 {
-    if (g_StartLevel == LEVEL_CREDITS) {
+    if (g_StartLevel == LEVEL_ENDING) {
         Credits_Run();
         return Title_Run();
     }
     if (!g_LevelQuit) {
         const u8 played = g_StartLevel;
-        if (played == 12)           // its second part
-            g_StartLevel = 13;
+        if (played == LEVEL_CAMP_4)           // its second part
+            g_StartLevel = LEVEL_CAMP_4_PART2;
         else if (played == LEVEL_BONUS1)
             g_Stats.bonus = 10;
 
@@ -241,23 +244,23 @@ u8 __cdecl Results_Run(void)
 
         memcpy(g_ResultsLines, saved, NUM_LINES * sizeof *saved);
         Menu_Close();
-        if (played == 12)
-            g_StartLevel = 12;
+        if (played == LEVEL_CAMP_4)
+            g_StartLevel = LEVEL_CAMP_4;
         if (g_Again)
             return 0;
         if (g_GameOver) {
             g_LoopFlags |= LOOP_CUTSCENES;
-            Menu_Unk_4B6650(0);
+            Records_Run(0);
             g_LoopFlags &= ~LOOP_CUTSCENES;
             return Title_Run();
         }
         if (g_LevelComplete && g_StartLevel == LEVEL_LAST) {
-            g_SelectedLevel = LEVEL_CREDITS;
+            g_SelectedLevel = LEVEL_ENDING;
             return 0;
         }
     }
-    if (g_StartLevel == 13)
-        g_StartLevel = 12;
+    if (g_StartLevel == LEVEL_CAMP_4_PART2)
+        g_StartLevel = LEVEL_CAMP_4;
     if (SelectLevel_Run(g_StartLevel))
         return 0;
     return Title_Run();
@@ -389,7 +392,7 @@ void __fastcall Results_DrawChoice(ResultsState* state)
         }
         glow = 255.0f;
         *state = RESULTS_FADE;
-        if (next && g_LevelComplete && g_SelectedLevel < 19)
+        if (next && g_LevelComplete && g_SelectedLevel < LEVEL_BONUS3)
             g_SelectedLevel++;
     }
     Text_PrintLine(LINE_NEXT, Results_GetNextText(), next ? 1.2f : 1.0f, -1);

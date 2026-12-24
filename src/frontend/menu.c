@@ -16,6 +16,7 @@
 #include "musyx/lib.h"
 #include "sound/sound.h"
 #include "dx_glue/screen_size.h"
+#include "main/game_flags.h"
 
 #ifdef RE_ENHANCEMENTS
 RE_FUNC(0x0040BE50, u8, __fastcall, hal_SetViewRect, (u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b));
@@ -34,26 +35,49 @@ typedef struct MenuMode {
     u16 width, height;              // +00 of the layout
     u8  borderTop, borderBottom;    // +04 lines of the layout left black
     u8  fullscreen;                 // +06
-    u8  sound;                      // +07
-    u8  voices;                     // +08
-    u8  channels;                   // +09
+    u8  numVoices;                  // +07
+    u8  musicVoices;                // +08
+    u8  sfxVoices;                  // +09
     u16 sampleRate;                 // +0a
-    u16 soundUnk;                   // +0c
+    u16 auxEnable;                  // +0c
     u16 unk_0e;
     u16 unk_10;
     u8  borderFlagC;                // +12
     u8  borderFlagB;                // +13
     u32 unk_14;
-    u32 halUnk;                     // +18
+    u32 vsync;                      // +18
     const Picture* const* pictures; // +1c NULL-ended list of the groups of the mode, or NULL
 } MenuMode;
 RE_CHECK_LAYOUT32(sizeof(MenuMode) == 0x20, "MenuMode");
 
-#define g_MenuModes         RE_ARRAY(0x00530F40, MenuMode)
+// The pages that share a mode.
+RE_VAR(0x00530F10, const Picture* const [2], g_ModePictures3);
+RE_VAR_DATA(0x00530F10, 0x8, const Picture* const [2], g_ModePictures3,
+{ g_LevelPictures, NULL });
+RE_VAR(0x00530F18, const Picture* const [2], g_ModePictures2);
+RE_VAR_DATA(0x00530F18, 0x8, const Picture* const [2], g_ModePictures2,
+{ g_ResultsPictures, NULL });
+RE_VAR(0x00530F20, const Picture* const [8], g_ModePictures1);
+RE_VAR_DATA(0x00530F20, 0x20, const Picture* const [8], g_ModePictures1,
+{ g_TitlePictures, g_OptionsPictures, g_RecordPictures, g_CodePictures, g_ControlPictures, g_SelectGamePictures, NULL, NULL });
+RE_VAR(0x00530F40, MenuMode [8], g_MenuModes);
+RE_VAR_DATA(0x00530F40, 0x100, MenuMode [8], g_MenuModes,
+{
+    { 640, 480, 0, 0, 1, 34, 34, 2, 24000, 160, 100, 150, 1, 0, 64, 0, NULL },
+    { 512, 448, 16, 16, 1, 20, 18, 2, 22050, 160, 80, 300, 1, 0, 128, 0, g_ModePictures1 },
+    { 512, 448, 16, 16, 2, 20, 18, 2, 28000, 160, 200, 250, 0, 0, 128, 0, g_ModePictures2 },
+    { 512, 448, 16, 16, 2, 20, 18, 2, 22050, 160, 60, 180, 1, 0, 128, 0, g_ModePictures3 },
+    { 640, 300, 90, 90, 2, 32, 32, 16, 26000, 160, 430, 260, 1, 1, 64, 0, NULL },
+    { 640, 300, 90, 90, 2, 32, 32, 2, 28000, 160, 600, 200, 0, 0, 64, 0, NULL },
+    { 320, 224, 8, 8, 1, 8, 8, 1, 24000, 160, 100, 100, 1, 1, 16, 0, NULL },
+    { 640, 384, 48, 48, 2, 32, 32, 2, 29000, 160, 600, 300, 1, 0, 128, 0, NULL },
+});
 #define g_MenuMode          RE_GLOBAL(0x00531040, u32)          // ~0: no menu is open
+RE_VAR_DEF(0x00555F58, 0x54, HalView, g_MenuView);
 #define g_MenuReverb        RE_GLOBAL(0x00531048, SAL_REVERB)
-#define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
-#define g_SavedDescriptor   RE_GLOBAL(0x00555FF0, AppDescriptor)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+RE_VAR(0x00555FF0, AppDescriptor, g_SavedDescriptor);
+RE_VAR_DEF(0x00555FF0, 0x4c, AppDescriptor, g_SavedDescriptor);
 #define g_AnimCount         RE_GLOBAL(0x00555F24, u32)
 RE_VAR(0x00555F28, MenuAnim*, g_Anims);
 RE_VAR_DEF(0x00555F28, 4, MenuAnim*, g_Anims);
@@ -84,8 +108,8 @@ RE_VAR_DEF(0x00556058, 4, const Picture*, g_Pictures);
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 RE_VAR(0x005F5288, void*, g_BeforeFlipFn);
-#define g_BorderTop         RE_GLOBAL(0x005215C4, u16)          // in g_AppDescriptor
-#define g_BorderBottom      RE_GLOBAL(0x005215C6, u16)
+#define g_BorderTop          g_AppDescriptor.hal.unk_08
+#define g_BorderBottom       g_AppDescriptor.hal.unk_0a
 #define g_Unk5F529C         RE_GLOBAL(0x005F529C, u32)
 
 enum { MODE_LOADED = 4, TEXT_EXIT = 0x47, TEXT_EXIT2 = 0x13E, MENU_TEXTS = 19, MENU_PICTURES = 32 };
@@ -107,19 +131,26 @@ void __fastcall Menu_LoadTextureSet(const char* name, u8 create, u32 unused1, u3
 
     s32 count = 0;
     for (u32 at = 0; at < size - 0x10; count++)
-        at += (((const BitmapRes*)(data + at))->size + 7) & ~3u;
+        at += (*(const u32*)(data + at) + 7) & ~3u;
 
     HalMaterial material = { .flags = 1 };
     u32 at = 0;
     for (; count > 0; count--, tile++) {
-        BitmapRes* res = (BitmapRes*)(data + at);
-        Bitmap_Relocate(&res->tex, (u32)&res->tex);
-        res->tex.flags |= 0x20100;
+        const u32* size = (const u32*)(data + at);      // a BitmapRes
+        HalTexInfoFile* file = (HalTexInfoFile*)(size + 1);
+#if UINTPTR_MAX > 0xffffffffu
+        HalTexInfo info;
+        HalTexInfo* tex = HalTexInfo_FromFile(&info, file, file);
+#else
+        HalTexInfo* tex = (HalTexInfo*)file;
+        Bitmap_Relocate(tex, (u32)tex);
+#endif
+        tex->flags |= 0x20100;
         if (create)
-            g_PictureTiles[tile] = hal_MaterialCreateAuto(&material, &res->tex, 0);
+            g_PictureTiles[tile] = hal_MaterialCreateAuto(&material, tex, 0);
         else
-            hal_MaterialReload(g_PictureTiles[tile], &material, &res->tex, 0);
-        at += (res->size + 7) & ~3u;
+            hal_MaterialReload(g_PictureTiles[tile], &material, tex, 0);
+        at += (*size + 7) & ~3u;
     }
     gsys_free(data);
 }
@@ -304,16 +335,16 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
             g_MenuScaleX = hal_Rounded((long double)g_MenuScaleX * 1.015625f);
             g_MenuScaleY = hal_Rounded((long double)g_MenuScaleY * 1.0208334f);
         }
-        g_AppDescriptor.hal.unk_00 = m->halUnk;
+        g_AppDescriptor.hal.unk_00 = m->vsync;
         g_BorderTop = (u16)(s32)((long double)m->borderTop * g_MenuScaleY);
         g_BorderBottom = (u16)(s32)((long double)m->borderBottom * g_MenuScaleY);
         g_AppDescriptor.video.height = (u16)(screenH - g_BorderBottom - g_BorderTop);
         g_AppDescriptor.video.fullscreen = m->fullscreen;
-        g_AppDescriptor.sound.enabled = m->sound;
-        g_AppDescriptor.sound.voices = m->voices;
-        g_AppDescriptor.sound.channels = m->channels;
+        g_AppDescriptor.sound.enabled = m->numVoices;
+        g_AppDescriptor.sound.voices = m->musicVoices;
+        g_AppDescriptor.sound.channels = m->sfxVoices;
         g_AppDescriptor.sound.sampleRate = m->sampleRate;
-        g_AppDescriptor.sound.unk_08 = m->soundUnk;
+        g_AppDescriptor.sound.unk_08 = m->auxEnable;
         gsys_ChangeMode(&g_AppDescriptor.video, &g_AppDescriptor.hal, &g_AppDescriptor.sound);
 
         g_LevelResGroup = gsys_RegisterResource((const char*)RE_ADDR(0x005216A4));   // "data"
@@ -321,7 +352,7 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
         TextFile_Load((const char*)RE_ADDR(0x005310D8), 0);                          // "txt_frontend"
         Backdrop_ClearHeights();
         const u8 level = g_StartLevel;
-        g_StartLevel = (u8)((mode != MODE_LOADED) + 0x16);                  // the texture pool sizes itself by it
+        g_StartLevel = (u8)((mode != MODE_LOADED) + LEVEL_MENU);                  // the texture pool sizes itself by it
         TexPool_Init();
         g_StartLevel = level;
         Model_InitSystem(0xFFFF, 0xFFFF);
@@ -357,7 +388,11 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
     hal_SetBorderFlagC(m->borderFlagC);
     hal_SetBorderFlagB(m->borderFlagB);
     hal_SetBorderFlagA(m->borderFlagB || m->borderFlagC);
-    memset(&g_MenuView, 0, 0x84);       // with the camera behind it (0x00555FA8)
+#ifdef RE_STANDALONE
+    memset(&g_MenuView, 0, sizeof g_MenuView);
+#else
+    memset(&g_MenuView, 0, 0x84);       // with an unused matrix behind it
+#endif
     g_MenuView.width = (s16)g_AppDescriptor.video.width;
     g_MenuView.height = (s16)g_AppDescriptor.video.height;
     g_MenuView.centerX = (s16)((s16)g_AppDescriptor.video.width >> 1);

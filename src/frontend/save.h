@@ -38,6 +38,9 @@ typedef struct SaveData {
     u8  keys[SAVE_KEYS];                // +0xd1
     u8  seen[SAVE_SEEN];                // +0xfb things seen by any player
 } SaveData;                             // 0x104
+RE_LAYOUT(SaveSlot, 0x1c);
+RE_LAYOUT(Ranking, 0xc);
+RE_LAYOUT(SaveData, SAVE_SIZE);      // as the file has it
 
 void __cdecl Save_Init(void);
 u32 __stdcall Save_Callback(u32 error);

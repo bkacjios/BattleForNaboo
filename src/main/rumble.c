@@ -4,11 +4,12 @@
 #include "main/rumble.h"
 #ifdef RE_SDL
 #include "sdl/input.h"
+#include "main/game_flags.h"
 #endif
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
-#define g_Unk_543858        RE_GLOBAL(0x00543858, u32)
+#define g_LoopMode          RE_GLOBAL(0x00543858, u32)
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 
@@ -21,8 +22,10 @@ typedef struct Rumble {
     u16* length;                    // grows from step to step
     u16* strength;                  // and this one falls
 } Rumble;                           // 0x0c
+RE_LAYOUT32(Rumble, 0xc);
 
-#define g_Rumbles           ((Rumble*)RE_ADDR(0x0055D6A0))
+RE_VAR(0x0055D6A0, Rumble [RUMBLES], g_Rumbles);
+RE_VAR_DEF(0x0055D6A0, 0x9c, Rumble [RUMBLES], g_Rumbles);
 #define g_RumbleLengths     ((u16(*)[RUMBLE_STEPS])RE_ADDR(0x0055D498))
 #define g_RumbleStrengths   ((u16(*)[RUMBLE_STEPS])RE_ADDR(0x0055D290))
 
@@ -43,7 +46,7 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
     CraftObj* v = CraftOf(players, n);
     if (!(v->sinceTouch >= 0.5f))
         return;
-    if ((g_LoopFlags & 0x11000) || g_Unk_543858 || g_InCutscene)
+    if ((g_LoopFlags & (LOOP_HANGAR | LOOP_CUTSCENES)) || g_LoopMode != LOOPMODE_PLAY || g_InCutscene)
         return;
 #ifdef RE_SDL
     if (sdl_FFPlaying() <= effect)
@@ -55,7 +58,7 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
     int* id = (int*)&v->unk_418;
     if (*id != -1)
         gsys_FFStopEffect(*id);
-    *id = gsys_FFPlayEffect((u8)n, (u16*)&g_Rumbles[effect]);
+    *id = gsys_FFPlayEffect((u8)n, &g_Rumbles[effect].type);
     if (*id != -1)
         v->unk_41c = effect;
 }

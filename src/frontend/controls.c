@@ -48,10 +48,6 @@ enum {
     LINE_TITLE, LINE_NAMES_0, LINE_NAMES_1, LINE_NAME, LINE_VALUES_0, LINE_VALUES_1, LINE_VALUE, LINE_BOTTOM,
     LINE_PROMPT, LINE_HINT_0, LINE_HINT_1, LINE_QUESTION, LINE_YES, LINE_NO
 };
-enum {
-    MENU_START = 0x1000,
-    KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100
-};
 
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Keys              RE_ARRAY(0x00543049, u8)            // [NUM_ITEMS]
@@ -60,7 +56,14 @@ RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_DefaultKeys       RE_ARRAY(0x0052FC70, u8)            // [NUM_ITEMS]
 #define g_ControlItems      RE_ARRAY(0x0052FCA0, ControlItem)   // [NUM_ITEMS], then [3][BOTTOM_ITEMS] of the bottom
-#define g_ControlPictures   RE_ARRAY(0x0052F888, Picture)       // [6]
+RE_VAR_DATA(0x0052F888, 0x78, Picture [5], g_ControlPictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 27, 0, "backdrop/bgD", 32, 64, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_ControlRects      RE_ARRAY(0x0052F900, MenuRect)      // [6]
 #define g_ControlAnims      RE_ARRAY(0x0052F960, MenuAnim)      // [8]
 #define g_ControlLines      RE_ARRAY(0x0052FA40, MenuLine)      // [14]

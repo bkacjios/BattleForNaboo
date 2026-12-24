@@ -14,7 +14,7 @@ typedef struct TextFileHeader {
     u16 numTexts;           // +02
     u32 offsets[8];         // +04 of each language, and the end
 } TextFileHeader;           // 0x24
-RE_CHECK_LAYOUT32(sizeof(TextFileHeader) == 0x24, "TextFileHeader");
+RE_CHECK_LAYOUT(sizeof(TextFileHeader) == 0x24, "TextFileHeader");
 
 // A line of speech, shown in pages of one row.
 typedef struct Subtitles {
@@ -41,7 +41,8 @@ RE_CHECK_LAYOUT32(sizeof(Subtitles) == 0x230, "Subtitles");
 #define g_GameThreadId    RE_GLOBAL(0x00543298, u32)
 #define g_NumTexts        RE_ARRAY(0x005556A8, u16)                 // [2]
 #define g_TextFileHeader  RE_GLOBAL(0x005556B0, TextFileHeader)
-#define g_TextFiles       RE_ARRAY(0x005556D4, u8*)                 // [2]
+RE_VAR(0x005556D4, u8* [2], g_TextFiles);  // [2]
+RE_VAR_DEF(0x005556D4, 8, u8* [2], g_TextFiles);
 RE_VAR(0x005556E8, Subtitles*, g_Subtitles);
 RE_VAR_DEF(0x005556E8, 4, Subtitles*, g_Subtitles);
 #define g_BorderHeight    RE_GLOBAL(0x0055B704, f32)                // of the black bars in cutscenes

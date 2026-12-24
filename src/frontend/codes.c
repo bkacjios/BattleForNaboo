@@ -12,6 +12,7 @@
 #include "main/hal_helper.h"
 #include "main/speech.h"
 #include "musyx/lib.h"
+#include "main/game_flags.h"
 
 #include <string.h>
 
@@ -23,16 +24,31 @@ enum { CODES_SLIDE_IN, CODES_TYPE, CODES_PICTURES, CODES_TEXTS };
 enum { ITEM_WHEEL, ITEM_ENTER, ITEM_BACK, CODES_ITEMS };
 enum { LINE_TITLE, LINE_CODE, LINE_ENTER, LINE_BACK, LINE_HINT = 5, LINE_HINT_ITEM };
 // of the cheats: what the last code asked for
-enum { CHEAT_GALLERY = 0x20000, CHEAT_CREDITS = 0x4000000 };
-enum { KEY_UP = 0x800, KEY_DOWN = 0x400 };
 
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_Time              RE_GLOBAL(0x00543040, f32)
-#define g_Cheats       RE_GLOBAL(0x00543074, u32)
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+#define g_OptionFlags   RE_GLOBAL(0x00543074, u32)
+#define g_Alphabet          ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x00531374, u32)))
 RE_VAR(0x00556EE0, Wheel*, g_Wheel);
-#define g_CodePictures      RE_ARRAY(0x0052F230, Picture)       // [18]
+RE_VAR_DATA(0x0052F230, 0x168, Picture [15], g_CodePictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 9, 0, "backdrop/fs08", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC14", 0, 0, 0x0, NULL, 0, 0 },
+    { 2, 0, "backdrop/msE01", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE19", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE20", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE21", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msE22", 0, 0, 0x0, NULL, 0, 0 },
+    { 2, 0, "backdrop/msE27", 0, 0, 0x0, NULL, 0, 0 },
+    { 29, 0, "backdrop/alphabet", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 33, 0, "backdrop/bgE", 32, 64, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_CodeRects         RE_ARRAY(0x0052F398, MenuRect)      // [18]
 #define g_CodeAnims         RE_ARRAY(0x0052F4B8, MenuAnim)      // [9]
 #define g_CodeLines         RE_ARRAY(0x0052F5B8, MenuLine)      // [7]
@@ -122,14 +138,14 @@ u8 __cdecl Codes_Run(void)
 
         hal_BackendEndScene();
         Wheel_Free();
-        if (g_Cheats & CHEAT_GALLERY) {
+        if (g_OptionFlags & OPT_SHOW_GALLERY) {
             Menu_Close();
             Gallery_Run(0);
-            g_Cheats &= ~(u32)CHEAT_GALLERY;
-        } else if (g_Cheats & CHEAT_CREDITS) {
+            g_OptionFlags &= ~OPT_SHOW_GALLERY;
+        } else if (g_OptionFlags & OPT_SHOW_CREDITS) {
             Menu_Close();
             Credits_Run();
-            g_Cheats &= ~(u32)CHEAT_CREDITS;
+            g_OptionFlags &= ~OPT_SHOW_CREDITS;
         } else {
             // Quirk: the page is left without Menu_Close
             return g_CodesResult;
@@ -204,7 +220,7 @@ void __fastcall Codes_UpdateItem(u32* state)
         if (Input_Buttons(0) & (MENU_CONFIRM | 0x1000)) {
             if (Cheat_Enter(g_Code)) {
                 Menu_SoundType();
-                if (g_Cheats & (CHEAT_GALLERY | CHEAT_CREDITS)) {
+                if (g_OptionFlags & (OPT_SHOW_GALLERY | OPT_SHOW_CREDITS)) {
                     sndVolume(0, 1500, 0xfd);
                     sndVolume(0, 1500, 0xfe);
                     *state = CODES_TEXTS;

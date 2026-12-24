@@ -11,6 +11,7 @@
 #include "musyx/lib.h"
 #ifdef RE_MODERN_RENDERER
 #include "frontend/graphics_page.h"
+#include "main/game_flags.h"
 #endif
 
 #include <string.h>
@@ -21,7 +22,7 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 RE_FUNC(0x004B6650, u8, __fastcall, Records_Run, (u8 afterGame));
 RE_FUNC(0x004B7F60, u8, __cdecl, Codes_Run, (void));
 RE_FUNC(0x004B9380, u8, __cdecl, Controls_Run, (void));
-RE_FUNC(0x004C4120, void, __fastcall, Menu_Unk_4C4120, (u32 mode));
+RE_FUNC(0x004C4120, void, __fastcall, Gallery_Run, (u32 mode));
 
 enum {
     OPTIONS_SLIDE_IN, OPTIONS_CHOOSE, OPTIONS_SLIDE_SIDE, OPTIONS_SLIDE_UP, OPTIONS_TEXTS_AWAY, OPTIONS_TEXTS_BACK,
@@ -37,16 +38,29 @@ enum { ITEM_RECORDS, ITEM_CODES, ITEM_SOUND, ITEM_DISPLAY, ITEM_CONTROLS, ITEM_C
 enum { ROW_PITCH = 36 };
 enum { LINE_TITLE, LINE_ITEMS, LINE_CHOSEN, LINE_EFFECTS, LINE_MUSIC, LINE_ASK, LINE_YES, LINE_NO };
 enum { ANIM_ASK_PICTURES = 19, ANIM_GLOW = 20 };
-enum { MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
 
-#define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)
 #define g_Volumes           RE_ARRAY(0x0054307C, u8)            // [3] effects, music, speech
 #define g_SliderMaterial    RE_GLOBAL(0x00555F44, u16)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_SliderFillColour  RE_GLOBAL(0x0052BD68, u32)
 #define g_BackColour      RE_GLOBAL(0x0052BD5C, u32)
-#define g_OptionsPictures   RE_ARRAY(0x0052E490, Picture)       // [24]
+RE_VAR_DATA(0x0052E490, 0x120, Picture [12], g_OptionsPictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/msC01", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC14", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC18", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/msC19", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msC15", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonA", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 28, 0, "backdrop/bgC", 64, 32, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_OptionsRects      RE_ARRAY(0x0052E5B0, MenuRect)      // [14]
 #define g_OptionsAnims      RE_ARRAY(0x0052E690, MenuAnim)      // [21]
 #define g_OptionsLines      RE_ARRAY(0x0052E8E0, MenuLine)      // [10]
@@ -288,7 +302,7 @@ u8 __cdecl Options_Run(void)
         case ITEM_CONTROLS: g_OptionsResult = Controls_Run(); break;
         case ITEM_CREDITS:
             Menu_Close();
-            Menu_Unk_4C4120(2);
+            Gallery_Run(2);
             break;
         }
         if (g_OptionsResult)
@@ -432,7 +446,7 @@ void __fastcall Options_ChooseItem(u32* state)
             return;
         }
         if (g_OptionsItem <= 3) {
-            g_OptionFlags ^= 1;
+            g_OptionFlags ^= OPT_MONO;
             return;
         }
         break;
@@ -470,7 +484,7 @@ const char* __fastcall Options_ItemName(u32 item)
     case PAGE_SOUND:
         if (item != 3)
             return Text_Get(0xe2 + item, 0);
-        return Text_Get(0xe8 | (g_OptionFlags & 1), 0);
+        return Text_Get(0xe8 | (g_OptionFlags & OPT_MONO), 0);
 #ifdef RE_MODERN_RENDERER
     case PAGE_GRAPHICS:
         return item == GRAPHICS_BACK ? Text_Get(0xe1, 0) : Graphics_ItemName(item);     // "back" of the toggles
@@ -643,7 +657,7 @@ RE_HOOK(0x004B5BF0, Options_InitTexts);
 
 void __cdecl Options_CountItems(void)
 {
-    if (g_OptionFlags & 0xc0) {
+    if (g_OptionFlags & (OPT_SHOWROOM | OPT_SHOWROOM_ART)) {
         g_HasExtraItem = 1;
         g_NumItems = MAIN_ITEMS + 1;
     } else {
@@ -807,6 +821,6 @@ void __cdecl Options_SetVolumes(void)
 {
     sndMasterVolume(g_Volumes[0], 0, 1, 0);
     sndMasterVolume(g_Volumes[1], 0, 0, 1);
-    sndOutputMode(g_OptionFlags & 1);
+    sndOutputMode(g_OptionFlags & OPT_MONO);
 }
 RE_HOOK(0x004B6610, Options_SetVolumes);

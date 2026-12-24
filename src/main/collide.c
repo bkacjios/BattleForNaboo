@@ -419,9 +419,9 @@ s32 __fastcall Model_SweepSphere(ModelInst* inst, const HalVec3* pos, const HalV
         if (behind >= 6) {
             best = 0.0f;
             hit = *pos;
-            normal.x = hal_Rounded((fx)pos->x - m->m[9]);
-            normal.y = hal_Rounded((fx)pos->y - m->m[10]);
-            normal.z = hal_Rounded((fx)pos->z - m->m[11]);
+            normal.x = hal_Rounded((fx)pos->x - m->t.x);
+            normal.y = hal_Rounded((fx)pos->y - m->t.y);
+            normal.z = hal_Rounded((fx)pos->z - m->t.z);
             if (normal.x != 0.0f || normal.y != 0.0f || normal.z != 0.0f) {
                 hal_VecNormalize(&normal);
             } else {

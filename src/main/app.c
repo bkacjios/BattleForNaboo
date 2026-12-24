@@ -12,8 +12,23 @@
 #include <string.h>
 #include <windows.h>
 
-#define g_AppDescriptor   RE_GLOBAL(0x00521590, AppDescriptor)
-#define g_AppDescCopy     RE_GLOBAL(0x00542F68, AppDescriptor)     // for the options screens
+void __stdcall App_PreInit(VideoDeviceList* list);
+void __stdcall Game_ThreadMain(GsysThread* thread);
+
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+RE_VAR_DATA(0x00521590, 0x4c, AppDescriptor, g_AppDescriptor,
+{
+    .preInit = App_PreInit,
+    .appMain = Game_ThreadMain,
+    .video = { .driverPref = 2, .width = 640, .height = 480, .bpp = 16, .fullscreen = 1 },
+    .sound = { .sampleRate = 22050, .enabled = 20, .voices = 16, .channels = 7, .unk_08 = 2000, .qualityFlags = 0x50010000 },
+    .hal = { .unk_00 = 1, .flags = 2, .videoDevice = 0xff },
+    .dataDir = ".",
+    .resHeaderFile = "data.hdr",
+    .resDataFile = "data.bin",
+});
+RE_VAR(0x00542F68, AppDescriptor, g_AppDescCopy);  // for the options screens
+RE_VAR_DEF(0x00542F68, 0x4c, AppDescriptor, g_AppDescCopy);
 #define g_AppFirstPreInit RE_GLOBAL(0x005215E0, u8)
 #define g_RegDetailLevel  RE_GLOBAL(0x005215DC, u32)               // 0-2
 RE_VAR(0x0054341C, VideoDeviceList*, g_AppVideoDevices);
@@ -28,8 +43,8 @@ RE_VAR_DEF(0x0054341C, 4, VideoDeviceList*, g_AppVideoDevices);
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
 #define g_TextTableLoaded RE_GLOBAL(0x0054303C, u8)
 #define g_MoreThan64MB    RE_GLOBAL(0x00542A1E, u8)
-#define g_AppUnk_543418   RE_GLOBAL(0x00543418, u8)
-#define g_AppUnk_5423f4   RE_GLOBAL(0x005423F4, u8)
+#define g_LowMemory   RE_GLOBAL(0x00543418, u8)
+#define g_SubtitlesOn     RE_GLOBAL(0x005423F4, u8)
 
 RE_FUNC(0x004F24A0, u8, __fastcall, PcRegistry_ReadValue, (void* out, const char* name, u32 size)); // 0 = ok
 
@@ -135,14 +150,14 @@ AppDescriptor* __stdcall App_ParseCommandLine(char* cmdLine)
     g_ScreenWidth = g_AppDescriptor.video.width;
     g_ScreenHeight = g_AppDescriptor.video.height;
     g_AppDescCopy = g_AppDescriptor;
-    g_AppUnk_543418 = 0;
+    g_LowMemory = 0;
     g_DetailLevel = 1;
     g_MoreThan64MB = 1;
     MEMORYSTATUS st;
     GlobalMemoryStatus(&st);
     if ((st.dwTotalPhys & 0xfffffc00) <= 0x4000000)
         g_MoreThan64MB = 0;
-    g_AppUnk_5423f4 = 0;
+    g_SubtitlesOn = 0;
     g_TextTableLoaded = 0;
 #ifdef RE_MODERN_RENDERER
     cmdLine = modern_ChooseApi(cmdLine);

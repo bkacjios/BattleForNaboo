@@ -38,14 +38,21 @@ enum {
     LINE_TITLE, LINE_ERASE, LINE_BACK, LINE_QUESTION, LINE_YES, LINE_NO, LINE_HINT
 };
 enum { PIC_ICONS = 6, PIC_HINT = 7 };
-enum { MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
 
-enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };  // of g_LoopFlags: the game is over
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_RecordPictures    RE_ARRAY(0x0052ECA8, Picture)       // [8]
+RE_VAR_DATA(0x0052ECA8, 0xa8, Picture [7], g_RecordPictures,
+{
+    { 27, 0, "backdrop/bgD", 32, 64, 0x0, NULL, 0, 0 },
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 7, 0, "backdrop/fs05", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/fs06", 0, 0, 0x0, NULL, 0, 0 },
+    { 4, 0, "backdrop/msMedals", 0, 0, 0x0, NULL, 0, 0 },
+    { 1, 0, "backdrop/buttonB", 0, 0, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_RecordRects       RE_ARRAY(0x0052ED50, MenuRect)      // [8]
 #define g_RecordAnims       RE_ARRAY(0x0052EDD0, MenuAnim)      // [8]
 #define g_RecordLines       RE_ARRAY(0x0052EEB0, MenuLine)      // [15]
@@ -248,7 +255,7 @@ void __fastcall Records_UpdateShow(u8 afterGame, u32* state, u32* bottom)
         }
     } else if (g_LoopFlags & LOOP_CUTSCENES) {
         if (Input_Buttons(0) & (0x800000 | 0x400000 | MENU_CONFIRM | MENU_CANCEL | MENU_START | KEY_LEFT | KEY_RIGHT)) {
-            g_LoopFlags |= LOOP_UNK20000;
+            g_LoopFlags |= LOOP_CUTSCENE_ABORT;
             Records_Leave(state, bottom);
             g_RecordsResult = 0;
         }

@@ -10,6 +10,7 @@
 #include "main/hal_helper.h"
 #include "main/gameloop.h"
 #include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 #include "musyx/lib.h"
 #include "gsys/gsys.h"
@@ -19,8 +20,10 @@
 #include <math.h>
 #include <string.h>
 
-#define g_GameConfigs    RE_ARRAY(0x0054C700, CraftVars*)       // [2] players
-#define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
+// The upgrades of the player's craft
+#define g_ConfigFlags    (((const u8*)&g_Players.unk_13c)[0])
+#define g_ConfigWord     g_Players.unk_13c
+#define g_ConfigByte1    (((const u8*)&g_Players.unk_13c)[1])
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
 #define g_LevelFlagCount RE_GLOBAL(0x005438CB, u8)
@@ -28,9 +31,6 @@
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-#define g_GameConfig     RE_GLOBAL(0x0054C700, CraftVars*)
-#define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
-#define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)
 #define g_HealthRampLow  RE_ARRAY(0x00531B74, u8)          // two colours, 8 bytes apart
 #define g_HealthRampOver RE_ARRAY(0x00531B5C, u8)
 #define g_HealthRamps    RE_ARRAY(0x00531B64, u8)          // from full down, 8 bytes each
@@ -41,13 +41,13 @@
 #define g_Menu3          RE_ARRAY(0x00531CF0, HudMenuItem)
 #define g_MusicItemFlags RE_GLOBAL(0x00531CD6, u16)
 #define g_Volumes        RE_ARRAY(0x0054307C, u8)          // [3] effects, music, speech
-#define g_Cheats         RE_ARRAY(0x00543074, u32)
+#define g_OptionFlags    RE_GLOBAL(0x00543074, u32)    // OPT_, more words follow
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)
-#define g_LoopMode       RE_GLOBAL(0x00543858, u32)        // 5: paused
+#define g_LoopMode       RE_GLOBAL(0x00543858, u32)        // LOOPMODE_
 #define g_LoopRequests   RE_GLOBAL(0x00543B88, u32)
 #define g_PauseSet       RE_GLOBAL(0x00543B6C, u8)
-#define g_ObjectiveNew   RE_GLOBAL(0x005438C9, u8)
-#define g_ObjectiveHidden RE_GLOBAL(0x005438CA, u8)
+#define g_Unk_5438C9   RE_GLOBAL(0x005438C9, u8)
+#define g_Unk_5438CA RE_GLOBAL(0x005438CA, u8)
 #define g_QuitResult     RE_GLOBAL(0x005438C8, u8)
 #define g_QuitRequest    RE_GLOBAL(0x0054381E, u8)
 #define g_VirtualButtons RE_ARRAY(0x0055DBB8, u16)         // [3]
@@ -55,20 +55,25 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 RE_VAR(0x00555F4C, HudSprite**, g_Texts);   // the printed lines
 RE_VAR_DEF(0x00555F4C, 4, HudSprite**, g_Texts);
-#define g_Players        RE_ARRAY(0x0054C558, u8)
 #define g_ChromePhase    RE_GLOBAL(0x005570B8, f32)
-#define g_MenuLight      RE_ARRAY(0x00531D28, u8)
-#define g_MenuLightDir   RE_ARRAY(0x00531D84, f32)         // [3]
+RE_VAR(0x00531D28, HalLight [3], g_MenuLights);     // of the screen; the second one turns
+RE_VAR_DATA(0x00531D28, 0xcc, HalLight [3], g_MenuLights,
+{
+    { .next = &g_MenuLights[1], .type = 1, .dir = { 0.0f, 0.0f, 1.0f }, .color = { 0.25f, 0.25f, 0.25f } },
+    { .next = &g_MenuLights[2], .prev = &g_MenuLights[0], .type = 1, .dir = { -0.5f, 0.5f, 4.0f },
+      .color = { 1.0f, 1.0f, 1.0f }, .range = 10.0f },
+    { .prev = &g_MenuLights[1], .dir = { -0.5f, 0.5f, 4.0f }, .color = { 0.8f, 0.8f, 0.8f }, .range = 10.0f },
+});
 
 RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
 RE_FUNC(0x00480550, u16, __cdecl, Screen_GetWidth, (void));
 RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* players, s32 n));
 RE_FUNC(0x004AA520, char*, __fastcall, Text_Get, (s32 id, u8 flag));
-RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, HudLine* lines));
+RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, MenuLine* lines));
 RE_FUNC(0x004C0FE0, void, __cdecl, Text_FreeLines, (void));
 RE_FUNC(0x004C1020, void, __fastcall, Text_PrintLine, (s32 line, const char* text, f32 scale, s32 length));
 RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
-RE_FUNC(0x004C6A60, void, __cdecl, Cheats_Check, (void));
+RE_FUNC(0x004C6A60, void, __cdecl, Save_StoreOptions, (void));
 RE_FUNC(0x004C6D70, void, __cdecl, Options_ApplyVolumes, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x0040D8B0, void, __thiscall, hal_SetUnk59E858, (const HalVec3* v, f32 s));
@@ -114,7 +119,7 @@ RE_HOOK(0x004CB750, Hud_Create);
 
 void __cdecl Hud_Reset(void)
 {
-    msg_SendToList(g_HudObject, 9, NULL);
+    msg_SendToList(g_HudObject, HUDMSG_SHOW_LIVES, NULL);
     Radar_Reset();
 }
 RE_HOOK(0x004CB7A0, Hud_Reset);
@@ -122,18 +127,18 @@ RE_HOOK(0x004CB7A0, Hud_Reset);
 void __thiscall Hud_SetValue(const u32* value, u32 param)
 {
     g_HudValue = *value;
-    msg_SendToList(g_HudObject, 5, &param);
+    msg_SendToList(g_HudObject, HUDMSG_WIPE, &param);
 }
 RE_HOOK(0x004CB7D0, Hud_SetValue);
 
 // The player's craft's health as a fraction of full health.
 x87_ret __fastcall Hud_GetHealth(u32 player)
 {
-    const CraftVars* craft = player < 2 ? g_GameConfigs[player] : NULL;
+    const CraftVars* craft = player < 2 ? g_PlayerCraft[player] : NULL;
     f32 health = craft->obj->shield;
     if (!(health > 0.0f))
         return 0.0f;
-    x87_ret full = g_GameConfigs[0]->unk_EC;
+    x87_ret full = g_PlayerCraft[0]->unk_EC;
     if ((g_ConfigFlags >> 1) & 1)
         full *= (x87_ret)0.9090909f;
     return (x87_ret)health / full;
@@ -309,10 +314,10 @@ RE_HOOK(0x004C94D0, Hud_ChooseCraftIcons);
 // 0 up, 1 down, 2 left, 3 right, 4 start, 5 back, 6 accept: held on any device.
 u8 __fastcall Hud_Button(u32 player, u32 which)
 {
-    static const u32 masks[7] = { 0x200800, 0x100400, 0x800200, 0x400100, 0x4000, 0x1000, 0x8000 };
+    static const u32 masks[HUDKEYS] = { 0x200800, 0x100400, 0x800200, 0x400100, 0x4000, 0x1000, 0x8000 };
     (void)player;
     u32 buttons = Input_ReadDevices(0);
-    return which < 7 && (buttons & masks[which]) != 0;
+    return which < HUDKEYS && (buttons & masks[which]) != 0;
 }
 RE_HOOK(0x004C95F0, Hud_Button);
 
@@ -331,28 +336,28 @@ static void MenuSound(u16 fx, u8 vol)
 static void OpenMenu(Hud* hud)
 {
     g_ChromePhase = 0.0f;
-    hud->lines = gsys_malloc(16 * sizeof(HudLine), 0);
+    hud->lines = gsys_malloc(16 * sizeof(MenuLine), 0);
     for (s32 i = 0; i < 16; i++) {
-        HudLine* l = &hud->lines[i];
-        l->unk_00 = 0.0f;
-        l->unk_04 = 0.0f;
+        MenuLine* l = &hud->lines[i];
+        l->font = 0;
+        l->x = 0.0f;
         l->y = 0.0f;
         l->scaleY = 1.0f;
         l->scaleX = 1.0f;
         memset(l->rgba, 0xFF, 4);
-        l->unk_18 = 0;
-        l->unk_1a = 8;
-        l->unk_1c = 0x10;
-        l->unk_1e[0] = 0;
-        l->unk_1e[1] = 0;
-        l->unk_1e[2] = 0;
-        l->unk_21 = 0xFF;
-        l->unk_22 = 1;
-        l->unk_23 = 0;
-        l->unk_24 = 0x12;
+        l->shadow = 0;
+        l->shadowDx = 8;
+        l->shadowDy = 0x10;
+        l->shadowRgba[0] = 0;
+        l->shadowRgba[1] = 0;
+        l->shadowRgba[2] = 0;
+        l->shadowRgba[3] = 0xFF;
+        l->spacing = 1;
+        l->lineSpacing = 0;
+        l->flags = 0x12;
     }
     Text_CreateLines(16, hud->lines);
-    hud->state = 1;
+    hud->state = HUD_OPENING;
     hud->open = 0.0f;
     hud->spin = 0.0f;
     hud->selected = 0;
@@ -380,8 +385,8 @@ static void OpenMenu(Hud* hud)
 
 static void CloseMenu(Hud* hud)
 {
-    hud->state = 0;
-    g_LoopRequests |= 0x20;
+    hud->state = HUD_CLOSED;
+    g_LoopRequests |= LOOPEV_UNPAUSE;
     gsys_free(hud->lines);
     hud->lines = NULL;
     Text_FreeLines();
@@ -423,16 +428,16 @@ static void MenuAccept(Hud* hud, const HudMenuItem* item, s32* selectable)
         g_QuitResult = 0;
         g_QuitRequest = 1;
         GameLoop_RequestEnd(0);
-        hud->state = 2;
-    } else if (flags & HUDITEM_CHEAT) {
+        hud->state = HUD_CLOSING;
+    } else if (flags & HUDITEM_OPTION) {
         s32 bit = (s16)item->arg;
-        g_Cheats[bit >> 5] ^= 1u << (bit & 0x1F);
+        (&g_OptionFlags)[bit >> 5] ^= 1u << (bit & 0x1F);
         hud->cheatTimer = 3;
     } else if (flags & HUDITEM_LOOPFLAG) {
         g_LoopFlags ^= 1u << ((u8)item->arg & 0x1F);
         hud->cheatTimer = 3;
     } else if (flags & HUDITEM_RESUME) {
-        hud->state = 2;
+        hud->state = HUD_CLOSING;
     }
     MenuSound(0x59, 0x7F);
 }
@@ -508,32 +513,32 @@ static void PointAtItems(Hud* hud)
 // Opens the menu when the game pauses, moves in it and closes it.
 void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
 {
-    if (hud->state == 0) {
-        if (g_LoopMode != 5)
+    if (hud->state == HUD_CLOSED) {
+        if (g_LoopMode != LOOPMODE_PAUSED)
             return;
         OpenMenu(hud);
     }
     hud->spin = (f32)((long double)dt * 0.7853982f + hud->spin);
 
-    if (hud->state == 1) {
+    if (hud->state == HUD_OPENING) {
         long double open = (long double)dt + dt + hud->open;
         hud->open = (f32)open;
         if (!(open < 1.0f)) {
-            hud->state = 3;
+            hud->state = HUD_OPEN;
             hud->open = 1.0f;
         }
         return;
     }
-    if (hud->state == 2) {
+    if (hud->state == HUD_CLOSING) {
         long double open = hud->open - ((long double)dt + dt);
         hud->open = (f32)open;
         if (!(open > 0.0f))
             CloseMenu(hud);
-        if (g_PauseSet != 0 && (g_LoopFlags & 0x200) && hud->open < 0.0f)
-            g_LoopFlags &= ~0x200u;
+        if (g_PauseSet != 0 && (g_LoopFlags & LOOP_NO_HUD) && hud->open < 0.0f)
+            g_LoopFlags &= ~LOOP_NO_HUD;
         return;
     }
-    if (hud->state != 3)
+    if (hud->state != HUD_OPEN)
         return;
 
 #ifdef RE_ENHANCEMENTS
@@ -547,7 +552,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
 #else
         if (--hud->cheatTimer == 0)
 #endif
-            Cheats_Check();
+            Save_StoreOptions();
     }
     s32 selectable = 0;
     if (item->flags != 0xFFFF) {
@@ -564,20 +569,20 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
     hud->repeat = (f32)((long double)hud->repeat - dt);
     hud->unk_804 = (f32)((long double)hud->unk_804 - dt);
 
-    if ((Hud_Button(hud->player, 5) || Hud_Button(hud->player, 4)) && hud->page == 0) {
+    if ((Hud_Button(hud->player, HUDKEY_START) || Hud_Button(hud->player, HUDKEY_CANCEL)) && hud->page == 0) {
         if (!hud->held) {
             hud->held = 1;
-            hud->state = 2;
+            hud->state = HUD_CLOSING;
             MenuSound(0x59, 0x7F);
         }
-    } else if ((Hud_Button(hud->player, 4) || Hud_Button(hud->player, 5)) && hud->page != 0 && !hud->held) {
+    } else if ((Hud_Button(hud->player, HUDKEY_CANCEL) || Hud_Button(hud->player, HUDKEY_START)) && hud->page != 0 && !hud->held) {
         hud->held = 1;
         hud->page = 0;
         hud->selected = 0;
         selectable = 1;
         hud->unk_808 = 8.0f;
         hud->unk_7f0 = 0;
-    } else if (Hud_Button(hud->player, 6)) {
+    } else if (Hud_Button(hud->player, HUDKEY_CONFIRM)) {
         if (!hud->held) {
             hud->held = 1;
             MenuAccept(hud, item, &selectable);
@@ -595,12 +600,12 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
             amount = 1.0f;
         long double v = 0.0f;
         bool changed = false;
-        if (Hud_Button(hud->player, 2)) {
+        if (Hud_Button(hud->player, HUDKEY_LEFT)) {
             v = (long double)volume - amount;
             if (v < 0.0f)
                 v = 0.0f;
             changed = true;
-        } else if (Hud_Button(hud->player, 3)) {
+        } else if (Hud_Button(hud->player, HUDKEY_RIGHT)) {
             v = (long double)amount + volume;
             if (v > 127.0f)
                 v = 127.0f;
@@ -613,7 +618,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
         }
     }
 
-    bool up = Hud_Button(hud->player, 0) || (item->text == 0x46 && Hud_Button(hud->player, 2));
+    bool up = Hud_Button(hud->player, HUDKEY_UP) || (item->text == 0x46 && Hud_Button(hud->player, HUDKEY_LEFT));
     if (up) {
         if (!(hud->repeat > 0.0f)) {
             hud->selected--;
@@ -623,7 +628,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
                 hud->selected = (s16)(selectable - 1);
             MenuSound(0x5A, 0x80);
         }
-    } else if (Hud_Button(hud->player, 1) || (item->text == 0x45 && Hud_Button(hud->player, 3))) {
+    } else if (Hud_Button(hud->player, HUDKEY_DOWN) || (item->text == 0x45 && Hud_Button(hud->player, HUDKEY_RIGHT))) {
         if (!(hud->repeat > 0.0f)) {
             hud->selected++;
             hud->repeat = 0.5f;
@@ -636,13 +641,13 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
         hud->repeat = 0.0f;
     }
 
-    if (*(const u8*)g_Cheats & 0x20)
-        g_LoopFlags &= ~0x100u;
+    if (g_OptionFlags & OPT_DISPLAYS)
+        g_LoopFlags &= ~LOOP_DISPLAYS_OFF;
     else
-        g_LoopFlags |= 0x100;
-    Players_ApplyCheats(g_Players, 0);
-    if (g_LoopMode != 5)
-        hud->state = 2;
+        g_LoopFlags |= LOOP_DISPLAYS_OFF;
+    Players_ApplyCheats(&g_Players, 0);
+    if (g_LoopMode != LOOPMODE_PAUSED)
+        hud->state = HUD_CLOSING;
 }
 RE_HOOK(0x004C9700, Hud_UpdateMenu);
 
@@ -682,7 +687,7 @@ static bool WrapObjective(char* text)
 static bool ObjectiveShown(const HudMenuItem* item)
 {
     s32 i = item->text;
-    return g_LevelFlags[g_StartLevel * 4 + i] != 0 && !(g_ObjectiveHidden & (1u << (i & 0x1F)));
+    return g_LevelFlags[g_StartLevel * 4 + i] != 0 && !(g_Unk_5438CA & (1u << (i & 0x1F)));
 }
 
 typedef struct MenuLayout {
@@ -709,7 +714,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
         if (m->sliderWidth == 0)
             m->sliderWidth = (s32)((long double)m->scale * 100.0f);
         u8 colour[4] = { 0xE1, 0xAF, 0x00, 0xFF };
-        HudLine* line = &hud->lines[n];
+        MenuLine* line = &hud->lines[n];
         memcpy(line->rgba, colour, 4);
         HudSprite* sprite = g_Texts[n];
         u16 flags = item->flags;
@@ -745,7 +750,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             Text_PrintLine(n, text, 1.0f, -1);
             memcpy(sprite->color, colour, 3);
             sprite->alpha = colour[3];
-            if (g_ObjectiveNew & (1u << ((u8)item->text & 0x1F))) {
+            if (g_Unk_5438C9 & (1u << ((u8)item->text & 0x1F))) {
                 sprite->color[0] = 0x46;
                 sprite->color[1] = 0xE1;
                 sprite->color[2] = 0x46;
@@ -757,7 +762,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             }
             m->bottom = m->y + step;
             if (wrapped) {
-                s32 half = line->unk_23 / 2;
+                s32 half = line->lineSpacing / 2;
                 m->bottom += half + step + 2;
                 m->y += half + step + 2;
             }
@@ -765,11 +770,11 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             m->y += item->text * step / 2;
             n--;
             continue;
-        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_CHEAT)) {
+        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_OPTION)) {
             u32 on = 1;
-            if (flags & HUDITEM_CHEAT) {
+            if (flags & HUDITEM_OPTION) {
                 s32 bit = (s16)item->arg;
-                on = (g_Cheats[bit >> 5] & (1u << (bit & 0x1F))) != 0;
+                on = ((&g_OptionFlags)[bit >> 5] & (1u << (bit & 0x1F))) != 0;
             } else if (flags & HUDITEM_LOOPFLAG) {
                 on = (1u << ((u8)item->arg & 0x1F)) & g_LoopFlags;
             }
@@ -796,7 +801,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             m->y -= step;
         } else if (flags & HUDITEM_BAR) {
             line->y = (f32)m->y;
-            line->unk_18 = 0;
+            line->shadow = 0;
             crt_sprintf(text, "O");
             Text_PrintLine(n, text, 1.0f, -1);
             sprite->y = (f32)(((long double)m->fontHeight - (long double)sprite->scaleY * 10.0f) * 0.5f + sprite->y);
@@ -862,7 +867,7 @@ static s32 PlaceItems(Hud* hud, MenuLayout* m, s32 height, f32 margin)
                 continue;
             }
             sprite->x = (f32)-(m->width / 2);
-        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_CHEAT)) {
+        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_OPTION)) {
             // Move the value, the last word, to the common right edge on the first line.
             sprite->count--;
             s32 last = sprite->count;
@@ -926,10 +931,11 @@ static void DrawScreen(ModelView* views, Hud* hud)
     f32 offset = hal_Rounded((-1.0f - q) * c + q);
     f32 angle = hal_Rounded(c * 180.0f);
 
-    g_MenuLightDir[0] = (f32)__builtin_sinl(hud->spin);
-    g_MenuLightDir[2] = 0.0f;
-    g_MenuLightDir[1] = (f32)__builtin_cosl(hud->spin);
-    hal_VecNormalize((HalVec3*)g_MenuLightDir);
+    HalVec3* dir = &g_MenuLights[1].dir;
+    dir->x = (f32)__builtin_sinl(hud->spin);
+    dir->z = 0.0f;
+    dir->y = (f32)__builtin_cosl(hud->spin);
+    hal_VecNormalize(dir);
 
     ModelInst* models[2] = { hud->screen, hud->overlay };
     ObjFrame frame;
@@ -958,13 +964,13 @@ static void DrawScreen(ModelView* views, Hud* hud)
         for (s32 n = 0; n < inst->def->skeleton->numNodes; n++) {
             for (HalObject* o = inst->nodes[n].draw.objects; o != NULL; o = o->next) {
                 o->renderFlags = 0x800;
-                o->lights = (struct HalLight*)g_MenuLight;
+                o->lights = &g_MenuLights[0];
             }
         }
     }
     if (hud->chrome != NULL) {
         g_ChromePhase = (f32)((long double)g_ChromePhase + ((const DrawMsg*)views)->dt);
-        hud->chrome->object->lights = (struct HalLight*)g_MenuLight;
+        hud->chrome->object->lights = &g_MenuLights[0];
         long double t = (long double)g_ChromePhase * 0.800000011920929;
 #ifdef RE_FIXES
         static HalVec3 env;
@@ -997,23 +1003,23 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
     u16 indent = (u16)(s32)((long double)m.scale * 8.0f);
     u16 lineHeight = (u16)(s32)font;
     for (s32 i = 0; i < 16; i++) {
-        HudLine* l = &hud->lines[i];
-        l->unk_00 = 0.0f;
-        l->unk_04 = 0.0f;
+        MenuLine* l = &hud->lines[i];
+        l->font = 0;
+        l->x = 0.0f;
         l->y = 0.0f;
         l->scaleX = m.scale;
         l->scaleY = (f32)sy;
         memset(l->rgba, 0xFF, 4);
-        l->unk_18 = 0;
-        l->unk_1a = indent;
-        l->unk_1c = lineHeight;
-        l->unk_1e[0] = 0;
-        l->unk_1e[1] = 0;
-        l->unk_1e[2] = 0;
-        l->unk_21 = 0xFF;
-        l->unk_22 = 1;
-        l->unk_23 = (s8)0xFB;
-        l->unk_24 = 0x1A;
+        l->shadow = 0;
+        l->shadowDx = indent;
+        l->shadowDy = lineHeight;
+        l->shadowRgba[0] = 0;
+        l->shadowRgba[1] = 0;
+        l->shadowRgba[2] = 0;
+        l->shadowRgba[3] = 0xFF;
+        l->spacing = 1;
+        l->lineSpacing = (s8)0xFB;
+        l->flags = 0x1A;
         g_Texts[i]->count = 0;
     }
     PrintItems(hud, &m, sy);
@@ -1031,7 +1037,7 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
             m.y = (s32)limit;
     }
 
-    if (PlaceItems(hud, &m, height, margin) > 0 && hud->state == 3) {
+    if (PlaceItems(hud, &m, height, margin) > 0 && hud->state == HUD_OPEN) {
         g_Texts[0]->next = NULL;
         HudSprite* head = Text_LinkLines();
         HudSprite* tail = head;

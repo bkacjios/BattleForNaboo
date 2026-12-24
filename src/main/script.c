@@ -6,6 +6,7 @@
 #include "main/random.h"
 #include "main/script.h"
 #include "main/speech.h"
+#include "main/game_flags.h"
 
 #define g_LoopFlags        RE_GLOBAL(0x00543854, u32)
 #define g_LevelCounters    RE_ARRAY(0x00542D54, s32)        // [0x80]
@@ -19,15 +20,13 @@ RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 #define g_ScriptSounds     RE_ARRAY(0x00522D14, u32)        // [11][3]
 #define g_ScriptRadius     RE_GLOBAL(0x00548550, f32)        // of the commands naming an actor, 0: its group
 
-enum { LOOP_CUTSCENES = 0x10000 };                          // nothing is heard while only the cutscenes are shown
-
 RE_FUNC(0x00456AA0, void, __fastcall, Song_FadeTo, (u16 song, u8 a, f32 seconds));
 RE_FUNC(0x00456B40, void, __fastcall, Song_Queue, (u16 song, u8 a, u32 b, f32 seconds));
 RE_FUNC(0x00456C10, void, __fastcall, Song_FadeOut, (u8 a, f32 seconds));
 RE_FUNC(0x00456CA0, void, __fastcall, Song_Play, (u16 song, u8 a, u8 volume));
-RE_FUNC(0x00455DD0, void, __fastcall, Unk_455DD0, (u32 value));
-RE_FUNC(0x00455E60, void, __cdecl, Unk_455E60, (void));
-RE_FUNC(0x00455910, u32, __fastcall, Sound_PlayAt, (const HalVec3* pos, const u32* sound));
+RE_FUNC(0x00455DD0, void, __fastcall, Sound_StartAmbient, (u32 value));
+RE_FUNC(0x00455E60, void, __cdecl, Sound_StopAmbient, (void));
+RE_FUNC(0x00455910, u32, __fastcall, Sound_Add3dReverb, (const HalVec3* pos, const u32* sound));
 RE_FUNC(0x004559F0, void, __fastcall, Sound_Play, (u8 pan, const u32* sound));
 
 static inline u16 U16(const u8* p) { return *(const u16*)p; }
@@ -61,12 +60,12 @@ u8 __fastcall Script_If_Counter(const u8* cmd)
     s32 counter = g_LevelCounters[cmd[2] & 0x7f];
     s32 value = (s32)U32(cmd + 4);
     switch (cmd[3]) {
-    case 0: return counter == value;
-    case 1: return counter != value;
-    case 2: return counter < value;
-    case 3: return counter <= value;
-    case 4: return counter > value;
-    case 5: return counter >= value;
+    case CMP_EQ: return counter == value;
+    case CMP_NE: return counter != value;
+    case CMP_LT: return counter < value;
+    case CMP_LE: return counter <= value;
+    case CMP_GT: return counter > value;
+    case CMP_GE: return counter >= value;
     }
     return 0;
 }
@@ -184,14 +183,14 @@ u8 __fastcall Script_SongPlay(const u8* cmd)
 RE_HOOK(0x0043FF90, Script_SongPlay);
 
 // {code, size, actor + 1 (2 bytes; 0 = not at a place), sound}
-u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)
+u8 __fastcall Script_PlaySound(const u8* cmd, const void* unused, LevelActor* unused2)
 {
     u8 sound = cmd[4];
     switch (sound) {
-    case 2: Unk_455DD0(0x1f); return 0;
-    case 7: Unk_455DD0(0x28); return 0;
+    case 2: Sound_StartAmbient(0x1f); return 0;
+    case 7: Sound_StartAmbient(0x28); return 0;
     case 3:
-    case 8: Unk_455E60(); return 0;
+    case 8: Sound_StopAmbient(); return 0;
     }
     u16 index = U16(cmd + 2);
     if (index != 0) {
@@ -199,7 +198,7 @@ u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)
         const ObjFrame* frame = actor->objId != 0xffff ? Obj_GetFrame(actor->objId) : NULL;
         const HalVec3* pos = frame != NULL ? (const HalVec3*)frame : &actor->pos;
         if (sound < 11)
-            Sound_PlayAt(pos, &g_ScriptSounds[sound * 3]);
+            Sound_Add3dReverb(pos, &g_ScriptSounds[sound * 3]);
     } else if (sound < 11) {
         Sound_Play(0x40, &g_ScriptSounds[sound * 3]);
     }
@@ -209,7 +208,7 @@ RE_HOOK(0x0043FFD0, Script_PlaySound);
 
 enum { CONDITION_OR = 7 };
 
-static u8 TestCondition(const u8* cmd, u32 arg, LevelActor* actor)
+static u8 TestCondition(const u8* cmd, const void* arg, LevelActor* actor)
 {
     switch (cmd[0]) {
     case 1:  return Script_If_Random(cmd);
@@ -226,7 +225,7 @@ static u8 TestCondition(const u8* cmd, u32 arg, LevelActor* actor)
 }
 
 // Nonzero: the block stays active.
-static u8 RunCommand(const u8* cmd, u32 arg, LevelActor* actor)
+static u8 RunCommand(const u8* cmd, const void* arg, LevelActor* actor)
 {
     switch (cmd[0]) {
     case 0x00: return Script_Clear_54A1A0(cmd);
@@ -285,7 +284,7 @@ static u8 RunCommand(const u8* cmd, u32 arg, LevelActor* actor)
 
 // Runs the commands of every active block whose conditions hold. The conditions of a block are joined by "and";
 // CONDITION_OR starts an alternative. A block that ran is inactive unless keepActive or a command says otherwise.
-u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, u32 arg, LevelActor* actor)
+u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, const void* arg, LevelActor* actor)
 {
     g_NumSpeechChoices = 0;
     for (; block->numConditions != 0 || block->numCommands != 0; block = (ScriptBlock*)((u8*)block + block->size * 4 + 4)) {

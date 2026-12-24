@@ -332,7 +332,7 @@ static inline ObjMemPage** PageList(const GameObj* obj)
 
 static inline s32 BlockSize(const GameObj* obj)
 {
-    return obj->flags & OBJF_SMALL_MEM ? 0x80 : 0x100;
+    return obj->flags & OBJF_SMALL_MEM ? OBJMEM_SMALL : OBJMEM_LARGE;
 }
 
 // Takes a block from the first page. The pages are kept roughly in order, the fullest first; full ones are not listed.

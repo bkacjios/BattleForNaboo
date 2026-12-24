@@ -7,6 +7,7 @@
 #include "frontend/pointer.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
+#include "main/game_flags.h"
 
 #include <string.h>
 
@@ -50,8 +51,7 @@ enum { ITEM_START, ITEM_OPTIONS, ITEM_QUIT, NUM_ITEMS };
 enum { LINE_QUESTION = 3, LINE_YES, LINE_NO };
 enum { TEXT_START = 0x11c, TEXT_QUIT_QUESTION = 0x13a, TEXT_YES = 0x13c, TEXT_NO = 0x13d };
 enum { ANIM_ASK = 11, ANIM_GLOW = 12 };
-enum { PIC_BUTTONS = 7, PIC_LOGO = 8, MENU_START = 0x1000, OFFSCREEN = 0x800, NUM_DEMOS = 5 };
-enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
+enum { PIC_BUTTONS = 7, PIC_LOGO = 8, OFFSCREEN = 0x800, NUM_DEMOS = 5 };
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_SelectedLevel     RE_GLOBAL(0x005430A5, u8)
@@ -59,7 +59,20 @@ enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_SmallFont g_Fonts[0]
 #define g_HudFont g_Fonts[1]
-#define g_TitlePictures     RE_ARRAY(0x0052D8D8, Picture)       // [10]
+RE_VAR_DATA(0x0052D8D8, 0x108, Picture [11], g_TitlePictures,
+{
+    { 1, 0, "ov/ov_wp", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/msA07", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/msA08", 0, 0, 0x0, NULL, 0, 0 },
+    { 5, 0, "backdrop/fs02", 0, 0, 0x0, NULL, 0, 0 },
+    { 5, 0, "backdrop/fs03", 0, 0, 0x0, NULL, 0, 0 },
+    { 10, 0, "backdrop/fs01", 0, 0, 0x0, NULL, 0, 0 },
+    { 6, 0, "backdrop/fs04", 0, 0, 0x0, NULL, 0, 0 },
+    { 17, 0, "backdrop/msA01", 0, 0, 0x0, NULL, 0, 0 },
+    { 3, 0, "backdrop/msA05", 0, 0, 0x0, NULL, 0, 0 },
+    { 69, 0, "backdrop/bgA", 16, 128, 0x0, NULL, 0, 0 },
+    { 0 }
+});
 #define g_TitleRects        RE_ARRAY(0x0052D9E0, MenuRect)      // [9]
 #define g_TitleAnims        RE_ARRAY(0x0052DA70, MenuAnim)      // [13]
 #define g_TitleLines        RE_ARRAY(0x0052DBE0, MenuLine)      // [6]
@@ -233,7 +246,7 @@ u8 __cdecl Title_Run(void)
         memcpy(ButtonTiles() + 8, saved, sizeof saved);
         gsys_free(g_TitleLogo);
         if (g_TitleDemo) {
-            g_LoopFlags = (g_LoopFlags & ~LOOP_UNK20000) | LOOP_CUTSCENES;
+            g_LoopFlags = (g_LoopFlags & ~LOOP_CUTSCENE_ABORT) | LOOP_CUTSCENES;
             Menu_Close();
             g_SelectedLevel = g_DemoLevels[g_NextDemo++];
             if (g_NextDemo >= NUM_DEMOS)

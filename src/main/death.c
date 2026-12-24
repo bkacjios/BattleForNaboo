@@ -8,6 +8,7 @@
 #include "main/sfx_emitters.h"
 #include "main/sfx.h"
 #include "sound/sound.h"
+#include "weapons/shot.h"
 #include "weapons/explosions.h"
 #include "world/l3d.h"
 
@@ -36,7 +37,7 @@ static f32 SizeOr(f32 given, const LevelActor* actor)
 
 void __fastcall Wreck_Sound(const HalVec3* pos)
 {
-    if (g_StartLevel != 0x10)
+    if (g_StartLevel != LEVEL_BATTLE_FOR_NABOO)
         Sfx_PlayAt(pos, 0x1D);
     else
         Sfx_PlayAt(pos, k_CrashSounds[Random_Next() & 3]);
@@ -134,13 +135,8 @@ RE_HOOK(0x004EDFD0, Wreck_Explode);
 // The message an object sends itself once its delay has passed.
 static void TakeDamage(GameObj* obj)
 {
-    struct {
-        u32 a, b;
-        u16 kind, d;
-        u32 e, f, g, h;
-        u32 i;
-    } hit = { 0xFFFF, 0xFFFF, 6, 0xFFFF, 0, 0, 0, 0, 0xFFFFFFFF };
-    msg_SendToList(obj->id, 5, &hit);
+    DamageMsg hit = { 0xFFFF, 0xFFFF, 6, 0xFFFF, { 0.0f, 0.0f, 0.0f }, NULL, -1 };
+    msg_SendToList(obj->id, MSG_HIT, &hit);
 }
 
 s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
@@ -151,15 +147,15 @@ s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
         f32 delay;
     }* m = obj->mem;
     switch ((u16)msg) {
-    case 1:
+    case MSG_CREATE:
         m->def = data;
         m->delay = ((const WreckDef*)data)->delay;
         List_Insert(g_FadingList, obj);
         return 1;
-    case 2:
-    case 4:
+    case MSG_DESTROY:
+    case MSG_4:
         return 1;
-    case 3:
+    case MSG_UPDATE:
         if (m->delay >= 0.0f) {
             long double t = (long double)m->delay - *(const f32*)data;
             m->delay = (f32)t;
@@ -167,7 +163,7 @@ s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
                 TakeDamage(obj);
         }
         return 1;
-    case 5:
+    case MSG_HIT:
         if (g_ObjFreeTop > 20 && hal_Get0x32000() > 0xA000)
             Wreck_Explode(obj, m);
         Obj_Delete(obj->id);
@@ -250,7 +246,7 @@ s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)
 {
     RuinMem* m = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const LevelActor* rec = data;
         m->def = data;
         m->delay = m->def->delay;
@@ -261,10 +257,10 @@ s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         return 1;
     }
-    case 2:
-    case 4:
+    case MSG_DESTROY:
+    case MSG_4:
         return 1;
-    case 3:
+    case MSG_UPDATE:
         if (m->delay >= 0.0f) {
             long double t = (long double)m->delay - *(const f32*)data;
             m->delay = (f32)t;
@@ -272,7 +268,7 @@ s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)
                 TakeDamage(obj);
         }
         return 1;
-    case 5:
+    case MSG_HIT:
         if (g_ObjFreeTop > 20 && hal_Get0x32000() > 0xA000)
             Ruin_Effects(obj, m);
         Obj_Delete(obj->id);

@@ -21,6 +21,26 @@ typedef enum CtrlLimits {
     CTRL_PAD_TYPES               = 3
 } CtrlLimits;
 
+// The other actions; the index in the bindings. The menu calls ACT_BOOST "thrust", ACT_VIEW "roll" and ACT_SPECIAL
+// "tight turn". It names those that it lets the player bind; the others
+// are named as in Rogue Squadron and have no key here.
+enum CraftAction {
+    ACT_PAUSE          = 0,
+    ACT_NEXT_VIEW      = 1,     // "switch view"
+    ACT_REAR_VIEW      = 2,
+    ACT_LOOK           = 3,
+    ACT_VIEW_SLOT_A    = 4,     // 4 to 6: one of the views at once
+    ACT_VIEW_SLOT_B    = 5,
+    ACT_VIEW_SLOT_C    = 6,
+    ACT_MENU_UP        = 7,
+    ACT_MENU_DOWN      = 8,
+    ACT_FIRE_MODE      = 0xf,
+    ACT_LEFT           = 0x12,  // the stick on the keyboard
+    ACT_RIGHT          = 0x13,
+    ACT_DOWN           = 0x14,  // "craft down"
+    ACT_UP             = 0x15   // "craft up"
+};
+
 // The settings of one device type, as the options store them.
 typedef union CtrlSettings {
     u16 binds[24];          // actions, or the axis map (3)

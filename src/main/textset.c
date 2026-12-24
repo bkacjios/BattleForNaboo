@@ -6,13 +6,31 @@
 #include <string.h>
 
 #define NUM_TEXT_SETS 9
-#define g_TextSets        RE_ARRAY(0x005233D8, TextSet*)       // [9]
+// The fonts of the text sets.
+RE_VAR(0x00523228, TextSet [9], g_TextSetData);
+RE_VAR_DATA(0x00523228, 0x1b0, TextSet [9], g_TextSetData,
+{
+    { .fontName = "console", .size = 8 },
+    { .fontName = "credits", .size = 14 },
+    { .fontName = "credits", .size = 19 },
+    { .fontName = "credits", .size = 24, .lineSpacing = 6 },
+    { .fontName = "industria", .size = 40, .lineSpacing = 10 },
+    { .fontName = "title", .size = 12 },
+    { .fontName = "title", .size = 12 },
+    { .fontName = "narrow", .size = 12, .spacing = -1 },
+    { .fontName = "console", .size = 8 },
+});
+RE_VAR_DATA(0x005233D8, 0x24, TextSet* [9], g_TextSets,
+{
+    &g_TextSetData[0], &g_TextSetData[1], &g_TextSetData[2], &g_TextSetData[3], &g_TextSetData[4],
+    &g_TextSetData[5], &g_TextSetData[6], &g_TextSetData[7], &g_TextSetData[8],
+});
 #define g_TextWrapWidth   RE_GLOBAL(0x00543C50, s16)
 #define g_TextLayoutFlags RE_GLOBAL(0x00543C52, u16)           // TEXTSET_*
 RE_VAR(0x00543C54, TextLeftEdgeFn, g_TextLeftEdgeFn);
 RE_VAR_DEF(0x00543C54, 4, TextLeftEdgeFn, g_TextLeftEdgeFn);
 #define g_TextAlignWidth  RE_GLOBAL(0x00543C58, s16)
-#define g_AppUnk_543418   RE_GLOBAL(0x00543418, u8)
+#define g_LowMemory   RE_GLOBAL(0x00543418, u8)
 
 void __cdecl TextSet_ResetAll(void)
 {
@@ -213,7 +231,7 @@ void __fastcall TextSet_Layout(u16 set, HalBitmap* bm, u16 maxChars, char* text,
             s32 advance = Font_GetAdvance(t->font, c);
             pen += t->font->spacing + advance;
             if ((g_TextLayoutFlags & TEXTSET_WRAP) && pen > g_TextWrapWidth) {
-                if (g_AppUnk_543418) {
+                if (g_LowMemory) {
                     text[at] = '\n';        // Quirk: the rest of the text is dropped
                     break;
                 }

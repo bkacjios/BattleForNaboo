@@ -4,6 +4,7 @@
 #include <string.h>
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "ai/ai_move.h"
 #include "ai/loop_slots.h"
 #include "frontend/backdrop.h"
 #include "frontend/gallery.h"
@@ -18,6 +19,7 @@
 #include "sound/sound.h"
 #include "world/l3d.h"
 #include "world/spline.h"
+#include "main/game_flags.h"
 
 RE_FUNC(0x0040CF70, u8, __fastcall, hal_SetDefaultRenderMode, (u8 mode));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
@@ -55,15 +57,6 @@ typedef struct CrawlShip {
 } CrawlShip;
 RE_CHECK_LAYOUT32(sizeof(CrawlShip) == 0x30, "CrawlShip");
 
-// A path of the level as the fly-by uses it.
-typedef struct CrawlPath {
-    u8      unk_00[0x10];
-    HalVec3 origin;                 // +0x10
-    s32     numPoints;              // +0x1c
-    u32     unk_20;
-    const u32* knots;               // +0x24
-} CrawlPath;
-
 // A ship of the fly-by at the end.
 typedef struct CrawlCraft {
     ModelInst* inst;               // +0x00
@@ -79,10 +72,14 @@ typedef struct CrawlCraft {
 } CrawlCraft;
 RE_CHECK_LAYOUT32(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 
-#define g_Ships             RE_ARRAY(0x00556100, CrawlShip)
-#define g_Craft             RE_ARRAY(0x00556160, CrawlCraft)
-#define g_EngineLoops       RE_ARRAY(0x00556978, AiLoopSlots)
-#define g_Listener          RE_GLOBAL(0x00556BF0, SND_LISTENER)
+RE_VAR(0x00556100, CrawlShip [2], g_Ships);
+RE_VAR_DEF(0x00556100, 0x60, CrawlShip [2], g_Ships);
+RE_VAR(0x00556160, CrawlCraft [11], g_Craft);
+RE_VAR_DEF(0x00556160, 0x814, CrawlCraft [11], g_Craft);
+RE_VAR(0x00556978, AiLoopSlots [4], g_EngineLoops);
+RE_VAR_DEF(0x00556978, 0x270, AiLoopSlots [4], g_EngineLoops);
+RE_VAR(0x00556BF0, SND_LISTENER, g_Listener);
+RE_VAR_DEF(0x00556BF0, 0x88, SND_LISTENER, g_Listener);
 RE_VAR(0x00556C78, u16*, g_GlyphMaterials);
 RE_VAR_DEF(0x00556C78, 4, u16*, g_GlyphMaterials);
 #define g_SoundRamp         RE_GLOBAL(0x00556C7C, f32)
@@ -91,8 +88,16 @@ RE_VAR_DEF(0x00556BE8, 4, CrawlRow*, g_Rows);
 #define g_LastListenerPos   RE_GLOBAL(0x005560C0, HalVec3)
 #define g_CrawlMatrix       RE_GLOBAL(0x005560D0, HalMatrix)
 #define g_LabelName             RE_ARRAY(0x005560A0, char)
-#define g_CraftNames        RE_ARRAY(0x005310F8, const char*)
-#define g_PackageNames      RE_ARRAY(0x00531124, const char*)
+RE_VAR(0x005310F8, const char* [11], g_CraftNames);
+RE_VAR_DATA(0x005310F8, 0x2c, const char* [11], g_CraftNames,
+{
+    "dsf", "dsf", "dsf", "dsf", "dsf", "dsf", "dsf", "dsf", "dsf", "dsf", "lnds",
+});
+RE_VAR(0x00531124, const char* [3], g_PackageNames);
+RE_VAR_DATA(0x00531124, 0xc, const char* [3], g_PackageNames,
+{
+    "feds/dstfghtr", "feds/lander", NULL,
+});
 #define g_CraftLodDist      RE_ARRAY(0x00531130, f32)
 #define g_CraftOffset       RE_GLOBAL(0x00531148, HalVec3)
 #define g_GlyphWidths       RE_ARRAY(0x00531154, u8)
@@ -176,7 +181,7 @@ void __fastcall Scroller_AddRow(HalObject* object, HalMesh* row)
     while (last->next != NULL)
         last = last->next;
     last->next = row;
-    row->unk_04 = (u32)last;
+    row->unk_04 = (u32)(uintptr_t)last;        // the one before; nothing reads it
 }
 RE_HOOK(0x004C2960, Scroller_AddRow);
 
@@ -484,11 +489,12 @@ void __cdecl Scroller_StartFlyBy(void)
         HalObject* obj = ModelObject(craft->inst);
         obj->renderFlags |= 1;
         memset(&obj->unk_14, 0xFF, 4);
-        const CrawlPath* path = ((const CrawlPath* const*)g_Level->paths)[i];
+        const AiPathDef* path = (const AiPathDef*)g_Level->paths[i];
+        const f32* knots = Path_Lengths(path);
         craft->path.numPoints = path->numPoints;
-        craft->path.knots = (const f32*)path->knots;
-        craft->path.offset = path->knots[path->numPoints - 2];
-        craft->origin = path->origin;
+        craft->path.knots = knots;
+        craft->path.offset = ((const u32*)knots)[path->numPoints - 2];
+        craft->origin = path->pos;
         craft->at.bank = 2.0f;
         craft->at.segment = 0;
         craft->at.cacheHandle = 0xFFFFFFFF;
@@ -505,7 +511,7 @@ void __cdecl Scroller_InitView(void)
     hal_SetDefaultRenderMode(0);
     hal_SetFogColor(0, 0, 0);
     hal_EnableFog(1);
-    g_StartLevel = 0x16;
+    g_StartLevel = LEVEL_MENU;
     L3d_Load("frontend/starwars");
 
     char name[32];

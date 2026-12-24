@@ -18,7 +18,7 @@
 
 RE_VAR(0x00559958, ModelDef*, g_DsphereModel);
 RE_VAR_DEF(0x00559958, 4, ModelDef*, g_DsphereModel);
-#define g_SlotTimes        RE_ARRAY(0x005597D0, DsphereHit)
+RE_VAR_DEF(0x005597D0, 0x78, DsphereHit [6], g_SlotTimes);
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_HitList          RE_GLOBAL(0x005430EC, ObjId)
@@ -86,14 +86,15 @@ typedef struct DsphereActor {
     LevelActor head;
     u32 link;               // +80 id of the actor it follows, 0 or 0xffff: none
 } DsphereActor;
+RE_CHECK_LAYOUT(__builtin_offsetof(DsphereActor, link) == 0x80, "DsphereActor");
 
 // Takes the first free one of the six slots.
-void __fastcall Dsphere_AddHit(u32 id)
+void __fastcall Dsphere_AddHit(const DsphereDef* def)
 {
     for (s32 i = 0; i < 6; i++) {
         if (!(g_SlotTimes[i].time >= 0.0f)) {
             g_SlotTimes[i].time = 0.0f;
-            g_SlotTimes[i].id = id;
+            g_SlotTimes[i].def = def;
             g_SlotTimes[i].voice = 0xFFFFFFFF;
             return;
         }
@@ -201,7 +202,7 @@ void __fastcall Dsphere_UpdateSounds(f32 dt)
         DsphereHit* slot = &g_SlotTimes[i];
         if (!(slot->time >= 0.0f))
             continue;
-        const DsphereDef* def = (const DsphereDef*)(uintptr_t)slot->id;
+        const DsphereDef* def = slot->def;
         long double t = (long double)slot->time / def->seconds;
         long double u = 1.0f - t;
         slot->pan = hal_Rounded(def->pan[1] * t + def->pan[0] * u);
@@ -211,10 +212,10 @@ void __fastcall Dsphere_UpdateSounds(f32 dt)
             const LoopSound* sound = &g_LoopSounds[def->sound];
             hwDisableIrq();
             slot->voice = sndFXStart(sound->fxId, sound->maxVol, (u8)(s32)slot->pan, 0);
-            def = (const DsphereDef*)(uintptr_t)slot->id;
+            def = slot->def;
             sndFXVolume(slot->voice, def->volume);
             u16 doppler = (u16)(Random_Next() & 0xFF);
-            def = (const DsphereDef*)(uintptr_t)slot->id;
+            def = slot->def;
             sndFXDoppler(slot->voice, (u16)(doppler + (def->doppler << 7)));
         } else if (sndFXCheck(slot->voice) != 0xFFFFFFFF) {
             hwDisableIrq();
@@ -229,7 +230,7 @@ void __fastcall Dsphere_UpdateSounds(f32 dt)
         }
         if (!(slot->time >= 0.0f))
             continue;
-        def = (const DsphereDef*)(uintptr_t)slot->id;
+        def = slot->def;
         long double time = (long double)dt + slot->time;
         slot->time = hal_Rounded(time);
         if (!(time < def->seconds))
@@ -473,7 +474,7 @@ s32 __fastcall Dsphere_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_4:
         SphereDraw(obj, fx, data);
         break;
-    case 5:       // damaged
+    case MSG_HIT:
         if (fx->hp > 0) {
             const DamageMsg* damage = data;
             if (Dsphere_AddRipple(fx->ripples, &fx->body.frame.pos, fx->radius, damage))

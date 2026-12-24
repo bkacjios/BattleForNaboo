@@ -13,11 +13,11 @@ typedef struct MenuButton { u32 menu, joystick; } MenuButton;
 typedef struct PadInput { u8 unk_00[4]; u8 valid; u8 unk_05; } PadInput;
 
 typedef u32 (__stdcall* TimeGetTimeFn)(void);
-#define game_timeGetTime    RE_GLOBAL(0x0062B838, TimeGetTimeFn)     // import of the EXE
+#define game_timeGetTime    RE_IMPORT(0x0062B838, TimeGetTimeFn, timeGetTime, 0)
 
 #define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
 #define g_JoystickEnabled   RE_GLOBAL(0x00533260, u8)
-#define g_Joysticks         RE_ARRAY(0x005433A8, GsysJoystickState)
+#define g_JoyStates         RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_KeyState          RE_GLOBAL(0x00542A20, GsysKeyboardState)
 #define g_Mouse             RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_PadInputs         RE_ARRAY(0x00542D38, PadInput)              // [4]
@@ -87,7 +87,7 @@ static void ExpireStep(u32* time)
 u32 __fastcall Input_ReadDevices(u8 player)
 {
     u32 buttons = 0;
-    const GsysJoystickState* joy = &g_Joysticks[g_Joystick];
+    const GsysJoystickState* joy = &g_JoyStates[g_Joystick];
     if (joy->valid == 1) {
         for (u32 i = 0; i < 8; i++)
             if (joy->buttons & g_JoyMenuButtons[i].joystick)
@@ -167,13 +167,13 @@ RE_HOOK(0x004AEEA0, Input_WaitRelease);
 
 f32 __cdecl Input_JoystickX(void)
 {
-    return g_Joysticks[g_Joystick].x * 0.0009765625f;
+    return g_JoyStates[g_Joystick].x * 0.0009765625f;
 }
 RE_HOOK(0x004AEEE0, Input_JoystickX);
 
 f32 __cdecl Input_JoystickY(void)
 {
-    return g_Joysticks[g_Joystick].y * 0.0009765625f;
+    return g_JoyStates[g_Joystick].y * 0.0009765625f;
 }
 RE_HOOK(0x004AEF20, Input_JoystickY);
 
@@ -192,9 +192,9 @@ static void StartKeys(void)
 void __cdecl Bind_StartJoystick(void)
 {
     const u32 i = g_Joystick;
-    if (g_Joysticks[i].valid == 1)
+    if (g_JoyStates[i].valid == 1)
         g_JoystickEnabled = 1;
-    g_BindJoysticks[i] = g_Joysticks[i];
+    g_BindJoysticks[i] = g_JoyStates[i];
     StartKeys();
 }
 RE_HOOK(0x004AEF60, Bind_StartJoystick);
@@ -216,7 +216,7 @@ RE_HOOK(0x004AF0C0, Bind_StartKeyboard);
 u32 __cdecl Bind_NewJoyButtons(void)
 {
     const u32 i = g_Joystick;
-    const u32 now = Ctrl_GetPovButtons() | g_Joysticks[i].buttons;
+    const u32 now = Ctrl_GetPovButtons() | g_JoyStates[i].buttons;
     const u32 pressed = ~g_BindJoysticks[i].buttons & now;
     g_BindJoysticks[i].buttons = now;
     return pressed;
@@ -269,9 +269,9 @@ RE_HOOK(0x004AF240, Joy_SetAxis);
 u32 __fastcall Bind_AxisMoved(u32 axis)
 {
     const u32 i = g_Joystick;
-    if (g_Joysticks[i].valid != 1)
+    if (g_JoyStates[i].valid != 1)
         return 0;
-    const s16 now = Joy_GetAxis(&g_Joysticks[i], axis);
+    const s16 now = Joy_GetAxis(&g_JoyStates[i], axis);
     const s16 before = Joy_GetAxis(&g_BindJoysticks[i], axis);
     Joy_SetAxis(&g_BindJoysticks[i], axis, now);
     const long double value = (long double)now * 0.0009765625f;
@@ -284,7 +284,7 @@ RE_HOOK(0x004AF2E0, Bind_AxisMoved);
 // Bit n: axis n.
 u32 __cdecl Bind_MovedAxes(void)
 {
-    if (g_Joysticks[g_Joystick].valid != 1)
+    if (g_JoyStates[g_Joystick].valid != 1)
         return 0;
     u32 axes = 0;
     for (u32 axis = 1; axis <= 7; axis++)
@@ -301,7 +301,7 @@ u32 __fastcall Bind_LargestAxis(u32 axes)
     for (u32 axis = 1; axis <= 7; axis++) {
         if (!(axes & 1u << axis))
             continue;
-        const s32 value = Joy_GetAxis(&g_Joysticks[g_Joystick], axis);
+        const s32 value = Joy_GetAxis(&g_JoyStates[g_Joystick], axis);
         const s16 size = value < 0 ? -value : value;
         if ((u32)size > largest) {
             largest = size;

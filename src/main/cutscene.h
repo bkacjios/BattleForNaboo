@@ -29,7 +29,7 @@ typedef struct CutsceneKey {
     HalVec3 offset;         // +10
     f32 ease[4];            // +1c cubic in the time since the key
 } CutsceneKey;              // 0x2c
-RE_CHECK_LAYOUT32(sizeof(CutsceneKey) == 0x2c, "CutsceneKey");
+RE_CHECK_LAYOUT(sizeof(CutsceneKey) == 0x2c, "CutsceneKey");
 
 typedef struct Cutscene {
     HalVec3 pos;            // +00 camera
@@ -59,7 +59,7 @@ RE_CHECK_LAYOUT32(sizeof(Cutscene) == 0x58, "Cutscene");
 void __fastcall Cutscene_StartIntro(LevelActor* actor);
 void __stdcall Cutscene_UpdateIntro(f32 dt);
 void __stdcall Cutscene_UpdateBar(f32 rate);
-u8 __fastcall Cutscene_PlayLine(u32 cutscene, u8 done);
+u8 __fastcall Cutscene_WasSeen(u32 cutscene, u8 done);
 x87_ret __cdecl Cutscene_TimeLeft(void);
 u8 __fastcall Script_FindEndCommand(const u8* script);
 u32 __cdecl Cutscene_NextPath(void);

@@ -8,7 +8,8 @@
 #include <stddef.h>
 #include <string.h>
 
-RE_CHECK_LAYOUT32(sizeof(JpegConfig) == 0x20 && sizeof(JpegHuff) == 0xa8 && sizeof(JpegComp) == 0x2c, "jpeg");
+RE_CHECK_LAYOUT(sizeof(JpegConfig) == 0x20, "JpegConfig");
+RE_CHECK_LAYOUT32(sizeof(JpegHuff) == 0xa8 && sizeof(JpegComp) == 0x2c, "jpeg");
 RE_CHECK_LAYOUT32(offsetof(JpegDec, quant) == 0x2e8 && offsetof(JpegDec, blocks) == 0x76c, "JpegDec");
 RE_CHECK_LAYOUT32(offsetof(JpegDec, carry) == 0x7e0 && sizeof(JpegDec) == 0x1fe0, "JpegDec");
 

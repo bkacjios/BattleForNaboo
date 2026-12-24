@@ -9,7 +9,7 @@
 #include "frontend/queue.h"
 
 typedef u32 (__stdcall* TimeGetTimeFn)(void);
-#define game_timeGetTime    RE_GLOBAL(0x0062B838, TimeGetTimeFn)     // import of the EXE
+#define game_timeGetTime    RE_IMPORT(0x0062B838, TimeGetTimeFn, timeGetTime, 0)
 #define g_Mouse             RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_MenuPressed       RE_ARRAY(0x00555700, u32)
 RE_VAR(0x00555F40, const MenuLine*, g_Lines);

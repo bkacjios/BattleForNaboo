@@ -14,7 +14,7 @@ RE_VAR(0x00559B84, u16*, g_ParticleTex);
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
-RE_FUNC(0x004684A0, void, __fastcall, Node_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
+RE_FUNC(0x004684A0, void, __fastcall, ModelNode_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
 
 RE_VAR(0x0055D27C, HangarEngines*, g_Engines);
 RE_VAR_DEF(0x0055D27C, 4, HangarEngines*, g_Engines);
@@ -22,31 +22,31 @@ RE_VAR_DEF(0x0055D27C, 4, HangarEngines*, g_Engines);
 static void InitEmitters(Engine* e)
 {
     for (int j = 0; j < ENGINE_EMITTERS; j++) {
-        Emitter* m = &e->emitters[j];
+        HalHeightCell* m = &e->emitters[j];
         for (int k = 0; k < ENGINE_PARTICLES; k++) {
             f32 x = (f32)(((long double)Random_Float() - 0.5f) * 512.0f);
             f32 y = (f32)(((long double)Random_Float() - 0.5f) * 512.0f);
             long double z = (long double)Random_Float() * 256.0f;
-            EngineParticle* p = &m->particles[k];
-            p->x = (s16)(s32)x;
-            p->y = (s16)(s32)y;
-            p->z = (s16)(s32)z;
-            p->unk_07 = 0;
-            p->kind = Random_Next() & 3;
-            ParticleLife* l = &e->lives[j][k];
+            HalPoint* p = &m->points[k];
+            p->pos[0] = (s16)(s32)x;
+            p->pos[1] = (s16)(s32)y;
+            p->pos[2] = (s16)(s32)z;
+            p->colour = 0;
+            p->size = Random_Next() & 3;
+            HalPointState* l = &e->lives[j][k];
             l->age = Random_Next() & 0x3FF;
-            l->life = (Random_Next() & 0x5FF) + 0x600;
-            l->unk_04[0] = 0;
+            l->rate = (Random_Next() & 0x5FF) + 0x600;
+            l->velocityA = 0;
         }
-        m->velocities = e->velocities;
-        m->unk_14 = 0;
-        m->unk_00 = 0xFFFFFFFF;
-        m->lives = e->lives[j];
+        m->velocityA = e->velocities;
+        m->velocityB = NULL;
+        m->enabled = 0xFFFFFFFF;
+        m->state = e->lives[j];
         m->next = j + 1 < ENGINE_EMITTERS ? &e->emitters[j + 1] : NULL;
     }
     for (int k = 0; k < 4; k++) {
-        e->indices[k][0] = 0x7FFF;
-        e->indices[k][1] = 0x7FFF;
+        e->sizes[k][0] = 0x7FFF;
+        e->sizes[k][1] = 0x7FFF;
     }
     for (int k = 0; k < ENGINE_PARTICLES; k++) {
         e->velocities[k][0] = (s16)((Random_Next() & 0x7FF) - 0x3FF);
@@ -60,36 +60,36 @@ void __cdecl HangarEngines_InitParticles(void)
     for (int i = 0; i < ENGINES; i++) {
         Engine* e = &g_Engines->engines[i];
         InitEmitters(e);
-        EnginePrim* p = &e->prim;
+        HalHeightmap* p = &e->prim;
         p->flags = 0x223;
         p->material = g_ParticleTex[0x1C / 2];
-        p->unk_06 = 0x80;
+        p->size = 0x80;
         p->height = 10.0f;
         p->width = 10.0f;
-        p->color[2] = 0xFF;
-        p->color[1] = 0xFF;
-        p->color[0] = 0xFF;
-        p->color[3] = 0x80;
-        p->uv = RE_ADDR(0x00559DC4);
-        p->indices = e->indices;
+        p->rgba[2] = 0xFF;
+        p->rgba[1] = 0xFF;
+        p->rgba[0] = 0xFF;
+        p->rgba[3] = 0x80;
+        p->colours = (const u8 (*)[4])RE_ADDR(0x00559DC4);
+        p->sizes = e->sizes;
         p->unk_1e = 4;
         p->unk_1c = 0x40;
-        p->size = 1.5f;
-        p->sizeY = (f32)((long double)p->size * (4.0f / 3.0f));
-        p->emitters = e->emitters;
-        p->unk_34 = 0;
-        p->unk_32 = 0;
-        p->unk_30 = 0;
-        p->unk_48 = 0x1FF;
-        p->unk_4a = 0x1FF;
-        p->unk_4c = 0x1F;
-        p->unk_50 = 0xFF01;
-        p->unk_52 = 0xFF01;
-        p->unk_54 = 0xF;
+        p->maxWidth = 1.5f;
+        p->maxHeight = (f32)((long double)p->maxWidth * (4.0f / 3.0f));
+        p->cells = e->emitters;
+        p->velocity[2] = 0;
+        p->velocity[1] = 0;
+        p->velocity[0] = 0;
+        p->respawnBox[0] = 0x1FF;
+        p->respawnBox[1] = 0x1FF;
+        p->respawnBox[2] = 0x1F;
+        p->respawnBox[4] = -0xFF;
+        p->respawnBox[5] = -0xFF;
+        p->respawnBox[6] = 0xF;
         HalObject* object = &e->obj;
         hal_ClearObjectViewFlags(object);
-        e->objectPtr = &e->object;
-        e->object = object;
+        e->node.data = &e->draw;
+        e->draw.objects = object;
         e->obj.flags = 0x320200;
         e->obj.prims = p;
     }
@@ -151,7 +151,7 @@ void __fastcall HangarEngines_Draw(ModelView* views)
     const HalVec3 scale = { 0.3f, 0.3f, 1.2f };
     for (int i = 0; i < (s8)g_Engines->count; i++) {
         HalMatrix world;
-        Node_WorldMatrix(&world, g_Engines->nodes[i]);
+        ModelNode_WorldMatrix(&world, g_Engines->nodes[i]);
         Frame_FromMatrix(&g_Engines->frame, &world);
         h = g_Engines;
         HalVec3 centre;
@@ -163,10 +163,9 @@ void __fastcall HangarEngines_Draw(ModelView* views)
         Frame_Rotate(&h->frame, &h->frame.up, 180.0f, 0);
         Engine* e = &g_Engines->engines[i];
         e->prim.frameTime = ((const DrawMsg*)views)->dt;
-        Frame_ToMatrixScaled(&e->matrix, &g_Engines->frame, &scale);
-        Engine** head = (Engine**)&views->lists[3];
-        e->next = *head;
-        *head = e;
+        Frame_ToMatrixScaled(&e->draw.local, &g_Engines->frame, &scale);
+        e->node.next = views->lists[3];
+        views->lists[3] = &e->node;
     }
 }
 RE_HOOK(0x004EF4D0, HangarEngines_Draw);

@@ -26,6 +26,7 @@ typedef struct WreckDef {           // blows up where it stood
     f32 debrisLow, debrisHigh;      // +b0
     f32 debrisLife;                 // +b8
 } WreckDef;
+RE_LAYOUT(WreckDef, 0xbc);
 
 typedef struct RuinDef {            // leaves smoke, fire and water behind
     u8 actor[0x68];                 // LevelActor
@@ -54,6 +55,7 @@ typedef struct RuinDef {            // leaves smoke, fire and water behind
     u32 dust;                       // +d4
     f32 dustRise;                   // +d8
 } RuinDef;
+RE_LAYOUT(RuinDef, 0xdc);
 
 typedef struct VapourParams {
     u32 color;                      // RGBA
@@ -63,7 +65,8 @@ typedef struct VapourParams {
     const HalVec3* pos;
     ObjId owner;                    // the puff moves with this object, or 0xffff
     const HalVec3* velocity;        // or NULL
-} VapourParams;                       // 0x1c
+} VapourParams;                     // 0x1c
+RE_LAYOUT32(VapourParams, 0x1c);
 
 void __fastcall Wreck_Sound(const HalVec3* pos);
 void __fastcall Wreck_PlayAt(const HalVec3* pos, u32 sound);
