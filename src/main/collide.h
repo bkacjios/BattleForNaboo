@@ -5,9 +5,9 @@
 #include "main/model.h"
 #include "main/object.h"
 
-// The same as ModelHit, as filled for the level's collision queries.
+// What the collision queries of the level fill. Begins like ModelHit.
 typedef struct CollideHit {
-    u16     type;               // +00 4 = a mesh of this file
+    u16     type;               // +00 HITTYPE_; 4 = a mesh of this file, an object
     u16     room;               // +02 0xffff = none
     HalVec3 pos;                // +04 where the centre of the sphere is
     HalVec3 normal;             // +10

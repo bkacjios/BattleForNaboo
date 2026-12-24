@@ -29,7 +29,7 @@ static inline s32 FloorToInt(long double v)
 }
 
 // The height alone, water left out.
-x87_ret __thiscall Terrain_Height(WorldHit* hit, f32 x, f32 z)
+x87_ret __thiscall Terrain_Height(CollideHit* hit, f32 x, f32 z)
 {
     const GroundMap* map = g_Map;
     f32 mx = hal_Rounded(((long double)g_MapOriginX + x) * g_MapScaleX);
@@ -91,7 +91,7 @@ static inline s32 Wave(u32 phase, s32 scroll)
 
 // The surface: the ground or, where that is the one in the way, the water with its waves.
 // Quirk: unlike Terrain_Height, the height of the map's origin is not added.
-x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)
+x87_ret __thiscall Terrain_SurfaceHeight(CollideHit* hit, f32 x, f32 z)
 {
     const GroundMap* map = g_Map;
     f32 sx = hal_Rounded(((long double)g_MapOriginX + x) * g_MapScaleX * 0.25f);
@@ -183,7 +183,7 @@ x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)
 
     if (hit) {
         const long double kx = (long double)map->scale.x * map->scale.y;
-        hit->unk_00 = water ? HITTYPE_WATER : HITTYPE_LEVEL;
+        hit->type = water ? HITTYPE_WATER : HITTYPE_LEVEL;
         hit->pos.x = x;
         hit->pos.y = h;
         hit->pos.z = z;

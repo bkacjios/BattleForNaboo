@@ -413,7 +413,7 @@ void __fastcall Light_RoomColour(const RoomDef* room, u8* rgb, const HalVec3* po
     if (!g_LevelHasRooms) {
         long double shade = 255.0f;
         if (g_HasGround && pos != NULL) {
-            WorldHit hit;
+            CollideHit hit;
             Terrain_Probe(&hit, pos->x, pos->z);
             const HalVec3* sun = &g_Map->lightDir;
             shade = ((long double)hit.normal.z * sun->z + (long double)hit.normal.y * sun->y +

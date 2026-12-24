@@ -246,7 +246,7 @@ static inline bool Obstacle_Present(const Obstacle* ob)
 
 // Fills the hit for a contact at fraction t with the box.
 static inline void SetHit(const ObstacleBox* box, const HalVec3* from, const HalVec3* step, u32 index, f32 t,
-                          const f32* out, s32 face, WorldHit* hit, u32 mask)
+                          const f32* out, s32 face, CollideHit* hit, u32 mask)
 {
     hit->t = t;
     if (mask & 1) {
@@ -260,11 +260,11 @@ static inline void SetHit(const ObstacleBox* box, const HalVec3* from, const Hal
         long double z = (long double)hit->pos.z - from->z;
         hit->dist = hal_Rounded(__builtin_sqrtl((z * z + y * y) + x * x));
     }
-    hit->unk_00 = HITTYPE_STATIC;
-    hit->object = (u16)index;
+    hit->type = HITTYPE_STATIC;
+    hit->room = (u16)index;
 }
 
-static inline void SetNormal(const ObstacleBox* box, const HalVec3* step, const f32* out, s32 face, WorldHit* hit,
+static inline void SetNormal(const ObstacleBox* box, const HalVec3* step, const f32* out, s32 face, CollideHit* hit,
                              u32 mask)
 {
     if (face == 0) {
@@ -302,7 +302,7 @@ static inline void SetNormal(const ObstacleBox* box, const HalVec3* step, const 
 // The sweep against one obstacle, no further than maxT of the step. mask: 1 position, 2 normal, 4 unit normal,
 // 8 distance. The hit is written only when there is one.
 u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT,
-                             WorldHit* hit, u32 mask)
+                             CollideHit* hit, u32 mask)
 {
     const Obstacle* ob = &g_StaticTable[index];
     if (!Obstacle_Present(ob))
@@ -340,7 +340,7 @@ RE_HOOK(0x0047CC20, Obstacle_Sweep);
 
 // The sweep against the obstacles of the cells a map walk went through.
 u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 radius, s32 count, const u16* lists,
-                                const u16* dirs, WorldHit* hit, u32 mask)
+                                const u16* dirs, CollideHit* hit, u32 mask)
 {
     f32 best = 1.0f;
     u16 walked = 0;
@@ -375,7 +375,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
         walked = dirs[i];
     }
     if (!found) {
-        hit->unk_00 = HITTYPE_NONE;
+        hit->type = HITTYPE_NONE;
         return 0;
     }
     const ObstacleBox* boxes;
@@ -388,7 +388,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
 RE_HOOK(0x0047DC30, Ground_SweepCells);
 
 // Walks the map cells under the step and sweeps their obstacles.
-u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask)
+u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask)
 {
     long double x = (long double)g_MapOriginX + from->x;
     long double z = (long double)g_MapOriginZ + from->z;

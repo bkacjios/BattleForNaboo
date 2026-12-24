@@ -94,7 +94,7 @@ u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* o
                 move.x = pos.x - body->frame.pos.x;
                 move.y = pos.y - body->frame.pos.y;
                 move.z = pos.z - body->frame.pos.z;
-                WorldHit hit;
+                CollideHit hit;
                 if (Ground_HitSegment(&body->frame.pos, &move, &hit, 0xFF))
                     continue;
             }
@@ -154,7 +154,7 @@ static u8 TraceArc(HalVec3* out, const ObjBody* body, const HalVec3* start, f32 
             inside = !(cur.x < minX) && !(cur.z < minZ) && !(cur.x > max) && !(cur.z > max);
         }
         if (inside) {
-            WorldHit hit;
+            CollideHit hit;
             if (Ground_HitSegment(&cur, &move, &hit, 0xFF)) {
                 *out = hit.pos;
                 return 1;

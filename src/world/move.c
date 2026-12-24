@@ -16,13 +16,13 @@ RE_VAR(0x0054C558, Players, g_Players);
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
-        (u16 room, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
+        (u16 room, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
-        (u32 room, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
+        (u32 room, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 u8 __fastcall World_QueryStep(const ModelInst* inst, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius,
-                              WorldHit* hit, u32 mask)
+                              CollideHit* hit, u32 mask)
 {
     return World_QueryRoom(inst->unk_0e, skip, from, step, radius, hit, mask);
 }
@@ -71,9 +71,9 @@ static inline HalVec3 Subtracted(const HalVec3* a, const HalVec3* b)
 }
 
 // Touching an obstacle: its normal becomes the level direction away from it, and the body steps out.
-static inline void PushFromObstacle(HalVec3* at, WorldHit* hit)
+static inline void PushFromObstacle(HalVec3* at, CollideHit* hit)
 {
-    const HalVec3* from = &g_Obstacles[hit->object].pos;
+    const HalVec3* from = &g_Obstacles[hit->room].pos;
     HalVec3 d;
     d.x = hal_Rounded((long double)at->x - from->x);
     long double dz = (long double)at->z - from->z;
@@ -149,7 +149,7 @@ u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32
                 break;
             }
         }
-        WorldHit hit;
+        CollideHit hit;
         if (!World_QueryStep(inst, skip, &at, &step, radius, &hit, 0xff)) {
             if (g_LevelHasRooms)
                 World_TrackRoom(inst->unk_0e, &at, &next, &inst->unk_0e, 0, 0, 1);
@@ -250,7 +250,7 @@ u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, 
                 break;
             }
         }
-        WorldHit hit;
+        CollideHit hit;
         u8 found = g_LevelHasRooms ? World_SweepRooms(*room, &at, &step, radius, &hit, 0xff)
                                    : Ground_Sweep(&at, &step, radius, &hit, 0xff);
         if (!found) {

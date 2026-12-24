@@ -16,12 +16,12 @@
 
 RE_FUNC(0x00496C70, void, __fastcall, RoomRecord_AddColours, (u32 room, u8* rgb));
 RE_FUNC(0x004A94F0, u8, __fastcall, World_SweepRoomsSkip,
-        (u32 room, u32 skipId, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
+        (u32 room, u32 skipId, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt);
 u8 __thiscall Players_ApplyKnocks(CraftObj* v, f32 dt);
 void __thiscall Players_Tint(Players* p, u32 n, f32 dt);
-u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step, WorldHit* hit, u32 mask);
+u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step, CollideHit* hit, u32 mask);
 
 // Flies craft n after a leader: `lead` is its position and its direction. A leader that is far away is aimed at
 // ahead of where it is.
@@ -241,7 +241,7 @@ RE_HOOK(0x00497090, Players_Tint);
 
 // Sweeps a craft along `step`. A craft with several contact spheres takes the nearest hit of them, and one with a
 // single sphere sweeps from `from`. Returns 1 on a hit.
-u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step, WorldHit* hit, u32 mask)
+u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step, CollideHit* hit, u32 mask)
 {
     CraftObj* v = c->obj;
     if (c->numMounts == 1) {
@@ -259,7 +259,7 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
     f32 best = 1000.0f;
     HalMatrix m;
     Frame_ToMatrix(&m, &v->body.frame, 1.0f);
-    WorldHit one, nearest;
+    CollideHit one, nearest;
     for (u32 i = 0; i < (u32)c->numMounts; i++) {
         HalVec3 at;
         hal_MtxTransformPoint(&m, &c->mount[i], &at);

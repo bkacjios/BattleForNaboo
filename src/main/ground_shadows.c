@@ -226,7 +226,7 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
     g_ShadowMask = (u16)mask;
 
     HalVec3 pos, normal = {0.0f, 1.0f, 0.0f};
-    WorldHit hit;
+    CollideHit hit;
     if (transform != NULL && changed) {
         const HalVec3 *fwd = &transform->fwd, *up = &transform->up;
         pos.x = (f32)(((long double)fwd->z * up->y - (long double)up->z * fwd->y) * shadow->offsetRight

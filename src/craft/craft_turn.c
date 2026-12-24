@@ -122,13 +122,13 @@ static void Craft_HitSlope(Players* p, u32 n, CraftObj* v, f32 dt)
     if (into < -0.2f) {
         f32 damage = hal_Rounded((long double)intof * 0.006666667f * -400.0f);
         DamageMsg msg;
-        WorldHit hit;
+        CollideHit hit;
         msg.sourceId = 0xffff;
         msg.ownerId = 0xffff;
         if (g_HasGround) {
             Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
             msg.hit = &hit;
-            msg.kind = hit.unk_00 == HITTYPE_WATER ? DAMAGE_WATER : DAMAGE_GROUND;
+            msg.kind = hit.type == HITTYPE_WATER ? DAMAGE_WATER : DAMAGE_GROUND;
         } else {
             msg.kind = DAMAGE_GROUND;
             msg.hit = NULL;

@@ -43,7 +43,7 @@ RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x00455610, void, __cdecl, Sfx_UpdateListener, (void));
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, u32 sound));
 RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, void* owner, const void* pos, u32 id));
-RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* v, WorldHit* out));
+RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* v, CollideHit* out));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
 RE_FUNC(0x004AA2C0, void, __cdecl, Backdrop_Unk4AA2C0, (void));
 RE_FUNC(0x004AA300, void, __cdecl, Backdrop_Unk4AA300, (void));
@@ -128,7 +128,7 @@ void __thiscall Players_SetUpModel(Players* p, u32 n)
         Craft_TakePart(v, "Gun", 0);
     if (c->type == CRAFT_SWAMP)
         Craft_TakePart(v, "guns", 0);
-    WorldHit hit;
+    CollideHit hit;
     v->floor = (f32)Craft_GetHeight(v, &hit);
     v->floorNormal = hit.normal;
 }
@@ -180,7 +180,7 @@ void __fastcall Players_SwitchCraft(u32 n)
     Craft_ApplyQuat(v, &saved.m, (long double)k[2] * k[2] + (long double)k[3] * k[3] + (long double)k[0] * k[0] +
                                  (long double)k[1] * k[1]);
     v->inst->unk_0e = room;
-    WorldHit hit;
+    CollideHit hit;
     v->floor = (f32)Craft_GetHeight(v, &hit);
     v->floorNormal = hit.normal;
     v->view = view;
@@ -200,7 +200,7 @@ void __stdcall Players_ChangeCraft(u32 n, u32 type)
     u8 takenOver = (c->unk_120 & CRAFTST_CHANGES_CRAFT) != 0;
     u32 saved348[12];
     __builtin_memcpy(saved348, &v->door, sizeof saved348);
-    union { HalMatrix m; u32 frame[12]; WorldHit hit; } saved;
+    union { HalMatrix m; u32 frame[12]; CollideHit hit; } saved;
     u16 room = 0xffff;
     __builtin_memcpy(saved.frame, v, sizeof saved.frame);
     HalQuat q = v->quat;
@@ -538,7 +538,7 @@ void __thiscall Players_Restart(Players* p, u32 n, const CraftPoint* point)
     up->z = m.m[7];
     hal_VecNormalize(up);
     hal_QuatFromMtx(&m, &v->quat);
-    union { HalMatrix m; WorldHit hit; } work;
+    union { HalMatrix m; CollideHit hit; } work;
     Craft_ApplyQuat(v, &work.m, Craft_QuatLengthSq(v));
     Hud_Reset();
     v->floor = (f32)Craft_GetHeight(v, &work.hit);
@@ -800,7 +800,7 @@ void __thiscall Players_Respawn(Players* p, u32 n)
     if (v->inst) {
         Players_SetUpModel(p, n);
         Hud_Reset();
-        WorldHit hit;
+        CollideHit hit;
         v->floor = (f32)Craft_GetHeight(v, &hit);
         v->floorNormal = hit.normal;
         Fx_Unk4D1680(0);
@@ -959,9 +959,9 @@ void __thiscall Players_UpdateDead(Players* p, u32 n, f32 dt)
             c->unk_10C = 2.0f;
             v->body.vel.x = v->body.vel.y = v->body.vel.z = 0.0f;
             c->unk_120 |= CRAFTST_EXPLODED;
-            WorldHit hit;
+            CollideHit hit;
             v->body.frame.pos.y = (f32)Ground_Height(&v->body.frame.pos, v->inst->unk_0e, &hit);
-            if (hit.unk_00 == HITTYPE_WATER) {
+            if (hit.type == HITTYPE_WATER) {
                 Sfx_PlayOnCraft(v, 0x64);
             } else {
                 Sfx_PlayOnCraft(v, 0x62);

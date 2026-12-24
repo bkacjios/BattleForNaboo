@@ -22,7 +22,7 @@ RE_FUNC(0x0048C2B0, void, __thiscall, Players_Kill, (Players* p, u32 n, u32 kind
 RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const HalVec3* dir, HalVec3* out));
 RE_FUNC(0x004968B0, u8, __thiscall, Players_ApplyKnocks, (CraftObj* v, f32 dt));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
-        (u32 room, const void* pos, const HalVec3* move, WorldHit* hit, u32 mask));
+        (u32 room, const void* pos, const HalVec3* move, CollideHit* hit, u32 mask));
 
 void __thiscall Players_Fall(Players* p, u32 n, f32 dt);
 void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt);
@@ -50,7 +50,7 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     HalVec3 step = { hal_Rounded((long double)vel->x * dt), hal_Rounded((long double)vel->y * dt),
                      hal_Rounded((long double)vel->z * dt) };
     pos.y = hal_Rounded((long double)step.y + pos.y);
-    WorldHit hit;
+    CollideHit hit;
     if (g_LevelHasRooms && World_HitRoom(v->inst->unk_0e, v, &step, &hit, 0xff))
         pos = hit.pos;
 
@@ -297,9 +297,9 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
     u8 landed = 0;
     if (g_HasGround && (c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_WATER) &&
         !(c->unk_120 & CRAFTST_UNDER_BRIDGE)) {
-        WorldHit hit;
+        CollideHit hit;
         long double height = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
-        if (hit.unk_00 == HITTYPE_WATER && (long double)c->unk_F4 + c->unk_F4 > height - v->body.frame.pos.y) {
+        if (hit.type == HITTYPE_WATER && (long double)c->unk_F4 + c->unk_F4 > height - v->body.frame.pos.y) {
             DamageMsg msg;
             msg.sourceId = 0xffff;
             msg.ownerId = 0xffff;

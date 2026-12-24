@@ -10,7 +10,7 @@
 
 #ifdef RE_ENHANCEMENTS
 #define g_JoyInfo           RE_ARRAY(0x005424FC, GsysJoystickInfo)
-#define g_Joysticks         RE_ARRAY(0x005433A8, GsysJoystickState)
+#define g_JoyStates         RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
 #define g_Keys              RE_ARRAY(0x00543049, u8)            // [3][14]: keyboard, mouse, joystick
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
@@ -77,7 +77,7 @@ void pad_BindFixed(u16* binds)
 
 u32 pad_MenuButtons(void)
 {
-    const GsysJoystickState* joy = &g_Joysticks[g_Joystick];
+    const GsysJoystickState* joy = &g_JoyStates[g_Joystick];
     if (joy->valid != 1 || !pad_IsSelected())
         return 0;
     u32 buttons = 0;

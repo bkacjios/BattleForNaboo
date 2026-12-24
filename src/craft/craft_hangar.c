@@ -139,9 +139,9 @@ RE_HOOK(0x00493370, Players_UpdateHangar);
 // the ground there also rises against `dir`, which ends the probes with its level part in `out`.
 static u8 Probe_At(f32 x, f32 z, const HalVec3* dir, HalVec3* out, u8* steep, u8 both)
 {
-    WorldHit hit;
+    CollideHit hit;
     Terrain_Height2(&hit, x, z);
-    u8 other = hit.unk_00 != 3, flat = !(hit.normal.y >= 0.9f);
+    u8 other = hit.type != 3, flat = !(hit.normal.y >= 0.9f);
     if (both ? !(other && flat) : !(other || flat))
         return 0;
     *out = hit.normal;

@@ -22,7 +22,7 @@ RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (void* msg));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
 RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const HalVec3* dir, HalVec3* out));
 RE_FUNC(0x00497840, u8, __fastcall, Craft_Sweep,
-        (CraftVars* c, const HalVec3* from, const HalVec3* step, WorldHit* hit, u32 mask));
+        (CraftVars* c, const HalVec3* from, const HalVec3* step, CollideHit* hit, u32 mask));
 RE_FUNC(0x004A8830, u8, __fastcall, World_CrushObjects, (u16 room, ObjId id, const HalVec3* pos, f32 radius));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
@@ -68,9 +68,9 @@ static inline u8 Craft_IsDying(const CraftVars* c)
 
 // The craft has flown into an object with a body (hit type 4): damages both, and throws the object off.
 // Returns 0 when the object is destroyed by it.
-static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3* vel, WorldHit* hit)
+static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3* vel, CollideHit* hit)
 {
-    u32 id = hit->objId;
+    u32 id = hit->object;
     v->rammed = id;
     GameObj* obj = Obj_Get(id);
     HalVec3 dir = *vel;
@@ -113,7 +113,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
             }
         }
     }
-    Collide_Send(hit->objId, &msg, &hit->pos);
+    Collide_Send(hit->object, &msg, &hit->pos);
 
     if (c->unk_120 & CRAFTST_FLIES) {
         if (msg.damage < 10)
@@ -126,7 +126,7 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
         if (g_LevelHasRooms)
             msg.damage = 0;
     }
-    msg.ownerId = hit->objId;
+    msg.ownerId = hit->object;
     msg.sound = -2;
     Collide_Send(p->objId[n], &msg, &hit->pos);
 
@@ -135,14 +135,14 @@ static u8 Craft_Ram(Players* p, u32 n, CraftVars* c, CraftObj* v, const HalVec3*
 }
 
 // The damage of running into a surface of the level.
-static void Craft_Scrape(u32 n, CraftVars* c, const HalVec3* vel, WorldHit* hit, u16 damage)
+static void Craft_Scrape(u32 n, CraftVars* c, const HalVec3* vel, CollideHit* hit, u16 damage)
 {
     DamageMsg msg;
     msg.sourceId = 0xffff;
-    msg.ownerId = hit->object;
+    msg.ownerId = hit->room;
     msg.kind = DAMAGE_SCRAPE;
     msg.damage = damage;
-    if (hit->unk_00 == HITTYPE_LEVEL && (c->unk_120 & CRAFTST_WATER))
+    if (hit->type == HITTYPE_LEVEL && (c->unk_120 & CRAFTST_WATER))
         msg.damage = (u16)(s32)((long double)(s32)damage * 0.05f);
     msg.force = Vec_Times(vel, -20.0f);
     msg.hit = hit;
@@ -151,11 +151,11 @@ static void Craft_Scrape(u32 n, CraftVars* c, const HalVec3* vel, WorldHit* hit,
 }
 
 // Tells the static object that was hit (once) from the other side.
-static void Craft_PushStatic(CraftObj* v, DamageMsg* msg, WorldHit* hit)
+static void Craft_PushStatic(CraftObj* v, DamageMsg* msg, CollideHit* hit)
 {
     msg->force = Vec_Times(&msg->force, -1.0f);
     msg->ownerId = v->id;
-    v->scenery = hit->object;
+    v->scenery = hit->room;
     msg->kind = 0xe;
     Scenery_Damage(msg);
     msg->sound = -2;
@@ -174,7 +174,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
     f32 rest = dt;
     u32 planes = 0;
     HalVec3 plane[4];
-    WorldHit hit;
+    CollideHit hit;
     __builtin_memset(&hit, 0, sizeof hit);
     Model_GetBoundingSphere(v->inst);
     c->unk_120 &= ~(u32)CRAFTST_TOUCHING;
@@ -214,10 +214,10 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             u8 found = 0;
             if (g_HasGround && (c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_WATER) &&
                 !(c->unk_120 & CRAFTST_UNDER_BRIDGE)) {
-                WorldHit ground;
+                CollideHit ground;
                 f32 height = hal_Rounded(Terrain_Height2(&ground, end.x, end.z));
                 HalVec3 normal = Vec_Times(&ground.normal, -1.0f);
-                if (ground.unk_00 == 1 && normal.y >= 0.8f &&
+                if (ground.type == 1 && normal.y >= 0.8f &&
                     (long double)c->unk_F4 + c->unk_F4 > (long double)height - pos.y) {
                     normal.y = 0.0f;
                     if (!(__builtin_fabsl((long double)normal.x) < 9.999999747378752e-06 &&
@@ -245,11 +245,11 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             }
             if (found) {
                 // A floor too steep or an edge of the ground, as a wall.
-                hit.objId = 0xffff;
+                hit.object = 0xffff;
                 hit.t = 0.0f;
                 hit.pos = v->body.frame.pos;
                 hit.dist = 0.0f;
-                hit.unk_00 = 1;
+                hit.type = 1;
                 g_OnSteep = 1;
                 if (!(vel.y >= 0.0f))
                     vel.y = 0.0f;
@@ -258,7 +258,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             }
         }
 
-        if (g_LevelHasRooms && hit.unk_00 == HITTYPE_LEVEL && !(__builtin_fabsl((long double)hit.normal.y) >= 0.9) &&
+        if (g_LevelHasRooms && hit.type == HITTYPE_LEVEL && !(__builtin_fabsl((long double)hit.normal.y) >= 0.9) &&
             (hit.t < 0.0f || hit.t > 0.0f)) {
             hit.normal.y = 0.0f;
             hal_VecNormalize(&hit.normal);
@@ -271,17 +271,17 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             if (!(vel.y >= 0.0f))
                 vel.y = 0.0f;
         }
-        if (hit.objId != 0xffff && hit.unk_00 == HITTYPE_OBJECT && hit.objId != v->rammed) {
+        if (hit.object != 0xffff && hit.type == HITTYPE_OBJECT && hit.object != v->rammed) {
             if (!Craft_Ram(p, n, c, v, &vel, &hit))
                 goto next;
         }
 
         if (!g_LevelHasRooms && !g_HasGround) {
-            if (hit.unk_00 == HITTYPE_STATIC || (hit.unk_00 == HITTYPE_OBJECT &&
+            if (hit.type == HITTYPE_STATIC || (hit.type == HITTYPE_OBJECT &&
                 !((long double)c->mountWeight[0] * 10.0f >= hit.volume))) {
                 DamageMsg msg;
                 msg.sourceId = 0xffff;
-                msg.ownerId = hit.object;
+                msg.ownerId = hit.room;
                 msg.kind = DAMAGE_SCRAPE;
                 msg.damage = 0xffff;
                 msg.force = Vec_Times(&v->body.vel, -20.0f);
@@ -300,10 +300,10 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             }
         } else if (!g_LevelHasRooms) {
         ground_hit:
-            if (!(hit.t < 0.0f || hit.t > 0.0f) && hit.unk_00 == HITTYPE_STATIC) {
-                const HalVec3* thing = &g_StaticTable[hit.object].pos;
+            if (!(hit.t < 0.0f || hit.t > 0.0f) && hit.type == HITTYPE_STATIC) {
+                const HalVec3* thing = &g_StaticTable[hit.room].pos;
                 HalVec3 below = { pos.x, hal_Rounded((long double)pos.y - 0.5f), pos.z };
-                WorldHit under;
+                CollideHit under;
                 if (!World_QueryStep(v->inst, p->objId[n], &below, &step, 2.0f, &under,
                                      0x1ff)) {
                     v->body.frame.pos = below;
@@ -341,12 +341,12 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                 goto rooms_hit;
         } else {
         rooms_hit:
-            if ((c->unk_120 & CRAFTST_GROUND) && hit.unk_00 == HITTYPE_LEVEL && v->speed >= c->unk_78)
+            if ((c->unk_120 & CRAFTST_GROUND) && hit.type == HITTYPE_LEVEL && v->speed >= c->unk_78)
                 Players_Rumble(p, n, 7);
         }
 
         u8 wall = 0;
-        if ((c->unk_120 & CRAFTST_GROUND) && hit.unk_00 == HITTYPE_STATIC && !(hit.normal.y > -0.9f))
+        if ((c->unk_120 & CRAFTST_GROUND) && hit.type == HITTYPE_STATIC && !(hit.normal.y > -0.9f))
             wall = 1;
         else
             c->unk_120 |= CRAFTST_TOUCHING;
@@ -396,14 +396,14 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                         k *= (long double)speed / c->unk_74;
                     if (k > 1.0f)
                         k = 1.0f;
-                    if (hit.unk_00 != 4 && !(k >= 0.2f))
+                    if (hit.type != 4 && !(k >= 0.2f))
                         k = 0.2f;
                     if ((g_HasGround || g_LevelHasRooms) && angle > 5.0f)
                         k *= 0.2f;
                     damage = (u16)(s32)(k * 512.0f);
                     scraped = 1;
                 } else if (!g_LevelHasRooms) {
-                    u16 type = hit.unk_00;
+                    u16 type = hit.type;
                     u8 light = type != 4;
                     if ((c->unk_120 & CRAFTST_GROUND) && type == 2)
                         light = hit.normal.y > -0.9f;       // no damage for flying under it
@@ -416,8 +416,8 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                             k = 1.0f;
                         damage = (u16)(s32)(k * 102.4f);
                         scraped = 1;
-                    } else if (g_StartLevel == 0xe && type == 4 && hit.objId != 0xffff) {
-                        GameObj* obj = Obj_Get(hit.objId);
+                    } else if (g_StartLevel == 0xe && type == 4 && hit.object != 0xffff) {
+                        GameObj* obj = Obj_Get(hit.object);
                         if (obj && obj->unk_10 && obj->inst && ((ModelInst*)obj->inst)->def->unk_40 &&
                             Model_GetBoundingSphere(obj->inst)[3] > 100.0f) {
                             damage = 5;
@@ -435,26 +435,26 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
 #endif
                     DamageMsg msg;
                     msg.sourceId = 0xffff;
-                    msg.ownerId = hit.object;
+                    msg.ownerId = hit.room;
                     msg.kind = DAMAGE_SCRAPE;
                     msg.damage = damage;
-                    if (hit.unk_00 == HITTYPE_LEVEL && (c->unk_120 & CRAFTST_WATER))
+                    if (hit.type == HITTYPE_LEVEL && (c->unk_120 & CRAFTST_WATER))
                         msg.damage = (u16)(s32)((long double)(s32)damage * 0.05f);
                     msg.force = Vec_Times(&vel, -20.0f);
                     msg.hit = &hit;
                     msg.sound = -2;
                     Collide_Send(g_PlayerObjIds[n], &msg, &hit.pos);
-                    if (hit.unk_00 == HITTYPE_STATIC && (u32)hit.object != v->scenery)
+                    if (hit.type == HITTYPE_STATIC && (u32)hit.room != v->scenery)
                         Craft_PushStatic(v, &msg, &hit);
                     if (Craft_IsDying(c)) {
                         v->body.frame.pos = pos;
                         v->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
                         break;
                     }
-                } else if (g_LevelHasRooms && hit.unk_00 == HITTYPE_STATIC && !wall && (u32)hit.object != v->scenery) {
+                } else if (g_LevelHasRooms && hit.type == HITTYPE_STATIC && !wall && (u32)hit.room != v->scenery) {
                     // In a level with rooms the static object is damaged by the speed, and the craft only hears it.
                     DamageMsg msg;
-                    v->scenery = hit.object;
+                    v->scenery = hit.room;
                     msg.sourceId = 0xffff;
                     msg.ownerId = v->id;
                     msg.kind = DAMAGE_SCRAPE;

@@ -10,8 +10,8 @@
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_DefaultHeight  g_Players.unk_138             // the height where there is no ground at all
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (WorldHit* out, f32 x, f32 z));
-RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, WorldHit* hit,
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (CollideHit* out, f32 x, f32 z));
+RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, CollideHit* hit,
                                                        u32 flags));
 
 static inline CraftVars* Craft_OfPlayer(u32 n)
@@ -21,16 +21,16 @@ static inline CraftVars* Craft_OfPlayer(u32 n)
 
 // The mean of four or five points of ground around the craft, for a level of hills (craft flag 0x100: `Terrain`) or
 // with the collision of the ground, which also finds water and the ceiling.
-static long double Craft_SampleTerrain(CraftObj* v, WorldHit* out)
+static long double Craft_SampleTerrain(CraftObj* v, CollideHit* out)
 {
-    WorldHit hit;
+    CollideHit hit;
     long double h = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
     v->groundNormal = hit.normal;
     v->ground = (f32)h;
     long double k = Craft_OfPlayer(v->player)->type == CRAFT_GUNBOAT ? 0.5 : 0.0;
     f32 lift = hal_Rounded(k);
     f32 sum = hal_Rounded(k + h);
-    if (!(hit.unk_00 == HITTYPE_WATER && hit.normal.y >= 0.9f)) {
+    if (!(hit.type == HITTYPE_WATER && hit.normal.y >= 0.9f)) {
         out->normal = v->floorNormal;
         out->pos = v->body.frame.pos;
         out->pos.y = sum;
@@ -53,7 +53,7 @@ static long double Craft_SampleTerrain(CraftObj* v, WorldHit* out)
             p.z = hal_Rounded(v->body.frame.pos.z - ((long double)axis->z + axis->z));
         }
         f32 sample = hal_Rounded(Terrain_Height2(&hit, p.x, p.z) + lift);
-        if (hit.unk_00 == HITTYPE_WATER && hit.normal.y > 0.9f) {
+        if (hit.type == HITTYPE_WATER && hit.normal.y > 0.9f) {
             sum = hal_Rounded((long double)sample + sum);
             n.x = hal_Rounded((long double)hit.normal.x + n.x);
             n.y = hal_Rounded((long double)n.y + hit.normal.y);
@@ -100,12 +100,12 @@ static inline void Slope_Add(Slope* s, const HalVec3* n)
     s->count = hal_Rounded((long double)s->count + 1.0f);
 }
 
-static long double Craft_SampleGround(CraftObj* v, WorldHit* out)
+static long double Craft_SampleGround(CraftObj* v, CollideHit* out)
 {
     Slope s = { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f };
     // Quirk: the wet flag is always the first player's.
     g_PlayerCraft[0]->unk_120 &= ~(u32)CRAFTST_UNDER_BRIDGE;
-    WorldHit hit;
+    CollideHit hit;
     long double first = Ground_Height(&v->body.frame.pos, v->inst->unk_0e, &hit);
     v->groundNormal = hit.normal;
     v->ground = (f32)first;
@@ -124,9 +124,9 @@ static long double Craft_SampleGround(CraftObj* v, WorldHit* out)
         move.z = hal_Rounded((long double)dz * i * 60.0f);
         if (!Ground_HitSegment(&v->body.frame.pos, &move, &hit, 0xff))
             continue;
-        if (!(hit.unk_00 == HITTYPE_LEVEL || hit.unk_00 == HITTYPE_STATIC) || hit.normal.y >= -0.8f || hit.dist > 30.0f)
+        if (!(hit.type == HITTYPE_LEVEL || hit.type == HITTYPE_STATIC) || hit.normal.y >= -0.8f || hit.dist > 30.0f)
             continue;
-        if (hit.unk_00 == HITTYPE_STATIC) {
+        if (hit.type == HITTYPE_STATIC) {
             hit.normal.x = hal_Rounded((long double)hit.normal.x * -1.0f);
             wet = 1;
             waterY = hit.pos.y;
@@ -184,7 +184,7 @@ static long double Craft_SampleGround(CraftObj* v, WorldHit* out)
 
 // The height the craft rides at: of the ground or floor under it, or of the highest mount points of a craft with
 // several. `out` gets the contact and its normal; the craft keeps the height and the normal.
-x87_ret __fastcall Craft_GetHeight(CraftObj* v, WorldHit* out)
+x87_ret __fastcall Craft_GetHeight(CraftObj* v, CollideHit* out)
 {
     if (!g_LevelHasRooms) {
         CraftVars* first = g_PlayerCraft[0];
@@ -201,7 +201,7 @@ x87_ret __fastcall Craft_GetHeight(CraftObj* v, WorldHit* out)
             HalVec3 pt = { 0.0f, 0.0f, 0.0f };
             for (u32 i = 0; i < (u32)first->numMounts; i++) {
                 hal_MtxTransformPoint(&m, &first->mount[i], &pt);
-                WorldHit hit;
+                CollideHit hit;
                 long double h = Ground_Height(&pt, v->inst->unk_0e, &hit);
                 // Quirk: the last mount point wins, not the highest.
                 if (!(__builtin_fabsl(h - pt.y) >= 9999999.0)) {

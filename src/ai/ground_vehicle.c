@@ -20,7 +20,7 @@
 #define g_VehicleGunSize    ((const HalVec3*)RE_ADDR(0x005278F0))
 #define g_VehicleMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
-RE_FUNC(0x00488D00, x87_ret, __fastcall, Vehicle_GroundHeight, (const HalVec3* pos, u32 room, WorldHit* out));
+RE_FUNC(0x00488D00, x87_ret, __fastcall, Vehicle_GroundHeight, (const HalVec3* pos, u32 room, CollideHit* out));
 RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
 RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
 RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
@@ -419,7 +419,7 @@ u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u)
 
     HalVec3 centre;
     memcpy(&centre, Model_GetBoundingSphere(obj->inst), sizeof centre);
-    WorldHit ground;
+    CollideHit ground;
     if (!(Vehicle_GroundHeight(&body->frame.pos, Vehicle_Room(obj), &ground) >= body->frame.pos.y)) {
         AiVehicle_HitGround(obj, v, &body->frame.pos, &ground);
         Sfx_PlayAt(&centre, 0x19);
@@ -432,9 +432,9 @@ u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u)
 RE_HOOK(0x0045F120, AiVehicle_Update);
 
 // What the wreck does where it lands, by the kind of surface.
-void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* pos, const WorldHit* hit)
+void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* pos, const CollideHit* hit)
 {
-    switch (hit->unk_00) {
+    switch (hit->type) {
     case 1:
     case 2:
     case 4: {

@@ -42,7 +42,7 @@ RE_VAR(0x00558590, const GlowTable*, g_GlowData);
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_Time             RE_GLOBAL(0x00543040, f32)
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (WorldHit* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (CollideHit* hit, f32 x, f32 z));
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
@@ -1271,9 +1271,9 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
         Sfx_SpawnImpactGlows(body, NULL, 1.0f, NULL, room);
         return 2;
     }
-    WorldHit hit;
+    CollideHit hit;
     f32 height = Terrain_Probe(&hit, pos->x, pos->z);
-    if (hit.unk_00 != 3) {
+    if (hit.type != 3) {
         Explosion_Spawn(pos, 0, 0.02f, 0, 0xFFFFFFFF);
         Explosion_SpawnOther(pos, g_GlowColor, 0.01f, 0.0f);
         if (id == g_PlayerObjIds[0]) {

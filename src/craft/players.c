@@ -271,7 +271,7 @@ RE_HOOK(0x0048ACD0, Players_Remove);
 
 // The height of the ground or floor under pos, and in hit (if given) the contact with its normal turned upwards. In
 // rooms: the first thing met going down from 1000 above, else from 1000 below the point.
-x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
+x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, CollideHit* out)
 {
     f32 x = pos->x, z = pos->z;
     if (g_HasGround) {
@@ -285,13 +285,13 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
                 out->pos.x = pos->x;
                 out->pos.y = 0.0f;
                 out->pos.z = pos->z;
-                out->unk_00 = 1;
+                out->type = 1;
             }
             return 0.0f;
         }
     }
     if (g_LevelHasRooms) {
-        WorldHit hit;
+        CollideHit hit;
         HalVec3 move = { 0.0f, 1000.0f, 0.0f };
         u8 found = World_HitRoom(room, pos, &move, &hit, 0x23f);
         if (!found) {
@@ -305,11 +305,11 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out)
             from.y = hal_Rounded((long double)from.y + move.y);
             from.z = hal_Rounded((long double)from.z + move.z);
             move.y = 1000.0f;
-            found = World_HitRoom(*(const u32*)&hit.room, &from, &move, &hit, 0x23f);
+            found = World_HitRoom(*(const u32*)&hit.inRoom, &from, &move, &hit, 0x23f);
         }
         if (found) {
             if (out) {
-                __builtin_memcpy(out, &hit, sizeof(WorldHit));
+                __builtin_memcpy(out, &hit, sizeof(CollideHit));
                 out->normal.x = -out->normal.x;
                 out->normal.y = -out->normal.y;
                 out->normal.z = -out->normal.z;

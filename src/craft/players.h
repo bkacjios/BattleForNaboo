@@ -110,7 +110,7 @@ void __thiscall Players_Draw(Players* p, u32 n, ModelView* view);
 void __thiscall Players_Damage(Players* p, u32 n, DamageMsg* msg);
 void __fastcall Craft_FreeVars(u32 unused, u32 unused2, CraftObj* v);
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
-x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);
+x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, CollideHit* out);
 x87_ret __fastcall Players_GetExtent(u32 n);
 void __fastcall Mtx_GetAngles(const HalMatrix* m, HalVec3* out);
 void __fastcall ControlParams_SetCraft(ControlParams* p);

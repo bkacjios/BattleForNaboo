@@ -104,7 +104,7 @@ RE_VAR(0x00543140, GroundNode, g_LevelSky);
 
 u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face);
 u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT,
-                             WorldHit* hit, u32 mask);
+                             CollideHit* hit, u32 mask);
 u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 radius, s32 count, const u16* lists,
-                                const u16* dirs, WorldHit* hit, u32 mask);
-u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask);
+                                const u16* dirs, CollideHit* hit, u32 mask);
+u8 __fastcall Ground_Sweep(const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask);

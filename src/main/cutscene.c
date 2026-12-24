@@ -99,7 +99,7 @@ RE_VAR_DEF(0x0055B65C, 4, LevelActor*, c_TargetActor);
 
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 RE_FUNC(0x0040D7B0, void, __fastcall, hal_SetTopBar, (s32 height));
-RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* craft, WorldHit* out));
+RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* craft, CollideHit* out));
 RE_FUNC(0x0048B4F0, void, __thiscall, Players_Suspend, (Players* players, u32 n));
 RE_FUNC(0x0048B5B0, void, __thiscall, Players_Resume, (Players* players, u32 n));
 RE_FUNC(0x0048B710, void, __thiscall, Players_Reset, (Players* players, u32 n));
@@ -770,7 +770,7 @@ static void Respawn(void)
     }
     union {
         HalMatrix m;
-        WorldHit hit;
+        CollideHit hit;
         u8 size[0x50];
     } t;
     hal_QuatToMtx(quat, &t.m);

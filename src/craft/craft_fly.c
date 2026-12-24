@@ -26,7 +26,7 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 
-RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* v, WorldHit* out));
+RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* v, CollideHit* out));
 RE_FUNC(0x004898E0, void, __thiscall, Players_Recharge, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004899A0, void, __thiscall, Players_Reload, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x0048C4C0, void, __thiscall, Players_UpdateDead, (Players* p, u32 n, f32 dt));
@@ -54,7 +54,7 @@ RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
 void __fastcall Vec_Add(HalVec3* v, const HalVec3* add);
 
 #define g_Analog         RE_ARRAY(0x0055D888, f32)            // [9]
-#define g_Joysticks      RE_ARRAY(0x005433A8, GsysJoystickState)
+#define g_JoyStates      RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
 #define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
 RE_VAR(0x00543120, GroundMap*, g_Map);
@@ -82,7 +82,7 @@ static inline CraftVars* Players_Craft(const Players* p, u32 n)
 // Reads the height under the craft into its variables.
 static void Craft_TakeHeight(CraftObj* v)
 {
-    WorldHit hit;
+    CollideHit hit;
     v->floor = (f32)Craft_GetHeight(v, &hit);
     v->floorNormal = hit.normal;
 }
@@ -427,7 +427,7 @@ void __thiscall Players_Steer(Players* p, u32 n)
     }
 
     ControlParams* control = &p->control[n];
-    const GsysJoystickState* joystick = &g_Joysticks[n];
+    const GsysJoystickState* joystick = &g_JoyStates[n];
     if (!g_Unk_543080 && joystick->valid == 1 && control->unk_34 && (joystick->buttons & control->unk_34))
         return;
 

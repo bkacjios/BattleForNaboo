@@ -45,7 +45,6 @@ RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 ro
 RE_FUNC(0x00455610, void, __cdecl, Sound_SnapListener, (void));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (CollideHit* hit, f32 x, f32 z));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 flags));
-RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, CollideHit* hit));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u16 room, const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 mask));
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,

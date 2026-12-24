@@ -335,7 +335,7 @@ u8 __fastcall World_Sweep(u16 room, ObjId skip, const HalVec3* pos, const HalVec
         if (g_LevelHasRooms)
             touched = World_SweepRooms(room, pos, &rest, radius, &hit, flags);
         else if (g_HasGround)
-            touched = Ground_Sweep(pos, &rest, radius, (WorldHit*)&hit, flags);
+            touched = Ground_Sweep(pos, &rest, radius, (CollideHit*)&hit, flags);
         if (touched) {
             found = 1;
             done = Shorten(&rest, &best, &hit);

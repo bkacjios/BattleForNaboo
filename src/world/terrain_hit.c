@@ -43,7 +43,7 @@ static inline void Normalise(HalVec3* v)
 // One square, entered at t (y there) through one side and left through another. dir is the whole move; positions are
 // in cells and height steps. Gives t and the slopes of the triangle, not yet a normal.
 u8 __fastcall Terrain_HitSquare(const HalVec3* pos, const HalVec3* dir, f32 t, f32 y, s32 ix, s32 iz, u32 enter, u32 leave,
-                                WorldHit* hit, u32 flags)
+                                CollideHit* hit, u32 flags)
 {
     const s32 stride = g_QueryStride;
     const s8* p = &g_QueryHeights[iz * stride + ix];
@@ -153,7 +153,7 @@ static inline u8 Obstacle_IsGone(const Obstacle* o)
 
 // The obstacles of the cells a segment passes, up to where it hit the ground; then fills in the rest of the hit.
 u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 count, const u16* lists, const u16* dirs,
-                                  u8 hitGround, WorldHit* hit, u32 flags)
+                                  u8 hitGround, CollideHit* hit, u32 flags)
 {
     f32 tMax = hitGround ? hit->t : 1.0f;
     u16 came = 0;                                           // an entry with this bit was listed in the cell before, too
@@ -232,7 +232,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
     }
 
     if (!hitGround && !found) {
-        hit->unk_00 = HITTYPE_NONE;
+        hit->type = HITTYPE_NONE;
         return 0;
     }
     hit->t = tMax;
@@ -243,8 +243,8 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
     }
 
     if (found) {
-        hit->object = bestIndex;
-        hit->unk_00 = HITTYPE_STATIC;
+        hit->room = bestIndex;
+        hit->type = HITTYPE_STATIC;
         StaticActor_GetBoxes(bestIndex & 0xffff, &boxes);
         const ObstacleBox* box = &boxes[bestBox];
         if (flags & HITF_NORMAL) {
@@ -265,7 +265,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
             hit->volume = (long double)box->half.z * box->half.y * box->half.x * 8.0f;
     } else {
         const GroundMap* map = g_Map;
-        hit->unk_00 = HITTYPE_LEVEL;
+        hit->type = HITTYPE_LEVEL;
         if (flags & HITF_WATER && g_SecondPass) {
             const s32 ix = FloorToInt(((long double)g_MapOriginX + hit->pos.x) * g_MapScaleX * 0.25f);
             const s32 iz = FloorToInt(((long double)g_MapOriginZ + hit->pos.z) * g_MapScaleZ * 0.25f);
@@ -284,7 +284,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
                     hit->pos.x = (long double)t * move->x + pos->x;
                     hit->pos.y = (long double)t * move->y + pos->y;
                     hit->pos.z = (long double)t * move->z + pos->z;
-                    hit->unk_00 = HITTYPE_WATER;
+                    hit->type = HITTYPE_WATER;
                 }
             }
         }
@@ -316,7 +316,7 @@ static inline s32 Square_Top(s32 ix, s32 iz, s32 stride)
     return m < n ? m : n;
 }
 
-u8 __fastcall Ground_HitSegment(const HalVec3* pos, const HalVec3* move, WorldHit* hit, u32 flags)
+u8 __fastcall Ground_HitSegment(const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 flags)
 {
     if (!g_HasGround) {
         if (!(flags & HITF_NO_GROUND))

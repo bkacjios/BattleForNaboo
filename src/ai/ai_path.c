@@ -333,7 +333,7 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
             frame->pos.y = hal_Rounded((long double)Terrain_Probe(NULL, frame->pos.x, frame->pos.z) - height);
             return 0;
         }
-        WorldHit hit;
+        CollideHit hit;
         frame->pos.y = hal_Rounded((long double)Terrain_Probe(&hit, frame->pos.x, frame->pos.z) - height);
         // The smoothed normal turns towards the ground's at 30 degrees a second.
         long double a = (long double)Math_Acos(hal_Rounded(hal_VecDot(&m->groundUp, &hit.normal))) * 57.29578f;

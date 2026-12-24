@@ -692,7 +692,7 @@ RE_HOOK(0x0045D6B0, CraftType8_Spray);
 static inline void ThrustDust(GameObj* obj, CraftObj* vars, f32 dt, f32 reach, f32 scale, f32 speed, f32 nearLife,
                               f32 farLife)
 {
-    WorldHit ground;
+    CollideHit ground;
     const ObjFrame* frame = obj->frame;
 #ifdef RE_FIXES
     if (!g_HasGround)
@@ -713,7 +713,7 @@ static inline void ThrustDust(GameObj* obj, CraftObj* vars, f32 dt, f32 reach, f
     dir.z = hal_Rounded((long double)frame->fwd.z * scale);
     f32 life = !(d >= 5.0f) ? nearLife : farLife;
     f32 size = hal_Rounded((long double)Random_Float() * 0.005 + 0.02500000037252903);
-    Fx_Thrust_4D9840(ground.unk_00 == 3, obj->id, frame, speed, 0.0f, 90.0f, life, 0.8f, &dir, size, 1.0f, 0);
+    Fx_Thrust_4D9840(ground.type == 3, obj->id, frame, speed, 0.0f, 90.0f, life, 0.8f, &dir, size, 1.0f, 0);
     *timer = hal_Rounded((long double)Random_Float() * 0.13333334f);
 }
 

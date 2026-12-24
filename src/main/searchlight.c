@@ -112,7 +112,7 @@ void __thiscall Searchlight_Aim(SearchlightMem* m, f32 dt)
         move.x = (f32)((long double)beam.fwd.x * 100.0f);
         move.y = (f32)((long double)beam.fwd.y * 100.0f);
         move.z = (f32)((long double)beam.fwd.z * 100.0f);
-        WorldHit hit;
+        CollideHit hit;
         if (Ground_HitSegment(&beam.pos, &move, &hit, 0xFF)) {
             f32 share = hit.t;
             m->length = hit.dist;

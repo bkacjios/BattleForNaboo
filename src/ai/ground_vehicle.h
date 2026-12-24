@@ -62,5 +62,5 @@ void __fastcall AiVehicle_Init(GameObj* obj, void* unused, void* param);
 u32 __fastcall AiVehicle_FireGun(GameObj* obj, s32 burst);
 u32 __fastcall AiVehicle_FireBomb(GameObj* obj, s32 burst);
 u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u);
-void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* pos, const WorldHit* hit);
+void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* pos, const CollideHit* hit);
 void __fastcall AiVehicle_Sounds(AiVehicle* v, const ObjBody* body, const FxUpdate* u);

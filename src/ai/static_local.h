@@ -75,7 +75,7 @@ RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
 
 RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
 // ghidra: off
-RE_FUNC(0x00472FA0, x87_ret, __thiscall, Static_TerrainHeight, (WorldHit* hit, f32 x, f32 z));
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Static_TerrainHeight, (CollideHit* hit, f32 x, f32 z));
 // ghidra: on
 
 // Whether the flag that removes a static actor is set.
