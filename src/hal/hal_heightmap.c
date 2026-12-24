@@ -3,44 +3,42 @@
 #include "re/hook.h"
 #include "hal/hal.h"
 #include "hal/hal_dl.h"
+#include "dx_glue/d3d.h"
 
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)
-#define g_halTexRecords    RE_ARRAY(0x00594920, const u16*)         // by texture handle: u32 flags, u16 ?, width, height
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 RE_VAR(0x005F52B8, HalMatrix*, g_halMatrixPoolCur);
-#define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
-#define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry*)     // [16][0x60]
 
 static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
-    dl = DLReserve(dl, 8);
+    dl = DLReserve(dl, sizeof(DLCmdPointer));
     DLCmdPointer* c = (DLCmdPointer*)dl;
     c->op = op;
     c->ptr = p;
-    return dl + 8;
+    return dl + sizeof(DLCmdPointer);
 }
 
 // The parameters of the map, or of one cell.
-static inline u8* EmitMap(u8* dl, const HalPoint* points, u32 rows, const HalHeightmap* hm, const u16* texture, u32 enabled)
+static inline u8* EmitMap(u8* dl, const HalPoint* points, u32 rows, const HalHeightmap* hm, const D3DTexRecord* texture,
+                          u32 enabled)
 {
-    dl = DLReserve(dl, 0x30);
+    dl = DLReserve(dl, sizeof(DLCmdPoints));
     DLCmdPoints* c = (DLCmdPoints*)dl;
     c->op = 0x60;
     c->points = points;
     c->rows = rows;
     *(u32*)c->rgba = *(const u32*)hm->rgba;
-    c->texWidth = (f32)texture[3];
-    c->texHeight = (f32)texture[4];
+    c->texWidth = (f32)texture->srcW;
+    c->texHeight = (f32)texture->srcH;
     c->width = hm->width;
     c->height = hm->height;
     c->maxWidth = hm->maxWidth;
     c->maxHeight = hm->maxHeight;
     c->enabled = enabled;
     c->map = hm;
-    return dl + 0x30;
+    return dl + sizeof(DLCmdPoints);
 }
 
 // The list is translucent or opaque as a whole, by the texture's flags. An invisible colour or an odd size leaves the
@@ -50,10 +48,10 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
     const HalHeightmap* hm = obj->prims;
     if (hm->rgba[3] == 0)
         return;
-    const u16* texture = g_halTexRecords[g_halMaterials[hm->material].texture];
+    const D3DTexRecord* texture = g_d3dTextures[g_halMaterials[hm->material].texture];
     if ((u8)hm->size & 0x1f)
         return;
-    u8 trans = (*(const u32*)texture & 0xac000000) != 0;
+    u8 trans = (texture->flags & 0xac000000) != 0;
 
     u8* dl = hal_DLAllocBlock()->data;
     g_halDLEnd = dl + 0xfff;
@@ -65,7 +63,7 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
             depth = 0;
         else if (depth >= 0x40)
             depth = 0x3F;
-        HalTransEntry** head = &g_halTransBuckets[g_halViewCount * 0x60 + depth];
+        HalTransEntry** head = &g_halViewBuckets[g_halViewCount].trans[depth];
         HalTransEntry* e = &g_halTransList[g_halTransCount];
         HalTransEntry* prev = *head;
         *head = e;
@@ -124,7 +122,7 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
                     dl = EmitPointer(dl, 0x66, cell->state);
                     lastState = cell->state;
                 }
-                dl = DLReserve(dl, 0x20);
+                dl = DLReserve(dl, sizeof(DLCmdMovePoints));
                 DLCmdMovePoints* c = (DLCmdMovePoints*)dl;
                 c->op = 0x61;
                 c->points = (HalPoint*)cell->points;
@@ -134,7 +132,7 @@ void __fastcall hal_BuildHeightmapDL(const HalMatrix* modelView, HalObject* obj,
                 c->dt = (s32)(hm->frameTime * 4096.0f);
                 c->flags = hm->flags;
                 c->cell = (HalHeightCell*)cell;
-                dl += 0x20;
+                dl += sizeof(DLCmdMovePoints);
             }
         }
         for (const HalHeightCell* cell = hm->cells; cell != NULL; cell = cell->next) {

@@ -16,11 +16,8 @@ RE_VAR(0x006010C0, HalSortNode* [1024], g_halSortTableHeads);      // [0x400]
 RE_VAR_DEF(0x006010C0, 0x1000, HalSortNode* [1024], g_halSortTableHeads);
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 RE_VAR(0x005F52B8, HalMatrix*, g_halMatrixPoolCur);
-#define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
-#define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry*)     // [16][0x60]
 
 // Appends one triangle or quad command. The colour mode gives four forms: flat (a normal and a colour), face normal
 // with a colour per vertex, normal per vertex with one colour, and both per vertex.
@@ -206,7 +203,7 @@ static inline u8* EmitHeader(u8* dl, const HalObject* geometry, const HalView* v
     dl[0] = 0x52;                                       // lighting
     dl[1] = (u8)(~(geometry->flags >> 20) & 1);
     dl += 4;
-    dl = DLReserve(dl, 0x14);
+    dl = DLReserve(dl, sizeof(DLCmdVertices));
     DLCmdVertices* c = (DLCmdVertices*)dl;
     c->op = 0x0B;
     c->floatVerts = (u8)(geometry->flags & 1);
@@ -215,7 +212,7 @@ static inline u8* EmitHeader(u8* dl, const HalObject* geometry, const HalView* v
     c->normals = geometry->normals;
     c->numVerts = geometry->numVerts;
     c->numNormals = geometry->numNormals;
-    return dl + 0x14;
+    return dl + sizeof(DLCmdVertices);
 }
 
 // Pop the lights, lighting off, end of list. Quirk: the end byte is written without a room check.
@@ -239,7 +236,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
     hal_ObjectBeginDL(geometry);
     u8 hasSolid = 0;
     u8 hasTrans = 0;
-    HalSortNode* node = (HalSortNode*)hal_NextSortStamp();
+    HalSortNode* node = hal_NextSortStamp();
 
     for (const HalMesh* mesh = geometry->prims; mesh != NULL; mesh = mesh->next) {
         const u32* poly = mesh->polys;
@@ -338,7 +335,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                 bucket = 0;
             else if (bucket >= 0x40)
                 bucket = 0x3F;
-            HalTransEntry** head = &g_halTransBuckets[g_halViewCount * 0x60 + bucket];
+            HalTransEntry** head = &g_halViewBuckets[g_halViewCount].trans[bucket];
             HalTransEntry* e = &g_halTransList[g_halTransCount];
             HalTransEntry* prev = *head;
             *head = e;

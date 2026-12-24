@@ -4,18 +4,15 @@
 #include "gsys/base.h"
 #include "gsys/input.h"
 
+#include <stddef.h>
 #include <windows.h>
 
 #define g_FFDisabled     RE_GLOBAL(0x0057E428, u8)
 #define g_JoystickCount  RE_GLOBAL(0x0057E429, u8)
-#define g_Joysticks      RE_ARRAY(0x0057E42C, GsysJoystick)
-#define g_FFEffects      RE_ARRAY(0x0057A900, GsysFFEffectSlot)   // 16
+RE_VAR_DEF(0x0057A900, 0xC0, GsysFFEffectSlot[16], g_FFEffects);
 #define g_FFEffectSerial RE_GLOBAL(0x0053C520, s32)
 #define FF_SLOTS 16
-RE_CHECK_LAYOUT32(sizeof(GsysJoystick) == 0x4774, "joystick stride");
 RE_CHECK_LAYOUT32(offsetof(GsysJoystick, objects.ffAvailable) == 0x4768, "joystick");
-RE_CHECK_LAYOUT32(sizeof(GsysFFEffectSlot) == 12, "ff slot");
-
 
 // DirectInput DIEFFECT (DX5 layout, 0x34 bytes) and DIPERIODIC.
 typedef struct FFDiEffect FFDiEffect;
@@ -28,14 +25,17 @@ struct FFDiEffect {
     u32 typeParamsSize;
     void* typeParams;
 };
+RE_LAYOUT32(FFDiEffect, 0x34);
 typedef struct FFDiPeriodic { u32 magnitude; s32 offset; u32 phase; u32 period; } FFDiPeriodic;
 
-// IDirectInputDevice2 / IDirectInputEffect vtable slots.
+// Slots of the vtables of IDirectInputDevice2 and IDirectInputEffect.
+enum { DEV2_CREATEEFFECT = 18 };
+enum { FX_RELEASE = 2, FX_SETPARAMETERS = 6, FX_STOP = 8, FX_GETSTATUS = 9 };
 typedef int (__stdcall *CreateEffectFn)(void* self, const void* guid, const FFDiEffect* eff, void** out, void* outer);
 typedef int (__stdcall *SetParametersFn)(void* self, const FFDiEffect* eff, u32 flags);
 typedef int (__stdcall *StatusFn)(void* self, u32* status);
 typedef int (__stdcall *VoidFn)(void* self);
-#define VT(obj, off) (*(void***)obj)[(off) / 4]
+#define VT(obj, slot) (*(void***)(obj))[slot]
 
 // First free slot (assigns a new serial id), -1 if full.
 int __cdecl gsys_FFAllocEffectSlot(void)
@@ -73,7 +73,7 @@ u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect)
         return 0;
     FFDiPeriodic periodic = { 4000, 0, 0, 50000 };
     FFDiEffect eff = {};
-    eff.size = 0x34;
+    eff.size = sizeof(FFDiEffect);
     eff.flags = 0x22;
     eff.duration = 20000;
     eff.samplePeriod = 0;
@@ -85,7 +85,7 @@ u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect)
     eff.envelope = NULL;
     eff.typeParamsSize = 0x10;
     eff.typeParams = &periodic;
-    int hr = ((CreateEffectFn)(VT(device2, 0x48)))(device2, ((const void*)(RE_ADDR(0x0051A2A0))),
+    int hr = ((CreateEffectFn)(VT(device2, DEV2_CREATEEFFECT)))(device2, ((const void*)(RE_ADDR(0x0051A2A0))),
                                                                  &eff, outEffect, NULL);
     return hr == 0 ? 1 : 0;
 }
@@ -106,11 +106,11 @@ int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params)
                 data->device2 = g_Joysticks[joystick].device2;
                 data->joystick = joystick;
                 FFDiEffect eff = {};
-                eff.size = 0x34;
+                eff.size = sizeof(FFDiEffect);
                 eff.flags = 0x22;
                 eff.duration = (u32)data->params[0] * 1000;
                 void* fx = g_Joysticks[joystick].objects.ffEffect;
-                if (((SetParametersFn)(VT(fx, 0x18)))(fx, &eff, 0x20000001) == 0)
+                if (((SetParametersFn)(VT(fx, FX_SETPARAMETERS)))(fx, &eff, 0x20000001) == 0)
                     return g_FFEffects[slot].id;
                 gsys_FFFreeEffectSlot(g_FFEffects[slot].id);
             }
@@ -129,9 +129,9 @@ static void StopSlotEffect(GsysFFEffectData* data)
 {
     void* fx = g_Joysticks[data->joystick].objects.ffEffect;
     u32 status;
-    if (((StatusFn)(VT(fx, 0x24)))(fx, &status) == 0 && (status & 1)) {
+    if (((StatusFn)(VT(fx, FX_GETSTATUS)))(fx, &status) == 0 && (status & 1)) {
         fx = g_Joysticks[data->joystick].objects.ffEffect;
-        ((VoidFn)(VT(fx, 0x20)))(fx);
+        ((VoidFn)(VT(fx, FX_STOP)))(fx);
     }
 }
 
@@ -185,7 +185,7 @@ void __fastcall gsys_FFReapFinished(u32 unused)
         if (g_FFEffects[i].id != -1 && g_FFEffects[i].persistent == 0) {
             void* fx = g_Joysticks[g_FFEffects[i].data->joystick].objects.ffEffect;
             u32 status;
-            if (((StatusFn)(VT(fx, 0x24)))(fx, &status) == 0 && (status & 1) == 0)
+            if (((StatusFn)(VT(fx, FX_GETSTATUS)))(fx, &status) == 0 && (status & 1) == 0)
                 gsys_FFFreeEffectSlot(g_FFEffects[i].id);
         }
     }
@@ -198,7 +198,7 @@ void __fastcall gsys_FFReleaseDefaultEffect(u32 unused, GsysJoystickObjects* obj
     (void)unused;
     if (objects->ffAvailable != 0) {
         void* fx = objects->ffEffect;
-        ((VoidFn)(VT(fx, 0x8)))(fx);
+        ((VoidFn)(VT(fx, FX_RELEASE)))(fx);
     }
 }
 RE_HOOK(0x00425400, gsys_FFReleaseDefaultEffect);

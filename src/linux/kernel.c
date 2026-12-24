@@ -350,9 +350,16 @@ DWORD WINAPI WaitForSingleObject(HANDLE h, DWORD ms) { return WaitForMultipleObj
 // used without InitializeCriticalSection.
 typedef struct Section { pthread_mutex_t* mutex; } Section;
 
+// Not every one lies at a multiple of 8, where ARM needs an atomic variable to be: the first place inside that does.
+static Section* SectionOf(CRITICAL_SECTION* cs)
+{
+    _Static_assert(sizeof(CRITICAL_SECTION) >= sizeof(Section) + 7, "room for it");
+    return (Section*)(((uintptr_t)cs + 7) & ~(uintptr_t)7);
+}
+
 static pthread_mutex_t* Mutex(CRITICAL_SECTION* cs)
 {
-    pthread_mutex_t* m = ((Section*)cs)->mutex;
+    pthread_mutex_t* m = SectionOf(cs)->mutex;
     if (m)
         return m;
     m = malloc(sizeof *m);
@@ -361,11 +368,11 @@ static pthread_mutex_t* Mutex(CRITICAL_SECTION* cs)
     pthread_mutexattr_settype(&a, PTHREAD_MUTEX_RECURSIVE);
     pthread_mutex_init(m, &a);
     pthread_mutexattr_destroy(&a);
-    u32 other = 0;
-    if (__atomic_compare_exchange_n((u32*)cs, &other, (u32)(uintptr_t)m, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+    pthread_mutex_t* other = NULL;
+    if (__atomic_compare_exchange_n(&SectionOf(cs)->mutex, &other, m, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
         return m;
     free(m);                 // another thread was faster
-    return ((Section*)cs)->mutex;
+    return SectionOf(cs)->mutex;
 }
 
 void WINAPI InitializeCriticalSection(CRITICAL_SECTION* cs) { memset(cs, 0, sizeof *cs); }
@@ -374,7 +381,7 @@ void WINAPI LeaveCriticalSection(CRITICAL_SECTION* cs) { pthread_mutex_unlock(Mu
 
 void WINAPI DeleteCriticalSection(CRITICAL_SECTION* cs)
 {
-    pthread_mutex_t* m = ((Section*)cs)->mutex;
+    pthread_mutex_t* m = SectionOf(cs)->mutex;
     if (m)
         pthread_mutex_destroy(m);
     free(m);

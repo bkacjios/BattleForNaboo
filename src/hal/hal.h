@@ -141,7 +141,7 @@ typedef struct HalQuad {
     s16  uv[4][2];              /* +0x14 in 1/4096 */
     u8   rgba[4];               /* +0x24 */
 } HalQuad;                      /* 0x28 */
-RE_CHECK_LAYOUT32(sizeof(HalQuad) == 0x28, "HalQuad");
+RE_CHECK_LAYOUT(sizeof(HalQuad) == 0x28, "HalQuad");
 
 /* HalSprite.flags */
 enum {
@@ -338,6 +338,12 @@ typedef struct HalBitmapNode {
     u8 * dl;
 } HalBitmapNode;
 
+/* The translucent lists of a view, by depth. */
+typedef struct HalViewBuckets {
+    struct HalTransEntry * trans[0x40]; /* +0x000 objects, two units each */
+    HalBitmapNode * bitmaps[0x20];      /* +0x100 */
+} HalViewBuckets;                /* 0x180 */
+
 /* Opaque list entry. */
 typedef struct HalSolidEntry {
     u8 * dl;                     /* +0x00 */
@@ -377,6 +383,44 @@ typedef struct HalTexInfo {
     u32  flags;                 /* +0x30 bits 0-2 kind, 30 colour key, 31 alpha */
     u32  colourKey;             /* +0x34 */
 } HalTexInfo;
+
+/* The same as files have it: an offset in the place of each pointer, 0 = none. A 32-bit build turns the offsets into
+ * pointers in place, as the original does; others copy the record to a HalTexInfo (HalTexInfo_FromFile). */
+typedef struct HalTexInfoFile {
+    u32  mip[8];                /* +0x00 */
+    u32  palette;               /* +0x20 */
+    u32  name;                  /* +0x24 */
+    u16  width;                 /* +0x28 */
+    u16  height;                /* +0x2a */
+    u8   mipCount;              /* +0x2c */
+    u8   alphaPlaneShift;       /* +0x2d */
+    u16  unk_2e;
+    u32  flags;                 /* +0x30 */
+    u32  colourKey;             /* +0x34 */
+} HalTexInfoFile;
+
+// ghidra: off
+RE_LAYOUT(HalTexInfoFile, 0x38);
+RE_LAYOUT32(HalTexInfo, 0x38);
+
+/* Makes the description from a file record whose offsets count from `base`. Returns out. */
+static inline HalTexInfo* HalTexInfo_FromFile(HalTexInfo* out, const HalTexInfoFile* file, void* base)
+{
+    u8* start = (u8*)base;
+    for (int i = 0; i < 8; i++)
+        out->mip[i] = file->mip[i] != 0 ? start + file->mip[i] : NULL;
+    out->palette = file->palette != 0 ? start + file->palette : NULL;
+    out->name = file->name != 0 ? (char*)start + file->name : NULL;
+    out->width = file->width;
+    out->height = file->height;
+    out->mipCount = file->mipCount;
+    out->alphaPlaneShift = file->alphaPlaneShift;
+    out->unk_2e = file->unk_2e;
+    out->flags = file->flags;
+    out->colourKey = file->colourKey;
+    return out;
+}
+// ghidra: on
 
 /* A texture being rewritten in place (hal_TexAnimBegin). */
 typedef struct HalTexLock {
@@ -564,7 +608,7 @@ u16 __fastcall hal_TexGetPalette(u16 material);
 void* __fastcall hal_TexLockSurface(u16 material);
 u8 __fastcall hal_TexUnlockSurface(u16 material);
 void __fastcall hal_TexGetPixelFormat(u16 material, void* out);
-u32 __fastcall hal_PaletteGetData(u16 palette);
+u8* __fastcall hal_PaletteGetData(u16 palette);
 u8 __fastcall hal_PaletteUpload(u16 palette);
 
 // ---------------------------------------------------------------- debug text (hal_debug.c)
@@ -596,7 +640,7 @@ u8* __fastcall hal_EmitBlendTrans(u8* dl, u32 objectFlags, u16 material, u8 mate
 // ---------------------------------------------------------------- scene (hal_scene.c)
 
 void __fastcall hal_CompileObject(HalObject* obj);
-u8* __cdecl hal_NextSortStamp(void);
+HalSortNode* __cdecl hal_NextSortStamp(void);
 u8* __fastcall hal_EmitSurface(u8* dl, u16 material, u32 objectFlags, u8 materialFlags);
 u8* __fastcall hal_EmitSurfaceTrans(u8* dl, u16 material, u32 objectFlags, u8 materialFlags);
 void __fastcall hal_ObjectBeginDL(HalObject* obj);

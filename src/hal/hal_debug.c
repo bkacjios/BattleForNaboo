@@ -13,7 +13,7 @@
 #define g_halDebugCursorY      RE_GLOBAL(0x0059490C, u16)
 #define g_halDebugFontW        RE_GLOBAL(0x0059490E, u16)           // font texture size
 #define g_halDebugFontH        RE_GLOBAL(0x00594910, u16)
-#define g_halDebugCharset      RE_GLOBAL(0x0051FA90, const char*)   // 21 characters per row of the font image
+#define g_halDebugCharset      ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x0051FA90, u32)))   // 21 characters per row of the font image
 #define g_halRenderModeFog     RE_GLOBAL(0x006024D0, f32)
 #define g_halWidth             RE_GLOBAL(0x005F54C0, s16)
 #define g_halModeHeight        RE_GLOBAL(0x005F54C6, s16)

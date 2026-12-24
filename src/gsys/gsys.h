@@ -2,6 +2,7 @@
 // ghidra: 10
 // The public functions are __stdcall, small internal ones __fastcall.
 #pragma once
+#include "re/hook.h"
 #include "gsys/base.h"
 
 // ---------------------------------------------------------------- memory (gsys_memory.c)
@@ -34,14 +35,27 @@ typedef struct GsysMemPage {
     struct GsysMemPage * next;    /* +0x1804 */
     struct GsysMemPage * prev;    /* +0x1808 */
 } GsysMemPage;                   /* 0x180c */
+// ghidra: off
+RE_LAYOUT32(GsysMemRecord, 0x18);
+RE_LAYOUT32(GsysMemPage, 0x180c);
+// ghidra: on
 
 /* In front of every block. After the block, from its size on: 0xCD up to the end, at least 8 bytes. */
 typedef struct GsysMemBlockHeader {
     GsysMemPage   * page;
     GsysMemRecord * record;
+// ghidra: off
+#if UINTPTR_MAX > 0xffffffffu
+    u32            unk_10[2];    /* the guards stay right in front of the block, and the block at a multiple of 16 */
+#endif
+// ghidra: on
     u32            guard0;       /* 0xCDCDCDCD */
     u32            guard1;       /* 0xCDCDCDCD */
 } GsysMemBlockHeader;
+// ghidra: off
+RE_LAYOUT32(GsysMemBlockHeader, 0x10);
+RE_CHECK_LAYOUT(sizeof(GsysMemBlockHeader) % 16 == 0, "blocks aligned as the heap's");
+// ghidra: on
 
 typedef struct GsysMemState {
     u8           cs[0x18];       /* +0x00 CRITICAL_SECTION */
@@ -55,6 +69,10 @@ typedef struct GsysMemState {
     u8           debugFill;      /* +0x31 fill freed blocks with 0xCD */
     u8           debugList;      /* +0x32 gsys_CheckMemory lists every block */
 } GsysMemState;
+// ghidra: off
+RE_LAYOUT32(GsysMemState, 0x34);
+RE_VAR(0x0053CC80, GsysMemState, g_GsysMem);
+// ghidra: on
 
 /* Speed and kind of the processor, see gsys_GetCpuInfo. */
 typedef struct GsysCpuInfo {
@@ -85,6 +103,10 @@ typedef struct GsysArenaBlock {
     u32   size;                  /* bytes including the header */
     void * owner;                 /* the user's pointer variable (NULL = free block); cleared on free */
 } GsysArenaBlock;
+// ghidra: off
+RE_LAYOUT32(GsysArenaBlock, 0x10);
+RE_CHECK_LAYOUT(sizeof(GsysArenaBlock) % 16 == 0, "blocks aligned to 16");
+// ghidra: on
 
 u8 __fastcall gsys_InitArena(void* mem, u32 size);
 void __fastcall gsys_ArenaReset(GsysArenaBlock* mem, u32 size);
@@ -142,6 +164,11 @@ typedef struct GsysThread {
     u32          threadId;       /* +0x4c */
     GsysMsg     * msgSlots[1];    /* +0x50 [capacity] */
 } GsysThread;
+// ghidra: off
+RE_LAYOUT32(GsysMsg, 0x10);
+RE_LAYOUT32(GsysMsgQueue, 0x14);
+RE_LAYOUT32(GsysThread, 0x54);
+// ghidra: on
 
 u8 __cdecl gsys_InitThreads(void);
 u8 __cdecl gsys_ShutdownThreads(void);
@@ -213,6 +240,10 @@ typedef struct GsysFind {
     u8    unk_205[3];
     void * hFind;                 /* +0x208 */
 } GsysFind;
+// ghidra: off
+RE_LAYOUT32(GsysFile, 0x110);
+RE_LAYOUT32(GsysFind, 0x20c);
+// ghidra: on
 
 u8 __stdcall gsys_InitFileSystem(const char* dataDir);
 u8 __cdecl gsys_ShutdownFileSystem(void);
@@ -257,6 +288,10 @@ typedef struct GsysResRoot {
     char name[0x1c];             /* +0x00 terminated */
     u32  offset;                 /* +0x1c in the data file */
 } GsysResRoot;
+// ghidra: off
+RE_LAYOUT(GsysResEntry, 0x20);
+RE_LAYOUT(GsysResRoot, 0x20);
+// ghidra: on
 
 #pragma pack(push, 1)
 /* Registered resource group (level directory, "data2"), 0x4d bytes, 4 of them. */
@@ -294,7 +329,7 @@ typedef struct GsysResRequest {
     GsysMsg  hdr;                /* +0x00 */
     GsysMsg * reply;              /* +0x10 reply message (local wait) or caller's async status word */
     u32      senderThread;       /* +0x14 */
-    u32      arg0;               /* +0x18 load: entry; unload/getdata: slot */
+    uintptr_t arg0;              /* +0x18 load: GsysResEntry*; unload/getdata: slot */
     u32      arg1;               /* +0x1c load: group; getdata: offset */
     u32      arg2;               /* +0x20 load: flags (u16); getdata: length */
     void    * arg3;               /* +0x24 getdata: destination */
@@ -316,6 +351,12 @@ typedef struct GsysResJob {
     u32             remaining;   /* +0x30 */
     u8              unk_34[4];
 } GsysResJob;                    /* 0x38 */
+// ghidra: off
+RE_LAYOUT32(GsysResGroup, 0x4d);
+RE_LAYOUT32(GsysResSlot, 0x18);
+RE_LAYOUT32(GsysResRequest, 0x28);
+RE_LAYOUT32(GsysResJob, 0x38);
+// ghidra: on
 
 u8 __stdcall gsys_SetupResourceManager(u32 cacheSize, u32 unused);
 u8 __stdcall gsys_SetupPCResourceManager(u32 cacheSize, u32 unused, const char* headerFile, const char* dataFile);
@@ -359,6 +400,10 @@ typedef struct GsysSaveHeader {
     u32  nameCrc;                /* +0x04 */
     char name[16];               /* +0x08 not necessarily terminated */
 } GsysSaveHeader;                /* 0x18 */
+// ghidra: off
+RE_LAYOUT(GsysSaveDesc, 0x20);
+RE_LAYOUT(GsysSaveHeader, 0x18);
+// ghidra: on
 
 u8 __stdcall gsys_InitSaves(const GsysSaveDesc* desc, GsysSaveFn callback);
 u8 __cdecl gsys_ShutdownSaves(void);
@@ -393,6 +438,10 @@ typedef struct VideoDeviceList {
     VideoDevice devices[4];      /* +0x20 */
     u8          guids[4][0x10];  /* +0x420 */
 } VideoDeviceList;               /* 0x460 */
+// ghidra: off
+RE_LAYOUT32(VideoDeviceList, 0x460);
+RE_VAR(0x00538E00, VideoDeviceList, g_VideoDevices);
+// ghidra: on
 
 typedef struct AppVideoMode {
     u8  driverPref;              /* +0x00 */
@@ -442,6 +491,12 @@ typedef struct AppDescriptor {
     char          * resDataFile;  /* +0x44 */
     u32            resCacheSize; /* +0x48 */
 } AppDescriptor;                 /* 0x4c */
+// ghidra: off
+RE_LAYOUT(AppVideoMode, 0x0a);
+RE_LAYOUT(AppSoundConfig, 0x10);
+RE_LAYOUT(AppHalConfig, 0x10);
+RE_LAYOUT32(AppDescriptor, 0x4c);
+// ghidra: on
 
 void __fastcall gsys_FatalError(const char* msg);
 u8 __fastcall gsys_CreateMainWindow(const char* name);

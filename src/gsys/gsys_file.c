@@ -15,7 +15,8 @@ enum { NUM_FILES = 8 };
 #define g_FileError          RE_GLOBAL(0x0053B970, u32)
 #define g_FileCS             ((CRITICAL_SECTION*)RE_ADDR(0x0053B978))
 #define g_DataDir            RE_ARRAY(0x0053B990, char)     // [0x108]
-#define g_Files              RE_ARRAY(0x0053BA98, GsysFile) // [NUM_FILES]
+RE_VAR(0x0053BA98, GsysFile[NUM_FILES], g_Files);
+RE_VAR_DEF(0x0053BA98, 0x880, GsysFile[NUM_FILES], g_Files);
 #define g_FileSysInitialized RE_GLOBAL(0x0053C318, u8)
 
 u8 __stdcall gsys_InitFileSystem(const char* dataDir)

@@ -6,8 +6,18 @@
 
 // Last usable byte of the block being written.
 RE_VAR(0x00616D04, u8*, g_halDLEnd);
+// First and last block of the chain being built.
+RE_VAR(0x006010A0, HalDLBlock**, g_halDLHeadPtr);
+RE_VAR(0x006024CC, HalDLBlock**, g_halDLTailPtr);
 
-// The commands that hold pointers.
+// What the views of the frame draw (hal_scene.c, hal_sprite.c).
+RE_VAR(0x005FB880, HalSolidEntry[0x400], g_halSolidList);
+RE_VAR(0x00602500, HalTransEntry[0x200], g_halTransList);
+RE_VAR(0x005FF8A0, HalViewBuckets[16], g_halViewBuckets);
+RE_VAR(0x005F52C0, HalBitmapNode[64], g_halBitmapNodes);
+RE_VAR(0x005F5520, HalSortNode[3000], g_halSortNodes);          // for one object
+
+// The commands that hold pointers. They are larger in 64-bit builds and, as all commands, only aligned to 4 bytes.
 typedef struct DLCmdPointer {   // 1 jump, 2 call, 5 6 0x53 matrices, 0x63-0x66 0x69 of the points
     u8 op;
     u8 unk_01[3];
@@ -26,6 +36,14 @@ typedef struct DLCmdVertices {
     u32 numNormals;             // +0x10
 } DLCmdVertices;
 RE_LAYOUT32(DLCmdVertices, 0x14);
+
+typedef struct DLCmdLight {
+    u8 op;                      // 0x50
+    u8 viewLight;               // of the view, not of the object
+    u8 unk_02[2];
+    HalLight light;             // +0x04
+} DLCmdLight;
+RE_LAYOUT32(DLCmdLight, 0x48);
 
 typedef struct DLCmdPoints {
     u8 op;                      // 0x60

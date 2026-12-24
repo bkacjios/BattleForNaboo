@@ -2,8 +2,10 @@
 // are dropped after the object), transformed into object space, and the per-vertex shading.
 #include "re/hook.h"
 #include "hal/hal.h"
+#include "dx_glue/d3d.h"
 
-#define g_lightPool          RE_ARRAY(0x005395C8, HalLight)     // [32]
+RE_VAR(0x005395C8, HalLight[32], g_lightPool);
+RE_VAR_DEF(0x005395C8, 0x880, HalLight[32], g_lightPool);
 RE_VAR(0x0053958C, HalLight*, g_lightFreeList);
 RE_VAR_DEF(0x0053958C, 4, HalLight*, g_lightFreeList);
 RE_VAR(0x005395C0, HalLight*, g_lightViewLights);
@@ -19,10 +21,6 @@ RE_VAR(0x00539580, const u8*, g_lightNormals);
 RE_VAR_DEF(0x00539580, 4, const u8*, g_lightNormals);
 #define g_lightNormalsFloat  RE_GLOBAL(0x00539588, u8)
 
-#define g_d3dModulateR       RE_GLOBAL(0x0059E83B, u8)
-#define g_d3dModulateG       RE_GLOBAL(0x0059E83C, u8)
-#define g_d3dModulateB       RE_GLOBAL(0x0059E83D, u8)
-#define g_d3dModulateA       RE_GLOBAL(0x0059E83E, u8)
 #define g_d3dNoViewLights    RE_GLOBAL(0x0059E855, u8)
 
 enum { LIGHT_AMBIENT = 0, LIGHT_DIRECTIONAL = 1, LIGHT_POINT = 2, LIGHT_RADIAL = 3, LIGHT_RADIAL_UNLIT = 4,
@@ -155,15 +153,15 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
 
     for (s32 i = 0; i <= last; i++, vertexIdx++, out += 4) {
         u32 c = (flags & 0x10) ? i : 0;
-        u32 alpha = g_d3dModulateA;
+        u32 alpha = g_d3dModulate[3];
         if (flags & 2)
             alpha = (colors[c * 4 + 3] * alpha) >> 8;
         out[3] = (f32)(s32)alpha;
 
         f32 red = 0.0f, green = 0.0f, blue = 0.0f;
-        f32 matR = (f32)((colors[c * 4 + 0] * g_d3dModulateR) >> 8);
-        f32 matG = (f32)((colors[c * 4 + 1] * g_d3dModulateG) >> 8);
-        f32 matB = (f32)((colors[c * 4 + 2] * g_d3dModulateB) >> 8);
+        f32 matR = (f32)((colors[c * 4 + 0] * g_d3dModulate[0]) >> 8);
+        f32 matG = (f32)((colors[c * 4 + 1] * g_d3dModulate[1]) >> 8);
+        f32 matB = (f32)((colors[c * 4 + 2] * g_d3dModulate[2]) >> 8);
         u32 n = normalIdx[(flags & 0x20) ? i : 0];
 
         for (int pass = 0; pass < 2; pass++) {

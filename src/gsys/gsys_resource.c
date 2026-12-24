@@ -5,12 +5,21 @@
 #include "gsys/base.h"
 #include "gsys/gsys.h"
 
+#include <stddef.h>
 #include <string.h>
 #include <windows.h>
 
 #define g_ResCacheSize   RE_GLOBAL(0x0053D040, u32)
-#define g_ResSlots       RE_ARRAY(0x0053CCD8, GsysResSlot)   // 16 (index 16 is read by a quirk, see DoLoad)
-#define g_ResJobs        RE_ARRAY(0x0053CE58, GsysResJob)    // 8
+// One variable, because index 16 of the slots is read by a quirk (see DoLoad) and must be the first job.
+typedef struct GsysResTables {
+    GsysResSlot slots[16];
+    GsysResJob  jobs[8];         // +0x180
+} GsysResTables;
+RE_VAR(0x0053CCD8, GsysResTables, g_ResTables);
+RE_VAR_DEF(0x0053CCD8, 0x340, GsysResTables, g_ResTables);
+RE_CHECK_LAYOUT(offsetof(GsysResTables, jobs) == 16 * sizeof(GsysResSlot), "the jobs follow the slots");
+#define g_ResSlots       ((GsysResSlot*)&g_ResTables)
+#define g_ResJobs        (g_ResTables.jobs)
 RE_VAR(0x0053D018, GsysResEntry*, g_ResRootDir);
 RE_VAR_DEF(0x0053D018, 4, GsysResEntry*, g_ResRootDir);
 RE_VAR(0x0053D01C, void*, g_ResCache);
@@ -25,14 +34,16 @@ RE_VAR_DEF(0x0053D03C, 4, GsysFile*, g_ResDataFile);
 #define g_ResRootCount   RE_GLOBAL(0x0053D190, u32)
 RE_VAR(0x0053D194, GsysResEntry*, g_ResHeader);
 RE_VAR_DEF(0x0053D194, 4, GsysResEntry*, g_ResHeader);
-#define g_ResGroups      RE_ARRAY(0x0053D198, GsysResGroup)  // 4
+RE_VAR(0x0053D198, GsysResGroup[4], g_ResGroups);
+RE_VAR_DEF(0x0053D198, 0x134, GsysResGroup[4], g_ResGroups);
 #define g_ResThreadId    RE_GLOBAL(0x0053D2CC, u32)
 #define g_ResJobRing     RE_GLOBAL(0x0053D2D0, u32)
 #define g_ResRequestRing RE_GLOBAL(0x0053D2D4, u32)
 #define g_ResHeaderSize  RE_GLOBAL(0x0053D2D8, u32)
 #define g_ResUnused      RE_GLOBAL(0x0053D2DC, u32)
 
-#define g_ResRequests    RE_ARRAY(0x0053D050, GsysResRequest) // 8, stride 0x28
+RE_VAR(0x0053D050, GsysResRequest[8], g_ResRequests);
+RE_VAR_DEF(0x0053D050, 0x140, GsysResRequest[8], g_ResRequests);
 
 u8 __stdcall gsys_UnregisterResource(s32 group);
 
@@ -141,7 +152,7 @@ u8 __fastcall resthread_DoLoad(s32* outSlot)
             *outSlot = -1;
             return 1;
         }
-        void* dst = (void*)(((u32)(mem + (len - packed) + 0x40)) & 0xfffffff8);
+        void* dst = (void*)((uintptr_t)(mem + (len - packed) + 0x40) & ~(uintptr_t)7);
         if (gsys_fread(dst, 1, packed, g_ResDataFile) != packed) {
             gsys_ErrorPrintf("gsys_LoadResource(): Error loading resource!\n");
             *outSlot = -1;
@@ -174,7 +185,7 @@ RE_HOOK(0x004277F0, resthread_DoLoad);
 // Unload job.
 u8 __cdecl resthread_DoUnload(void)
 {
-    u32 idx = g_ResJobs[g_ResCurJob].req->arg0;
+    u32 idx = (u32)g_ResJobs[g_ResCurJob].req->arg0;
     if (idx >= 0x10) {
         gsys_ErrorPrintf("gsys_UnloadResource(): Illegal resource id %d!\n", idx);
         return 1;
@@ -641,7 +652,7 @@ s32 __stdcall gsys_LoadResource(u32 thread, u16* asyncStatus, s32 group, const c
     GsysResRequest* r = &g_ResRequests[j];
     r->hdr.id = 0x8000;
     r->senderThread = thread;
-    r->arg0 = (u32)e;
+    r->arg0 = (uintptr_t)e;
     r->arg1 = (u32)group;
     *((u16*)(&r->arg2)) = flags;      // only the low word is written
     s32 result;

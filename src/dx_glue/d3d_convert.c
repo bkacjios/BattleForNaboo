@@ -54,7 +54,7 @@ u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8** mip, con
             } else {
                 e = Format(D3D_FMT_P4);
                 if ((e->flags & 7) == D3D_TEXKIND_P4) {
-                    hal_BlitP4Copy(dst, w, h, mip[i], srcW, srcH, (u32)palette, 1);
+                    hal_BlitP4Copy(dst, w, h, mip[i], srcW, srcH, (u32)(uintptr_t)palette, 1);
                 } else if ((e->flags & 7) == D3D_TEXKIND_P8) {
                     hal_BlitP4ToP8Keyed(dst, w, h, mip[i], srcW, srcH, palette, NULL);
                 } else {

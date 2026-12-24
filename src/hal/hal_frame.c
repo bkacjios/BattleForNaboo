@@ -16,9 +16,7 @@
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halViewRecords   RE_ARRAY(0x005FB720, HalViewRecord)      // [16]
-#define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void*)              // [16][0x60]: 0x40 of HalTransEntry, 0x20 of HalBitmapNode
 RE_VAR(0x0061BD80, u8* [64], g_halBitmapDL);                // one list per bitmap
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
 RE_VAR(0x005F52B8, u8*, g_halMatrixPoolCur);
@@ -79,16 +77,16 @@ static inline u8* EmitViewport(u8* dl, s16 x0, s16 y0, s16 x1, s16 y1, f32 zNear
     return dl + sizeof(HalDLViewport);
 }
 
-// op, a 32-bit operand at +4
 static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
-    dl = DLReserve(dl, 8);
+    dl = DLReserve(dl, sizeof(DLCmdPointer));
     DLCmdPointer* c = (DLCmdPointer*)dl;
     c->op = op;
     c->ptr = p;
-    return dl + 8;
+    return dl + sizeof(DLCmdPointer);
 }
 
+// op, a 32-bit operand at +4
 static inline u8* EmitValue(u8* dl, u8 op, u32 value)
 {
     dl = DLReserve(dl, 8);
@@ -146,11 +144,12 @@ void __fastcall hal_RenderView(HalView* view)
         dl = hal_EmitViewClear(dl, g_halBorderFlagC, g_halBorderFlagB);
 
     for (const HalLight* light = view->lights; light != NULL; light = light->next) {
-        dl = DLReserve(dl, 4 + sizeof(HalLight));
-        dl[0] = 0x50;
-        dl[1] = 1;                              // view light
-        memcpy(dl + 4, light, sizeof(HalLight));
-        dl += 4 + sizeof(HalLight);
+        dl = DLReserve(dl, sizeof(DLCmdLight));
+        DLCmdLight* c = (DLCmdLight*)dl;
+        c->op = 0x50;
+        c->viewLight = 1;
+        memcpy(&c->light, light, sizeof(HalLight));
+        dl += sizeof(DLCmdLight);
     }
     dl[0] = 0x00;
 
@@ -275,7 +274,7 @@ void __cdecl hal_LinkFrameDL(void)
 
     for (u32 v = 0; v < g_halViewCount; v++) {
         const HalViewRecord* rec = &g_halViewRecords[v];
-        void** buckets = &g_halTransBuckets[v * 0x60];
+        const HalViewBuckets* buckets = &g_halViewBuckets[v];
 
         dl = EmitPointer(dl, 0x02, g_halSolidList[rec->firstSolid].dl);
         dl = EmitValue(dl, 0x70, 0);
@@ -287,7 +286,7 @@ void __cdecl hal_LinkFrameDL(void)
                 dl = hal_EmitSolidEntry(dl, i, obj);
         }
         for (int b = 0x3f; b >= 0; b--) {
-            for (const HalTransEntry* t = buckets[b]; t != NULL; t = t->next)
+            for (const HalTransEntry* t = buckets->trans[b]; t != NULL; t = t->next)
                 dl = EmitEntry(dl, t->modelView, t->viewToModel, t->object, (u8* const*)&t->dl);
         }
         for (int i = rec->firstSolid + 1; i < (int)rec->endSolid; i++) {
@@ -298,12 +297,12 @@ void __cdecl hal_LinkFrameDL(void)
         dl = EmitValue(dl, 0x70, 0);
         for (int i = rec->overlayFirst; i < rec->overlayEnd; i++)
             dl = EmitPointer(dl, 0x02, g_halBitmapDL[i]);
-        for (int b = 0x5f; b >= 0x40; b--) {
-            for (void* const* node = buckets[b]; node != NULL; node = node[0])
-                dl = EmitPointer(dl, 0x02, node[1]);
+        for (int b = 0x1f; b >= 0; b--) {
+            for (const HalBitmapNode* node = buckets->bitmaps[b]; node != NULL; node = node->next)
+                dl = EmitPointer(dl, 0x02, node->dl);
         }
     }
-    dl = DLReserve(dl, 8);
+    dl = DLReserve(dl, sizeof(DLCmdPointer));
     g_halFrameDLTail = dl;
 }
 RE_HOOK(0x0040BF50, hal_LinkFrameDL);
@@ -312,11 +311,12 @@ RE_HOOK(0x0040BF50, hal_LinkFrameDL);
 u8* __fastcall hal_EmitObjectLights(u8* dl, const HalObject* obj)
 {
     for (const HalLight* light = obj->lights; light != NULL; light = light->next) {
-        dl = DLReserve(dl, 4 + sizeof(HalLight));
-        dl[0] = 0x50;
-        dl[1] = 0;
-        memcpy(dl + 4, light, sizeof(HalLight));
-        dl += 4 + sizeof(HalLight);
+        dl = DLReserve(dl, sizeof(DLCmdLight));
+        DLCmdLight* c = (DLCmdLight*)dl;
+        c->op = 0x50;
+        c->viewLight = 0;
+        memcpy(&c->light, light, sizeof(HalLight));
+        dl += sizeof(DLCmdLight);
     }
     return dl;
 }

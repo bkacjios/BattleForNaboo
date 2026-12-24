@@ -23,8 +23,6 @@ RE_VAR(0x0053CB3C, GsysKeyboardState*, g_KeyboardStateBuf);
 RE_VAR(0x0053CB34, GsysMouseState*, g_MouseStateBuf);
 #define g_FFDisabled          RE_GLOBAL(0x0057E428, u8)
 #define g_JoystickCount       RE_GLOBAL(0x0057E429, u8)
-#define g_Joysticks           RE_ARRAY(0x0057E42C, GsysJoystick)
-#define g_FFEffects           RE_ARRAY(0x0057A900, GsysFFEffectSlot)   // 16 slots
 
 
 // Marks all 128 table entries free.

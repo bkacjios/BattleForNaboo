@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <string.h>
 
-#define g_GsysMem RE_GLOBAL(0x0053CC80, GsysMemState)
+RE_VAR_DEF(0x0053CC80, 0x34, GsysMemState, g_GsysMem);
 #define g_GsysCS  ((CRITICAL_SECTION*)&g_GsysMem.cs)
 
 // Found by gsys_DetectSystem.
@@ -109,7 +109,7 @@ RE_HOOK(0x00426CF0, gsys_AllocMemPage);
 
 void* __fastcall gsys_AllocBlock(GsysMemPage** list, u32 size, u32 flags, void* caller)
 {
-    u32 bytes = ((size + 15) & ~15u) + 0x18;
+    u32 bytes = ((size + 15) & ~15u) + (u32)sizeof(GsysMemBlockHeader) + 8;
 
     GsysMemPage* page = *list;
     while (page != NULL && page->freeCount == 0)
@@ -242,13 +242,13 @@ void __stdcall gsys_free(void* ptr)
         return;
     GsysMemBlockHeader* block = (GsysMemBlockHeader*)((u8*)ptr - sizeof(GsysMemBlockHeader));
     if (block->guard0 != kGuard || block->guard1 != kGuard) {
-        gsys_ErrorPrintf("gsys_free(): Memory prologue has been damaged at address 0x%08x!\n", ptr);
+        gsys_ErrorPrintf("gsys_free(): Memory prologue has been damaged at address 0x%08x!\n", (u32)(uintptr_t)ptr);
         re_Log("memory: prologue of %p damaged or freed twice, freed from %p", ptr, __builtin_return_address(0));
         return;
     }
     const u32* tail = (const u32*)((u8*)ptr + ((block->record->size + 15) & ~15u));
     if (tail[0] != kGuard || tail[1] != kGuard) {
-        gsys_ErrorPrintf("gsys_free(): Memory epilogue has been damaged at address 0x%08x!\n", ptr);
+        gsys_ErrorPrintf("gsys_free(): Memory epilogue has been damaged at address 0x%08x!\n", (u32)(uintptr_t)ptr);
         re_Log("memory: epilogue of %p damaged or freed twice (size %u), freed from %p", ptr, block->record ? block->record->size : 0,
                __builtin_return_address(0));
         return;
@@ -296,7 +296,7 @@ u8 __fastcall gsys_CheckPageList(GsysMemPage* page, int* number)
 
             char flags[128];
             gsys_ErrorPrintf("#%d: @ 0x%08x, Size: %d (0x%08x), Flags: ", (*number)++,
-                             (u8*)rec->block + sizeof(GsysMemBlockHeader), rec->size, rec->size);
+                             (u32)(uintptr_t)((u8*)rec->block + sizeof(GsysMemBlockHeader)), rec->size, rec->size);
             flags[0] = '\0';
             if (rec->flags & GSYS_MEM_PERM)
                 strcat(flags, "PERM|");
@@ -305,7 +305,7 @@ u8 __fastcall gsys_CheckPageList(GsysMemPage* page, int* number)
             if (rec->flags & GSYS_MEM_FIXED)
                 strcat(flags, "NOSWAP|");
             flags[strlen(flags) - 1] = '\0';
-            gsys_ErrorPrintf("%s, Caller: 0x%08x", flags, rec->caller);
+            gsys_ErrorPrintf("%s, Caller: 0x%08x", flags, (u32)(uintptr_t)rec->caller);
             if (!ok)
                 gsys_ErrorPrintf(", DESTROYED!\n");
             else

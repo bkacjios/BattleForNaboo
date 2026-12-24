@@ -10,6 +10,12 @@
 #include "dx_glue/d3d.h"
 
 RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
+RE_VAR_DEF(0x0059E6C0, 0x180, D3DState, g_d3d);
+RE_VAR_DEF(0x005906A0, 0x738, DDrawState, g_ddraw);
+RE_VAR_DEF(0x00594920, 0x2000, D3DTexRecord* [0x800], g_d3dTextures);
+RE_VAR_DEF(0x005983E0, 0x6000, D3DPaletteRec[0x800], g_d3dPalettes);
+RE_VAR_DEF(0x0059E848, 4, const void*, g_d3dUnk59e848);
+RE_VAR_DEF(0x0059E858, 4, const HalVec3*, g_d3dEnvCentre);
 RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
 RE_VAR_DEF(0x0059E840, 4, const s16*, g_d3dRespawnBox);
 RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes

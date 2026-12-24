@@ -20,7 +20,7 @@ u32 __cdecl gsys_GetPhysicalMemory(void)
 {
     MEMORYSTATUS st;
     GlobalMemoryStatus(&st);
-    return st.dwTotalPhys;
+    return (u32)st.dwTotalPhys;
 }
 RE_HOOK(0x004273F0, gsys_GetPhysicalMemory);
 

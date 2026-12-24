@@ -28,16 +28,12 @@
 #define g_halMaterials  RE_ARRAY(0x00604D00, HalMaterial)
 
 // What the display list sets for the whole back end, used by light.c and UpdateParticles too.
-#define g_d3dModulate     RE_ARRAY(0x0059E83B, u8)              // R, G, B, A
 RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);
 RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);
-#define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, const void*)
 RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);
 RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);
 #define g_d3dForceUnlit   RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
-#define g_d3dEnvCentre    RE_GLOBAL(0x0059E858, const HalVec3*)
-#define g_d3dEnvScale     RE_GLOBAL(0x0059E85C, f32)
 #define g_d3dBlendAlways  RE_GLOBAL(0x0059E860, u8)
 
 enum { MAX_CALL_DEPTH = 8 };
@@ -907,7 +903,7 @@ int modern_AllocVerts(void)
 // The level's ground (main/shadows.c): lightDir is the way to its sun, by which the game moves its own shadow pictures.
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
-#define g_Ground        RE_GLOBAL(0x00543120, const GroundMap*)
+#define g_Map           RE_GLOBAL(0x00543120, const GroundMap*)
 
 void modern_RtNoteCamera(const HalMatrix* camera)
 {
@@ -918,10 +914,10 @@ void modern_RtNoteCamera(const HalMatrix* camera)
     if (s_cameraCount < RT_CAMERAS) {
         s_cameras[s_cameraCount] = *camera;
         // Streets and rooms have no sun, only lights that aim at the middle of a room: the game's shadows stay there.
-        const int sun = g_HasGround && !g_LevelHasRooms && g_Ground;
+        const int sun = g_HasGround && !g_LevelHasRooms && g_Map;
         s_cameraHasSun[s_cameraCount] = (u8)sun;
         if (sun)
-            memcpy(s_cameraSun[s_cameraCount], &g_Ground->lightDir, sizeof s_cameraSun[0]);
+            memcpy(s_cameraSun[s_cameraCount], &g_Map->lightDir, sizeof s_cameraSun[0]);
     }
     s_cameraCount++;
 }
@@ -1031,7 +1027,7 @@ u8 modern_RenderFrame(u8* dl)
         case 0x02:                              // call
             if (depth == MAX_CALL_DEPTH)
                 goto done;
-            stack[depth].ret = p + 8;
+            stack[depth].ret = p + sizeof(DLCmdPointer);
             stack[depth++].block = block;
             [[fallthrough]];
         case 0x01:                              // jump
@@ -1052,13 +1048,13 @@ u8 modern_RenderFrame(u8* dl)
                 s_object = (s_object + 1) & 0xffffff;   // exact in a float
             s_modelView = PTR;
             hal_Mtx44MulMtx(s_projection, s_modelView, &s_clipMatrix);
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x06:
             s_projection = PTR;
             s_viewLens[12] = s_projection->m[0];
             s_viewLens[13] = s_projection->m[5];
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x07:
             SetRenderMode(p);
@@ -1082,7 +1078,7 @@ u8 modern_RenderFrame(u8* dl)
             if (g.lighting)
                 light_SetVertexArrays(c->verts, c->numVerts, c->floatVerts, c->normals, c->floatNormals);
             s_polyRow = -1;
-            p += 0x14;
+            p += sizeof(DLCmdVertices);
             break;
         }
         case 0x0c: {                            // screen transform
@@ -1179,9 +1175,9 @@ u8 modern_RenderFrame(u8* dl)
             break;
         }
         case 0x50:
-            light_Add((const HalLight*)(p + 4), p[1]);
+            light_Add(&((const DLCmdLight*)p)->light, ((const DLCmdLight*)p)->viewLight);
             LightsChanged();
-            p += 0x48;
+            p += sizeof(DLCmdLight);
             break;
         case 0x51:
             light_FreeObjectLights();
@@ -1197,15 +1193,15 @@ u8 modern_RenderFrame(u8* dl)
             break;
         case 0x53:
             light_SetMatrix((const HalMatrix*)PTR);
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x60:
             HeightmapSprites((const DLCmdPoints*)p);
-            p += 0x30;
+            p += sizeof(DLCmdPoints);
             break;
         case 0x61:
             d3d_UpdateParticles((const DLCmdMovePoints*)p, &age);
-            p += 0x20;
+            p += sizeof(DLCmdMovePoints);
             break;
         case 0x62:
             memcpy(g_d3dModulate, p + 4, 4);
@@ -1213,19 +1209,19 @@ u8 modern_RenderFrame(u8* dl)
             break;
         case 0x63:
             g_d3dRespawnBox = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x64:
             g_d3dVelocityA = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x65:
             g_d3dVelocityB = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x66:
             g_d3dUnk59e848 = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x67:
             g_d3dForceUnlit = p[1];
@@ -1238,7 +1234,7 @@ u8 modern_RenderFrame(u8* dl)
             break;
         case 0x69:
             g_d3dWrapBox = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x70:
             g_d3dBlendAlways = p[4];

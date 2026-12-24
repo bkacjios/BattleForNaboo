@@ -98,7 +98,9 @@ typedef struct GsysDiInstance {
     char instanceName[0x104]; /* +0x028 */
     char productName[0x104];  /* +0x12c */
 } GsysDiInstance;       /* 0x230 */
-RE_CHECK_LAYOUT32(sizeof(GsysDiInstance) == 0x230, "GsysDiInstance");
+// ghidra: off
+RE_LAYOUT(GsysDiInstance, 0x230);
+// ghidra: on
 
 /* DIDEVCAPS. */
 typedef struct GsysDiCaps {
@@ -110,7 +112,9 @@ typedef struct GsysDiCaps {
     u32  povs;           /* +0x14 */
     u32  unk_18[5];
 } GsysDiCaps;           /* 0x2c */
-RE_CHECK_LAYOUT32(sizeof(GsysDiCaps) == 0x2c, "GsysDiCaps");
+// ghidra: off
+RE_LAYOUT(GsysDiCaps, 0x2c);
+// ghidra: on
 
 /* DIDEVICEOBJECTINSTANCEA, what EnumObjects gives. */
 typedef struct GsysDiObjectInstance {
@@ -121,6 +125,9 @@ typedef struct GsysDiObjectInstance {
     u32  flags;          /* +0x1c */
     char name[0x104];    /* +0x20 */
 } GsysDiObjectInstance;
+// ghidra: off
+RE_LAYOUT(GsysDiObjectInstance, 0x124);
+// ghidra: on
 
 /* A button or an axis of a joystick. */
 typedef struct GsysJoystickObject {
@@ -152,6 +159,11 @@ typedef struct GsysJoystick {
     u8   lost;          /* +0x4772 1 = needs Acquire */
     u8   unk_4773;
 } GsysJoystick;         /* 0x4774 */
+// ghidra: off
+RE_LAYOUT32(GsysJoystickObjects, 0x450c);
+RE_LAYOUT32(GsysJoystick, 0x4774);
+RE_VAR(0x0057E42C, GsysJoystick[4], g_Joysticks);
+// ghidra: on
 
 /* Force-feedback effect handle table, 16 (ids are increasing serials). */
 typedef struct GsysFFEffectData {
@@ -167,6 +179,11 @@ typedef struct GsysFFEffectSlot {
     s32               id;         /* +0x04 -1 = free */
     GsysFFEffectData * data;       /* +0x08 */
 } GsysFFEffectSlot;
+// ghidra: off
+RE_LAYOUT32(GsysFFEffectData, 0x0c);
+RE_LAYOUT32(GsysFFEffectSlot, 0x0c);
+RE_VAR(0x0057A900, GsysFFEffectSlot[16], g_FFEffects);
+// ghidra: on
 
 /* Filled by gsys_GetInputDeviceInfo. */
 typedef struct GsysInputDevices {

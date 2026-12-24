@@ -247,7 +247,7 @@ RE_HOOK(0x00422630, d3dtex_FreeAll);
 #define g_d3dNumTexFormats  RE_GLOBAL(0x0059E6A0, u8)
 #define g_d3dTexFormatIndex RE_ARRAY(0x0053AEE0, u32)               // [D3D_FMT_COUNT]
 #define g_d3dPaletteScratch RE_ARRAY(0x0053ABE0, u8)                // [0x300] the palette of the texture being made
-#define g_d3dUVQuirkMode    RE_GLOBAL(0x0059E83A, u8)
+#define g_d3dUVQuirkMode    g_d3d.uvQuirkMode
 #define g_d3dUVQuirks       RE_ARRAY(0x0051F988, D3DUVQuirk)        // ends with vendor 0
 
 typedef struct D3DUVQuirk {

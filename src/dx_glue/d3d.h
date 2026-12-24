@@ -125,7 +125,9 @@ typedef struct D3DState {
     u8  mipFilter;              // +0x177 the device can filter between mip levels
     u8  trilinear;              // +0x178 and linearly
     u8  vertexFog;              // +0x179 fog factor in the specular alpha
-} D3DState;
+    u8  uvQuirkMode;            // +0x17a
+    u8  modulate[4];            // +0x17b R, G, B, A of DL opcode 0x62
+} D3DState;                     // 0x180
 
 // Entry of the mode lists of a VideoDeviceList.
 typedef struct D3DDisplayMode {
@@ -216,17 +218,26 @@ typedef struct D3DCmdQuadFT {
 } D3DCmdQuadFT;                 // 0x34
 
 // ghidra: off
-RE_CHECK_LAYOUT32(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
+RE_CHECK_LAYOUT(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
+RE_CHECK_LAYOUT(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
+RE_CHECK_LAYOUT(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
+RE_CHECK_LAYOUT(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
+RE_CHECK_LAYOUT(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
 RE_CHECK_LAYOUT32(offsetof(D3DState, flags) == 0x114, "D3DState");
 RE_CHECK_LAYOUT32(offsetof(D3DState, vertexFog) == 0x179, "D3DState");
 RE_CHECK_LAYOUT32(offsetof(DDrawState, helCaps) == 0x5bc, "DDrawState");
 
-#define g_d3d   RE_GLOBAL(0x0059E6C0, D3DState)
-#define g_ddraw RE_GLOBAL(0x005906A0, DDrawState)
+RE_VAR(0x0059E6C0, D3DState, g_d3d);
+RE_VAR(0x005906A0, DDrawState, g_ddraw);
+#define g_d3dModulate g_d3d.modulate
+#define g_d3dMaxTextureWidth  RE_AT(g_d3d.caps + 0x84, u32)      // dwMaxTextureWidth, 0 = no limit
+#define g_d3dMaxTextureHeight RE_AT(g_d3d.caps + 0x88, u32)
+#define g_ddrawVendorId       RE_AT(g_ddraw.ident + 0x408, u32)  // dwVendorId
+
+// What the display list and the game set for the whole back end.
+RE_VAR(0x0059E848, const void*, g_d3dUnk59e848);        // DL opcode 0x66
+RE_VAR(0x0059E858, const HalVec3*, g_d3dEnvCentre);     // of the environment map (hal_SetUnk59E858)
+#define g_d3dEnvScale RE_GLOBAL(0x0059E85C, f32)
 
 // d3d.c
 f32 __stdcall d3d_NormalizeZ(f32 z);
@@ -342,12 +353,13 @@ struct IDirectDrawPalette* __fastcall d3dtex_GetDDPalette(u16 palette);
 u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);
 
-
+// ghidra: off
 RE_CHECK_LAYOUT32(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
 RE_CHECK_LAYOUT32(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
 
-#define g_d3dTextures RE_ARRAY(0x00594920, D3DTexRecord*)     // [0x800]
-#define g_d3dPalettes RE_ARRAY(0x005983E0, D3DPaletteRec)     // [0x800]
+RE_VAR(0x00594920, D3DTexRecord* [0x800], g_d3dTextures);
+RE_VAR(0x005983E0, D3DPaletteRec[0x800], g_d3dPalettes);
+// ghidra: on
 
 // draw and clip (d3d_draw.c)
 void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat);

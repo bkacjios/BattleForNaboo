@@ -33,9 +33,6 @@
 #include "bgfx_glue/modern.h"
 #endif
 
-#define g_d3d    RE_GLOBAL(0x0059E6C0, D3DState)
-#define g_ddraw  RE_GLOBAL(0x005906A0, DDrawState)
-
 enum {
 #ifdef RE_ENHANCEMENTS
     WIN_STYLE = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_THICKFRAME,

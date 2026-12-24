@@ -17,10 +17,8 @@ RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
 RE_VAR(0x0053A4FC, const HalMatrix44*, g_d3dProjection);   // DL opcode 6
 RE_VAR_DEF(0x0053A4FC, 4, const HalMatrix44*, g_d3dProjection);
 #define g_d3dClipMatrix     RE_ARRAY(0x0053A888, f32)
-#define g_d3dModulate    RE_GLOBAL(0x0059E83B, u32)                  // R, G, B, A
 RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
 RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
-#define g_d3dUnk59e848   RE_GLOBAL(0x0059E848, const void*)          // DL opcode 0x66
 RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
 RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);           // DL opcode 0x65
 #define g_d3dForceUnlit  RE_GLOBAL(0x0059E854, u8)
@@ -367,7 +365,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             break;
         case 0x02:                              // call
             stack[depth].block = block;
-            stack[depth].ret = p + 8;
+            stack[depth].ret = p + sizeof(DLCmdPointer);
             depth++;
             // fall through
         case 0x01:                              // jump
@@ -385,11 +383,11 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             break;
         case 0x05:                              // clip matrix = projection * modelview
             hal_Mtx44MulMtx(g_d3dProjection, PTR, (HalMatrix44*)g_d3dClipMatrix);
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x06:
             g_d3dProjection = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x07:
             RenderMode(p);
@@ -422,7 +420,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             d3d_TransformVertices(c->verts, c->numVerts, c->floatVerts);
             if (g_d3d.lightingOn)
                 light_SetVertexArrays(c->verts, c->numVerts, c->floatVerts, c->normals, c->floatNormals);
-            p += 0x14;
+            p += sizeof(DLCmdVertices);
             break;
         }
         case 0x0c:                              // screen transform
@@ -509,8 +507,8 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             p += 0x28;
             break;
         case 0x50:
-            light_Add((const HalLight*)(p + 4), p[1]);
-            p += 0x48;
+            light_Add(&((const DLCmdLight*)p)->light, ((const DLCmdLight*)p)->viewLight);
+            p += sizeof(DLCmdLight);
             break;
         case 0x51:
             light_FreeObjectLights();
@@ -524,35 +522,35 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             break;
         case 0x53:
             light_SetMatrix(PTR);
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x60:
             HeightmapSprites((const DLCmdPoints*)p);
-            p += 0x30;
+            p += sizeof(DLCmdPoints);
             break;
         case 0x61:
             d3d_UpdateParticles((const DLCmdMovePoints*)p, &age);
-            p += 0x20;
+            p += sizeof(DLCmdMovePoints);
             break;
         case 0x62:
-            g_d3dModulate = U32(4);
+            *(u32*)g_d3dModulate = U32(4);
             p += 8;
             break;
         case 0x63:
             g_d3dRespawnBox = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x64:
             g_d3dVelocityA = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x65:
             g_d3dVelocityB = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x66:
             g_d3dUnk59e848 = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x67:
             g_d3dForceUnlit = p[1];
@@ -564,7 +562,7 @@ u8 __fastcall d3d_ExecuteDL(u8* dl)
             break;
         case 0x69:
             g_d3dWrapBox = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
         case 0x70:
             g_d3dBlendAlways = p[4];

@@ -29,7 +29,7 @@ static inline void windowed_FitPicture(s32 clientW, s32 clientH, s32 srcW, s32 s
 #include "dx_glue/menu_scale.h"
 #define MODERN_HAS_MENU_SCALE
 #else
-#define g_menuScaleD3D RE_GLOBAL(0x0059E6C0, D3DState)
+#define g_menuScaleD3D g_d3d
 static inline int  menuScale_Pick(s32 width, s32 height) { (void)width; (void)height; return 0; }
 static inline s32  menuScale_Width(void) { return g_menuScaleD3D.width; }
 static inline s32  menuScale_Height(void) { return g_menuScaleD3D.modeHeight; }

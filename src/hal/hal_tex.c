@@ -13,7 +13,8 @@
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)    // [0x800]
-#define g_halHooks         RE_ARRAY(0x005F54D4, HalHookFn)      // [8]
+RE_VAR(0x005F54D4, HalHookFn[8], g_halHooks);
+RE_VAR_DEF(0x005F54D4, 0x20, HalHookFn[8], g_halHooks);
 RE_VAR(0x00539558, HANDLE, g_halHookSemaphore);
 RE_VAR_DEF(0x00539558, 4, HANDLE, g_halHookSemaphore);
 RE_VAR(0x0053955C, HANDLE, g_halHookQuitEvent);
@@ -400,7 +401,7 @@ void* __fastcall hal_TexLockSurface(u16 material)
     switch (g_halDriverType) {
     case 0:
         if (hal_TexAnimBegin(material, &lock))
-            return (void*)lock.texIdx;
+            return (void*)(uintptr_t)lock.texIdx;
         break;
     case 1:
         return d3dtex_LockSurface(g_halMaterials[material].texture);
@@ -426,11 +427,11 @@ void __fastcall hal_TexGetPixelFormat(u16 material, void* out)
 }
 RE_HOOK(0x0040E850, hal_TexGetPixelFormat);
 
-u32 __fastcall hal_PaletteGetData(u16 palette)
+u8* __fastcall hal_PaletteGetData(u16 palette)
 {
     if (HAL_HAS_TEXTURES)
-        return (u32)d3dtex_GetPaletteData(palette);
-    return 0;
+        return d3dtex_GetPaletteData(palette);
+    return NULL;
 }
 RE_HOOK(0x0040E890, hal_PaletteGetData);
 
