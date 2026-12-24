@@ -38,6 +38,7 @@ typedef struct LaserVars {
     u8 loopSlot;                /* +0x74 0xff = no sound */
     u8 unk_75[3];
 } LaserVars;                    /* 0x78 */
+RE_LAYOUT(LaserVars, 0x78);
 
 // Data of MSG_UPDATE as a laser reads it.
 typedef struct LaserUpdate {

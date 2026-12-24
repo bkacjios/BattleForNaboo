@@ -14,12 +14,14 @@ typedef struct ProjectileParams {
     u16 flags;                  /* +0x1c */
     u16 damage;                 /* +0x1e */
 } ProjectileParams;             /* 0x20 */
+RE_LAYOUT32(ProjectileParams, 0x20);
 
 // A record of the resource "weapon_info".
 typedef struct WeaponInfo {
     u16 damage;                 /* +0x00 */
     u8 unk_02[6];
-} WeaponInfo;
+} WeaponInfo;                   /* 8 */
+RE_LAYOUT(WeaponInfo, 8);
 
 u16 __fastcall Weapon_GetDamage(u32 type, u8 player);
 void __cdecl Bomb_LoadSprite(void);
