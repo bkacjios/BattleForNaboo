@@ -25,7 +25,7 @@ RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_ShotSizeSmall   ((const HalVec3*)RE_ADDR(0x0051C290))
 #define g_ShotSizeSmall2  ((const HalVec3*)RE_ADDR(0x0051C2A0))
 #define g_Value2(a)       ((f32*)(a))                          // [2]
-#define g_Turn2(a)        ((u32*)(a))                          // [2]
+#define g_Turn2(a)        ((f32*)(a))                          // [2]
 
 RE_FUNC(0x0043B070, const u8*, __fastcall, Room_GetVisible, (u32 room));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
@@ -553,19 +553,6 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
 }
 RE_HOOK(0x004E17B0, Secondary_Update);
 
-// Data of message 8 to a new missile.
-typedef struct MissileTarget {
-    u16 kind;
-    u16 unk_02;
-    u32 target;             // +04
-    u32 unk_08;
-    f32 unk_0c;             // 10
-    f32 turn;               // +10
-    u32 unk_14;
-    u8 unk_18;
-    u8 unk_19[3];
-} MissileTarget;            // 0x1c
-
 // Fires the shot of a unit of the given type from `frame`, moving with the craft. Returns the projectile's id.
 u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame, u32 type, u32 target)
 {
@@ -591,15 +578,15 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             f32 damage = hal_Rounded((long double)power * g_Value2(missile ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * 240.0f);
             id = Weapon_Fire(w, owner, &frame->frame, g_ShotSize, 1, speed, damage);
-            MissileTarget msg;
+            WeaponModifyMsg msg;
             msg.kind = WMOD_HOME;
-            msg.unk_02 = 0;
-            msg.target = target;
-            msg.unk_08 = 0;
-            msg.unk_0c = 10.0f;
-            msg.turn = hal_Rounded((long double)g_Value2(missile ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
-            msg.unk_14 = g_Turn2(missile ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
-            msg.unk_18 = 0;
+            msg.pad_02 = 0;
+            msg.targetId = target;
+            msg.steerPeriod = 0.0f;
+            msg.life = 10.0f;
+            msg.maxSpeed = hal_Rounded((long double)g_Value2(missile ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
+            msg.turnRate = g_Turn2(missile ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
+            msg.avoidGround = 0;
             msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
             Sfx_PlayAt(body, missile ? 0x69 : 0x6D);
             break;
@@ -644,7 +631,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
         f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C68))[s->upgraded]);
         id = Weapon_Fire(WEAPON_TORPEDO_SPLIT, owner, &frame->frame, g_ShotSize, 1, speed, damage);
         if (type == SECONDARY_HOMING_CLUSTER) {
-            MissileTarget msg = {0};    // Quirk: the original sets the kind only
+            WeaponModifyMsg msg = {0};    // Quirk: the original sets the kind only
             msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
         }
         Sfx_PlayAt(body, 0x61);

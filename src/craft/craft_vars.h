@@ -149,8 +149,8 @@ typedef struct CraftObj {
     f32 straightTime;           /* +0x3ac */
     u8 unk_3b0[4];
     CraftKnock knocks[5];       /* +0x3b4 */
-    u32 unk_418;
-    u32 unk_41c;
+    u32 rumbleId;
+    u32 rumble;
     u8 recharging;              /* +0x420 the shield, after its warning */
     u8 unk_421[3];
     s32 engineSound;            /* +0x424 -1 none */

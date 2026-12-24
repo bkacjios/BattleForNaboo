@@ -350,7 +350,7 @@ void __fastcall Records_UpdateMenu(u32* state, u32* bottom)
     TEXT_GLOW(LINE_BACK) = backGlow;
     HudSprite* text = g_Texts[LINE_ERASE + item];
     // Quirk: unlike yes and no below, not scaled to the screen
-    text->y = hal_Rounded((long double)((s32)g_HudFont->table->unk_800[8] - 6)
+    text->y = hal_Rounded((long double)((s32)g_HudFont->table->height - 6)
 #ifdef RE_FIXES
                               * g_RecordLines[LINE_ERASE + item].scaleY * 0.100000024f * g_MenuScaleY
 #else
@@ -447,7 +447,7 @@ void __fastcall Records_UpdateAsk(u32* state, u32* bottom)
     TEXT_GLOW(LINE_YES) = yesGlow;
     TEXT_GLOW(LINE_NO) = noGlow;
     HudSprite* text = g_Texts[LINE_YES + answer];
-    text->y = hal_Rounded((long double)((s32)g_HudFont->table->unk_800[8] - 6)
+    text->y = hal_Rounded((long double)((s32)g_HudFont->table->height - 6)
                               * g_RecordLines[LINE_YES + answer].scaleY * 0.100000024f * g_MenuScaleY
                           + text->y);
 }

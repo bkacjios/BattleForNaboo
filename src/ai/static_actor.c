@@ -33,7 +33,7 @@ RE_VAR_DEF(0x005493D8, 0x580, ScenerySound [16], g_ScenerySounds);
 // The instance slot of an actor that has one, else NULL.
 StaticSlot* __fastcall StaticActor_GetSlot(u32 index)
 {
-    u8 slot = g_StaticActors[index]->unk_49[0];
+    u8 slot = g_StaticActors[index]->slot;
     return slot != 0 ? &g_StaticPool->slots[slot - 1] : NULL;
 }
 RE_HOOK(0x00457EA0, StaticActor_GetSlot);
@@ -49,11 +49,11 @@ u8 __fastcall StaticActor_TakeSlot(u32 index)
         if (inst->glowSlot != 0)
             ModelGlow_Free(inst);
         Model_FreeInst(inst);
-        g_StaticActors[g_StaticPool->slots[next].actor]->unk_49[0] = 0;
+        g_StaticActors[g_StaticPool->slots[next].actor]->slot = 0;
         slot = &g_StaticPool->slots[next];
     }
     slot->actor = (u16)index;
-    a->unk_49[0] = (u8)(next + 1);
+    a->slot = (u8)(next + 1);
     ModelInst* inst = Model_CreateInst(NULL, g_StaticTable[index].model);
     g_StaticPool->slots[next].inst = inst;
     inst->flags |= INSTF_KEEPSPHERE;
@@ -298,12 +298,12 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt)
                 if (mask == 0)
                     continue;
                 LevelActor* a = g_StaticActors[index];
-                if (a->unk_49[0] == 0 && !StaticActor_TakeSlot(index))
+                if (a->slot == 0 && !StaticActor_TakeSlot(index))
                     continue;
-                StaticSlots_Touch(g_StaticPool->lru, a->unk_49[0] - 1, STATIC_NUM_SLOTS);
+                StaticSlots_Touch(g_StaticPool->lru, a->slot - 1, STATIC_NUM_SLOTS);
                 u8* colour = a->colour;
                 colour[3] = 0xff;
-                StaticSlot* slot = &g_StaticPool->slots[a->unk_49[0] - 1];
+                StaticSlot* slot = &g_StaticPool->slots[a->slot - 1];
                 Model_SetColor(slot->inst, colour);
                 Model_UpdateLights(slot->inst, 0);
                 if (s->flags & STATICF_UPDATE)
@@ -341,15 +341,15 @@ void __fastcall StaticActors_Draw(ModelView* views, f32 dt)
 #ifdef RE_FIXES
         // Quirk: actors in view but too far away take a slot and do not count as drawn. With more in view than there are
         // slots, the original frees instances that this frame is going to draw.
-        if (a->unk_49[0] == 0 && touched >= STATIC_NUM_SLOTS)
+        if (a->slot == 0 && touched >= STATIC_NUM_SLOTS)
             continue;
         touched++;
 #endif
-        if (a->unk_49[0] == 0 && !StaticActor_TakeSlot(*p))
+        if (a->slot == 0 && !StaticActor_TakeSlot(*p))
             continue;
-        StaticSlots_Touch(g_StaticPool->lru, a->unk_49[0] - 1, STATIC_NUM_SLOTS);
-        StaticSlot* slot = &g_StaticPool->slots[a->unk_49[0] - 1];
-        u16 sound = *(const u16*)&a->unk_49[1];
+        StaticSlots_Touch(g_StaticPool->lru, a->slot - 1, STATIC_NUM_SLOTS);
+        StaticSlot* slot = &g_StaticPool->slots[a->slot - 1];
+        u16 sound = a->sound;
         if (StaticActor_Gone(s->condition)) {
             if (s->model->scrollSet == 2)
                 StaticActor_Sound(sound, 0);
@@ -718,7 +718,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         s->condition = (u8)condition;
         if (a->flags & ACTOR_WRECKED) {
             s->flags &= 0xe0;
-            u8 slot = a->unk_49[0];
+            u8 slot = a->slot;
             if (slot != 0) {
                 ModelInst* inst = g_StaticPool->slots[slot - 1].inst;
                 if (Model_ShowShadow(inst)) {
@@ -733,11 +733,11 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         if (s->model->scrollSet != 2 || s->condition == 0)
             return 1;
         u8 on = !StaticActor_Gone(s->condition);
-        u16 handle = *(const u16*)&a->unk_49[1];
+        u16 handle = a->sound;
         ScenerySound* sound;
         if (handle == 0) {
             u32 h = ScenerySound_Alloc();
-            *(u16*)&a->unk_49[1] = (u16)h;
+            a->sound = (u16)h;
             sound = ScenerySound_Get((u16)h);
             if (sound == NULL)
                 return 1;
@@ -758,7 +758,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         return 1;
     }
     case STATICMSG_DRAW: {
-        StaticSlot* slot = &g_StaticPool->slots[a->unk_49[0] - 1];
+        StaticSlot* slot = &g_StaticPool->slots[a->slot - 1];
         long double left = (long double)slot->timer - ((const DrawMsg*)data)->dt;
         slot->timer = hal_Rounded(left);
         if (left > 0.0f)
@@ -787,7 +787,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
         a->value -= damage->damage;
         if (a->value <= 0) {
             s->flags &= ~STATICF_DAMAGE;
-            u8 slot = a->unk_49[0];
+            u8 slot = a->slot;
             if (slot != 0) {
                 g_StaticPool->slots[slot - 1].timer = 0.3f;
                 s->flags |= STATICF_UPDATE;

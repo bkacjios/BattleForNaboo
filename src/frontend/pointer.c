@@ -63,7 +63,7 @@ int pointer_In(f32 left, f32 top, f32 right, f32 bottom)
 static f32 LetterHeight(u32 line)
 {
     const u32 font = g_Lines[line].font;
-    return (g_Fonts[font]->table->unk_800[8] - (font == 0 ? 3 : 6)) * g_Lines[line].scaleY;
+    return (g_Fonts[font]->table->height - (font == 0 ? 3 : 6)) * g_Lines[line].scaleY;
 }
 
 s32 pointer_Text(u32 firstLine, u32 count)

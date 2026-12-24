@@ -21,7 +21,7 @@ typedef struct LevelBanner {
     HalObject* cloth;           // +40 the own copy that is drawn
     HalObject* source;          // +44 the model's
     f32 wave;                   // +48 radians
-    f32 unk_4c;                 // +4c radians, advanced and not read
+    f32 turned;                 // +4c radians, advanced and not read
     f32 sway;                   // +50 radians, of the first kind: how fast unk_4c advances
     u8 kind;                    // +54 1 "banner_new03", 2 the others
     u8 unk_55[3];

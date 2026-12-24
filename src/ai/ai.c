@@ -300,7 +300,7 @@ void __fastcall Ai_SetFixedTarget(AiRec* ai, s32 actorId, s32 which)
     else if (which == 0)
         ai->target.actorId = (u16)actorId;
     else
-        ai->target.unk_16 = (u16)actorId;
+        ai->target.firstActorId = (u16)actorId;
 }
 RE_HOOK(0x00442330, Ai_SetFixedTarget);
 

@@ -286,7 +286,7 @@ static void SetLightLevel(f32 alpha)
 // A larger text hangs lower.
 static void AlignScaled(u32 line)
 {
-    const s32 height = g_HudFont->table->unk_800[8] - 6;
+    const s32 height = g_HudFont->table->height - 6;
     HudSprite* text = g_Texts[line];
     text->y = hal_Rounded((long double)height * g_ResultsLines[line].scaleY * 0.100000024f * g_MenuScaleY + text->y);
 }

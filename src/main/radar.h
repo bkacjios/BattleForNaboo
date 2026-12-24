@@ -89,7 +89,7 @@ typedef struct Radar {
     u8* mapBits;            // +de4
     u16 mapWidth;           // +de8
     u16 mapHeight;          // +dea
-    u8 unk_dec;
+    u8 flag;
     u8 unk_ded[3];
 } Radar;                    // 0xdf0
 RE_CHECK_LAYOUT32(sizeof(Radar) == 0xdf0, "Radar");

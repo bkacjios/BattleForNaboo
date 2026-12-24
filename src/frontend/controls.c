@@ -465,7 +465,7 @@ void __cdecl Controls_Print(void)
     const s32 height = (s32)font->lineHeight + line->lineSpacing;
     g_Texts[LINE_NAME]->y = hal_Rounded(
         ((long double)(height * rows) * line->scaleY
-         + (long double)((s32)font->unk_800[8] - 6)
+         + (long double)((s32)font->height - 6)
                * ((long double)g_ControlLines[LINE_NAME].scaleY - line->scaleY) * 0.5f
          + line->y)
         * g_MenuScaleY);
@@ -632,7 +632,7 @@ void __fastcall Controls_UpdateYesNo(u32* state)
     TEXT_GLOW(LINE_YES) = yesGlow;
     TEXT_GLOW(LINE_NO) = noGlow;
     HudSprite* text = g_Texts[LINE_YES + answer];
-    text->y = hal_Rounded((long double)((s32)g_HudFont->table->unk_800[8] - 6)
+    text->y = hal_Rounded((long double)((s32)g_HudFont->table->height - 6)
                               * g_ControlLines[LINE_YES + answer].scaleY * 0.14999998f * g_MenuScaleY
                           + text->y);
 }

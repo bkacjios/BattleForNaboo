@@ -76,7 +76,8 @@ typedef struct LevelActor {
     s32 value;                  /* +0x40 */
     u8 colour[4];               /* +0x44 */
     u8 alert;                  /* +0x48 */
-    u8 unk_49[3];
+    u8 slot;                    /* +0x49 a static actor: 1 + its place among the drawn ones, 0 none */
+    u16 sound;                  /* +0x4a a static actor: its loop */
     RecordRef model;            /* +0x4c its name (Actor_Model) */
     f32 range[5];               /* +0x50 distances, squared when loaded */
     ActorCondition condition;   /* +0x64 for the types Actor_GetCondition lists */

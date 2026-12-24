@@ -18,7 +18,7 @@ typedef struct RoomHeader {
     u16 numRooms;               // +14
     u16 unk_16;                 // +16
     u8  unk_18[0x24];
-    f32 unk_3c;
+    f32 size;
     HalVec3 origin;             // +40
 } RoomHeader;
 RE_LAYOUT(RoomHeader, 0x4c);
@@ -124,7 +124,7 @@ typedef struct RoomLevel {
     u8           colour[3];     // +1309 light by brightness
     u16          currentRoom;   // +130c
     u16          freeObjects;   // +130e
-    f32          unk_1310;
+    f32          scale;
     s16        (* roomVerts[MAX_ROOMS])[4]; // +1314 the different ones
     u16* roomRemap[MAX_ROOMS]; // +3714 from the point of a room to these
     u16          roomNumVerts[MAX_ROOMS]; // +5b14

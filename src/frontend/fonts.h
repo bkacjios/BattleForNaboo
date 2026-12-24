@@ -15,7 +15,8 @@ typedef struct FontGlyph {
 
 typedef struct FontTable {
     FontGlyph glyphs[256];
-    u8 unk_800[9];
+    u8 unk_800[8];
+    u8 height;                  /* +0x808 of a letter, with 6 pixels of space (3 in the small font) */
     u8 lineHeight;              /* +0x809 */
 } FontTable;                    /* 0x80a; the glyph pixels follow in the resource */
 

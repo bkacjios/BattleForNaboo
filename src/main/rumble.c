@@ -54,14 +54,14 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
         sdl_FFPlay((u32)effect);
     return;
 #endif
-    if ((s32)v->unk_41c > effect && gsys_FFIsEffectValid(n))
+    if ((s32)v->rumble > effect && gsys_FFIsEffectValid(n))
         return;
-    int* id = (int*)&v->unk_418;
+    int* id = (int*)&v->rumbleId;
     if (*id != -1)
         gsys_FFStopEffect(*id);
     *id = gsys_FFPlayEffect((u8)n, &g_Rumbles[effect].type);
     if (*id != -1)
-        v->unk_41c = effect;
+        v->rumble = effect;
 }
 RE_HOOK(0x004EF910, Players_Rumble);
 
@@ -71,11 +71,11 @@ void __thiscall Players_StopRumble(Players* players, u32 n)
     sdl_FFStopAll();
 #endif
     CraftObj* v = CraftOf(players, n);
-    int* id = (int*)&v->unk_418;
+    int* id = (int*)&v->rumbleId;
     if (*id != -1) {
         gsys_FFStopEffect(*id);
         *id = -1;
-        v->unk_41c = 0;
+        v->rumble = 0;
     }
 }
 RE_HOOK(0x004EF9E0, Players_StopRumble);
@@ -85,8 +85,8 @@ void __thiscall Players_InitRumble(Players* players, u32 n)
     CraftObj* v = CraftOf(players, n);
     gsys_FFStopAll(0);
     gsys_FFStub_424d00();
-    v->unk_418 = -1;
-    v->unk_41c = 0;
+    v->rumbleId = -1;
+    v->rumble = 0;
     u16 type = k_Types[n], count = k_Counts[n];
     for (int i = 0; i < RUMBLES; i++) {
         Rumble* r = &g_Rumbles[i];

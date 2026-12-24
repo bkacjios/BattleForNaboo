@@ -11,25 +11,14 @@
 #include "main/sfx_emitters.h"
 #include "sound/sound.h"
 #include "weapons/explosions.h"
+#include "weapons/laser.h"
+#include "weapons/weapons.h"
 #include "main/frame_step.h"
 
 #define g_GunFireSound      RE_ARRAY(0x0051AEF8, u32)          // by AiMountedGun.kind
 #define g_GunDeathSound     RE_ARRAY(0x0051AF0C, u32)
 #define g_GunTurnSound      RE_ARRAY(0x0051AF20, u32)
 #define g_GunMissileSize    RE_GLOBAL(0x00527B58, HalVec3)
-
-// The message 8 a gun sends to its new shot.
-typedef struct GunShotMsg {
-    u16 type;                   // +00
-    u16 unk_02;
-    u32 target;                 // +04
-    f32 unk_08;
-    u32 unk_0c;
-    f32 unk_10;
-    f32 unk_14;
-    u8 unk_18;
-    u8 unk_19[3];
-} GunShotMsg;
 
 // The object's handler: load the model (6), create (1), destroy (2), update (3), draw (4), hit (5).
 u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
@@ -202,12 +191,12 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
             Ai_TurnToTarget(g->ai, &muzzle, 60.0f, rate);
         Ai_Wobble(g->ai, &muzzle, 0);
         u32 shot = Ai_FireWeapon(g->ai, 0xa, &muzzle, &g_GunMissileSize, 1, 60.0f);
-        GunShotMsg msg;
+        WeaponModifyMsg msg;
         memset(&msg, 0, sizeof msg);
-        msg.target = Ai_GetTargetId(obj->ai);
-        msg.unk_08 = 1.0f / 15.0f;
-        msg.unk_14 = -1.0f;
-        msg.unk_18 = 2;
+        msg.targetId = Ai_GetTargetId(obj->ai);
+        msg.steerPeriod = 1.0f / 15.0f;
+        msg.turnRate = -1.0f;
+        msg.avoidGround = 2;
         if (shot != 0xffff)
             msg_SendToList(shot, MSG_MODIFY_SHOT, &msg);
         Sfx_PlayAt(&obj->frame->pos, g_GunFireSound[g->kind]);
@@ -237,14 +226,14 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
     }
     u32 shot = Ai_FireWeapon(g->ai, ((g->ai->flags & AIF_ENEMY_SHOTS) | 0x80) >> 5, &muzzle, &size, 1, 420.000030518f);
     // Quirk: the words the gun does not set go out as the stack had them; here they are 0.
-    GunShotMsg msg;
+    LaserModifyMsg msg;
     memset(&msg, 0, sizeof msg);
-    msg.target = Ai_GetTargetId(g->ai);
+    msg.targetId = Ai_GetTargetId(g->ai);
     const AiGunActor* actor = g->actor;
-    msg.unk_14 = actor->shotCone;
-    msg.unk_10 = actor->shotTurn;
-    if (!(msg.unk_10 > 0.1f))
-        msg.unk_10 = 0.1f;
+    msg.coneDeg = actor->shotCone;
+    msg.turnRate = actor->shotTurn;
+    if (!(msg.turnRate > 0.1f))
+        msg.turnRate = 0.1f;
     msg_SendToList(shot, MSG_MODIFY_SHOT, &msg);
     return 0;
 }

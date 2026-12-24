@@ -48,7 +48,7 @@ RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* obje
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 u8 __fastcall Radar_GetFlag(const Radar* radar)
 {
-    return radar->unk_dec;
+    return radar->flag;
 }
 RE_HOOK(0x004CC0E0, Radar_GetFlag);
 
@@ -282,7 +282,7 @@ Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx)
     radar->verts[10].x = 0;
     radar->verts[10].y = 0;
     radar->verts[10].z = 0;
-    radar->unk_dec = 0;
+    radar->flag = 0;
     *node = &radar->node;
     *mtx = &radar->screenMtx;
     if (g_LevelHasRooms) {

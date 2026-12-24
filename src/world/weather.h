@@ -49,7 +49,7 @@ typedef struct Sky {
     s32 numPlanets;             // +0xe24
     HalVec3 planetDir[SKY_PLANETS];     // +0xe28
     f32 planetScale[SKY_PLANETS];       // +0xe4c
-    SkyExtra* unk_e58;          // +0xe58 never set
+    SkyExtra* extra;          // +0xe58 never set
     u32 unk_e5c[3];
     Weather* weather;           // +0xe68
     u32 voice;                  // +0xe6c the level's continuous sound

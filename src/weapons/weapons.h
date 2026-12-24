@@ -21,6 +21,20 @@ enum {
     WMOD_BLAST_RADIUS = 6
 };
 
+// Data of the message MSG_MODIFY_SHOT (lasers: LaserModifyMsg) to a projectile object.
+typedef struct WeaponModifyMsg {
+    u16 kind;                   /* WMOD_ */
+    u16 pad_02;
+    u32 targetId;               /* +0x04 */
+    f32 steerPeriod;
+    f32 life;
+    f32 maxSpeed;
+    f32 turnRate;
+    u8 avoidGround;
+    u8 pad_19[3];
+} WeaponModifyMsg;
+RE_LAYOUT(WeaponModifyMsg, 0x1c);
+
 // Creation record of a projectile object (MSG_CREATE data).
 typedef struct ProjectileParams {
     HalVec3 size;               /* +0x00 */

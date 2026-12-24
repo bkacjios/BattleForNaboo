@@ -71,18 +71,6 @@ enum {
     MISF_SCENERY = 0x80,
 };
 
-// Data of the message 8 sent to a projectile object.
-typedef struct WeaponModifyMsg {
-    u16 kind;                   /* WMOD_ */
-    u16 pad_02;
-    u32 targetId;               /* +0x04 */
-    f32 steerPeriod;
-    f32 life;
-    f32 maxSpeed;
-    f32 turnRate;
-    u8 avoidGround;
-    u8 pad_19[3];
-} WeaponModifyMsg;
 
 // The kinds 1, 3, 4 and 6 have a value behind it.
 typedef struct WeaponValueMsg {

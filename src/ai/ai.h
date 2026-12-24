@@ -75,7 +75,7 @@ typedef struct AiTarget {
     f32 range2;                 /* +0x0c */
     f32 timer;                  /* +0x10 to the next choice */
     u16 actorId;                /* +0x14 fixed target actor, 0 or 0xffff none */
-    u16 unk_16;                 /* +0x16 */
+    u16 firstActorId;                 /* +0x16 */
     u32 id;                     /* +0x18 object id; bit 31: a static actor; 0xffff none */
     u8  active;                 /* +0x1c */
     u8  enabled;                /* +0x1d */

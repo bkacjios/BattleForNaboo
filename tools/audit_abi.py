@@ -3,7 +3,7 @@
 
 In 32 bits a float handed over as a u32 is the same word on the stack; in 64 bits it is in another register. Compares every
 RE_FUNC and every plain declaration with the function that RE_HOOK registers: number, kind and size of the parameters, the
-result. Integers of 4 bytes and pointers count as the same: the compiler plugin (tools/ptr32) completes them."""
+result. p stands for a pointer or an integer of 8 bytes."""
 import concurrent.futures, json, re, shlex, sys
 import clang.cindex as ci
 from clang.cindex import CursorKind as K, TypeKind as T
@@ -22,8 +22,8 @@ def kind(t):
     if t.kind in (T.RECORD, T.VECTOR):
         return 's%d' % t.get_size()
     if t.kind in (T.POINTER, T.CONSTANTARRAY, T.INCOMPLETEARRAY, T.FUNCTIONPROTO):
-        return 'i'
-    return 'i' if t.get_size() <= 4 else 'i8'
+        return 'p'
+    return 'i' if t.get_size() <= 4 else 'p'
 
 
 def shape(t):
@@ -39,12 +39,12 @@ def fits(use, real):
     # a result that is not looked at does no harm; one integer more or less moves all others to other registers
     r, a = use[:-1].split('(')
     q, b = real[:-1].split('(')
-    return (r == q or r == 'v' or (q == 'v' and r == 'i')) and (a == b or a == '?')
+    return (r == q or r == 'v' or (q == 'v' and r in 'ip')) and (a == b or a == '?')
 
 
 def scan(c):
     args = shlex.split(c['command'])[1:]
-    args = [a for a in args if not a.startswith('-fpass-plugin') and a not in ('-c',)]
+    args = [a for a in args if a != '-c']
     i = args.index('-o'); del args[i:i + 2]
     args = [a for a in args if a != c['file']] + ['-Wno-everything']
     tu = ci.Index.create().parse(c['file'], args, options=0)

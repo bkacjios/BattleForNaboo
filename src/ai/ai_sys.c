@@ -114,7 +114,7 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
     ai->moveFlags = 0;
     ai->target.active = 0;
     ai->target.enabled = 0;
-    ai->target.unk_16 = 0;
+    ai->target.firstActorId = 0;
     ai->target.actorId = 0;
     ai->guns[0].callback = NULL;
     ai->guns[1].callback = NULL;

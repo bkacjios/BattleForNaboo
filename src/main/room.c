@@ -126,8 +126,8 @@ void __fastcall Room_Load(u32 number)
     level->freeObjects = ROOM_OBJECTS;
     g_LevelData = level;
     level->header = LoadPart(number, "level/m%02d/wrld");
-    fx scale = 120.0L / level->header->unk_3c;
-    level->unk_1310 = hal_Rounded(scale < 1.0f ? 1.0L : scale > 8.0f ? 8.0L : scale);
+    fx scale = 120.0L / level->header->size;
+    level->scale = hal_Rounded(scale < 1.0f ? 1.0L : scale > 8.0f ? 8.0L : scale);
     level->unk_20 = gsys_malloc(level->header->unk_16 * 10, 0);
 
     TexDesc* textures = LoadPart(number, "level/m%02d/tmat");

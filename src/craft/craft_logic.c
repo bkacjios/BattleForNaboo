@@ -405,7 +405,7 @@ CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)
     v->inst = NULL;
     v->shadow = NULL;
     v->glow = NULL;
-    v->unk_41c = 0;
+    v->rumble = 0;
     v->scale = 1.0f;
     v->radius = 1.0f;
     v->shield = 320.0f;
@@ -426,7 +426,7 @@ CraftVars* __thiscall Players_Create(Players* p, u32 n, u32 type)
     v->death = 0;
     v->recharging = 0;
     v->engineSound = -1;
-    v->unk_418 = 0xffffffff;
+    v->rumbleId = 0xffffffff;
     v->rammed = 0xffff;
     v->scenery = 0xffff;
     v->player = n;

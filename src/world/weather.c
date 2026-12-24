@@ -436,7 +436,7 @@ static void Sky_Make(GameObj* obj)
         Debris_Init();
     sky->draws = 0;
     sky->numPlanets = 0;
-    sky->unk_e58 = 0;
+    sky->extra = 0;
     if (g_StartLevel == 6 || g_StartLevel == 0x10) {
         Model_LoadPackage((const char*)RE_ADDR(0x00528140), NULL, 0, 0x70000, 0, 0, 0);
         sky->planets[0] = Model_CreateInst((const char*)RE_ADDR(0x00528134), NULL);
@@ -466,10 +466,10 @@ static void Sky_Destroy(Sky* sky)
         Model_FreeInst(sky->planets[i]);
     if (sky->inst)
         Model_FreeInst(sky->inst);
-    SkyExtra* extra = sky->unk_e58;
+    SkyExtra* extra = sky->extra;
     if (extra) {
         gsys_free(extra->unk_26b4);
-        gsys_free(sky->unk_e58);
+        gsys_free(sky->extra);
     }
     // The particle block is not freed here.
     if (g_StartLevel == 0x15)

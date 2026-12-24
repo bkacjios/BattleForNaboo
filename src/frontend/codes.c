@@ -253,7 +253,7 @@ void __fastcall Codes_UpdateItem(u32* state)
     const u32 marked = g_CodeItem;
     if (marked != ITEM_WHEEL) {
         HudSprite* text = g_Texts[LINE_CODE + marked];
-        text->y = hal_Rounded((long double)((s32)g_HudFont->table->unk_800[8] - 6)
+        text->y = hal_Rounded((long double)((s32)g_HudFont->table->height - 6)
                                   * g_CodeLines[LINE_CODE + marked].scaleY * 0.100000024f * g_MenuScaleY
                               + text->y);
     }

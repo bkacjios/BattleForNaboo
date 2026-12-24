@@ -13,9 +13,9 @@ RE_VAR_DEF(0x0054999C, 4, u16*, g_RoomLists);
 // The actor's model instance, lent now if it has none.
 static inline ModelInst* HitInst(u32 index, LevelActor* a)
 {
-    if (a->unk_49[0] == 0)
+    if (a->slot == 0)
         StaticActor_TakeSlot(index);
-    return g_StaticPool->slots[a->unk_49[0] - 1].inst;
+    return g_StaticPool->slots[a->slot - 1].inst;
 }
 
 // The start of a tree walk: the t at which the segment crosses the middle of the tree, the half sizes of the nodes in t,

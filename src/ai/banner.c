@@ -58,7 +58,7 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
 
         b->kind = strcmp(Actor_Model(b->actor), "banner_new03") == 0 ? 1 : 2;
         b->wave = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
-        b->unk_4c = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
+        b->turned = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         b->sway = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         break;
     }
@@ -129,9 +129,9 @@ void __thiscall LevelBanner_Wave(LevelBanner* b, f32 seconds)
     b->wave = (f32)wave;
     if (wave > BANNER_TURN)
         b->wave = (f32)(wave - BANNER_TURN);
-    long double other = (long double)turnRate * seconds + b->unk_4c;
-    b->unk_4c = (f32)other;
+    long double other = (long double)turnRate * seconds + b->turned;
+    b->turned = (f32)other;
     if (other > BANNER_TURN)
-        b->unk_4c = (f32)(other - BANNER_TURN);
+        b->turned = (f32)(other - BANNER_TURN);
 }
 RE_HOOK(0x00463150, LevelBanner_Wave);

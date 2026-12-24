@@ -341,7 +341,7 @@ void __fastcall Title_UpdateMenu(TitleState* state)
         else
             PrintGlowing(i, TEXT_START + i, 1.0f, 0);
     }
-    const s32 height = g_SmallFont->table->unk_800[8] - 3;
+    const s32 height = g_SmallFont->table->height - 3;
     HudSprite* text = g_Texts[g_TitleItem];
     text->y = hal_Rounded((long double)height * g_TitleLines[g_TitleItem].scaleY * 0.14999998f * g_MenuScaleY + text->y);
 }
@@ -402,7 +402,7 @@ void __fastcall Title_UpdateQuestion(TitleState* state)
     Text_PrintLine(LINE_NO, Text_Get(TEXT_NO, 0), yes ? 1.0f : 1.2f, -1);
     TEXT_GLOW(LINE_YES) = yes ? (u8)(s32)glow : 0;
     TEXT_GLOW(LINE_NO) = yes ? 0 : (u8)(s32)glow;
-    const s32 height = g_HudFont->table->unk_800[8] - 6;
+    const s32 height = g_HudFont->table->height - 6;
     HudSprite* text = g_Texts[LINE_YES + g_TitleAnswer];
     text->y = hal_Rounded((long double)height * g_TitleLines[LINE_YES + g_TitleAnswer].scaleY * 0.100000024f * g_MenuScaleY +
                           text->y);

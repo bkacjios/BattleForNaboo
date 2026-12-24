@@ -411,7 +411,7 @@ print:;
     Print(LINE_ITEMS, list, 1.0f);
     Print(LINE_CHOSEN, chosen, 1.0f);
     TEXT_GLOW(LINE_CHOSEN) = (u8)(s32)glow;
-    const s32 height = g_HudFont->table->unk_800[8] - 6;
+    const s32 height = g_HudFont->table->height - 6;
     const s32 step = ((const u8*)g_HudFont->table)[0x809] + g_OptionsLines[LINE_ITEMS].lineSpacing;
     g_Texts[LINE_CHOSEN]->y = hal_Rounded(
         ((long double)height * ((long double)g_OptionsLines[LINE_CHOSEN].scaleY - g_OptionsLines[LINE_ITEMS].scaleY) * 0.5f +
@@ -633,7 +633,7 @@ void __fastcall Options_UpdateQuestion(u32* state)
     Print(LINE_NO, Text_Get(0x13d, 0), noScale);
     TEXT_GLOW(LINE_YES) = yesGlow;
     TEXT_GLOW(LINE_NO) = noGlow;
-    const s32 height = g_HudFont->table->unk_800[8] - 6;
+    const s32 height = g_HudFont->table->height - 6;
     HudSprite* text = g_Texts[LINE_YES + answer];
     text->y = hal_Rounded((long double)height * g_OptionsLines[LINE_YES + answer].scaleY * 0.100000024f + text->y);
 }

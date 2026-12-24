@@ -126,7 +126,7 @@ static u16* TilesOf(u32 picture)
 // The text of a line moves down by what its font is taller than 6.
 static void LowerText(u32 line)
 {
-    const s32 lower = (s32)g_HudFont->table->unk_800[8] - 6;
+    const s32 lower = (s32)g_HudFont->table->height - 6;
     HudSprite* text = g_Texts[line];
     text->y = hal_Rounded((long double)lower * g_SelectGameLines[line].scaleY * 0.100000024f * g_MenuScaleY + text->y);
 }

@@ -708,7 +708,7 @@ typedef struct CraftModel {
     u32 file;
     u32 objFlags;
     u32 texFlags;
-    u32 unk_10, unk_14, unk_18;
+    u32 clearFlags, setFlags2, clearFlags2;
 } CraftModel;
 RE_LAYOUT(CraftModel, 0x1c);
 
@@ -739,11 +739,11 @@ u32 __fastcall Actor_LoadCraftModel(const char* name)
     if (!g_LowMemory && (objFlags & 0x14) == 4)
         objFlags = (objFlags & ~4u) | 1;
     objFlags &= ~0x10u;
-    u32 unk10 = m->unk_10;
+    u32 clear = m->clearFlags;
     if (g_StartLevel == 0x15)
-        unk10 |= 0x2000;
-    Model_LoadPackage(path, NULL, objFlags, m->texFlags | (g_SingleLevelTextures ? 0x30000000 : 0), unk10, m->unk_14,
-                      m->unk_18);
+        clear |= 0x2000;
+    Model_LoadPackage(path, NULL, objFlags, m->texFlags | (g_SingleLevelTextures ? 0x30000000 : 0), clear, m->setFlags2,
+                      m->clearFlags2);
     return 1;
 }
 RE_HOOK(0x00482B20, Actor_LoadCraftModel);
