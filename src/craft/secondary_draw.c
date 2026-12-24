@@ -55,8 +55,8 @@ static void Place(const HalView* view, HalBitmap* e, f32 x, f32 y, f32 sx, f32 s
 
 static void MarkColour(Secondary* s, HalBitmap* e)
 {
-    u8 lockedFading = (s->type == 4 || s->type == 10) && s->state != 0;
-    Secondary_LockColor(e->rgba[0], s->level, s->unk_005, s->state != 0, lockedFading, s->unk_024);
+    u8 lockedFading = (s->type == SECONDARY_BOMB || s->type == SECONDARY_LOBBED_BOMB) && s->state != SECST_IDLE;
+    Secondary_LockColor(e->rgba[0], s->level, s->unk_005, s->state != SECST_IDLE, lockedFading, s->unk_024);
 }
 
 // The two points the sights are drawn on: 16 ahead of the craft and `scale` * 48 ahead.
@@ -76,7 +76,8 @@ static void SightPoints(const ObjBody* body, f32 scale, HalVec3* near, HalVec3* 
 void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
 {
     u32 options = g_GameConfig->unk_120;
-    if ((options & 0x800000) == 0x800000 || (options & 0x2000000) == 0x2000000 || (g_LoopFlags & 0x200))
+    if ((options & CRAFTST_IN_HANGAR) == CRAFTST_IN_HANGAR ||
+        (options & CRAFTST_LEAVES_HANGAR) == CRAFTST_LEAVES_HANGAR || (g_LoopFlags & 0x200))
         return;
     Secondary* s = &g_Secondaries[unit & 0xFF];
     s32 level = g_GameConfig->type;
@@ -94,7 +95,7 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
         f32 focal = Focal(*viewRef);
         for (int i = 0; i < 2; i++)
             Project(*viewRef, focal, &p[i]);
-        if ((g_GameConfig->unk_120 & 8) != 8) {
+        if ((g_GameConfig->unk_120 & CRAFTST_GROUND) != CRAFTST_GROUND) {
             Place(*viewRef, &s->hud[0], p[0].x, p[0].y, sx, sy, 32.0f);
             MarkColour(s, &s->hud[0]);
             Link(*viewRef, &s->hud[0]);
@@ -105,10 +106,10 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
     }
 
     switch (s->type) {
-    case 3:
-    case 8:
-    case 10: {
-        if (s->state == 0)
+    case SECONDARY_HOMING_MISSILE:
+    case SECONDARY_HOMING_TORPEDO:
+    case SECONDARY_LOBBED_BOMB: {
+        if (s->state == SECST_IDLE)
             return;
         SightPoints(body, scale, &p[0], &p[1]);
         f32 focal = Focal(*viewRef);
@@ -157,8 +158,8 @@ void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
         s->target = 0xFFFF;
         break;
     }
-    case 4: {
-        if (s->state == 0 || !s->aimFound)
+    case SECONDARY_BOMB: {
+        if (s->state == SECST_IDLE || !s->aimFound)
             return;
         HalVec3 mark;
         f32 focal = Focal(*viewRef);

@@ -59,11 +59,11 @@ u8 __fastcall Secondary_IsBusy(u32 unit)
 {
     const Secondary* s = &g_Secondaries[unit];
     switch (s->type) {
-    case 3:
-    case 4:
-    case 8:
-    case 10:
-        return s->state == 1 || s->state == 2;
+    case SECONDARY_HOMING_MISSILE:
+    case SECONDARY_BOMB:
+    case SECONDARY_HOMING_TORPEDO:
+    case SECONDARY_LOBBED_BOMB:
+        return s->state == SECST_OPENING || s->state == SECST_OPEN;
     }
     return 0;
 }
@@ -73,7 +73,7 @@ RE_HOOK(0x004E1280, Secondary_IsBusy);
 x87_ret __fastcall Secondary_GetCharge(u32 unit)
 {
     const Secondary* s = &g_Secondaries[unit];
-    if (s->type != 1 || s->state == 0)
+    if (s->type != SECONDARY_CHARGED || s->state == SECST_IDLE)
         return 0.0f;
     x87_ret charge = s->charge * (x87_ret)0.33333334f;
     if (charge > 1.0f)
@@ -148,17 +148,17 @@ RE_HOOK(0x004E1370, Secondary_Init);
 void __fastcall Secondary_Reset(Secondary* s)
 {
     switch (s->type) {
-    case 1:
-    case 2:
-    case 5:
+    case SECONDARY_CHARGED:
+    case SECONDARY_MISSILE:
+    case SECONDARY_TORPEDO:
         break;
-    case 3:
-    case 8:
+    case SECONDARY_HOMING_MISSILE:
+    case SECONDARY_HOMING_TORPEDO:
         s->locked = 0;
         s->unk_289 = 0;
         break;
-    case 4:
-    case 10:
+    case SECONDARY_BOMB:
+    case SECONDARY_LOBBED_BOMB:
         s->unk_289 = 1;
         s->locked = 0;
         break;
@@ -166,7 +166,7 @@ void __fastcall Secondary_Reset(Secondary* s)
         s->locked = 0;
         break;
     }
-    s->state = 0;
+    s->state = SECST_IDLE;
     s->unk_024 = 1.0f;
 }
 RE_HOOK(0x004E1570, Secondary_Reset);
@@ -178,11 +178,11 @@ void __fastcall Secondary_InitFromConfig(u8 unit, u32 loadTextures)
     u8 upgraded = unit;
     if (unit == 0) {
         switch (g_GameConfig->unk_110) {
-        case 2:
-        case 3: upgraded = (g_Players.unk_13c >> 2) & 1; break;
-        case 4: upgraded = (g_Players.unk_13c >> 4) & 1; break;
-        case 5:
-        case 8: upgraded = (g_Players.unk_13c >> 3) & 1; break;
+        case SECONDARY_MISSILE:
+        case SECONDARY_HOMING_MISSILE: upgraded = (g_Players.unk_13c >> UPGRADE_MISSILES) & 1; break;
+        case SECONDARY_BOMB: upgraded = (g_Players.unk_13c >> UPGRADE_BOMBS) & 1; break;
+        case SECONDARY_TORPEDO:
+        case SECONDARY_HOMING_TORPEDO: upgraded = (g_Players.unk_13c >> UPGRADE_TORPEDOES) & 1; break;
         }
     }
     const CraftObj* v = g_GameConfig->obj;

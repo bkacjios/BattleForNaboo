@@ -90,7 +90,7 @@ RE_HOOK(0x0048FD20, CraftPart_Slide);
 // How hard the brake is held, 0 to 1.
 x87_ret __thiscall Craft_GetBrake(const void* craft, f32 unused)
 {
-    if (Ctrl_IsActionPressed(0, 9))
+    if (Ctrl_IsActionPressed(0, ACT_BRAKE))
         return 1.0f;
     if (!(g_Analog[2] < -0.1f))
         return 0.0f;
@@ -106,7 +106,7 @@ u8 __thiscall Craft_IsStopped(const CraftObj* v, f32 unused)
     f32 speed = hal_Rounded(__builtin_sqrtl((long double)vel->x * vel->x + (long double)vel->z * vel->z));
     if (v->rawSpeed < 0.1f)
         return 1;
-    if (!Ctrl_IsActionPressed(0, 9)) {
+    if (!Ctrl_IsActionPressed(0, ACT_BRAKE)) {
         if (!(g_Analog[2] < -0.1f))
             return 0;
         long double held = -(long double)g_Analog[2] - 0.1f;

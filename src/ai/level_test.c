@@ -72,7 +72,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Model_FreeInst(cube->inst);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         cube->body.vel.y += 1.0f;
         const f32* dt = data;
         Body_MoveColliding(obj->id, cube->inst, &cube->body, *dt, 1.8f);
@@ -90,7 +90,7 @@ s32 __fastcall TestCube_Handler(GameObj* obj, s32 msg, void* data)
             g_TestAnimFrame = hal_Rounded(Anim_Get20(cube->inst));
         break;
     }
-    case 5:
+    case MSG_HIT:
         cube->body.vel = ((const DamageMsg*)data)->force;
         cube->body.vel.x *= 0.2f;
         cube->body.vel.y *= 0.2f;

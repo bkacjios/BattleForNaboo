@@ -204,7 +204,7 @@ void __thiscall Players_Recharge(Players* p, u32 n, f32 amount)
 {
     CraftVars* c = n < 2 ? p->craft[n] : NULL;
     CraftObj* v = c->obj;
-    if (!(c->unk_120 & 0x40) || (c->unk_120 & 0x100000) || (c->unk_120 & 0x80000))
+    if (!(c->unk_120 & CRAFTST_RECHARGES) || (c->unk_120 & CRAFTST_DYING) || (c->unk_120 & CRAFTST_EXPLODED))
         return;
     f32* charge = &v->shield;
     if (*charge == c->unk_EC)
@@ -223,7 +223,8 @@ void __thiscall Players_Reload(Players* p, u32 n, f32 dt)
     CraftObj* v = c->obj;
     s32* count = (s32*)&v->ammo;
     f32* timer = &v->reload2;
-    if ((c->unk_120 & 0x80) && !(c->unk_120 & 0x100000) && !(c->unk_120 & 0x80000) && *count < (s32)c->unk_E8) {
+    if ((c->unk_120 & CRAFTST_RELOADS) && !(c->unk_120 & CRAFTST_DYING) && !(c->unk_120 & CRAFTST_EXPLODED) &&
+        *count < (s32)c->unk_E8) {
         long double t = (long double)*timer - dt;
         *timer = (f32)t;
         if (t > 0.0f)
@@ -240,15 +241,15 @@ void __thiscall Players_ApplyCheats(Players* p, s32 n)
     CraftVars* c = p->craft[n];
     p->control[0].unk_6c = 1;
     if (g_Unk_543074 & 0x2)
-        c->unk_120 |= 0x20;
+        c->unk_120 |= CRAFTST_AUTO_ROLL;
     else
-        c->unk_120 &= ~0x20u;
+        c->unk_120 &= ~(u32)CRAFTST_AUTO_ROLL;
     if (g_Unk_543074 & 0x4)
-        c->unk_120 |= 0x10;
+        c->unk_120 |= CRAFTST_AUTO_PITCH;
     else
-        c->unk_120 &= ~0x10u;
-    if (c->unk_120 & 0x8)
-        c->unk_120 |= 0x10;
+        c->unk_120 &= ~(u32)CRAFTST_AUTO_PITCH;
+    if (c->unk_120 & CRAFTST_GROUND)
+        c->unk_120 |= CRAFTST_AUTO_PITCH;
     if (g_Unk_543074 & 0x20)
         g_Unk_543854 &= ~0x100u;
     else

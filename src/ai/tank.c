@@ -19,10 +19,10 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiTank* t = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         Actor_LoadCraftModel("aat");
         break;
-    case 1: {
+    case MSG_CREATE: {
         const LevelActor* actor = data;
         t->actor = actor;
         obj->inst = Model_CreateInst("aat", NULL);
@@ -51,7 +51,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
         Unk_4E62F0_Query(obj->inst, t->colour, &t->ai->body, NULL);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (t->emitterOn)
             sndRemoveEmitter(&t->em);
         if (t->shadow != NULL)
@@ -59,7 +59,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Remove(&t->ai);
         Model_FreeInst(obj->inst);
         break;
-    case 3:
+    case MSG_UPDATE:
         if (AiTank_Update(t, obj, data) && Ai_CheckDespawn(t->ai)) {
             AiTank_Sound(t, (const ObjBody*)obj->frame, data);
             ModelInst* inst = obj->inst;
@@ -68,15 +68,15 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         }
         break;
-    case 4:
+    case MSG_4:
         if (Model_Draw(data, obj->inst, NULL, t->radius, 3)) {
             Model_UpdateLights(obj->inst, 0);
             if (t->shadow != NULL)
                 GroundShadow_Project(data, obj->frame, t->shadow, ((const ModelInst*)obj->inst)->unk_0e);
         }
         break;
-    case 5: {
-        if (t->state >= 3)
+    case MSG_HIT: {
+        if (t->state >= TANK_FALLING)
             break;
         const f32* s = Model_GetBoundingSphere(obj->inst);
         HalVec3 centre = { s[0], s[1], s[2] };
@@ -108,7 +108,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
             AiTank_Silence(t);
             Sfx_PlayAt(&obj->frame->pos, 0);
             AiMove_SetSpeed(t->ai, 1, 0.0f, 0.5f);
-            t->state = 3;
+            t->state = TANK_FALLING;
         } else {
             body.vel.y = 0.01f;
             Sfx_PointOnRay(((const DamageMsg*)data)->hit, &centre, &body.frame.pos, 0.2f);
@@ -133,7 +133,7 @@ void __fastcall AiTank_Init(GameObj* obj, void* unused, void* param)
     t->step = 10.0f;
     Ai_InitFromActor(obj->unk_10, AiTank_Fire, 0, 100.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
-    t->state = 1;
+    t->state = TANK_LOOKING;
 }
 RE_HOOK(0x0046BCB0, AiTank_Init);
 
@@ -157,7 +157,7 @@ u32 __fastcall AiTank_Fire(GameObj* obj, s32 burst)
     Ai_Wobble(t->ai, &muzzle, 0);
     f32 clear;
     if (Ai_CheckLineOfFire(t->ai, &muzzle, 0, &clear)) {
-        Ai_FireWeapon(t->ai, ((t->ai->flags & 0x20) | 0x40) >> 5, &muzzle, &size, 1, speed);
+        Ai_FireWeapon(t->ai, ((t->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, &muzzle, &size, 1, speed);
         Sfx_PlayAt(&t->ai->body.frame.pos, 1);
     }
     t->barrel++;
@@ -202,16 +202,16 @@ u8 __fastcall AiTank_Update(AiTank* t, GameObj* obj, const f32* seconds)
 {
     ObjBody* body = (ObjBody*)obj->frame;
     switch (t->state) {
-    case 1:
+    case TANK_LOOKING:
         AiTank_Look(t, 10.0f);
         break;
-    case 2:
+    case TANK_ALIVE:
         AiMove_Update(t->ai, *seconds);
         AiTank_Look(t, *seconds);
         if (Ai_TargetInRange2(t->ai, NULL))
             Ai_UpdateGun(t->ai, 0, *seconds, 0);
         break;
-    case 3: {
+    case TANK_FALLING: {
         long double vy = (long double)*seconds * 15.0f + body->vel.y;
         body->vel.y = (f32)vy;
         HalVec3 to;
@@ -224,12 +224,12 @@ u8 __fastcall AiTank_Update(AiTank* t, GameObj* obj, const f32* seconds)
             break;
         }
         to.y = (f32)ground;
-        t->state = 4;
+        t->state = TANK_ON_GROUND;
         Obj_MoveTo(obj, &to);
         Tank_Crash(obj);
         break;
     }
-    case 4:
+    case TANK_ON_GROUND:
         Obj_Delete(obj->id);
         break;
     }
@@ -240,14 +240,14 @@ RE_HOOK(0x0046BEF0, AiTank_Update);
 void __thiscall AiTank_Look(AiTank* t, f32 dt)
 {
     Ai_SelectTarget(t->ai, 5, 0, dt);
-    t->state = 2;
+    t->state = TANK_ALIVE;
 }
 RE_HOOK(0x0046C290, AiTank_Look);
 
 // The hum of the tank near the eye.
 void __fastcall AiTank_Sound(AiTank* t, const ObjBody* body, const FxUpdate* u)
 {
-    if (t->state >= 3)
+    if (t->state >= TANK_FALLING)
         return;
     long double dx = (long double)body->frame.pos.x - u->eye->x;
     long double dy = (long double)body->frame.pos.y - u->eye->y;

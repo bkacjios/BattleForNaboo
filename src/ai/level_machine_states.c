@@ -63,17 +63,17 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
     HalVec3* axis = &m->u.spin.axis;
 
     switch (m->state) {
-    case 1:
+    case MACHINE_ALIVE:
         Ai_SelectTarget(m->ai, 5, 0, u->seconds);
         if (Ai_TargetInRange2(m->ai, NULL))
             Ai_UpdateGun(m->ai, 0, u->seconds, 0);
         AiMachine_Effects(obj, m, u->seconds);
         return 1;
-    case 4:
-    case 5:
+    case MACHINE_STANDS:
+    case MACHINE_SOLID:
         AiMachine_Effects(obj, m, u->seconds);
         return 1;
-    case 3: {                                       // spins down until it hits the ground
+    case MACHINE_SPINS_DOWN: {    // spins down until it hits the ground
         f32* spun = &m->u.spin.spun;
         f32* dust = &m->u.spin.dust;
         if (!(*spun >= 30.0f)) {
@@ -103,7 +103,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         }
         return 1;
     }
-    case 2: {                                       // sinks, then blows up
+    case MACHINE_SINKS: {    // sinks, then blows up
         pos->x = (f32)((long double)body->vel.x * u->seconds + pos->x);
         pos->z = (f32)((long double)body->vel.z * u->seconds + pos->z);
         pos->y = (f32)((long double)u->seconds * 20.0f + pos->y);
@@ -124,7 +124,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
             Sfx_PlayAt((const HalVec3*)(const void*)sphere, g_MachineDeathSound[m->cls]);
         return 0;
     }
-    case 6: {                                       // bursts along its hull
+    case MACHINE_BURSTS: {    // bursts along its hull
         long double left = (long double)m->u.seconds - u->seconds;
         m->u.seconds = (f32)left;
         if (left >= 0.0f)
@@ -172,7 +172,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         }
         return 1;
     }
-    case 7: {                                       // one blast and gone
+    case MACHINE_EXPLODES: {    // one blast and gone
         long double left = (long double)m->u.seconds - u->seconds;
         m->u.seconds = (f32)left;
         if (left > 0.0f)
@@ -186,7 +186,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         Obj_Delete(obj->id);
         return 1;
     }
-    case 8: {                                       // a satellite's chain of blasts
+    case MACHINE_BLASTS: {    // a satellite's chain of blasts
         f32* age = &m->u.blasts.age;
         *age = (f32)((long double)*age + u->seconds);
         long double left = (long double)m->u.seconds - u->seconds;
@@ -251,7 +251,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         Machine_Sound3d(pos, 3);
         return 1;
     }
-    case 9: {                                       // falls into the water
+    case MACHINE_FALLS_IN_WATER: {    // falls into the water
         body->vel.y = (f32)((long double)u->seconds * 30.0f + body->vel.y);
         Obj_MoveByVelocity(obj, 0, u->seconds);
         long double scale = (long double)m->scale - (long double)u->seconds * 10.0f;
@@ -276,7 +276,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
         Frame_Orthonormalize(&body->frame);
         return 1;
     }
-    case 10: {                                      // tumbles away
+    case MACHINE_TUMBLES: {    // tumbles away
         body->vel.y = (f32)((long double)u->seconds * 30.0f + body->vel.y);
         Obj_MoveByVelocity(obj, 0, u->seconds);
         Frame_Rotate(&body->frame, axis, (f32)((long double)u->seconds * 400.0f), 0);
@@ -457,7 +457,7 @@ void __fastcall AiMachine_Effects(GameObj* obj, AiMachine* m, f32 seconds)
                 to.x = (f32)((long double)from->x + points[i].x);
                 to.y = (f32)((long double)from->y + points[i].y);
                 to.z = (f32)((long double)from->z + points[i].z);
-                msg_SendToList((ObjId)ids[i], 8, &to);
+                msg_SendToList((ObjId)ids[i], MSG_MODIFY_SHOT, &to);
             }
         }
         f32* wait = &p->wait;

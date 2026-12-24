@@ -98,7 +98,7 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
     ai->objId = obj->id;
     ai->actor = actor;
     ai->despawnCount = 10;
-    ai->flags = AIF_UNK_2;
+    ai->flags = AIF_RESPAWN;
     ai->threat = 0.0f;
     obj->frame = &ai->body.frame;
     obj->frame->pos = actor->pos;
@@ -107,11 +107,11 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
     ai->body.vel.y = 0.0f;
     ai->body.vel.x = 0.0f;
     if (actor->flags & 0x100) {
-        ai->flags = (ai->flags & ~(u32)(AIF_UNK_2 | AIF_UNK_8)) | AIF_OWN_HEALTH;
+        ai->flags = (ai->flags & ~(u32)(AIF_RESPAWN | AIF_DESPAWN)) | AIF_OWN_HEALTH;
         ai->health = Actor_GetValue(actor);
     }
-    ai->moveMode2 = 0;
-    ai->moveMode = 0;
+    ai->moveMode2 = AIMOVE_NONE;
+    ai->moveMode = AIMOVE_NONE;
     ai->moveFlags = 0;
     ai->target.active = 0;
     ai->target.enabled = 0;
@@ -125,11 +125,11 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
     const ActorCondition* cond = Actor_GetCondition(actor);
     if (cond != NULL) {
         if (cond->mode != 0 && !(ai->flags & AIF_OWN_HEALTH))
-            ai->flags |= AIF_UNK_2 | AIF_UNK_8;
+            ai->flags |= AIF_RESPAWN | AIF_DESPAWN;
         Ai_SetMode(ai, cond->aiMode);
     } else {
-        ai->mode = 3;
-        ai->flags |= AIF_UNK_2 | AIF_UNK_8;
+        ai->mode = SIDE_NONE;
+        ai->flags |= AIF_RESPAWN | AIF_DESPAWN;
     }
 
     void* vars = ai + 1;
@@ -139,20 +139,20 @@ u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 var
 
     // Quirk: cond is used unchecked, and both branches do the same.
 #ifdef RE_FIXES
-    s32 mode = cond != NULL ? cond->aiMode : 3;
+    s32 mode = cond != NULL ? cond->aiMode : SIDE_NONE;
 #else
     s32 mode = cond->aiMode;
 #endif
     if (g_StartLevel == 0x13) {
-        if (mode == 1)
-            ai->flags |= AIF_UNK_20;
+        if (mode == SIDE_ENEMY)
+            ai->flags |= AIF_ENEMY_SHOTS;
         else
-            ai->flags &= ~(u32)AIF_UNK_20;
+            ai->flags &= ~(u32)AIF_ENEMY_SHOTS;
     } else {
-        if (mode == 1)
-            ai->flags |= AIF_UNK_20;
+        if (mode == SIDE_ENEMY)
+            ai->flags |= AIF_ENEMY_SHOTS;
         else
-            ai->flags &= ~(u32)AIF_UNK_20;
+            ai->flags &= ~(u32)AIF_ENEMY_SHOTS;
     }
     return 1;
 }
@@ -243,7 +243,7 @@ u8 __fastcall AiSys_Remove(AiRec** rec)
 {
     AiRec* ai = *rec;
     Ai_ClearTarget(ai);
-    if (ai->moveMode == 1 || ai->moveMode2 == 1)
+    if (ai->moveMode == AIMOVE_PATH || ai->moveMode2 == AIMOVE_PATH)
         AiPath_RemoveUser(ai->move.path.path, ai);
     if (!(ai->flags & AIF_OWN_HEALTH) && ai->actor != NULL)
         ai->actor->objId = 0xffff;
@@ -253,10 +253,10 @@ u8 __fastcall AiSys_Remove(AiRec** rec)
             g_LevelCounters[ref & 0x7f]--;
     }
 
-    if (ai->flags & AIF_UNK_2) {
+    if (ai->flags & AIF_RESPAWN) {
         LevelActor* actor = ai->actor;
         actor->pos = ai->body.frame.pos;
-        if (ai->moveMode == 1) {
+        if (ai->moveMode == AIMOVE_PATH) {
             AiPathBlock* block = (AiPathBlock*)Actor_GetBlock4822E0(actor);
             if (block != NULL) {
                 AiPathState* m = &ai->move.path;
@@ -330,7 +330,7 @@ void __fastcall Ai_Destroyed(AiRec* ai)
         if (cond != NULL && cond->script != 0)
             Script_Run_43F420((const u8*)actor + cond->script, 0, actor, NULL);
     }
-    ai->flags &= ~(u32)AIF_UNK_2;
+    ai->flags &= ~(u32)AIF_RESPAWN;
     Obj_SetFlag40(Obj_Get(ai->objId));
     if (Unk_4E63A0_InSet(ai->actor))
         Unk_4E63E0(ai->actor);
@@ -359,15 +359,15 @@ RE_HOOK(0x00449810, Ai_UpdateRoom);
 
 void __fastcall Ai_DeleteIfMarked(AiRec* ai)
 {
-    if (ai->flags & AIF_UNK_4)
+    if (ai->flags & AIF_DELETE)
         Obj_Delete(ai->objId);
 }
 RE_HOOK(0x004498F0, Ai_DeleteIfMarked);
 
-// Returns 0 when the object has been far from the players for 10 calls (with AIF_UNK_8), or is marked with AIF_UNK_4.
+// Returns 0 when the object has been far from the players for 10 calls (with AIF_DESPAWN), or is marked with AIF_DELETE.
 u8 __fastcall Ai_CheckDespawn(AiRec* ai)
 {
-    if (ai->flags & AIF_UNK_8) {
+    if (ai->flags & AIF_DESPAWN) {
         if (!Spawn_IsNear(&ai->body.frame.pos)) {
 #ifdef RE_ENHANCEMENTS
             ai->despawnCount = ai->despawnCount > g_FrameTicks ? ai->despawnCount - g_FrameTicks : 0;
@@ -461,7 +461,7 @@ RE_HOOK(0x00449A00, AiSpawner_Spawn);
 static void Ai_SendCommand(ObjId id, u8 cmd, u8 arg, const u8* script)
 {
     AiOrderMsg data = {cmd, arg, {0, 0}, script};
-    msg_SendToList(id, 7, &data);
+    msg_SendToList(id, MSG_NOTE, &data);
 }
 
 static AiRec* Ai_OfObject(ObjId id)
@@ -489,7 +489,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
             return;
         ai = Ai_OfObject(id);
         if (ai != NULL)
-            ai->flags &= ~(u32)AIF_UNK_2;
+            ai->flags &= ~(u32)AIF_RESPAWN;
         Obj_Delete(id);
         return;
     case 33:
@@ -540,7 +540,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         return;
     case 17:
         ai = Ai_OfObject(id);
-        if (ai != NULL && ai->moveMode == 1) {
+        if (ai != NULL && ai->moveMode == AIMOVE_PATH) {
             f32 speed = *(const f32*)(msg + 4);
             if (msg[0xc] == 0)
                 speed = hal_Rounded((long double)speed * ai->move.path.speed * 0.01f);
@@ -549,7 +549,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         return;
     case 16:
         ai = Ai_OfObject(id);
-        if (ai != NULL && ai->moveMode == 1) {
+        if (ai != NULL && ai->moveMode == AIMOVE_PATH) {
             f32 value = *(const f32*)(msg + 4);
             if (!g_LevelHasRooms)
                 value = hal_Rounded((long double)value * 10.0f);
@@ -558,7 +558,7 @@ void __fastcall Ai_HandleMessage(ObjId id, const u8* msg)
         return;
     case 15:
         ai = Ai_OfObject(id);
-        if (ai != NULL && ai->moveMode == 1) {
+        if (ai != NULL && ai->moveMode == AIMOVE_PATH) {
             LevelActor* a = L3d_GetById(*(const u16*)(msg + 4));
             if (a != NULL)
                 ai->move.path.next = (AiPathDef*)a;

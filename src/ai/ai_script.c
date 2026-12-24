@@ -211,7 +211,7 @@ u8 __fastcall Script_SetMode48(const u8* cmd, const void* unused, LevelActor* ac
             a->unk_48 = 3;
             break;
         }
-        if (a->type == 0x14 || a->type == 0x16)
+        if (a->type == ACTORTYPE_BDROID || a->type == ACTORTYPE_DROIDEKA)
             ((AiBdroidActor*)a)->behaviour = cmd[4];    // AiDroidekaActor has it in the same place
         if (a->objId != 0xffff)
             Ai_HandleMessage(a->objId, cmd);
@@ -255,7 +255,7 @@ u8 __fastcall Script_Damage(const u8* cmd, const void* unused, LevelActor* actor
                 continue;
             if (a->objId != 0xffff && Obj_Get(a->objId) != NULL) {
                 msg.damage = (u16)amount;
-                msg_SendToList(a->objId, 5, &msg);
+                msg_SendToList(a->objId, MSG_HIT, &msg);
             } else if ((a->flags & ACTOR_STATIC) && a->objId != 0xffff) {
                 msg.damage = (u16)amount;
                 Obstacle_Damage(a->objId, &msg);
@@ -280,7 +280,7 @@ u8 __fastcall Script_Spawn(const u8* cmd, const void* unused, LevelActor* actor)
     u16 id = Cmd_U16(cmd, 2);
     if (id != 0 && id != 0xffff)
         AiSpawner_Spawn((AiSpawner*)L3d_GetById(id), cmd[4] - 1);
-    else if (actor != NULL && actor->type == 0x1c)
+    else if (actor != NULL && actor->type == ACTORTYPE_SPAWNER)
         AiSpawner_Spawn((AiSpawner*)actor, cmd[4] - 1);
     return 0;
 }
@@ -357,11 +357,12 @@ u8 __fastcall Script_Despawn(const u8* cmd, const void* unused, LevelActor* acto
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     if (n <= 0)
         return 0;
-    if (g_StartLevel == 0x10 && found[0]->type == 0x29) {
+    if (g_StartLevel == 0x10 && found[0]->type == ACTORTYPE_SCENERY) {
         s32 left = g_Level->numById;
         LevelActor** next = g_Level->byId;
         for (; left > 0; left--, next++)
-            if ((*next)->type == 0x29 || (*next)->type == 0x2a || (*next)->type == 0x2b)
+            if ((*next)->type == ACTORTYPE_SCENERY || (*next)->type == ACTORTYPE_CORE_PART ||
+                (*next)->type == ACTORTYPE_GUN_2B)
                 Actor_Despawn(*next);
         return 0;
     }
@@ -378,11 +379,12 @@ u8 __fastcall Script_Requeue(const u8* cmd, const void* unused, LevelActor* acto
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     if (n <= 0)
         return 0;
-    if (g_StartLevel == 0x10 && found[0]->type == 0x29) {
+    if (g_StartLevel == 0x10 && found[0]->type == ACTORTYPE_SCENERY) {
         s32 left = g_Level->numById;
         LevelActor** next = g_Level->byId;
         for (; left > 0; left--, next++)
-            if ((*next)->type == 0x29 || (*next)->type == 0x2a || (*next)->type == 0x2b)
+            if ((*next)->type == ACTORTYPE_SCENERY || (*next)->type == ACTORTYPE_CORE_PART ||
+                (*next)->type == ACTORTYPE_GUN_2B)
                 Actor_Requeue(*next);
         return 0;
     }
@@ -681,11 +683,11 @@ u8 __fastcall Script_SetMode120(const u8* cmd)
     if (g_GameConfig->obj->recharging == 0) {
         CraftVars* config = g_GameConfig;
         if (cmd[3] == 1) {
-            config->unk_120 |= 0x40;
+            config->unk_120 |= CRAFTST_RECHARGES;
             config = g_GameConfig;
             config->unk_F0 = hal_Rounded((long double)config->unk_EC * 0.06f);
         } else {
-            config->unk_120 &= ~0x40u;
+            config->unk_120 &= ~(u32)CRAFTST_RECHARGES;
         }
     }
     if (cmd[3] == 1)

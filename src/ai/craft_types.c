@@ -228,7 +228,7 @@ s32 __fastcall CraftType1_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 1);
@@ -238,10 +238,10 @@ s32 __fastcall CraftType1_Handler(GameObj* obj, s32 msg, void* data)
             CraftType1_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -262,7 +262,7 @@ s32 __fastcall CraftType2_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         if (vars->emitterOn != 0) {
@@ -275,10 +275,10 @@ s32 __fastcall CraftType2_Handler(GameObj* obj, s32 msg, void* data)
             CraftType2_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -297,7 +297,7 @@ s32 __fastcall CraftType3_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 7);
@@ -306,10 +306,10 @@ s32 __fastcall CraftType3_Handler(GameObj* obj, s32 msg, void* data)
             CraftType3_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -328,7 +328,7 @@ s32 __fastcall CraftType4_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0x1c);
@@ -337,10 +337,10 @@ s32 __fastcall CraftType4_Handler(GameObj* obj, s32 msg, void* data)
             CraftType4_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -359,7 +359,7 @@ s32 __fastcall CraftType5_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 9);
@@ -375,10 +375,10 @@ s32 __fastcall CraftType5_Handler(GameObj* obj, s32 msg, void* data)
             CraftType5_Effects(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -397,7 +397,7 @@ s32 __fastcall CraftType6_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0x20);
@@ -406,10 +406,10 @@ s32 __fastcall CraftType6_Handler(GameObj* obj, s32 msg, void* data)
             CraftType6_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -428,7 +428,7 @@ s32 __fastcall CraftType7_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0x1b);
@@ -437,10 +437,10 @@ s32 __fastcall CraftType7_Handler(GameObj* obj, s32 msg, void* data)
             CraftType7_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -459,7 +459,7 @@ s32 __fastcall CraftType8_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0);
@@ -468,10 +468,10 @@ s32 __fastcall CraftType8_Handler(GameObj* obj, s32 msg, void* data)
             CraftType8_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -490,7 +490,7 @@ s32 __fastcall CraftType9_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         if (vars->emitterOn != 0) {
@@ -509,10 +509,10 @@ s32 __fastcall CraftType9_Handler(GameObj* obj, s32 msg, void* data)
             CraftType9_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }
@@ -532,7 +532,7 @@ s32 __fastcall CraftType10_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         const HalVec3* v = &vars->body.vel;
@@ -546,10 +546,10 @@ s32 __fastcall CraftType10_Handler(GameObj* obj, s32 msg, void* data)
         PlaceModel(obj);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Players_Damage(&g_Players, vars->player, data);
         break;
     }
@@ -568,7 +568,7 @@ s32 __fastcall CraftType11_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_DESTROY:
         Craft_FreeVars(0, 0, vars);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         LoopEngine(vars, 0xa);
@@ -577,10 +577,10 @@ s32 __fastcall CraftType11_Handler(GameObj* obj, s32 msg, void* data)
             CraftType11_Spray(obj, obj->mem, dt);
         break;
     }
-    case 4:
+    case MSG_4:
         Draw(obj, data);
         break;
-    case 5:
+    case MSG_HIT:
         Damage(obj, data);
         break;
     }

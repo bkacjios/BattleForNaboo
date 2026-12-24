@@ -16,6 +16,9 @@ typedef struct AiStapActor {
 } AiStapActor;
 RE_LAYOUT(AiStapActor, 0xe0);
 
+// AiStap.state.
+enum { STAP_FLYING = 1, STAP_FALLING = 2 };
+
 // The object's variables (obj->mem).
 typedef struct AiStap {
     AiRec* ai;                  // +00
@@ -23,7 +26,7 @@ typedef struct AiStap {
     u8 emitterOn;               // +4c
     u8 unk_4d[3];
     s32 group[2];               // +50 the locator groups "gn1", "gn2"
-    u8 state;                   // +58 1 flying, 2 falling
+    u8 state;                   // +58 STAP_
     u8 unk_59[2];
     u8 drawn;                   // +5b
     f32 radius;                 // +5c

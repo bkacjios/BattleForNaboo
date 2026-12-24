@@ -5,9 +5,31 @@
 #include "main/object.h"
 #include "musyx/types.h"
 
+// Secondary.type and CraftVars.unk_110.
+enum {
+    SECONDARY_CHARGED        = 1,
+    SECONDARY_MISSILE        = 2,
+    SECONDARY_HOMING_MISSILE = 3,
+    SECONDARY_BOMB           = 4,
+    SECONDARY_TORPEDO        = 5,
+    SECONDARY_CLUSTER        = 7,
+    SECONDARY_HOMING_TORPEDO = 8,
+    SECONDARY_HOMING_CLUSTER = 9,
+    SECONDARY_LOBBED_BOMB    = 10   // thrown further ahead than SECONDARY_BOMB
+};
+
+// Secondary.state: of the button and of the lock indicator.
+enum {
+    SECST_IDLE = 0,
+    SECST_OPENING = 1,          // or the button is held
+    SECST_OPEN = 2,             // aiming; or fully charged
+    SECST_CLOSING = 3,
+    SECST_WAIT_RELEASE = 4
+};
+
 typedef struct Secondary {
-    u8 type;                // +000 1-10
-    u8 state;               // +001
+    u8 type;                // +000 SECONDARY_
+    u8 state;               // +001 SECST_
     u8 ammoShown;           // +002
     u8 ammo;                // +003
     u8 upgraded;            // +004

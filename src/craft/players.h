@@ -71,6 +71,33 @@ typedef struct Players {
 RE_LAYOUT32(Players, 0x1c0);
 RE_VAR(0x0054C558, Players, g_Players);
 RE_VAR(0x0054C778, CraftVars [2], g_CraftRecords);
+
+// Bits of Players.unk_13c, and the index of the upgrade's factor in unk_140.
+enum {
+    UPGRADE_BLASTERS         = 0,   // damage
+    UPGRADE_SHIELD           = 1,
+    UPGRADE_MISSILES         = 2,
+    UPGRADE_TORPEDOES        = 3,
+    UPGRADE_BOMBS            = 4,
+    UPGRADE_SEEKER_MISSILES  = 6,
+    UPGRADE_SEEKER_TORPEDOES = 7,
+    UPGRADE_SEEKER_CLUSTER   = 8,
+    UPGRADE_RELOAD           = 9    // time between the shots
+};
+
+// The upgrades that the player has found (0x543082), in the order of Rogue Squadron's.
+enum {
+    TECH_ADV_BLASTERS     = 0x1,
+    TECH_ADV_MISSILES     = 0x2,
+    TECH_SEEKER_MISSILES  = 0x4,
+    TECH_ADV_TORPEDOES    = 0x8,
+    TECH_SEEKER_TORPEDOES = 0x10,
+    TECH_SEEKER_CLUSTER   = 0x20,
+    TECH_ADV_BOMBS        = 0x40,
+    TECH_ADV_SHIELD       = 0x80,
+    TECH_FAST_RELOAD      = 0x100
+};
+
 #define g_PlayerCraft       g_Players.craft         // [2]
 #define g_GameConfig        g_Players.craft[0]
 #define g_PlayerObjIds      g_Players.objId         // [2]

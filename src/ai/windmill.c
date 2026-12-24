@@ -22,11 +22,11 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
 {
     LevelWindmill* m = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         Actor_LoadCraftModel("windmill");
         g_WindmillCount = 0;
         break;
-    case 1: {
+    case MSG_CREATE: {
         LevelActor* actor = data;
         m->actor = actor;
         ModelInst* inst = Model_CreateInst("windmill", NULL);
@@ -76,13 +76,13 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
         Frame_ToMatrix(&m->inst->nodes[0].draw.local, &m->body.frame, m->scale);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (m->emitterOn)
             sndRemoveEmitter(&m->em);
         Model_FreeInst(obj->inst);
         Spawn_AddToGrid(m->actor);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         const FxUpdate* u = data;
         const s32 i = m->wheel;
         if (i < WINDMILLS && g_WindmillFrame[i] != g_FrameCount) {
@@ -96,7 +96,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4:
+    case MSG_4:
         if (Model_Draw(data, obj->inst, NULL, m->radius, 3) && !(m->actor->flags & WINDMILL_BROKEN)
             && m->wheel < WINDMILLS) {
             // The sails: the first child of the first child.
@@ -104,7 +104,7 @@ u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data)
             hal_MtxSetRotY(&sails->data->local, g_WindmillAngle[m->wheel]);
         }
         break;
-    case 5: {
+    case MSG_HIT: {
         const DamageMsg* damage = data;
         LevelWindmill_HitBurst(obj, damage->hit);
         m->actor->value -= damage->damage;

@@ -36,26 +36,26 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiMountedGun* g = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         switch (((const LevelActor*)data)->type) {
-        case 0x1e: Actor_LoadCraftModel("MtLaser"); break;
-        case 0x1f: Actor_LoadCraftModel("MtLaserW"); break;
-        case 0x20: Actor_LoadCraftModel("MtLaserS"); break;
-        case 0x21: Actor_LoadCraftModel("MtMissl"); break;
-        case 0x22: Actor_LoadCraftModel("MtMisslW"); break;
-        case 0x2b: Actor_LoadCraftModel("quadlsr01"); break;
+        case ACTORTYPE_GUN_1E: Actor_LoadCraftModel("MtLaser"); break;
+        case ACTORTYPE_GUN_1F: Actor_LoadCraftModel("MtLaserW"); break;
+        case ACTORTYPE_GUN_20: Actor_LoadCraftModel("MtLaserS"); break;
+        case ACTORTYPE_GUN_21: Actor_LoadCraftModel("MtMissl"); break;
+        case ACTORTYPE_GUN_22: Actor_LoadCraftModel("MtMisslW"); break;
+        case ACTORTYPE_GUN_2B: Actor_LoadCraftModel("quadlsr01"); break;
         }
         break;
-    case 1: {
+    case MSG_CREATE: {
         const AiGunActor* actor = data;
         g->actor = actor;
         switch (actor->head.type) {
-        case 0x1e: g->kind = AIGUN_LASER; g->fixed = 0; obj->inst = Model_CreateInst("mtlaser", NULL); break;
-        case 0x1f: g->kind = AIGUN_LASER_W; g->fixed = 0; obj->inst = Model_CreateInst("mtlaserw", NULL); break;
-        case 0x20: g->kind = AIGUN_LASER; g->fixed = 0; obj->inst = Model_CreateInst("mtlasers", NULL); break;
-        case 0x21: g->kind = AIGUN_MISSILE; g->fixed = 1; obj->inst = Model_CreateInst("mtmissl", NULL); break;
-        case 0x22: g->kind = AIGUN_MISSILE_W; g->fixed = 1; obj->inst = Model_CreateInst("mtmisslw", NULL); break;
-        case 0x2b: g->kind = AIGUN_QUAD; g->fixed = 0; obj->inst = Model_CreateInst("quadlsr01", NULL); break;
+        case ACTORTYPE_GUN_1E: g->kind = AIGUN_LASER; g->fixed = 0; obj->inst = Model_CreateInst("mtlaser", NULL); break;
+        case ACTORTYPE_GUN_1F: g->kind = AIGUN_LASER_W; g->fixed = 0; obj->inst = Model_CreateInst("mtlaserw", NULL); break;
+        case ACTORTYPE_GUN_20: g->kind = AIGUN_LASER; g->fixed = 0; obj->inst = Model_CreateInst("mtlasers", NULL); break;
+        case ACTORTYPE_GUN_21: g->kind = AIGUN_MISSILE; g->fixed = 1; obj->inst = Model_CreateInst("mtmissl", NULL); break;
+        case ACTORTYPE_GUN_22: g->kind = AIGUN_MISSILE_W; g->fixed = 1; obj->inst = Model_CreateInst("mtmisslw", NULL); break;
+        case ACTORTYPE_GUN_2B: g->kind = AIGUN_QUAD; g->fixed = 0; obj->inst = Model_CreateInst("quadlsr01", NULL); break;
         default: obj->inst = NULL; break;
         }
         ModelInst* inst = obj->inst;
@@ -89,23 +89,23 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Create(&g->ai, obj, data, 0, AiGunMount_Init, NULL);
         Ai_UpdateRoom(g->ai);
         if (g_StartLevel == 0xa)
-            g->ai->flags &= ~(u32)AIF_UNK_20;
+            g->ai->flags &= ~(u32)AIF_ENEMY_SHOTS;
         ModelInst* placed = obj->inst;
         Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, g->scale);
         Unk_4E62F0_Query(obj->inst, g->colour, obj->frame, g->ai->actor);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (g->emitterOn)
             sndRemoveEmitter(&g->em);
         AiSys_Remove(&g->ai);
         Model_FreeInst(obj->inst);
         break;
-    case 3:
+    case MSG_UPDATE:
         if (!AiGunMount_Update(g, obj, data) || !Ai_CheckDespawn(g->ai))
             Obj_Delete(obj->id);
         break;
-    case 4:
+    case MSG_4:
         if (Model_Draw(data, obj->inst, NULL, g->radius, 3)) {
             Model_UpdateLights(obj->inst, 0);
             if (!g->fixed && g->kind != AIGUN_QUAD) {
@@ -114,15 +114,15 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
             }
         }
         break;
-    case 5: {
+    case MSG_HIT: {
         const DamageMsg* hit = data;
-        if (g->state != 3) {
+        if (g->state != GUN_DYING) {
             AiGunMount_DamageEffect(hit);
             if (Ai_Damage(g->ai, data)) {
                 AiGunMount_Smoke(obj, g);
                 s32 r = (s16)Random_Next() % 3;
                 g->step = 0.0f;
-                g->state = 3;
+                g->state = GUN_DYING;
                 g->blasts = (u8)(r + 4);
                 if (g->emitterOn) {
                     g->emitterOn = 0;
@@ -133,7 +133,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
                         List_Remove(obj->groups[obj->numGroups - 1], obj);
                     List_Insert(g_FadingList, obj);
                     Obj_SetFlag40(obj);
-                    g->ai->flags |= AIF_UNK_2;
+                    g->ai->flags |= AIF_RESPAWN;
                 }
             }
         }
@@ -176,7 +176,7 @@ void __fastcall AiGunMount_Init(GameObj* obj, void* unused, void* param)
     g->emitterOn = 0;
     AiRec* ai = obj->unk_10;
     if (Ai_GetHealth(ai) <= 0) {
-        g->state = 4;
+        g->state = GUN_WRECK;
         Model_ShowShadow(obj->inst);
         List_Insert(g_FadingList, obj);
         Obj_SetFlag40(obj);
@@ -184,7 +184,7 @@ void __fastcall AiGunMount_Init(GameObj* obj, void* unused, void* param)
     }
     Ai_InitFromActor(ai, AiGunMount_Fire, 0, 350.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
-    g->state = 1;
+    g->state = GUN_LOOKING;
     g->barrel = 0;
 }
 RE_HOOK(0x00468C90, AiGunMount_Init);
@@ -209,7 +209,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
         msg.unk_14 = -1.0f;
         msg.unk_18 = 2;
         if (shot != 0xffff)
-            msg_SendToList(shot, 8, &msg);
+            msg_SendToList(shot, MSG_MODIFY_SHOT, &msg);
         Sfx_PlayAt(&obj->frame->pos, g_GunFireSound[g->kind]);
         return 0;
     }
@@ -230,12 +230,12 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
         return 0;
     HalVec3 size = { 0.5f, 0.5f, 40.0f };
     if (g->kind != AIGUN_QUAD) {
-        Ai_FireWeapon(g->ai, ((g->ai->flags & 0x20) | 0x40) >> 5, &muzzle, &size, 1, 350.0f);
+        Ai_FireWeapon(g->ai, ((g->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, &muzzle, &size, 1, 350.0f);
         g->recoil = 1.0f;
         Sfx_PlayAt(&obj->frame->pos, g_GunFireSound[g->kind]);
         return 0;
     }
-    u32 shot = Ai_FireWeapon(g->ai, ((g->ai->flags & 0x20) | 0x80) >> 5, &muzzle, &size, 1, 420.000030518f);
+    u32 shot = Ai_FireWeapon(g->ai, ((g->ai->flags & AIF_ENEMY_SHOTS) | 0x80) >> 5, &muzzle, &size, 1, 420.000030518f);
     // Quirk: the words the gun does not set go out as the stack had them; here they are 0.
     GunShotMsg msg;
     memset(&msg, 0, sizeof msg);
@@ -245,7 +245,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
     msg.unk_10 = actor->shotTurn;
     if (!(msg.unk_10 > 0.1f))
         msg.unk_10 = 0.1f;
-    msg_SendToList(shot, 8, &msg);
+    msg_SendToList(shot, MSG_MODIFY_SHOT, &msg);
     return 0;
 }
 RE_HOOK(0x00468DC0, AiGunMount_Fire);
@@ -254,11 +254,11 @@ RE_HOOK(0x00468DC0, AiGunMount_Fire);
 u8 __fastcall AiGunMount_Update(AiMountedGun* g, GameObj* obj, const FxUpdate* u)
 {
     switch (g->state) {
-    case 1:
+    case GUN_LOOKING:
         AiGunMount_Look(g, 10.0f);
         AiGunMount_TurnSound(g, u);
         break;
-    case 2: {
+    case GUN_ALIVE: {
         if (g->recoil > 0.0f) {
             long double left = (long double)g->recoil - ((long double)u->seconds + u->seconds);
             g->recoil = (f32)left;
@@ -287,7 +287,7 @@ u8 __fastcall AiGunMount_Update(AiMountedGun* g, GameObj* obj, const FxUpdate* u
         AiGunMount_TurnSound(g, u);
         break;
     }
-    case 3: {
+    case GUN_DYING: {
         long double left = (long double)g->step - u->seconds;
         g->step = (f32)left;
         if (!(left < 0.0f))
@@ -315,7 +315,7 @@ u8 __fastcall AiGunMount_Update(AiMountedGun* g, GameObj* obj, const FxUpdate* u
         if (g->kind == AIGUN_QUAD)
             return 0;
         Sfx_PlayAt(&obj->frame->pos, g_GunDeathSound[g->kind]);
-        g->state = 4;
+        g->state = GUN_WRECK;
         List_Remove(g_HitList[0], obj);
         const ModelInst* inst = obj->inst;
         u32 room = inst != NULL ? inst->unk_0e : 0xffff;
@@ -333,7 +333,7 @@ RE_HOOK(0x00469110, AiGunMount_Update);
 void __thiscall AiGunMount_Look(AiMountedGun* g, f32 dt)
 {
     Ai_SelectTarget(g->ai, 5, 0, dt);
-    g->state = 2;
+    g->state = GUN_ALIVE;
 }
 RE_HOOK(0x00469560, AiGunMount_Look);
 

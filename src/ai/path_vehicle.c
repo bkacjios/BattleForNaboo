@@ -34,10 +34,10 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiPathVehicle* v = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         Actor_LoadCraftModel(PathVehicle_Name(((const AiPathVehicleActor*)data)->kind));
         return 0;
-    case 1: {
+    case MSG_CREATE: {
         AiPathVehicleActor* actor = data;
         long double d = Sfx_GetDistanceUnit() * 50.0f;
         v->nearDist2 = (f32)(d * d);
@@ -69,10 +69,10 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Create(&v->ai, obj, &actor->head, 0, AiPathVehicle_Init, NULL);
         switch (actor->kind) {
         case PATHVEHICLE_BSTAP: case PATHVEHICLE_TFWC: case PATHVEHICLE_AAT: case PATHVEHICLE_SINF2:
-            v->ai->flags |= AIF_UNK_20;
+            v->ai->flags |= AIF_ENEMY_SHOTS;
             break;
         default:
-            v->ai->flags &= ~(u32)AIF_UNK_20;
+            v->ai->flags &= ~(u32)AIF_ENEMY_SHOTS;
             break;
         }
         v->moving = AiMove_StartFromActor(v->ai, &actor->head) != 0;
@@ -106,7 +106,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         AiCallout_Init(&v->callout, (s32)actor->kind);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         AiPathVehicle_Nop();
         AiLoopSlots_Stop(&g_VehicleLoops, v->loopSlot);
         AiCallout_Release(&v->callout);
@@ -117,7 +117,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Remove(&v->ai);
         Model_FreeInst(obj->inst);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         const FxUpdate* u = data;
         AiMove_Update(v->ai, u->seconds);
         if (AiPathVehicle_Update(v, u) && Ai_CheckDespawn(v->ai))
@@ -126,7 +126,7 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4: {
+    case MSG_4: {
         u8 drawn;
         if (v->frameDist > 0.0f) {
             drawn = Model_DrawFrame(data, obj->inst, obj->frame, v->scale,
@@ -161,14 +161,14 @@ u32 __fastcall AiPathVehicle_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 5: {
+    case MSG_HIT: {
         if (g_LevelHasRooms && ((const ModelInst*)obj->inst)->unk_0e == 0xffff)
             break;
         AiPathVehicle_DamageEffect(data);
-        if (v->state != 1)
+        if (v->state != PATHV_ALIVE)
             break;
         if (Ai_Damage(v->ai, data)) {
-            v->state = 2;
+            v->state = PATHV_GOES_DOWN;
             v->wreckTime = 5.0f;
             AiMove_Stop(v->ai);
             Sfx_PlayAt(&v->ai->body.frame.pos, 0x85);
@@ -324,10 +324,10 @@ void __fastcall AiPathVehicle_Init(GameObj* obj, void* unused, void* param)
     (void)unused;
     (void)param;
     AiPathVehicle* v = obj->mem;
-    ((AiRec*)obj->unk_10)->flags |= AIF_UNK_10;
+    ((AiRec*)obj->unk_10)->flags |= AIF_DODGES;
     Ai_InitFromActor(obj->unk_10, AiPathVehicle_Fire, 0, 400.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
-    v->state = 1;
+    v->state = PATHV_ALIVE;
 }
 RE_HOOK(0x0046E5C0, AiPathVehicle_Init);
 
@@ -378,7 +378,7 @@ u32 __fastcall AiPathVehicle_Fire(GameObj* obj, s32 burst)
     Ai_Wobble(v->ai, &muzzle.frame, 0);
     f32 clear;
     if (Ai_CheckLineOfFire(v->ai, &muzzle.frame, 0, &clear)) {
-        Ai_FireWeapon(v->ai, ((v->ai->flags & 0x20) | 0x40) >> 5, &muzzle.frame, &size, 1, speed);
+        Ai_FireWeapon(v->ai, ((v->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, &muzzle.frame, &size, 1, speed);
         Sfx_PlayAt(&v->ai->body.frame.pos, g_PathVehicleShot[v->kind]);
     }
     return 0;
@@ -389,9 +389,9 @@ RE_HOOK(0x0046E690, AiPathVehicle_Fire);
 u8 __fastcall AiPathVehicle_Update(AiPathVehicle* v, const FxUpdate* u)
 {
     switch (v->state) {
-    case 2:
+    case PATHV_GOES_DOWN:
         return !AiPathVehicle_GoDown(Obj_Get(v->ai->objId), v, u->seconds);
-    case 1:
+    case PATHV_ALIVE:
         if (g_LevelHasRooms && ((const ModelInst*)Obj_Get(v->ai->objId)->inst)->unk_0e == 0xffff)
             break;
         Ai_SelectTarget(v->ai, 5, 0, u->seconds);

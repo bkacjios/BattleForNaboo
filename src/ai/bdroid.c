@@ -59,7 +59,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiBdroid* b = obj->mem;
     switch (msg) {
-    case 6: {
+    case MSG_LOAD: {
         AiBdroidActor* actor = data;
         if (g_LowMemory) {
             actor->red = 0;
@@ -92,7 +92,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         }
         return 0;
     }
-    case 1: {
+    case MSG_CREATE: {
         AiBdroidActor* actor = data;
         b->actor = actor;
         actor->weapon.coneDeg = 180.0f;
@@ -148,7 +148,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (b->emitterOn)
             sndRemoveEmitter(&b->em);
         if (b->shadow != NULL)
@@ -156,7 +156,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Remove(&b->ai);
         Model_FreeInst(b->inst);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         const FxUpdate* u = data;
         const f32 dt = u->seconds;
         if (!Ai_CheckDespawn(b->ai)) {
@@ -184,7 +184,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         Frame_ToMatrixScaled(&b->inst->nodes[0].node.data->local, &b->ai->body.frame, &scale);
         break;
     }
-    case 4: {
+    case MSG_4: {
         ModelView* view = data;
         if (Model_Draw(view, b->inst, NULL, b->radius, 3)) {
             if (b->state == BDROID_STILL) {
@@ -259,7 +259,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 5: {
+    case MSG_HIT: {
         if (b->state == BDROID_STILL || b->state == BDROID_DEAD)
             break;
         DamageMsg* hit = data;
@@ -269,14 +269,14 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
             AiBdroid_Die(b, obj, hit);
         else
             AiBdroid_SetState(b, BDROID_AIM);
-        AiBdroid_AlarmNear(b, hit->ownerId, hit->kind != 0xe);
-        if (hit->kind == 0xe)
+        AiBdroid_AlarmNear(b, hit->ownerId, hit->kind != DAMAGE_RAM);
+        if (hit->kind == DAMAGE_RAM)
             hit->sound = 0x11;
         if (hit->sourceId != 0xffff)
             Obj_Delete(hit->sourceId);
         break;
     }
-    case 7: {
+    case MSG_NOTE: {
         if (b->state == BDROID_STILL || b->state == BDROID_DEAD)
             break;
         const AiOrderMsg* order = data;
@@ -290,7 +290,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 0x1000: {
+    case MSG_ALARM: {
         if (b->state == BDROID_STILL || b->state == BDROID_DEAD)
             break;
         const BdroidAlarm* alarm = data;
@@ -335,7 +335,7 @@ void __fastcall AiBdroid_AlarmNear(AiBdroid* b, u32 source, u8 struck)
     BdroidAlarm alarm = { source, b->ai->objId, &b->ai->body, 0, struck, { 0 } };
     while (--n >= 0) {
         alarm.index = n;
-        msg_SendToList(near[n], 0x1000, &alarm);
+        msg_SendToList(near[n], MSG_ALARM, &alarm);
     }
 }
 RE_HOOK(0x004640F0, AiBdroid_AlarmNear);
@@ -352,7 +352,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
             b->u.idle.shifting = 0;
             b->u.idle.wait = (f32)((long double)r * 0.00015258789f + 4.0f);
         }
-        AiMove_SetMode(b->ai, 0);
+        AiMove_SetMode(b->ai, AIMOVE_NONE);
         if (!b->figure)
             Anim_Play(&b->anim, SPAN_IDLE, 0, 0.0f, 0.0f, 0.0f);
         b->walking = 0;
@@ -362,7 +362,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
             break;
         b->previous = b->state;
         b->state = BDROID_WALK;
-        AiMove_SetMode(ai, 1);
+        AiMove_SetMode(ai, AIMOVE_PATH);
         Anim_Play(&b->anim, SPAN_WALK, 1, 24.0f, 0.0f, 0.0f);
         b->walking = 1;
         break;
@@ -408,7 +408,7 @@ void __fastcall AiBdroid_SetState(AiBdroid* b, u8 state)
     }
     case BDROID_STILL:
         b->state = BDROID_STILL;
-        AiMove_SetMode(ai, 0);
+        AiMove_SetMode(ai, AIMOVE_NONE);
         break;
     case BDROID_DUCK:
         b->state = BDROID_DUCK;
@@ -464,7 +464,7 @@ static void Bdroid_Aim(AiBdroid* b)
             if (raise)
                 Anim_Play(&b->anim, SPAN_RAISE, 0, 24.0f, 0.0f, 0.0f);
             const HalVec3 size = { 0.15f, 0.15f, 15.0f };
-            Weapon_Fire(((b->ai->flags & 0x20) | 0x40) >> 5, b->ai->objId, &muzzle, &size, 0, 80.0f, 1.0f);
+            Weapon_Fire(((b->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, b->ai->objId, &muzzle, &size, 0, 80.0f, 1.0f);
             Sfx_PlayAt(&muzzle.pos, 0x10);
             b->wait = (f32)((long double)(s16)Random_Next() * 3.0517578e-05f + 0.5f);
         }
@@ -728,7 +728,7 @@ void __fastcall AiBdroid_Die(AiBdroid* b, GameObj* obj, DamageMsg* hit)
     b->u.death.sliding = 0;
     b->u.death.airborne = 0;
     b->u.death.reels = 0;
-    AiMove_SetMode(ai, 0);
+    AiMove_SetMode(ai, AIMOVE_NONE);
     if (b->figure) {
         Bdroid_Explode(b, obj, 0);
         return;

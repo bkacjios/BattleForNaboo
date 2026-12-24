@@ -10,6 +10,61 @@ struct LevelActor;
 struct Shadow;
 struct EngineGlow;
 
+// CraftVars.type, the index of the tables by craft; the names of the models.
+enum {
+    CRAFT_NONE = 0,
+    CRAFT_STAP = 1,             // "stap"
+    CRAFT_GIAN = 2,             // "gian"
+    CRAFT_FLASH = 3,            // "fspdr"
+    CRAFT_NABOO = 4,            // "nstar", the Naboo starfighter
+    CRAFT_GUNBOAT = 5,          // "tfwc"
+    CRAFT_CRUISER = 6,          // "npc", the police cruiser
+    CRAFT_BOMBER = 7,           // "nbmbr"
+    CRAFT_AAT = 8,              // "aat"
+    CRAFT_SWAMP = 9,            // "swspdr"
+    CRAFT_ROYAL = 10,           // "rstar"
+    CRAFT_INFILTRATOR = 11,     // "sinf", the Sith infiltrator
+};
+
+// CraftVars.unk_120: what the craft can do, set by its tuning, and what happens to it.
+enum {
+    CRAFTST_BASE          = 0x200033,   // of every craft; the bits 0x1, 0x2 and 0x200000 are not tested by the craft's code
+    CRAFTST_FLIES         = 0x4,
+    CRAFTST_GROUND        = 0x8,        // a hover craft: follows the ground
+    CRAFTST_AUTO_PITCH    = 0x10,       // levels its nose when the stick is let go
+    CRAFTST_AUTO_ROLL     = 0x20,       // rolls back when the stick is let go
+    CRAFTST_RECHARGES     = 0x40,       // the shield
+    CRAFTST_RELOADS       = 0x80,       // the secondary weapon
+    CRAFTST_WATER         = 0x100,      // goes on water as well
+    CRAFTST_PARTS_CENTRE  = 0x200,      // the banking parts go back
+    CRAFTST_SLIDES        = 0x800,      // keeps drifting in a turn
+    CRAFTST_UNK_1000      = 0x1000,     // copied into ControlParams
+    CRAFTST_LEVEL_GUNS    = 0x2000,     // the guns do not follow the bank
+    CRAFTST_KNOCKED       = 0x4000,     // pushed by a collision
+    CRAFTST_FREE_PITCH    = 0x8000,     // the pitch is not limited near the ground
+    CRAFTST_OUT_OF_BOUNDS = 0x10000,    // being turned back
+    CRAFTST_TOUCHING      = 0x40000,    // something, in this frame
+    CRAFTST_EXPLODED      = 0x80000,
+    CRAFTST_DYING         = 0x100000,
+    CRAFTST_HELD_BY_ZONE  = 0x400000,   // a zone of the level steers it
+    CRAFTST_IN_HANGAR     = 0x800000,
+    CRAFTST_CHANGES_CRAFT = 0x1000000,  // comes back as the craft chosen in the hangar
+    CRAFTST_LEAVES_HANGAR = 0x2000000,
+    CRAFTST_FALLING       = 0x4000000,  // a hover craft over an edge
+    CRAFTST_RIGHTING      = 0x8000000,  // levelling after lying on its side
+    CRAFTST_NO_TURN_BACK  = 0x10000000, // not steered at the border
+    CRAFTST_ON_WATER      = 0x20000000,
+    CRAFTST_UNDER_BRIDGE  = 0x40000000,
+};
+
+// CraftObj.death.
+enum {
+    CRAFTDEATH_EXPLODES = 0,    // at once
+    CRAFTDEATH_FALLS    = 1,    // and explodes on the ground
+    CRAFTDEATH_SCENERY  = 2,    // flew against it
+    CRAFTDEATH_GROUND   = 3
+};
+
 // A push after a collision, over some time.
 typedef struct CraftKnock {
     HalVec3 push;               /* +0x00 */
@@ -84,7 +139,7 @@ typedef struct CraftObj {
     f32 grip;                   /* +0x380 0..1, for one frame */
     f32 turnBackTime;           /* +0x384 */
     HalVec3 insidePos;          /* +0x388 the last place inside the level */
-    u8 death;                   /* +0x394 its kind */
+    u8 death;                   /* +0x394 CRAFTDEATH_ */
     u8 unk_395[3];
     f32 recoilTime;             /* +0x398 */
     f32 recoil;                 /* +0x39c how far the guns slide */
@@ -162,11 +217,11 @@ typedef struct CraftVars {
     f32 unk_104;
     f32 unk_108;
     f32 unk_10C;                /* +0x10c seconds a dead craft still has */
-    s32 unk_110;                /* the secondary weapon */
+    s32 unk_110;                /* SECONDARY_ */
     s32 unk_114;
-    s32 type;                   /* +0x118 */
+    s32 type;                   /* +0x118 CRAFT_ */
     void (__fastcall* tune)(struct CraftVars* cv); /* +0x11c a CraftTuning_ function */
-    u32 unk_120;                /* +0x120 */
+    u32 unk_120;                /* +0x120 CRAFTST_ */
 } CraftVars;                    /* 0x124 */
 RE_LAYOUT32(CraftVars, 0x124);
 RE_CHECK_LAYOUT32(offsetof(CraftVars, unk_120) == 0x120, "CraftVars");

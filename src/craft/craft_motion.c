@@ -245,7 +245,7 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
 {
     CraftObj* v = c->obj;
     if (c->numMounts == 1) {
-        if (g_LevelHasRooms && (c->unk_120 & 8)) {
+        if (g_LevelHasRooms && (c->unk_120 & CRAFTST_GROUND)) {
             if (World_SweepRoomsSkip(v->inst->unk_0e, v->id, from, step,
                                      c->mountWeight[0], hit, mask))
                 return 1;

@@ -28,7 +28,7 @@ static inline CraftVars* Players_Record(Players* p, u32 n)
 
 void __fastcall Craft_Clear_48DE60(CraftVars* c)
 {
-    c->type = 0;
+    c->type = CRAFT_NONE;
     c->tune = NULL;
     c->unk_120 = 0;
 }
@@ -50,7 +50,7 @@ RE_HOOK(0x00492DC0, Players_IsNear);
 
 void __thiscall Players_ClearFlags_493A70(Players* p, u32 n)
 {
-    Players_Record(p, n)->unk_120 &= 0xfe7fffff;
+    Players_Record(p, n)->unk_120 &= ~(CRAFTST_IN_HANGAR | CRAFTST_CHANGES_CRAFT);
 }
 RE_HOOK(0x00493A70, Players_ClearFlags_493A70);
 
@@ -67,7 +67,7 @@ RE_HOOK(0x004977E0, Craft_Nothing_4977E0);
 // One of four voice lines, unless the record says 11.
 void __thiscall Players_SayRandom_48C1E0(Players* p, u32 n)
 {
-    if (Players_Record(p, n)->type == 0xb)
+    if (Players_Record(p, n)->type == CRAFT_INFILTRATOR)
         return;
     s32 r = (s16)Random_Next() % 4;
     if (r > 3)

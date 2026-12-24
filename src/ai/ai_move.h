@@ -67,8 +67,17 @@ typedef struct AiDodgeBlock {
     f32 jinkTime;               /* +0x0c */
 } AiDodgeBlock;
 
-// A level actor run when an object reaches its path event: type 0x11 flag, counter and script, 0x12 speed,
-// 0x13 orientation.
+// AiPathState.rotFlags.
+enum {
+    PATHROT_ACTIVE      = 0x1,
+    PATHROT_BY_DISTANCE = 0x2,      // not by time
+    PATHROT_FROM_PATH   = 0x10,     // the turn starts at the path's orientation
+    PATHROT_TO_PATH     = 0x20,     // the turn ends at it
+    PATHROT_HOLD        = 0x40      // the turn is over, its orientation stays
+};
+
+// A level actor run when an object reaches its path event. Its types:
+enum { PATHEVENT_FLAGS = 0x11 /* flag, counter and script */, PATHEVENT_SPEED = 0x12, PATHEVENT_TURN = 0x13 };
 typedef union AiEventArg {
     u32 u;
     f32 f;

@@ -28,13 +28,13 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
 {
     LevelScenery* s = obj->mem;
     switch (msg) {
-    case 6: {
+    case MSG_LOAD: {
         char name[0x10];
         crt_sprintf(name, "cg%s", Actor_Model(data));
         Actor_LoadCraftModel(name);
         return 0;
     }
-    case 1: {
+    case MSG_CREATE: {
         LevelActor* actor = data;
         s->actor = actor;
         ModelDef* def = Model_FindSimple(Actor_Model(actor));
@@ -74,17 +74,17 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (!g_InCutscene)
             CollideMesh_Remove(obj->id);
         Model_FreeInst(obj->inst);
         if (!(s->actor->flags & 0xc00))
             Spawn_AddToGrid(s->actor);
         break;
-    case 4:
+    case MSG_4:
         Model_Draw(data, obj->inst, &s->centre, s->radius, 3);
         break;
-    case 5:
+    case MSG_HIT:
         if (((const DamageMsg*)data)->kind != 0xffff)
             Sfx_DamageEffect(data, 0);
         break;
@@ -98,7 +98,7 @@ u32 __fastcall CoreFire_Handler(GameObj* obj, u16 msg, void* data)
 {
     CoreFire* f = obj->mem;
     switch (msg) {
-    case 1: {
+    case MSG_CREATE: {
         const CoreFireParams* params = data;
         f->part = params->part;
         f->actor = params->actor;
@@ -106,7 +106,7 @@ u32 __fastcall CoreFire_Handler(GameObj* obj, u16 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         u16 index = f->part;
         const CorePart* part = &g_CoreParts[index];
         if (part->done) {
@@ -279,10 +279,10 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
     StaticActor* st = &g_StaticTable[index];
     LevelActor* actor = g_StaticActors[index];      // condition.flagRef: the wreck stays solid
     switch ((u16)msg) {
-    case 6:
+    case STATICMSG_LOAD:
         Actor_LoadCraftModel(Actor_Model(data));
         break;
-    case 1: {
+    case STATICMSG_CREATE: {
         st->flags |= 0x10;
         if (actor->flags & 0x2000) {
             st->flags &= 0xf0;
@@ -306,7 +306,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
         }
         return 1;
     }
-    case 4: {
+    case STATICMSG_DRAW: {
         StaticSlot* slot = StaticActor_GetSlot(index);
         long double left = (long double)slot->timer - ((const DrawMsg*)data)->dt;
         slot->timer = (f32)left;
@@ -321,7 +321,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
         }
         return 1;
     }
-    case 5: {
+    case STATICMSG_DAMAGE: {
         u32 part = 0;
         u8 isPart = 0;
         if (g_CoreParts[0].actor == (u16)index) {

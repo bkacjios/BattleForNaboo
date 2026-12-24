@@ -41,7 +41,7 @@ RE_HOOK(0x00441820, Ai_ClearScripts);
 // Returns the new count.
 s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32 count)
 {
-    if (actor->type != 0x1a) {
+    if (actor->type != ACTORTYPE_GROUP) {
         out[count] = actor;
         return count + 1;
     }
@@ -50,7 +50,7 @@ s32 __fastcall Ai_CollectGroup(LevelActor** out, s32 max, LevelActor* actor, s32
         if (ids[i] == 0)
             continue;
         LevelActor* a = g_Level->byId[ids[i] - 1];
-        if (a->type == 0x1a) {
+        if (a->type == ACTORTYPE_GROUP) {
             if (++g_AiGroupDepth < 5)
                 count = Ai_CollectGroup(out, max, a, count);
             g_AiGroupDepth--;
@@ -103,11 +103,11 @@ u8 __fastcall Ai_Damage(AiRec* ai, const DamageMsg* msg)
 {
     if (Ai_SubHealth(ai, msg->damage) <= 0) {
         Ai_Destroyed(ai);
-        if (msg->ownerId == g_PlayerObjIds[0] && Ai_GetMode(ai) == 1)
+        if (msg->ownerId == g_PlayerObjIds[0] && Ai_GetMode(ai) == SIDE_ENEMY)
             *(u16*)&g_PlayerShots[2] += 1;
         return 1;
     }
-    if ((ai->flags & AIF_UNK_10) && ai->alert != 0 && ai->moveMode == 1) {
+    if ((ai->flags & AIF_DODGES) && ai->alert != 0 && ai->moveMode == AIMOVE_PATH) {
         AiMove_Hit(ai, msg);
         return 0;
     }
@@ -342,30 +342,30 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             idleOnly = 1;
             // fall through
         case 2:
-            lists[0] = ai->mode == 1 ? 6 : 3;
+            lists[0] = ai->mode == SIDE_ENEMY ? 6 : 3;
             break;
         case 9:
             noPlayerRoll = 1;
             idleOnly = 1;
             // fall through
         case 3:
-            lists[0] = ai->mode == 1 ? 4 : 1;
+            lists[0] = ai->mode == SIDE_ENEMY ? 4 : 1;
             break;
         case 10:
             noPlayerRoll = 1;
             idleOnly = 1;
             // fall through
         case 4:
-            lists[0] = ai->mode == 1 ? 5 : 2;
+            lists[0] = ai->mode == SIDE_ENEMY ? 5 : 2;
             break;
         case 6:
-            lists[0] = ai->mode != 1 ? 16 : 15;
+            lists[0] = ai->mode != SIDE_ENEMY ? 16 : 15;
             break;
         case 5:
-            if (ai->mode == 1) {
+            if (ai->mode == SIDE_ENEMY) {
                 lists[0] = 15; lists[1] = 4; lists[2] = 6; lists[3] = 5;
                 count = 4;
-            } else if (ai->mode == 0) {
+            } else if (ai->mode == SIDE_FRIEND) {
                 lists[0] = 16; lists[1] = 1; lists[2] = 3; lists[3] = 2;
                 count = 4;
             } else {
@@ -389,7 +389,7 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
             for (s32 i = 0; i < count; i++) {
                 u32 it;
                 for (ObjId id = List_First(g_ObjLists[lists[i]], &it); id != NODE_NIL; id = List_Next(&it)) {
-                    if (idleOnly && Obj_GetAiMode(id) != 0)
+                    if (idleOnly && Obj_GetAiMode(id) != SIDE_FRIEND)
                         continue;
                     if (Obj_Get(id)->flags & 0x40)
                         continue;
@@ -409,7 +409,7 @@ u8 __fastcall Ai_SelectTarget(AiRec* ai, s32 cls, s32 cls2, f32 dt)
         cls2 = 0;
     }
 
-    if (!noPlayerRoll && ai->mode == 1) {
+    if (!noPlayerRoll && ai->mode == SIDE_ENEMY) {
         bool roll = best == NODE_NIL;
         if (!roll)
             roll = (s16)Random_Next() % 100 < g_AiPlayerPickChance[g_AiSkill];
@@ -983,11 +983,11 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, uintptr_t which
         if (q.ids[i] == ai->objId)
             continue;
         s32 mode = Obj_GetAiMode(q.ids[i]);
-        if (ai->mode != 1)
-            return mode == 1;
+        if (ai->mode != SIDE_ENEMY)
+            return mode == SIDE_ENEMY;
         if (!ai->target.idleOnly)
-            return mode != 1;
-        return mode == 0;
+            return mode != SIDE_ENEMY;
+        return mode == SIDE_FRIEND;
     }
     return 1;
 }

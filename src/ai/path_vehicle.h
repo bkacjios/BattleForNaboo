@@ -26,6 +26,9 @@ typedef struct AiPathVehicleActor {
 } AiPathVehicleActor;
 RE_LAYOUT(AiPathVehicleActor, 0xe8);
 
+// AiPathVehicle.state.
+enum { PATHV_ALIVE = 1, PATHV_GOES_DOWN = 2 };
+
 // The object's variables (obj->mem).
 typedef struct AiPathVehicle {
     const LevelActor* actor;    // +00
@@ -33,7 +36,7 @@ typedef struct AiPathVehicle {
     SND_EMITTER em;             // +08 engine
     u8 emitterOn;               // +50
     u8 unk_51;
-    u8 state;                   // +52 1 alive, 2 going down
+    u8 state;                   // +52 PATHV_
     u8 barrel;                  // +53 its low bit the locator group of the next shot
     u32 kind;                   // +54 PATHVEHICLE_
     u8 moving;                  // +58 it has a movement

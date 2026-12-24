@@ -52,6 +52,20 @@ typedef struct AiMachineSphere {
 } AiMachineSphere;
 RE_LAYOUT(AiMachineSphere, 0x94);
 
+// AiMachine.state: alive, or the way it goes.
+enum {
+    MACHINE_ALIVE = 1,
+    MACHINE_SINKS = 2,          // then blows up
+    MACHINE_SPINS_DOWN = 3,
+    MACHINE_STANDS = 4,         // only its effects run
+    MACHINE_SOLID = 5,          // the same; hits are heard and counted
+    MACHINE_BURSTS = 6,         // along its hull
+    MACHINE_EXPLODES = 7,       // one blast
+    MACHINE_BLASTS = 8,         // the satellite's chain of them
+    MACHINE_FALLS_IN_WATER = 9,
+    MACHINE_TUMBLES = 10
+};
+
 // The object's variables (obj->mem), from gsys_malloc.
 typedef struct AiMachine {
     LevelActor* actor;          // +00
@@ -59,7 +73,7 @@ typedef struct AiMachine {
     SND_EMITTER em;             // +08
     u8 emitterOn;               // +50
     u8 unk_51;
-    u8 state;                   // +52 1 alive, above: the ways it goes
+    u8 state;                   // +52 MACHINE_
     u8 animated;                // +53 actor type 0x1b
     u8 moving;                  // +54
     u8 structure;               // +55

@@ -59,9 +59,9 @@ u8 __fastcall StaticActor_TakeSlot(u32 index)
     inst->unk_0e = g_StaticTable[index].room;
     Model_SetColor(inst, a->colour);
     StaticActor_Matrix(g_StaticTable[index].model, a, &inst->nodes[0].node.data->local);
-    if (a->type == 0x08)
+    if (a->type == ACTORTYPE_STATIC)
         StaticActor_Handler08(index, STATICMSG_CREATE, a);
-    else if (a->type == 0x2a)
+    else if (a->type == ACTORTYPE_CORE_PART)
         StaticActor_Handler2A(index, STATICMSG_CREATE, a);
     ModelGlow_Alloc(inst);
     return 1;
@@ -176,9 +176,9 @@ void __cdecl StaticActors_InitTable(void)
         // Types 6 and 7 are not solid, a 7 only while it has no condition.
         if (a->type != 6 && (a->type != 7 || a->condition.mode != 0))
             s->flags |= STATICF_SOLID;
-        if (a->type == 0x08)
+        if (a->type == ACTORTYPE_STATIC)
             StaticActor_Handler08(i, STATICMSG_CREATE, a);
-        else if (a->type == 0x2a)
+        else if (a->type == ACTORTYPE_CORE_PART)
             StaticActor_Handler2A(i, STATICMSG_CREATE, a);
     }
 
@@ -258,9 +258,9 @@ static inline void DrawSlot(ModelView* views, StaticSlot* slot, u32 mask)
 
 static inline void DrawUpdate(ModelView* views, u32 index, const LevelActor* a)
 {
-    if (a->type == 0x08)
+    if (a->type == ACTORTYPE_STATIC)
         StaticActor_Handler08(index, STATICMSG_DRAW, views);
-    else if (a->type == 0x2a)
+    else if (a->type == ACTORTYPE_CORE_PART)
         StaticActor_Handler2A(index, STATICMSG_DRAW, views);
 }
 
@@ -465,9 +465,9 @@ void __fastcall StaticActor_Damage(u32 id, DamageMsg* msg)
         return;
     }
     const LevelActor* a = g_StaticActors[index];
-    if (a->type == 0x08)
+    if (a->type == ACTORTYPE_STATIC)
         StaticActor_Handler08(index, STATICMSG_DAMAGE, msg);
-    else if (a->type == 0x2a)
+    else if (a->type == ACTORTYPE_CORE_PART)
         StaticActor_Handler2A(index, STATICMSG_DAMAGE, msg);
 }
 RE_HOOK(0x0045A270, StaticActor_Damage);

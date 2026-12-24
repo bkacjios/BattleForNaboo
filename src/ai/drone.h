@@ -26,10 +26,13 @@ typedef struct AiDroneActor {
     AiPathBlock path;           // +d0
 } AiDroneActor;
 RE_LAYOUT(AiDroneActor, 0xf8);
+// AiDrone.state.
+enum { DRONE_LOOKING = 1, DRONE_ALIVE = 2, DRONE_FALLING = 3, DRONE_BLOWN_UP = 4 };
+
 typedef struct AiDrone {
     const AiDroneActor* actor;  // +00
     AiRec* ai;                  // +04
-    u8 state;                   // +08 1 looking, 2 alive, 3 falling, 4 blown up
+    u8 state;                   // +08 DRONE_
     u8 kind;                    // +09
     u8 unk_0a[2];
     f32 radius;                 // +0c

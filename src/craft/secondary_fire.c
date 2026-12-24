@@ -182,7 +182,7 @@ RE_HOOK(0x004E29F0, Secondary_ArcLong);
 
 static void Lob(Secondary* s, const ObjBody* body, u8 type)
 {
-    if (type == 10)
+    if (type == SECONDARY_LOBBED_BOMB)
         s->aimFound = Secondary_ArcLong(&s->aim, body, &body->frame.pos);
     else
         s->aimFound = Secondary_ArcShort(&s->aim, body, &body->frame.pos);
@@ -190,13 +190,13 @@ static void Lob(Secondary* s, const ObjBody* body, u8 type)
 
 static void Wait(Secondary* s)
 {
-    s->state = 3;
+    s->state = SECST_CLOSING;
     s->timer = 0.5f;
 }
 
 static void Restart(Secondary* s)
 {
-    s->state = 1;
+    s->state = SECST_OPENING;
     s->timer = 0.5f;
 }
 
@@ -207,11 +207,11 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
     Secondary* s = &g_Secondaries[unit];
     u8 fired = 0;
     s->unk_005 = (g_Options >> 4) & 1;
-    if ((g_GameConfig->unk_120 & 0x800000) == 0x800000)
+    if ((g_GameConfig->unk_120 & CRAFTST_IN_HANGAR) == CRAFTST_IN_HANGAR)
         s->unk_005 = 0;
     s->ammoShown = (u8)g_GameConfig->obj->ammo;
-    u8 blocked = Ctrl_IsActionPressed(0, 0xD) != 0 || s->ammoShown == 0;
-    if (s->type == 4) {
+    u8 blocked = Ctrl_IsActionPressed(0, ACT_FIRE) != 0 || s->ammoShown == 0;
+    if (s->type == SECONDARY_BOMB) {
         if (Secondary_IsBusy(0))
             Camera_Unk_453D40(0, g_PlayerObjIds[0]);
         else
@@ -220,23 +220,23 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
 
     u8 type = s->type;
     switch (type) {
-    case 1:     // held and charged
+    case SECONDARY_CHARGED:     // held and charged
         switch (s->state) {
-        case 0:
+        case SECST_IDLE:
             if (!fire)
                 break;
             if (s->ammoShown != 0) {
-                s->state = 1;
+                s->state = SECST_OPENING;
                 s->charge = 0.0f;
                 Sfx_AddEmitter(&s->emitter, &body->frame.pos, &body->vel, 0x1D);
                 sndFXPitchBend(sndCheckEmitter(&s->emitter), 0);
                 s->emitterOn = 1;
             } else {
                 Sound_PlayLoopSound(0x40, 0x6B);
-                s->state = 2;
+                s->state = SECST_OPEN;
             }
             break;
-        case 1: {
+        case SECST_OPENING: {
             long double charge = (long double)dt + s->charge;
             s->charge = (f32)charge;
             long double level = charge * 0.33333334f + 0.1f;
@@ -246,7 +246,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (!fire) {
                 sndRemoveEmitter(&s->emitter);
                 s->emitterOn = 0;
-                s->state = 0;
+                s->state = SECST_IDLE;
                 if (s->charge > 0.0f)
                     fired = 1;
             } else if (s->emitterOn) {
@@ -256,50 +256,50 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             }
             break;
         }
-        case 2:
+        case SECST_OPEN:
             if (!fire)
-                s->state = 0;
+                s->state = SECST_IDLE;
             break;
         }
         break;
 
-    case 2:     // fired on the press
-    case 5:
-    case 7:
-    case 9:
-        if (s->state == 0) {
+    case SECONDARY_MISSILE:     // fired on the press
+    case SECONDARY_TORPEDO:
+    case SECONDARY_CLUSTER:
+    case SECONDARY_HOMING_CLUSTER:
+        if (s->state == SECST_IDLE) {
             if (!fire)
                 break;
             if (s->ammoShown != 0)
                 fired = 1;
             else
                 Sound_PlayLoopSound(0x40, 0x6B);
-            s->state = 1;
-        } else if (s->state == 1) {
+            s->state = SECST_OPENING;
+        } else if (s->state == SECST_OPENING) {
             if (!fire)
-                s->state = 0;
+                s->state = SECST_IDLE;
         }
         break;
 
-    case 3:     // locks on a target
-    case 8:
+    case SECONDARY_HOMING_MISSILE:     // locks on a target
+    case SECONDARY_HOMING_TORPEDO:
         switch (s->state) {
-        case 0:
+        case SECST_IDLE:
             if (fire && s->ammoShown != 0 && !blocked) {
-                s->state = 1;
+                s->state = SECST_OPENING;
                 s->level = 0;
                 s->timer = 0.5f;
                 s->armed = 0;
                 s->heldTime = 0.0f;
             } else if (fire) {
                 Sound_PlayLoopSound(0x40, 0x6B);
-                s->state = 4;
+                s->state = SECST_WAIT_RELEASE;
             }
             break;
-        case 1: {
+        case SECST_OPENING: {
             if (blocked) {
                 s->timer = hal_Rounded(0.5f - (long double)s->timer);
-                s->state = 3;
+                s->state = SECST_CLOSING;
                 break;
             }
             f32 held = hal_Rounded((long double)dt + s->heldTime);
@@ -318,7 +318,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                     s->armed = 0;
                     if (!(held < 0.42f)) {
                         s->timer = hal_Rounded(0.5f - (long double)s->timer);
-                        s->state = 3;
+                        s->state = SECST_CLOSING;
                         break;
                     }
                     fired = 1;
@@ -329,17 +329,17 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                     s->armed = 1;
                 }
                 s->timer = hal_Rounded(0.5f - (long double)s->timer);
-                s->state = 3;
+                s->state = SECST_CLOSING;
             } else {
                 s->level = 0xBE;
-                s->state = 2;
+                s->state = SECST_OPEN;
                 s->target = 0xFFFF;
                 s->locked = 0;
                 s->lastTarget = 0xFFFF;
             }
             break;
         }
-        case 2: {
+        case SECST_OPEN: {
             if (blocked) {
                 s->locked = 0;
                 s->target = 0xFFFF;
@@ -402,12 +402,12 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             Wait(s);
             break;
         }
-        case 3: {
+        case SECST_CLOSING: {
             long double t = (long double)s->timer - dt;
             s->timer = (f32)t;
             if (!(t > 0.0f)) {
                 s->level = 0;
-                s->state = 0;
+                s->state = SECST_IDLE;
                 break;
             }
             s->level = (u8)(s32)(t * 380.0f);
@@ -428,30 +428,30 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                 Restart(s);
             break;
         }
-        case 4:
+        case SECST_WAIT_RELEASE:
             if (!fire)
-                s->state = 0;
+                s->state = SECST_IDLE;
             break;
         }
         break;
 
-    case 4:     // lobbed, with the arc shown
-    case 10:
+    case SECONDARY_BOMB:     // lobbed, with the arc shown
+    case SECONDARY_LOBBED_BOMB:
         switch (s->state) {
-        case 0:
+        case SECST_IDLE:
             if (!fire)
                 break;
             if (s->ammoShown == 0 || blocked) {
                 Sound_PlayLoopSound(0x40, 0x6B);
-                s->state = 4;
+                s->state = SECST_WAIT_RELEASE;
             } else if (body->frame.up.y > 0.0f) {
-                s->state = 1;
+                s->state = SECST_OPENING;
                 s->level = 0;
                 s->timer = 0.5f;
                 s->armed = 0;
             }
             break;
-        case 1: {
+        case SECST_OPENING: {
             u8 cancel = blocked;
             if (!cancel) {
                 long double t = (long double)s->timer - dt;
@@ -460,7 +460,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                     s->level = (u8)(0xC8 - (u8)(s32)(t * 400.0f));
                 } else {
                     s->level = 0xC8;
-                    s->state = 2;
+                    s->state = SECST_OPEN;
                 }
                 Lob(s, body, type);
                 if (s->unk_006 == 0) {
@@ -480,11 +480,11 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             }
             if (cancel) {
                 s->timer = hal_Rounded(0.5f - (long double)s->timer);
-                s->state = 3;
+                s->state = SECST_CLOSING;
             }
             break;
         }
-        case 2: {
+        case SECST_OPEN: {
             Lob(s, body, type);
             u8 release = blocked;
             if (!release) {
@@ -506,21 +506,21 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (!release)
                 break;
             // The weapon of level 8 stays up while its craft is barely moving.
-            if (g_GameConfig->type == 8 &&
+            if (g_GameConfig->type == CRAFT_AAT &&
                 g_GameConfig->obj->rawSpeed < 0.1f && s->ammoShown > 1 && !blocked)
                 s->armed = 0;
             else
                 Wait(s);
             break;
         }
-        case 3: {
+        case SECST_CLOSING: {
             long double t = (long double)s->timer - dt;
             s->timer = (f32)t;
             if (t > 0.0f) {
                 s->level = (u8)(s32)(t * 400.0f);
             } else {
                 s->level = 0;
-                s->state = fire ? 4 : 0;
+                s->state = fire ? SECST_WAIT_RELEASE : SECST_IDLE;
             }
             Lob(s, body, type);
             if (blocked || s->ammoShown == 0 || !(body->frame.up.y > 0.0f))
@@ -539,9 +539,9 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             Restart(s);
             break;
         }
-        case 4:
+        case SECST_WAIT_RELEASE:
             if (!fire)
-                s->state = 0;
+                s->state = SECST_IDLE;
             break;
         }
         break;
@@ -576,80 +576,84 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
     if (!g_LevelHasRooms) {
         if (!g_HasGround)
             rate = 1.8666666667;    // the double 0x3feeeeef
-    } else if (g_GameConfig->type == 3) {
+    } else if (g_GameConfig->type == CRAFT_FLASH) {
         rate = 0.5f;
     }
     f32 aim = (f32)rate;
     f32 power = g_LevelPower[g_GameConfig->type];
 
     switch (type) {
-    case 3:
-    case 8:
+    case SECONDARY_HOMING_MISSILE:
+    case SECONDARY_HOMING_TORPEDO:
         if (!s->unk_289) {
-            u32 w = type == 3 ? 9 : 11;
-            f32 damage = hal_Rounded((long double)power * g_Value2(type == 3 ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
+            u32 w = type == SECONDARY_HOMING_MISSILE ? WEAPON_MISSILE : WEAPON_TORPEDO;
+
+                    f32 damage = hal_Rounded((long double)power * g_Value2(type == SECONDARY_HOMING_MISSILE ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * 240.0f);
             id = Weapon_Fire(w, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             MissileTarget msg;
-            msg.kind = 0;
+            msg.kind = WMOD_HOME;
             msg.unk_02 = 0;
             msg.target = target;
             msg.unk_08 = 0;
             msg.unk_0c = 10.0f;
-            msg.turn = hal_Rounded((long double)g_Value2(type == 3 ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
-            msg.unk_14 = g_Turn2(type == 3 ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
+
+                    msg.turn = hal_Rounded((long double)g_Value2(type == SECONDARY_HOMING_MISSILE ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
+
+                    msg.unk_14 = g_Turn2(type == SECONDARY_HOMING_MISSILE ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
             msg.unk_18 = 0;
-            msg_SendToList(id, 8, &msg);
-            Sound_PlayAt(body, type == 3 ? 0x69 : 0x6D);
+            msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
+            Sound_PlayAt(body, type == SECONDARY_HOMING_MISSILE ? 0x69 : 0x6D);
             break;
         }
         s->unk_289 = 0;
         // fall through: a tap fires without a target
-    case 2:
-    case 5:
-    case 10:
-        if (type == 2) {
+    case SECONDARY_MISSILE:
+    case SECONDARY_TORPEDO:
+    case SECONDARY_LOBBED_BOMB:
+        if (type == SECONDARY_MISSILE) {
             f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C20))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C18))[s->upgraded]);
-            id = Weapon_Fire(9, owner, &frame->frame, g_ShotSize, 1, speed, damage);
+            id = Weapon_Fire(WEAPON_MISSILE, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             Sound_PlayAt(body, 0x69);
-        } else if (type == 10) {
+        } else if (type == SECONDARY_LOBBED_BOMB) {
             frame->vel.x = (f32)((long double)frame->frame.fwd.x * 200.0f + body->vel.x);
             frame->vel.y = (f32)((long double)frame->frame.fwd.y * 200.0f + body->vel.y);
             frame->vel.z = (f32)((long double)frame->frame.fwd.z * 200.0f + body->vel.z);
-            id = Weapon_Fire(13, owner, &frame->frame, g_ShotSizeSmall2, 1, 0.0f, g_Value2(RE_ADDR(0x00532C78))[s->upgraded]);
+            id = Weapon_Fire(WEAPON_BOMB_13, owner, &frame->frame, g_ShotSizeSmall2, 1, 0.0f,
+                    g_Value2(RE_ADDR(0x00532C78))[s->upgraded]);
             Sound_PlayAt(body, 0x6D);
         } else {
             f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C30))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C28))[s->upgraded]);
-            id = Weapon_Fire(11, owner, &frame->frame, g_ShotSize, 1, speed, damage);
+            id = Weapon_Fire(WEAPON_TORPEDO, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             Sound_PlayAt(body, 0x6D);
         }
         break;
 
-    case 4:
+    case SECONDARY_BOMB:
         frame->vel.x = (f32)((long double)body->frame.fwd.x * 50.0f + body->vel.x);
         frame->vel.y = (f32)((long double)body->frame.fwd.y * 50.0f + body->vel.y + 2.0f);
         frame->vel.z = (f32)((long double)body->frame.fwd.z * 50.0f + body->vel.z);
-        id = Weapon_Fire(7, owner, &frame->frame, g_ShotSizeSmall, 0, 0.0f,
+        id = Weapon_Fire(WEAPON_BOMB, owner, &frame->frame, g_ShotSizeSmall, 0, 0.0f,
                          (f32)((long double)power * g_Value2(RE_ADDR(0x00532C80))[s->upgraded]));
         Sound_PlayAt(body, 0x5D);
         break;
 
-    case 7:
-    case 9: {
+    case SECONDARY_CLUSTER:
+    case SECONDARY_HOMING_CLUSTER: {
         f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C70))[s->upgraded]);
         f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C68))[s->upgraded]);
-        id = Weapon_Fire(12, owner, &frame->frame, g_ShotSize, 1, speed, damage);
-        if (type == 9) {
+        id = Weapon_Fire(WEAPON_TORPEDO_SPLIT, owner, &frame->frame, g_ShotSize, 1, speed, damage);
+        if (type == SECONDARY_HOMING_CLUSTER) {
             MissileTarget msg = {0};    // Quirk: the original sets the kind only
-            msg_SendToList(id, 8, &msg);
+            msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
         }
         Sound_PlayAt(body, 0x61);
         break;
     }
 
-    case 1: {
+    case SECONDARY_CHARGED: {
         f32 a, b, c, speed;
         if (g_LevelHasRooms) {
             a = 0.5f;
@@ -663,7 +667,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             speed = 300.0f;
         }
         long double k, v;
-        if (g_GameConfig->type == 3) {
+        if (g_GameConfig->type == CRAFT_FLASH) {
             v = 0.5f;
             k = 0.7f;
         } else {

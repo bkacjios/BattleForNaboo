@@ -25,11 +25,11 @@ static inline u32 Handler_Bits(f32 f)
 static inline void Handler_Enlist(GameObj* obj, u32 moving)
 {
     switch (Ai_GetMode(obj->unk_10)) {
-    case 0:
+    case SIDE_FRIEND:
         List_Insert(g_ObjLists[4], obj);
         List_Insert(g_HitList[2], obj);
         break;
-    case 1:
+    case SIDE_ENEMY:
         List_Insert(g_ObjLists[1], obj);
         List_Insert(g_HitList[1], obj);
         break;

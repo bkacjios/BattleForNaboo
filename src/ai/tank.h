@@ -15,12 +15,15 @@ typedef struct AiTankActor {
 } AiTankActor;
 RE_LAYOUT(AiTankActor, 0xd0);
 
+// AiTank.state.
+enum { TANK_LOOKING = 1, TANK_ALIVE = 2, TANK_FALLING = 3, TANK_ON_GROUND = 4 };
+
 typedef struct AiTank {
     const LevelActor* actor;    // +00
     AiRec* ai;                  // +04
     SND_EMITTER em;             // +08
     u8 emitterOn;               // +50
-    u8 state;                   // +51 1 looking, 2 alive, 3 falling, 4 on the ground
+    u8 state;                   // +51 TANK_
     u8 unk_52[2];
     u8 barrel;                  // +54 counts the shots, its low bit the barrel
     u8 unk_55[3];

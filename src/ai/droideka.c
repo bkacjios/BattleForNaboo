@@ -26,7 +26,7 @@
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
 
 enum { ANIM_WHEEL = 0 };
-enum { MSG_DROIDEKA_CALL = 0x1000, ROLL_SOUND = 5 };
+enum { ROLL_SOUND = 5 };
 
 static void Play(AiDroideka* d, u32 span, u8 loop, f32 rate, f32 blend)
 {
@@ -43,10 +43,10 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiDroideka* d = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         Actor_LoadCraftModel(g_DroidekaName);
         break;
-    case 1: {
+    case MSG_CREATE: {
         AiDroidekaActor* actor = data;
         d->actor = actor;
         actor->weapon.coneDeg = 180.0f;
@@ -93,7 +93,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         d->shadow = GroundShadow_Create(1, 0, Handler_Bits(1.0f), Handler_Bits(1.0f), 0);
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (d->emitterOn)
             sndRemoveEmitter(&d->em);
         if (d->shadow != NULL)
@@ -101,7 +101,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         AiSys_Remove(&d->ai);
         Model_FreeInst(d->inst);
         break;
-    case 3: {
+    case MSG_UPDATE: {
         const f32 dt = *(const f32*)data;
         if (!Ai_CheckDespawn(d->ai)) {
             Obj_Delete(obj->id);
@@ -136,7 +136,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 4: {
+    case MSG_4: {
         if (Model_Draw(data, d->inst, NULL, d->radius, 3) && d->state != DROID_GONE) {
             if ((d->anim.flags & 1) && d->anim.span == 2)
                 d->anim.rate = (f32)((long double)d->speed * 24.0f);
@@ -162,7 +162,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 5: {
+    case MSG_HIT: {
         // The message begins with the id of the shot. The shield takes it while it is there.
         if (d->state == DROID_GONE || d->state == DROID_DEAD)
             break;
@@ -190,7 +190,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 7: {
+    case MSG_NOTE: {
         // A level script's order.
         if (d->state == DROID_GONE || d->state == DROID_DEAD)
             break;
@@ -212,7 +212,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case MSG_DROIDEKA_CALL:
+    case MSG_ALARM:
         if (d->state == DROID_GONE || d->state == DROID_DEAD)
             break;
         AiDroideka_SetState(d, DROID_ATTACK);
@@ -238,7 +238,7 @@ void __fastcall AiDroideka_CallOthers(AiDroideka* d, u32 sourceId)
     s32 n = Ai_FindSameNear(near, 16, Obj_Get(d->ai->objId), 10.0f, g_ObjLists[1]);
     for (s32 i = n - 1; i >= 0; i--) {
         msg[1] = (u32)i;
-        msg_SendToList(near[i], MSG_DROIDEKA_CALL, msg);
+        msg_SendToList(near[i], MSG_ALARM, msg);
     }
 }
 RE_HOOK(0x00466D10, AiDroideka_CallOthers);
@@ -255,7 +255,7 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
         d->state = DROID_ROLL;
         d->posed = 0;
         d->wait = (f32)((long double)(s16)Random_Next() * 0.000152587890625f + 4.0f);
-        AiMove_SetMode(d->ai, 0);
+        AiMove_SetMode(d->ai, AIMOVE_NONE);
         if (d->prevState == DROID_WALK) {
             Play(d, 3, 0, 24.0f, 0.0f);
             Sfx_PlayAt(&body->frame.pos, 0x23);
@@ -269,7 +269,7 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
     case DROID_WALK:
         if (old == DROID_CHANGE || old == DROID_LOWER) {
             d->state = DROID_WALK;
-            AiMove_SetMode(d->ai, 1);
+            AiMove_SetMode(d->ai, AIMOVE_PATH);
             Play(d, 2, 1, 24.0f, 0.0f);
             d->moving = 1;
         } else {
@@ -292,7 +292,7 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
             d->turnRest = 0.0f;
             d->turn = (f32)turn;
         }
-        AiMove_SetMode(d->ai, 0);
+        AiMove_SetMode(d->ai, AIMOVE_NONE);
         if (d->prevState == DROID_WALK || d->prevState == DROID_CHANGE) {
             d->turnRate = (f32)(48.0f / (long double)Anim_SpanLength(&d->anim, 3));
             Play(d, 3, 0, 48.0f, 0.0f);
@@ -339,7 +339,7 @@ void __fastcall AiDroideka_SetState(AiDroideka* d, u8 state)
         const f32 radius = sphere[3];
         AiDroideka_Blast(Obj_Get(d->ai->objId), &centre, radius);
         Sfx_PlayAt(&centre, 0x20);
-        d->ai->flags &= ~(u32)AIF_UNK_8;
+        d->ai->flags &= ~(u32)AIF_DESPAWN;
         d->moving = 0;
         break;
     }
@@ -441,7 +441,7 @@ u8 __fastcall AiDroideka_Update(AiDroideka* d, const f32* dt)
             Ai_AimAtTarget(d->ai, &muzzle, -15.0f, d->spread, 0.0f);
             Dsphere_SetValue(d->shield, Handler_Bits(2.0f));
             const HalVec3 size = { 0.15f, 0.15f, 15.0f };
-            Weapon_Fire(((d->ai->flags & 0x20) | 0x40) >> 5, d->ai->objId, &muzzle, &size, 0, 80.0f, 1.0f);
+            Weapon_Fire(((d->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, d->ai->objId, &muzzle, &size, 0, 80.0f, 1.0f);
             d->shots--;
             Sfx_PlayAt(&muzzle.pos, 0x21);
             if (++d->shot >= 4) {

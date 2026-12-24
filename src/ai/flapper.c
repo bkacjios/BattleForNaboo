@@ -41,9 +41,9 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
 {
     AiFlapper* f = obj->mem;
     switch (msg) {
-    case 6:
+    case MSG_LOAD:
         return AiFlapper_Load(data);
-    case 1: {
+    case MSG_CREATE: {
         const AiFlapperActor* actor = data;
         f->actor = actor;
         f->kind = (u8)actor->kind;
@@ -66,17 +66,17 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         }
         break;
     }
-    case 2:
+    case MSG_DESTROY:
         if (f->shadow != NULL)
             gsys_free(f->shadow);
         AiSys_Remove(&f->ai);
         Model_FreeInst(obj->inst);
         break;
-    case 3:
+    case MSG_UPDATE:
         if (!AiFlapper_Update(f, data) || !Ai_CheckDespawn(f->ai))
             Obj_Delete(obj->id);
         break;
-    case 4: {
+    case MSG_4: {
         f32 far = (f32)((long double)f->scale + f->scale);
         if (!Model_DrawFrame(data, obj->inst, obj->frame, f->scale, far, 3))
             break;
@@ -97,8 +97,8 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         inst->nodes[0].draw.objects->source = shown;
         break;
     }
-    case 5: {
-        if (f->state == 4)
+    case MSG_HIT: {
+        if (f->state == FLAPPER_GONE)
             break;
         if (Ai_Damage(f->ai, data)) {
             Obj_Delete(obj->id);
@@ -121,7 +121,7 @@ void __fastcall AiFlapper_Init(GameObj* obj, void* unused, void* param)
     AiFlapper* f = obj->mem;
     Ai_InitFromActor(obj->unk_10, AiFlapper_Fire, 0, 100.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
-    f->state = 1;
+    f->state = FLAPPER_ALIVE;
     f->phase = 0.0f;
     f->rate = 6.0f;
 }
@@ -143,7 +143,7 @@ u32 __fastcall AiFlapper_Fire(GameObj* obj, s32 burst)
     Ai_Wobble(f->ai, &muzzle.frame, 0);
     f32 clear;
     if (Ai_CheckLineOfFire(f->ai, &muzzle.frame, 0, &clear))
-        Ai_FireWeapon(f->ai, ((f->ai->flags & 0x20) | 0x40) >> 5, &muzzle.frame, &g_FlapperSize, 1, 100.0f);
+        Ai_FireWeapon(f->ai, ((f->ai->flags & AIF_ENEMY_SHOTS) | 0x40) >> 5, &muzzle.frame, &g_FlapperSize, 1, 100.0f);
     return 0;
 }
 RE_HOOK(0x0046B510, AiFlapper_Fire);

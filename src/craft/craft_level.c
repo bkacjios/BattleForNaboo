@@ -67,21 +67,21 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
 {
     CraftVars* c = p->craft[n];
     CraftObj* v = c->obj;
-    if ((c->unk_120 & 0x10000) || v->levelTime > 0.0f)
+    if ((c->unk_120 & CRAFTST_OUT_OF_BOUNDS) || v->levelTime > 0.0f)
         return;
 
     u8 level = 0;
     HalVec3 up = v->floorNormal;             // the normal of the ground
     f32 height = hal_Rounded((long double)v->floor - v->body.frame.pos.y);
-    if (!(c->unk_120 & 8) && height > c->unk_FC)
+    if (!(c->unk_120 & CRAFTST_GROUND) && height > c->unk_FC)
         up = (HalVec3){ 0.0f, 1.0f, 0.0f };
     v->floorNormal = up;
 
     u32 flags = c->unk_120;
-    u8 upright = (flags & 0x8000000) != 0;
+    u8 upright = (flags & CRAFTST_RIGHTING) != 0;
     u8 keep = 0;
-    if ((flags & 0x10) && !(flags & 0x40000)) {
-        if (flags & 8) {
+    if ((flags & CRAFTST_AUTO_PITCH) && !(flags & CRAFTST_TOUCHING)) {
+        if (flags & CRAFTST_GROUND) {
             if (Is_Zero(g_Analog[0]))
                 upright = 1, keep = 1;
         } else if (Is_Zero(g_Analog[0]) && Is_Zero(g_Analog[1])) {
@@ -92,16 +92,16 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
         }
     }
     if (keep)
-        c->unk_120 = flags | 0x8000000;
+        c->unk_120 = flags | CRAFTST_RIGHTING;
     else {
         upright = 0;
-        c->unk_120 = flags & ~0x8000000u;
+        c->unk_120 = flags & ~(u32)CRAFTST_RIGHTING;
     }
 
     HalVec3 target, dir;
-    u8 lean = Is_Zero(g_Analog[1]) && (c->unk_120 & 0x20);
+    u8 lean = Is_Zero(g_Analog[1]) && (c->unk_120 & CRAFTST_AUTO_ROLL);
     if (lean) {
-        if (((c->unk_120 & 8) && !(c->unk_120 & 0x8000)) || !(height > c->unk_FC)) {
+        if (((c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_FREE_PITCH)) || !(height > c->unk_FC)) {
             f32 limit = g_LevelAngle;
             long double angle =
                 __builtin_fabsl((long double)Math_Acos((f32)hal_VecDot(&v->body.frame.up, &up)));
@@ -116,7 +116,7 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
     else if (!upright)
         return;
 
-    u8 overGround = !(((c->unk_120 & 8) && !(c->unk_120 & 0x8000)) || !(height > c->unk_FC));
+    u8 overGround = !(((c->unk_120 & CRAFTST_GROUND) && !(c->unk_120 & CRAFTST_FREE_PITCH)) || !(height > c->unk_FC));
     if (lean && !upright) {
         // Keeps the nose and takes the part of the normal that is at right angles to it.
         target = overGround ? (HalVec3){ 0.0f, 1.0f, 0.0f } : up;
@@ -127,7 +127,7 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
     } else {
         if (!overGround) {
             target = up;
-            if (c->type == 1 && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071))
+            if (c->type == CRAFT_STAP && !(__builtin_fabsl((long double)v->right.y) >= 0.949999988079071))
                 target = Level_Leaned(v, up);
             HalVec3 side;
             hal_VecCross(&side, &target, &v->body.frame.fwd);
@@ -165,7 +165,7 @@ void __thiscall Players_Level(Players* p, u32 n, f32 dt)
                     (long double)g[2] * q[2]);
     long double between = (long double)Math_Acos(dot) * 57.29578f;
     f32 angle = hal_Rounded(between);
-    long double rate = g_LevelHasRooms ? 4.0f : (c->unk_120 & 8) ? 6.0f : 2.0f;
+    long double rate = g_LevelHasRooms ? 4.0f : (c->unk_120 & CRAFTST_GROUND) ? 6.0f : 2.0f;
     rate *= dt;
     if (rate > 1.0f)
         rate = 1.0f;

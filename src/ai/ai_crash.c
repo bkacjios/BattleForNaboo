@@ -45,7 +45,7 @@ static f32 AiCrash_Size(f32 radius2, f32 factor)
 void __fastcall AiMove_StartCrash(AiRec* ai, const ObjId* srcId, u32 spinMask)
 {
     AiCrashState* m = CRASH(ai);
-    ai->moveMode = 6;
+    ai->moveMode = AIMOVE_CRASH;
     m->done = 1;
     m->unk_2c = 0xffff;
     m->emitter = 0xffff;
@@ -105,7 +105,7 @@ RE_HOOK(0x004484A0, AiMove_StartCrash);
 
 u8 __fastcall AiMove_CrashDone(AiRec* ai)
 {
-    return ai->moveMode == 6 && CRASH(ai)->done != 0;
+    return ai->moveMode == AIMOVE_CRASH && CRASH(ai)->done != 0;
 }
 RE_HOOK(0x004487A0, AiMove_CrashDone);
 

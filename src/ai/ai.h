@@ -14,13 +14,36 @@ enum { AI_MAX_TARGETS = 8 };
 
 // AiRec.flags
 enum {
-    AIF_OWN_HEALTH = 0x01,      // the record holds the health; else the level actor's value does
-    AIF_UNK_2      = 0x02,
-    AIF_UNK_4      = 0x04,
-    AIF_UNK_8      = 0x08,
-    AIF_UNK_10     = 0x10,
-    AIF_UNK_20     = 0x20,
+    AIF_OWN_HEALTH  = 0x01,     // the record holds the health; else the level actor's value does
+    AIF_RESPAWN     = 0x02,     // the level actor can be made again
+    AIF_DELETE      = 0x04,     // goes with the next update
+    AIF_DESPAWN     = 0x08,     // goes when it is far from the players
+    AIF_DODGES      = 0x10,     // when it is hit on its path
+    AIF_ENEMY_SHOTS = 0x20,     // which bolts it fires
 };
+
+// AiRec.mode: whose side the object is on. The object lists and the targets depend on it.
+enum { SIDE_FRIEND = 0, SIDE_ENEMY = 1, SIDE_NEUTRAL = 2, SIDE_NONE = 3 };
+
+// AiRec.moveMode.
+enum {
+    AIMOVE_NONE = 0,
+    AIMOVE_PATH = 1,
+    AIMOVE_ROAM = 2,            // within a radius
+    AIMOVE_ROAM_BOX = 3,        // within a box
+    AIMOVE_COLLIDE = 4,         // goes on with its speed and slides along what it hits
+    AIMOVE_CRASH = 6
+};
+
+// AiRec.moveFlags.
+enum {
+    MOVEF_FOLLOW_GROUND   = 0x4,
+    MOVEF_ALIGN           = 0x10,   // with MOVEF_FOLLOW_GROUND: to the slope
+    MOVEF_OWN_ORIENTATION = 0x100   // the path does not turn the object
+};
+
+// Of a droid that was hit or saw the player to those near it.
+enum { MSG_ALARM = 0x1000 };
 
 // ghidra: off
 typedef u32 (__fastcall *AiGunCallback)(GameObj* obj, s32 burst);
@@ -79,7 +102,7 @@ typedef struct AiPathState {
     u8  blending;               /* +0x08c */
     u8  blendByDist;            /* +0x08d */
     u8  unk_8e;
-    u8  rotFlags;               /* +0x08f 1 active, 2 by distance, 0x10 from the path, 0x20 to it, 0x40 hold */
+    u8  rotFlags;               /* +0x08f PATHROT_ */
     HalQuat rotFrom;            /* +0x090 */
     HalQuat rotTo;              /* +0x0a0 */
     f32 rotT;                   /* +0x0b0 */
@@ -188,9 +211,9 @@ typedef struct AiRec {
         AiRoamState roam;       /* 2, 3 */
         AiCrashState crash;     /* 6 */
     } move;
-    u16   moveFlags;            /* +0x1ac */
-    u8    moveMode;             /* +0x1ae 1 path */
-    u8    moveMode2;            /* +0x1af */
+    u16   moveFlags;            /* +0x1ac MOVEF_ */
+    u8    moveMode;             /* +0x1ae AIMOVE_ */
+    u8    moveMode2;            /* +0x1af the last movement that was set up */
     AiTarget target;            /* +0x1b0 */
     AiGun guns[2];              /* +0x1d0 */
     s32   health;               /* +0x228 with AIF_OWN_HEALTH */
@@ -198,7 +221,7 @@ typedef struct AiRec {
     LevelActor* actor;          /* +0x230 */
     ObjBody body;               /* +0x234 the object's frame */
     f32   threat;               /* +0x264 */
-    u16   mode;                 /* +0x268 0..3, mirrored in GameObj.flags bits 9-10 as 3 - mode */
+    u16   mode;                 /* +0x268 SIDE_, mirrored in GameObj.flags bits 9-10 as 3 - mode */
     u16   unk_26a;
     struct AiSpawner* spawner;              /* +0x26c */
     u8    despawnCount;         /* +0x270 */

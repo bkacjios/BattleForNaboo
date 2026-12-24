@@ -124,9 +124,9 @@ void __thiscall ControlParams_InitForCraft(ControlParams* p, u32 unused)
     ControlParams_SetCraft(p);
     Ctrl_LoadSettings();
     if (g_Players.craft[0] != NULL) {
-        g_Players.craft[0]->unk_120 |= 0x200;
-        p->unk_64 = g_Players.craft[0]->unk_120 & 0x1000 ? 0x20000 : 0;
-        p->unk_54 = g_Players.craft[0]->unk_120 & 0x800 ? 1.5f : 2.0f;
+        g_Players.craft[0]->unk_120 |= CRAFTST_PARTS_CENTRE;
+        p->unk_64 = g_Players.craft[0]->unk_120 & CRAFTST_UNK_1000 ? 0x20000 : 0;
+        p->unk_54 = g_Players.craft[0]->unk_120 & CRAFTST_SLIDES ? 1.5f : 2.0f;
     }
 }
 RE_HOOK(0x0048E8A0, ControlParams_InitForCraft);

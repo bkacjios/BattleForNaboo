@@ -22,13 +22,16 @@ typedef struct AiVehicleActor {
 } AiVehicleActor;
 RE_LAYOUT(AiVehicleActor, 0xe8);
 
+// AiVehicle.state.
+enum { VEHICLE_ALIVE = 1, VEHICLE_DYING = 2 };
+
 // The object's variables (obj->mem).
 typedef struct AiVehicle {
     AiRec* ai;                  // +00
     SND_EMITTER em;             // +04 engine
     u8 emitterOn;               // +4c
     u8 unk_4d;
-    u8 state;                   // +4e 1 alive, 2 dying
+    u8 state;                   // +4e VEHICLE_
     u8 kind;                    // +4f AIVEHICLE_
     u8 unk_50[4];
     f32 radius;                 // +54

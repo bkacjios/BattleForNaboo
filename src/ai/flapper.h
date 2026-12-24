@@ -16,10 +16,13 @@ typedef struct AiFlapperActor {
 } AiFlapperActor;
 RE_LAYOUT(AiFlapperActor, 0xd8);
 
+// AiFlapper.state.
+enum { FLAPPER_ALIVE = 1, FLAPPER_GONE = 4 };
+
 typedef struct AiFlapper {
     const AiFlapperActor* actor; // +00
     AiRec* ai;                  // +04
-    u8 state;                   // +08 1 alive
+    u8 state;                   // +08 FLAPPER_
     u8 kind;                    // +09 index of the model names
     u8 unk_0a[2];
     f32 radius;                 // +0c

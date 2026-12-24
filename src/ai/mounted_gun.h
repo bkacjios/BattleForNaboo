@@ -19,11 +19,14 @@ typedef struct AiGunActor {
 } AiGunActor;
 RE_LAYOUT(AiGunActor, 0xb8);
 
+// AiMountedGun.state.
+enum { GUN_LOOKING = 1, GUN_ALIVE = 2, GUN_DYING = 3, GUN_WRECK = 4 };
+
 // The object's variables (obj->mem).
 typedef struct AiMountedGun {
     const AiGunActor* actor;    // +00
     AiRec* ai;                  // +04
-    u8 state;                   // +08 1 looking, 2 alive, 3 dying, 4 wreck
+    u8 state;                   // +08 GUN_
     u8 kind;                    // +09 AIGUN_
     u8 blasts;                  // +0a explosions left while dying
     u8 fixed;                   // +0b the missile kinds: one "Turret" node turned both ways
