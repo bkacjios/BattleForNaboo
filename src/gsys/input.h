@@ -54,10 +54,15 @@ typedef struct GsysMouseState {
 } GsysMouseState;
 
 /* Device descriptions for the options screens (gsys_GetInputDeviceInfo). */
+/* axisMask: the axes it has. */
+enum {
+    JOYAXISF_X = 0x01, JOYAXISF_Y = 0x02, JOYAXISF_Z = 0x04, JOYAXISF_RX = 0x08, JOYAXISF_RY = 0x10, JOYAXISF_RZ = 0x20
+};
+
 typedef struct GsysJoystickInfo {
     u8   present;       /* +0x000 */
     u8   subType;       /* +0x001 DIDEVTYPEJOYSTICK_* mapped: 0xff unknown, 0 traditional, 1 flight stick, ... */
-    u16  axisMask;      /* +0x002 */
+    u16  axisMask;      /* +0x002 JOYAXISF_* */
     u8   buttons;       /* +0x004 */
     u8   povs;          /* +0x005 clamped to 4 */
     u8   forceFeedback; /* +0x006 DIDC_FORCEFEEDBACK */
@@ -155,7 +160,7 @@ typedef struct GsysJoystick {
     GsysDiInstance instance; /* +0x0008 */
     GsysDiCaps caps;    /* +0x0238 */
     GsysJoystickObjects objects; /* +0x0264 */
-    u16  axisMask;      /* +0x4770 bit2 z, bit3 rx, bit4 ry, bit5 rz present */
+    u16  axisMask;      /* +0x4770 JOYAXISF_* */
     u8   lost;          /* +0x4772 1 = needs Acquire */
     u8   unk_4773;
 } GsysJoystick;         /* 0x4774 */

@@ -96,7 +96,7 @@ void __fastcall seqPause(u32 seqId)
         }
     } else {
         SEQ_INSTANCE* p = &g_seqInstance[s & 0x7fffffff];
-        if (p->playing && !p->isFree) p->pendingFade.flags |= 8;
+        if (p->playing && !p->isFree) p->pendingFade.flags |= SND_CROSSFADE_PAUSE2;
     }
 }
 RE_HOOK(0x004F79C0, seqPause);
@@ -143,7 +143,7 @@ void __fastcall seqSpeed(u32 seqId, u16 speed)
     } else {
         SEQ_INSTANCE* p = &g_seqInstance[s & 0x7fffffff];
         p->pendingFade.speed2 = speed;
-        p->pendingFade.flags |= 0x20;
+        p->pendingFade.flags |= SND_CROSSFADE_SPEED;
     }
 }
 RE_HOOK(0x004F7C40, seqSpeed);
@@ -160,7 +160,7 @@ void __fastcall seqContinue(u32 seqId)
     u32 s = seqGetPrivateId(seqId);
     if (s == 0xffffffff) return;
     if (!(s & 0x80000000)) g_seqInstance[s].playing = 1;
-    else g_seqInstance[s & 0x7fffffff].pendingFade.flags &= 0xf7;
+    else g_seqInstance[s & 0x7fffffff].pendingFade.flags &= (u8)~SND_CROSSFADE_PAUSE2;
 }
 RE_HOOK(0x004F7CC0, seqContinue);
 
@@ -182,7 +182,7 @@ void __fastcall seqMute(u32 seqId, u32 mask0, u32 mask1)
         SEQ_INSTANCE* p = &g_seqInstance[s & 0x7fffffff];
         p->pendingFade.trackMute2[0] = mask0;
         p->pendingFade.trackMute2[1] = mask1;
-        p->pendingFade.flags |= 0x10;
+        p->pendingFade.flags |= SND_CROSSFADE_TRACKMUTE;
     }
 }
 RE_HOOK(0x004F7D20, seqMute);
@@ -193,7 +193,7 @@ void __fastcall sndSeqMute(u32 seqId, u32 mask0, u32 mask1)
 }
 RE_HOOK(0x004F7D80, sndSeqMute);
 
-// Fades the default group of the sequence (end action 0 none, 1 stop, 2 pause, 3 mute) and every
+// Fades the default group of the sequence (end action SEQ_END_*) and every
 // other track group to vol.
 void __fastcall seqVolume(u8 vol, u16 timeMs, u32 seqId, u8 endAction)
 {
@@ -207,19 +207,19 @@ void __fastcall seqVolume(u8 vol, u16 timeMs, u32 seqId, u8 endAction)
     } else {
         SEQ_INSTANCE* p = &g_seqInstance[s & 0x7fffffff];
         switch (endAction & 0xf) {
-        case 0:
+        case SEQ_END_NONE:
             p->pendingFade.volume2 = vol;
             break;
-        case 1:
+        case SEQ_END_STOP:
             p->pendingFadeResult = 0;
             break;
-        case 2:
+        case SEQ_END_PAUSE:
             p->pendingFade.volume2 = vol;
-            p->pendingFade.flags |= 8;
+            p->pendingFade.flags |= SND_CROSSFADE_PAUSE2;
             break;
-        case 3:
+        case SEQ_END_MUTE:
             p->pendingFade.volume2 = vol;
-            p->pendingFade.flags |= 0x80;
+            p->pendingFade.flags |= SND_CROSSFADE_MUTE2;
             break;
         }
     }
@@ -239,20 +239,21 @@ void __fastcall seqCrossFade(SND_CROSSFADE* cf, u32* newSeqId, u8 unlocked)
 {
     u32 s = seqGetPrivateId(cf->seqId1);
     if (s == 0xffffffff) return;
-    if (cf->flags & 4) {
+    if (cf->flags & SND_CROSSFADE_WAIT) {
         SEQ_INSTANCE* q = &g_seqInstance[s];
         q->pendingFade = *cf;
         q->pendingFadeActive = 1;
         q->pendingFadeResult = newSeqId;
-        q->pendingFade.flags &= 0xfb;
+        q->pendingFade.flags &= (u8)~SND_CROSSFADE_WAIT;
         *newSeqId = cf->seqId1 | 0x80000000;
         return;
     }
-    u8 endAct = (cf->flags & 1) ? 2 : ((cf->flags & 0x40) ? 3 : 1);
+    u8 endAct = (cf->flags & SND_CROSSFADE_PAUSE1) ? SEQ_END_PAUSE
+              : ((cf->flags & SND_CROSSFADE_MUTE1) ? SEQ_END_MUTE : SEQ_END_STOP);
     if (unlocked) seqVolume(0, cf->time1, cf->seqId1, endAct);
     else sndSeqVolume(0, cf->time1, cf->seqId1, endAct);
     if (!newSeqId) return;
-    if (cf->flags & 2) {
+    if (cf->flags & SND_CROSSFADE_CONTINUE2) {
         if (seqGetPrivateId(cf->seqId2) == 0xffffffff) {
             *newSeqId = 0xffffffff;
             return;
@@ -260,27 +261,27 @@ void __fastcall seqCrossFade(SND_CROSSFADE* cf, u32* newSeqId, u8 unlocked)
         if (unlocked) {
             seqContinue(cf->seqId2);
             seqVolume(cf->volume2, cf->time2, cf->seqId2, 0);
-            if (cf->flags & 0x10) seqMute(cf->seqId2, cf->trackMute2[0], cf->trackMute2[1]);
-            if (cf->flags & 0x20) seqSpeed(cf->seqId2, cf->speed2);
+            if (cf->flags & SND_CROSSFADE_TRACKMUTE) seqMute(cf->seqId2, cf->trackMute2[0], cf->trackMute2[1]);
+            if (cf->flags & SND_CROSSFADE_SPEED) seqSpeed(cf->seqId2, cf->speed2);
         } else {
             sndSeqContinue(cf->seqId2);
             sndSeqVolume(cf->volume2, cf->time2, cf->seqId2, 0);
-            if (cf->flags & 0x10) sndSeqMute(cf->seqId2, cf->trackMute2[0], cf->trackMute2[1]);
-            if (cf->flags & 0x20) sndSeqSpeed(cf->seqId2, cf->speed2);
+            if (cf->flags & SND_CROSSFADE_TRACKMUTE) sndSeqMute(cf->seqId2, cf->trackMute2[0], cf->trackMute2[1]);
+            if (cf->flags & SND_CROSSFADE_SPEED) sndSeqSpeed(cf->seqId2, cf->speed2);
         }
         *newSeqId = cf->seqId2;
         return;
     }
 
     SND_PLAYPARA para;
-    para.flags = 4;
-    if (cf->flags & 8) para.flags = 0x14;
-    if (cf->flags & 0x20) {
-        para.flags |= 2;
+    para.flags = SND_PLAYPARA_VOLUME;
+    if (cf->flags & SND_CROSSFADE_PAUSE2) para.flags = SND_PLAYPARA_VOLUME | SND_PLAYPARA_PAUSE;
+    if (cf->flags & SND_CROSSFADE_SPEED) {
+        para.flags |= SND_PLAYPARA_SPEED;
         para.speed = cf->speed2;
     }
-    if (cf->flags & 0x10) {
-        para.flags |= 1;
+    if (cf->flags & SND_CROSSFADE_TRACKMUTE) {
+        para.flags |= SND_PLAYPARA_TRACKMUTE;
         para.trackMute[0] = cf->trackMute2[0];
         para.trackMute[1] = cf->trackMute2[1];
     }
@@ -289,10 +290,10 @@ void __fastcall seqCrossFade(SND_CROSSFADE* cf, u32* newSeqId, u8 unlocked)
     para.numVolGroups = 0;
     if (unlocked) {
         *newSeqId = sndSeqPlayEx(cf->groupId2, cf->songId2, cf->songData2, &para, 1, cf->studio2);
-        if (*newSeqId != 0xffffffff && (cf->flags & 0x80)) seqMute(*newSeqId, 0, 0);
+        if (*newSeqId != 0xffffffff && (cf->flags & SND_CROSSFADE_MUTE2)) seqMute(*newSeqId, 0, 0);
     } else {
         *newSeqId = sndSeqPlay(cf->groupId2, cf->songId2, cf->songData2, &para, cf->studio2);
-        if (*newSeqId != 0xffffffff && (cf->flags & 0x80)) sndSeqMute(*newSeqId, 0, 0);
+        if (*newSeqId != 0xffffffff && (cf->flags & SND_CROSSFADE_MUTE2)) sndSeqMute(*newSeqId, 0, 0);
     }
 }
 RE_HOOK(0x004F7F70, seqCrossFade);
@@ -389,7 +390,7 @@ RE_HOOK(0x004F8700, seqSendCtrl82);
 
 void __fastcall seqSetChannelVolume(u8 value, u8 channel)
 {
-    inpSetMidiCtrl(7, channel, (u8)g_seqCurSlot, value);
+    inpSetMidiCtrl(MIDI_CTRL_VOLUME, channel, (u8)g_seqCurSlot, value);
 }
 RE_HOOK(0x004F8DA0, seqSetChannelVolume);
 
@@ -534,8 +535,8 @@ void __cdecl seqHandlePitchWheel(void)
                 p->pitchStream += 1;
             }
             p->pitchValue = (u16)(p->pitchValue + delta);
-            inpSetMidiCtrl(0x80, p->channel, (u8)g_seqCurSlot, (u8)(p->pitchValue >> 7));
-            inpSetMidiCtrl(0x81, p->channel, (u8)g_seqCurSlot, p->pitchValue & 0x7f);
+            inpSetMidiCtrl(MIDI_CTRL_PITCHBEND, p->channel, (u8)g_seqCurSlot, (u8)(p->pitchValue >> 7));
+            inpSetMidiCtrl(MIDI_CTRL_PITCHBEND + 1, p->channel, (u8)g_seqCurSlot, p->pitchValue & 0x7f);
         }
     }
 }
@@ -576,8 +577,8 @@ void __cdecl seqHandleModWheel(void)
                 p->modStream += 1;
             }
             p->modValue = (u16)(p->modValue + delta);
-            inpSetMidiCtrl(1, p->channel, (u8)g_seqCurSlot, (u8)(p->modValue >> 7));
-            inpSetMidiCtrl(0x21, p->channel, (u8)g_seqCurSlot, p->modValue & 0x7f);
+            inpSetMidiCtrl(MIDI_CTRL_MODULATION, p->channel, (u8)g_seqCurSlot, (u8)(p->modValue >> 7));
+            inpSetMidiCtrl(MIDI_CTRL_MODULATION + 0x20, p->channel, (u8)g_seqCurSlot, p->modValue & 0x7f);
         }
     }
 }
@@ -822,21 +823,21 @@ u32 __fastcall seqStartPlay(MUSYX_PAGE_ENTRY* normPage, MUSYX_PAGE_ENTRY* drumPa
         s->trackEnable[0] = 0xffffffff;
         s->trackEnable[1] = 0xffffffff;
     } else {
-        if (para->flags & 1) {
+        if (para->flags & SND_PLAYPARA_TRACKMUTE) {
             s->trackEnable[0] = para->trackMute[0];
             s->trackEnable[1] = para->trackMute[1];
         } else {
             s->trackEnable[0] = 0xffffffff;
             s->trackEnable[1] = 0xffffffff;
         }
-        s->speed = (para->flags & 2) ? para->speed : 0x100;
-        if (para->flags & 8) {
+        s->speed = (para->flags & SND_PLAYPARA_SPEED) ? para->speed : 0x100;
+        if (para->flags & SND_PLAYPARA_GROUPS) {
             for (s32 i = 0; i < para->numTrackGroups; i++) {
                 s->trackVolGroup[para->trackGroups[i * 2]] = para->trackGroups[i * 2 + 1];
                 synthSetVolGroupType(para->trackGroups[i * 2 + 1], 0);
             }
         }
-        if (para->flags & 4) {
+        if (para->flags & SND_PLAYPARA_VOLUME) {
             // Each group is set to silence first, then faded to the volume.
             synthVolume(0, 0, s->defVolGroup, 0, 0);
             synthVolume(para->volume, para->volTime, s->defVolGroup, 0, 0);
@@ -880,14 +881,14 @@ u32 __fastcall seqStartPlay(MUSYX_PAGE_ENTRY* normPage, MUSYX_PAGE_ENTRY* drumPa
     if (setup) {
         for (s32 i = 0; i < 0x10; i++) {
             seqSetProgram(s, setup->channel[i].program, (u8)i);
-            inpSetMidiCtrl(7, (u8)i, set, setup->channel[i].volume);
-            inpSetMidiCtrl(10, (u8)i, set, setup->channel[i].panning);
-            inpSetMidiCtrl(0x5b, (u8)i, set, setup->channel[i].reverb);
-            inpSetMidiCtrl(0x5d, (u8)i, set, setup->channel[i].chorus);
+            inpSetMidiCtrl(MIDI_CTRL_VOLUME, (u8)i, set, setup->channel[i].volume);
+            inpSetMidiCtrl(MIDI_CTRL_PAN, (u8)i, set, setup->channel[i].panning);
+            inpSetMidiCtrl(MIDI_CTRL_REVERB, (u8)i, set, setup->channel[i].reverb);
+            inpSetMidiCtrl(MIDI_CTRL_CHORUS, (u8)i, set, setup->channel[i].chorus);
         }
     }
     s->loopCount = 0;
-    if (!para || !(para->flags & 0x10)) s->playing = 1;
+    if (!para || !(para->flags & SND_PLAYPARA_PAUSE)) s->playing = 1;
     u32 id = seqAllocId(slot);
     s->isFree = 0;
     return id;

@@ -161,7 +161,7 @@ void __cdecl synthHandleVoices(void)
         // pitch as a 16.16 note
         u32 pitch = sv->detune * 0x10000 / 100 + (sv->curNote << 16);
         s32 wheel = 0x2000;
-        if (!(sv->flags & (0x20000 | VOICE_PLAYING))) {
+        if (!(sv->flags & (VOICE_FLAG_20000 | VOICE_PLAYING))) {
             wheel = sv->curPitchWheel;
         } else if (sv->midi != 0xff) {
             wheel = inpGetPitchBend(sv);
@@ -240,9 +240,9 @@ void __cdecl synthHandleVoices(void)
                 vg->volume = vg->target;
                 vg->time = 0;
                 switch (vg->endAction) {
-                case 1: seqStop(vg->seqId); break;
-                case 2: seqPause(vg->seqId); break;
-                case 3: seqMute(vg->seqId, 0, 0); break;
+                case SEQ_END_STOP: seqStop(vg->seqId); break;
+                case SEQ_END_PAUSE: seqPause(vg->seqId); break;
+                case SEQ_END_MUTE: seqMute(vg->seqId, 0, 0); break;
                 }
             }
         }

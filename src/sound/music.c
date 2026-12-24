@@ -43,9 +43,9 @@ static s32 Music_Ms(f32 seconds)
 void __cdecl Music_StartLevel(void)
 {
     if (!(g_LoopFlags & 0x10000)) {
-        u32 offset = g_Level->songs;
-        if (offset != 0) {
-            for (const u16* song = (const u16*)((const u8*)g_Level + offset); *song != NO_SONG; song++) {
+        const u16* song = Level_Songs();
+        if (song != NULL) {
+            for (; *song != NO_SONG; song++) {
                 if (*song >= 1) {
                     Sound_LoadSongGroup((u16)(*song - 1));
                     Audio_LoadSong((u16)(*song - 1));
@@ -106,7 +106,7 @@ void __fastcall Music_Resume(MusicChannel* channel)
         sndSeqVolume(0x7f, Music_Ms(channel->fadeIn), channel->seqId, 0);
     } else {
         SND_PLAYPARA para = { 0 };
-        para.flags = 4;
+        para.flags = SND_PLAYPARA_VOLUME;
         para.volume = 0x7f;
         para.volTime = Music_Ms(channel->fadeIn);
         channel->seqId = Sound_SongPlay(channel->song, &para);
@@ -134,7 +134,7 @@ void __fastcall Music_Switch(MusicChannel* from, MusicChannel* to, u8 pause)
             fade.groupId2 = Sound_SongGroup(to->nextSong);
             fade.songId2 = to->nextSong;
             fade.volume2 = to->nextVolume;
-            fade.flags = (sndSeqCheck(fade.seqId2) ? 2 : 0) | (pause ? 1 : 0);
+            fade.flags = (sndSeqCheck(fade.seqId2) ? SND_CROSSFADE_CONTINUE2 : 0) | (pause ? SND_CROSSFADE_PAUSE1 : 0);
             to->flags |= MUSIC_FADING | MUSIC_CROSSFADING;
             g_MusicFlags |= MUSIC_FADING | MUSIC_CROSSFADING;
             sndSeqCrossFade(&fade, &to->fadeSeqId);
@@ -145,7 +145,7 @@ void __fastcall Music_Switch(MusicChannel* from, MusicChannel* to, u8 pause)
         }
     } else {
         SND_PLAYPARA para = { 0 };
-        para.flags = 4;
+        para.flags = SND_PLAYPARA_VOLUME;
         para.volume = to->nextVolume;
         para.volTime = Music_Ms(to->fadeIn);
         to->seqId = Sound_SongPlay(to->nextSong, &para);

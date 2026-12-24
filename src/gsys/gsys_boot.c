@@ -297,15 +297,15 @@ u8 __cdecl gsys_DetectSystem(void)
     g_CpuCount = si.dwNumberOfProcessors;
     switch (si.dwProcessorType) {
     case PROCESSOR_INTEL_386:
-        g_CpuType = 0;
+        g_CpuType = GSYS_CPU_386;
         g_CpuMHz = 0;
         break;
     case PROCESSOR_INTEL_486:
-        g_CpuType = 1;
+        g_CpuType = GSYS_CPU_486;
         g_CpuMHz = 0;
         break;
     case PROCESSOR_INTEL_PENTIUM:
-        g_CpuType = 2;
+        g_CpuType = GSYS_CPU_PENTIUM;
         g_CpuMHz = (u16)gsys_MeasureCpuMHz();
         break;
     default:

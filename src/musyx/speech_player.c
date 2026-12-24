@@ -79,7 +79,7 @@ u32 __fastcall SpeechPlayer_AssignId(u32 slot)
     for (;;) {
         u32 i;
         for (i = 0; i < SPEECH_NUM_SLOTS; i++)
-            if (g_speechSlots[i].state != 0 && i != slot && g_speechSlots[i].id == g_speechNextId)
+            if (g_speechSlots[i].state != SPEECH_FREE && i != slot && g_speechSlots[i].id == g_speechNextId)
                 break;
         if (i == SPEECH_NUM_SLOTS)
             break;
@@ -99,26 +99,26 @@ RE_HOOK(0x0042ABE0, SpeechPlayer_AssignId);
 s32 __fastcall SpeechPlayer_FindSlot(s32 id)
 {
     for (u32 i = 0; i < SPEECH_NUM_SLOTS; i++)
-        if (g_speechSlots[i].state != 0 && g_speechSlots[i].id == (u32)id)
+        if (g_speechSlots[i].state != SPEECH_FREE && g_speechSlots[i].id == (u32)id)
             return (s32)i;
     return -1;
 }
 RE_HOOK(0x0042ACB0, SpeechPlayer_FindSlot);
 
-// State 1 (decoding): free the buffer. State 2 (playing): finish the decoder and let the timer retire the slot
+// SPEECH_PREFILL: free the buffer. SPEECH_PLAYING: finish the decoder and let the timer retire the slot
 // after 4 ticks.
 void __fastcall SpeechPlayer_StopSlot(u32 slot)
 {
     SPEECH_SLOT* s = &g_speechSlots[slot];
     u8 st = s->state;
-    if (st == 1) {
-        s->state = 0;
+    if (st == SPEECH_PREFILL) {
+        s->state = SPEECH_FREE;
         if (!(g_speechFlags & SPEECH_STATIC_BUFFERS))
             crt_free(s->buffer);
-    } else if (st == 2) {
+    } else if (st == SPEECH_PLAYING) {
         u32 lk = SpeechPlayer_Lock();
         Gsm_Finish(&s->dec);
-        s->state = 3;
+        s->state = SPEECH_STOPPING;
         s->stopCountdown = 4;
         SpeechPlayer_Unlock(lk);
     }
@@ -133,7 +133,7 @@ s32 __fastcall SpeechPlayer_Play(u32 index, u32 rate, u8 prio, u8 vol, u8 pan, u
         return -1;
     s32 i;
     for (i = 0; i < SPEECH_NUM_SLOTS; i++)
-        if (g_speechSlots[i].state == 0)
+        if (g_speechSlots[i].state == SPEECH_FREE)
             break;
     if (i == SPEECH_NUM_SLOTS)
         return -1;
@@ -165,7 +165,7 @@ s32 __fastcall SpeechPlayer_Play(u32 index, u32 rate, u8 prio, u8 vol, u8 pan, u
     s->dec.framesPerPump = 4;
     SpeechPlayer_ApplyPumpBoost(&s->dec);
     s->streamId = -1;
-    s->state = 1;
+    s->state = SPEECH_PREFILL;
     SpeechPlayer_Unlock(lk);
     return (s32)SpeechPlayer_AssignId((u32)i);
 }
@@ -190,7 +190,7 @@ u8 __fastcall SpeechPlayer_IsPlaying(s32 id)
     s32 slot = SpeechPlayer_FindSlot(id);
     if (slot == -1)
         return 0;
-    return g_speechSlots[slot].state != 0;
+    return g_speechSlots[slot].state != SPEECH_FREE;
 }
 RE_HOOK(0x0042AD80, SpeechPlayer_IsPlaying);
 
@@ -247,15 +247,15 @@ void __cdecl SpeechPlayer_TimerTick(void)
     QueryPerformanceCounter(&g_speechTickStart);
     for (s32 i = 0; i < SPEECH_NUM_SLOTS; i++) {
         SPEECH_SLOT* s = &g_speechSlots[i];
-        if (s->state == 0)
+        if (s->state == SPEECH_FREE)
             continue;
         Gsm_Pump(&s->dec);
         switch (s->state) {
-        case 1:
-            if (s->dec.state == 2) {
+        case SPEECH_PREFILL:
+            if (s->dec.state == GSM_READY) {
                 s->samplesPlayed = 0;
                 s->durationSec = (f32)((double)s->dec.framesLeft * 160.0f / (s32)s->rate);
-                s->state = 2;
+                s->state = SPEECH_PLAYING;
                 Gsm_StartPlayback(&s->dec);
                 s->streamId = sndStreamAlloc(s->prio, s->buffer, s->bufferSamples, s->rate, s->vol, s->pan, s->span,
                                              s->auxA, s->auxB, SpeechPlayer_StreamCallback, (u32)i);
@@ -263,21 +263,21 @@ void __cdecl SpeechPlayer_TimerTick(void)
                     Gsm_Finish(&s->dec);
                     if (!(g_speechFlags & SPEECH_STATIC_BUFFERS))
                         crt_free(s->buffer);
-                    s->state = 0;
+                    s->state = SPEECH_FREE;
                 }
             }
             break;
-        case 2:
-            if (s->dec.state == 4) {
-                s->state = 3;
+        case SPEECH_PLAYING:
+            if (s->dec.state == GSM_FINISHED) {
+                s->state = SPEECH_STOPPING;
                 s->stopCountdown = 4;
             }
             break;
-        case 3:
+        case SPEECH_STOPPING:
             if (s->stopCountdown == 0) {
                 if (!(g_speechFlags & SPEECH_STATIC_BUFFERS))
                     crt_free(s->buffer);
-                s->state = 0;
+                s->state = SPEECH_FREE;
             } else {
                 if (s->stopCountdown == 2) {
                     sndStreamFree(s->streamId);
@@ -303,7 +303,7 @@ f32 __fastcall SpeechPlayer_GetProgress(s32 id, f32* durationSec)
             u32 lk = SpeechPlayer_Lock();
             SPEECH_SLOT* s = &g_speechSlots[slot];
             f32 t = 0.0f;
-            if (s->state == 2)
+            if (s->state == SPEECH_PLAYING)
                 t = (f32)((double)(unsigned long long)s->samplesPlayed / (s32)s->rate);
             *durationSec = s->durationSec;
             SpeechPlayer_Unlock(lk);
@@ -346,7 +346,7 @@ void __fastcall SpeechPlayer_Init(u32 flags)
     for (s32 i = 0; i < SPEECH_NUM_SLOTS; i++) {
         Gsm_Init(&g_speechSlots[i].dec, NULL, NULL, 0);
         SpeechPlayer_ApplyPumpBoost(&g_speechSlots[i].dec);
-        g_speechSlots[i].state = 0;
+        g_speechSlots[i].state = SPEECH_FREE;
     }
     SpeechPlayer_CreateLock();
     if (g_speechFlags & SPEECH_STATIC_BUFFERS)
@@ -363,7 +363,7 @@ void __cdecl SpeechPlayer_WaitAllIdle(void)
 {
     s32 i;
     do {
-        for (i = 0; i < SPEECH_NUM_SLOTS && ((volatile SPEECH_SLOT*)&g_speechSlots[i])->state == 0; i++) {}
+        for (i = 0; i < SPEECH_NUM_SLOTS && ((volatile SPEECH_SLOT*)&g_speechSlots[i])->state == SPEECH_FREE; i++) {}
     } while (i != SPEECH_NUM_SLOTS);
 }
 RE_HOOK(0x0042B370, SpeechPlayer_WaitAllIdle);

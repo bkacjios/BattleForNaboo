@@ -250,7 +250,8 @@ int __stdcall App_WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* cm
 
     gsys_LogLine("HAL/GSYS - Windows95/98 0.342 - Thu Feb  8 17:21:59 2001\n");
     gsys_DetectSystem();
-    const char* cpu = g_CpuType == 0 ? "386" : g_CpuType == 1 ? "486" : g_CpuType == 2 ? "Pentium" : "unknown";
+    const char* cpu = g_CpuType == GSYS_CPU_386 ? "386" : g_CpuType == GSYS_CPU_486 ? "486"
+                    : g_CpuType == GSYS_CPU_PENTIUM ? "Pentium" : "unknown";
     const char* os = g_OsType == 0 ? "95" : g_OsType == 1 ? "98" : g_OsType == 3 ? "2000" : "NT";
     gsys_LogPrintf("System information:\nWindows %s Version %d.%d Build %d\n%d processor(s) (%s,%dMhz)\n\n", os, g_OsMajorVersion,
                    g_OsMinorVersion, g_OsBuild, g_CpuCount, cpu, g_CpuMHz);

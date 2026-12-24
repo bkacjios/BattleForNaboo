@@ -75,10 +75,12 @@ RE_VAR(0x0053CC80, GsysMemState, g_GsysMem);
 // ghidra: on
 
 /* Speed and kind of the processor, see gsys_GetCpuInfo. */
+typedef enum GsysCpuType { GSYS_CPU_386 = 0, GSYS_CPU_486 = 1, GSYS_CPU_PENTIUM = 2 } GsysCpuType;
+
 typedef struct GsysCpuInfo {
     u32 unk_00;
     u16 mhz;                     /* +0x04 */
-    u8  type;                    /* +0x06 0 386, 1 486, 2 Pentium */
+    u8  type;                    /* +0x06 GsysCpuType */
     u8  count;                   /* +0x07 */
 } GsysCpuInfo;
 
@@ -336,8 +338,10 @@ typedef struct GsysResRequest {
 } GsysResRequest;
 
 /* Data-thread job, 8 of them. */
+typedef enum GsysResJobType { GSYS_JOB_LOAD = 0, GSYS_JOB_UNLOAD = 1, GSYS_JOB_GETDATA = 2 } GsysResJobType;
+
 typedef struct GsysResJob {
-    u8              type;        /* +0x00 0 load, 1 unload, 2 getdata */
+    u8              type;        /* +0x00 GsysResJobType */
     u8              active;      /* +0x01 */
     u16             unk_02;
     GsysResRequest * req;         /* +0x04 */

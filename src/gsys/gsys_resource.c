@@ -65,7 +65,7 @@ RE_HOOK(0x00427E50, gsys_AllocJob);
 u8 __fastcall resthread_EvalMsg(GsysResRequest* msg)
 {
     u16 id = msg->hdr.id;
-    if (id < 0x8000 || id > 0x80ff) {
+    if (id < GSYS_MSG_RES_LOAD || id > GSYS_MSG_RES_DONE) {
         gsys_ErrorPrintf("EvalMsg(): Misrouted message (id: %04x)!\n", id);
         return 0;
     }
@@ -79,10 +79,10 @@ u8 __fastcall resthread_EvalMsg(GsysResRequest* msg)
     job->unk_02 = 0;
     job->req = msg;
     switch (id & 0xff) {
-    case 0: job->type = 0; break;
-    case 1: job->type = 1; break;
+    case 0: job->type = GSYS_JOB_LOAD; break;
+    case 1: job->type = GSYS_JOB_UNLOAD; break;
     case 2:
-        job->type = 2;
+        job->type = GSYS_JOB_GETDATA;
         job->flags = 0;
         job->src = NULL;
         break;
@@ -288,15 +288,15 @@ u32 __cdecl gsys_ResourceThreadProc(GsysThread* self)
             s32 slotOut;
             u8 errOut;
             switch (job->type) {
-            case 0:
+            case GSYS_JOB_LOAD:
                 done = resthread_DoLoad(&slotOut);
                 if (done == 1)
                     job->req->reply->result = (u32)slotOut;
                 break;
-            case 1:
+            case GSYS_JOB_UNLOAD:
                 done = resthread_DoUnload();
                 break;
-            case 2:
+            case GSYS_JOB_GETDATA:
                 done = resthread_DoGetData(&errOut);
                 if (done == 1) {
                     gsys_free(job->src);
@@ -428,13 +428,13 @@ int __cdecl gsys_AllocJobMsg(void)
 }
 RE_HOOK(0x00428730, gsys_AllocJobMsg);
 
-// Wait for the 0x80ff reply, handing other messages back to the thread's queue.
+// Wait for the GSYS_MSG_RES_DONE reply, handing other messages back to the thread's queue.
 static GsysMsg* WaitReply(u32 thread)
 {
     GsysMsg* m;
     for (;;) {
         m = gsys_WaitMsg(thread);
-        if (m->id == 0x80ff)
+        if (m->id == GSYS_MSG_RES_DONE)
             break;
         gsys_PutbackMsg(thread, m);
     }
@@ -650,7 +650,7 @@ s32 __stdcall gsys_LoadResource(u32 thread, u16* asyncStatus, s32 group, const c
         return 0;
     }
     GsysResRequest* r = &g_ResRequests[j];
-    r->hdr.id = 0x8000;
+    r->hdr.id = GSYS_MSG_RES_LOAD;
     r->senderThread = thread;
     r->arg0 = (uintptr_t)e;
     r->arg1 = (u32)group;
@@ -659,7 +659,7 @@ s32 __stdcall gsys_LoadResource(u32 thread, u16* asyncStatus, s32 group, const c
     if (asyncStatus == NULL) {
         GsysMsg local;
         r->reply = &local;
-        local.id = 0x80ff;
+        local.id = GSYS_MSG_RES_DONE;
         gsys_SendMsg(thread, g_ResThreadId, &r->hdr, 1);
         result = (s32)WaitReply(thread)->result;
     } else {
@@ -683,9 +683,9 @@ u8 __stdcall gsys_UnloadResource(u32 thread, s32 slot)
         return 0;
     }
     GsysMsg local;
-    local.id = 0x80ff;
+    local.id = GSYS_MSG_RES_DONE;
     GsysResRequest* r = &g_ResRequests[j];
-    r->hdr.id = 0x8001;
+    r->hdr.id = GSYS_MSG_RES_UNLOAD;
     r->senderThread = thread;
     r->reply = &local;
     r->arg0 = (u32)slot;
@@ -764,7 +764,7 @@ u8 __stdcall gsys_GetData(u32 thread, u16* asyncStatus, s32 slot, u32 offset, u3
             gsys_ErrorPrintf("gsys_GetData(): Job queue is full!\n");
         } else {
             GsysResRequest* r = &g_ResRequests[j];
-            r->hdr.id = 0x8002;
+            r->hdr.id = GSYS_MSG_RES_GETDATA;
             r->senderThread = thread;
             r->arg0 = (u32)slot;
             r->arg1 = offset;
@@ -773,7 +773,7 @@ u8 __stdcall gsys_GetData(u32 thread, u16* asyncStatus, s32 slot, u32 offset, u3
             if (asyncStatus == NULL) {
                 GsysMsg local;
                 r->reply = &local;
-                local.id = 0x80ff;
+                local.id = GSYS_MSG_RES_DONE;
                 gsys_SendMsg(thread, g_ResThreadId, &r->hdr, 1);
                 GsysMsg* m = WaitReply(thread);
                 u8 res = (u8)gsys_GetMsgResult(m);

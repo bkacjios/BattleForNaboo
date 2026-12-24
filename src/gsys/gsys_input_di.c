@@ -388,10 +388,10 @@ u8 __cdecl gsys_PollJoysticks(void)
         o->valid = 1;
         o->x = (s16)st.lX;
         o->y = (s16)st.lY;
-        o->z = (j->axisMask & 4) ? (s16)st.lZ : 0;
-        o->rx = (j->axisMask & 8) ? (s16)st.lRx : 0;
-        o->ry = (j->axisMask & 0x10) ? (s16)st.lRy : 0;
-        o->rz = (j->axisMask & 0x20) ? (s16)st.lRz : 0;
+        o->z = (j->axisMask & JOYAXISF_Z) ? (s16)st.lZ : 0;
+        o->rx = (j->axisMask & JOYAXISF_RX) ? (s16)st.lRx : 0;
+        o->ry = (j->axisMask & JOYAXISF_RY) ? (s16)st.lRy : 0;
+        o->rz = (j->axisMask & JOYAXISF_RZ) ? (s16)st.lRz : 0;
         o->axisMask = j->axisMask;
         for (s32 k = 0; k < 4; k++) {
             if ((st.pov[k] & 0xffff) == 0xffff)
@@ -536,15 +536,15 @@ s32 __stdcall gsys_EnumJoysticksCb(const GsysDiInstance* devInst, void* ref)
         goto fail;
     if (!SetAxis(dev, 4))
         goto fail;
-    u32 mask = 3;
+    u32 mask = JOYAXISF_X | JOYAXISF_Y;
     if (SetAxis(dev, 8))
-        mask = 7;
+        mask = JOYAXISF_X | JOYAXISF_Y | JOYAXISF_Z;
     if (SetAxis(dev, 0xc))
-        mask |= 8;
+        mask |= JOYAXISF_RX;
     if (SetAxis(dev, 0x10))
-        mask |= 0x10;
+        mask |= JOYAXISF_RY;
     if (SetAxis(dev, 0x14))
-        mask |= 0x20;
+        mask |= JOYAXISF_RZ;
     DiPropDword ac = {0x14, 0x10, 0, 0, (g_AppDesc->hal.flags >> 1) & 1};   // DIPROP_AUTOCENTER
     com2(dev, DEV_SETPROP, 9, ADDR(&ac));
     gsys_LogPrintf("Joystick #%d detected and initialized.\n", (u32)g_JoystickCount);
