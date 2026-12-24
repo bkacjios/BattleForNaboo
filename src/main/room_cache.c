@@ -149,7 +149,7 @@ RE_CHECK_LAYOUT32(__builtin_offsetof(PointCache, lru) == 0xc18, "PointCache");
 
 LruList* __fastcall LruList_Create(u16 max)
 {
-    LruList* list = gsys_malloc(max + 8, 0);
+    LruList* list = gsys_malloc(max + sizeof(LruList), 0);
     list->count = 0;
     list->max = max;
     list->items = (u8*)(list + 1);
@@ -181,12 +181,15 @@ BlockList* __fastcall BlockList_Create(u8 shift, u32 blocks, s32 max)
 }
 RE_HOOK(0x0043BFD0, BlockList_Create);
 
+// The points start at the next 16 bytes after the PointCache.
+enum { POINT_CACHE_SIZE = (sizeof(PointCache) + 15) & ~15 };
+
 void __fastcall PointCache_Create(u32 size)
 {
     u32 blocks = size >> 4;
-    PointCache* cache = gsys_malloc((blocks + 0xc3) * 16, 0);
-    memset(cache, 0, 0xc20);
-    cache->data = (u8*)(((u32)cache + 0xc2f) & ~15u);
+    PointCache* cache = gsys_malloc(blocks * 16 + POINT_CACHE_SIZE + 16, 0);
+    memset(cache, 0, POINT_CACHE_SIZE);
+    cache->data = (u8*)(((uintptr_t)cache + POINT_CACHE_SIZE + 15) & ~(uintptr_t)15);
     cache->lru = LruList_Create(POINT_SLOTS);
     cache->blocks = BlockList_Create(16, blocks, POINT_SLOTS);
     memset(cache->slotRoom, 0xff, sizeof cache->slotRoom);

@@ -21,6 +21,7 @@ typedef struct RoomHeader {
     f32 unk_3c;
     HalVec3 origin;             // +40
 } RoomHeader;
+RE_LAYOUT(RoomHeader, 0x4c);
 
 // "sect"
 typedef struct RoomDef {
@@ -43,7 +44,7 @@ typedef struct RoomDef {
     s16 boxMax[3];              // +36
     u8  unk_3c[4];
 } RoomDef;                      // 0x40
-RE_CHECK_LAYOUT32(sizeof(RoomDef) == 0x40, "RoomDef");
+RE_CHECK_LAYOUT(sizeof(RoomDef) == 0x40, "RoomDef");
 
 enum { ROOMF_SKY = 2, ROOMF_UNK_4 = 4, ROOMF_LIT = 8, ROOMF_BOX = 0x10 /* nothing to hit inside min..max */ };
 
@@ -54,6 +55,7 @@ typedef struct RoomSurface {
     u8  pointSlot;              // +06 in the point cache, 0xff = none
     u8  pointOffset;            // +07
 } RoomSurface;
+RE_LAYOUT(RoomSurface, 8);
 
 // "port"; more vertex indices follow, the last with 0x8000.
 typedef struct RoomPortal {
@@ -93,7 +95,7 @@ typedef struct RoomCache {
     s32 surfaceRes;             // +1450 "gsrf"
     u8  unk_1454;
 } RoomCache;                    // 0x1458
-RE_CHECK_LAYOUT32(sizeof(RoomCache) == 0x1458, "RoomCache");
+RE_CHECK_LAYOUT(sizeof(RoomCache) == 0x1458, "RoomCache");
 
 typedef struct RoomLevel {
     RoomHeader* header;        // +0000

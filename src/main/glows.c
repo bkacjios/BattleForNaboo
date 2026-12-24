@@ -211,8 +211,8 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
                 Unk_4E4AF0(frame, rgb, 10.0f, 0xFFFF, 0x10, 0.7f);
         }
 
-        sprite->next = (HalSprite*)views[0].lists[48];
-        views[0].lists[48] = (HalNode*)sprite;
+        sprite->next = views[0].farObject.prims;
+        views[0].farObject.prims = sprite;
         sprite++;
         g_GlowSpriteCount = ++count;
         if (count >= 0x40)

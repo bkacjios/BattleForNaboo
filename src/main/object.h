@@ -61,14 +61,21 @@ typedef struct ObjNode {
     GameObj* obj;
 } ObjNode;
 
+// The size of the memory blocks: with larger pointers the handlers' variables take more, up to twice as much.
+enum {
+    OBJMEM_LARGE = 0x100 * sizeof(void*) / 4,
+    OBJMEM_SMALL = 0x80 * sizeof(void*) / 4,    // with OBJF_SMALL_MEM
+};
+
 typedef struct ObjMemPage {
     s8 freeCount;        // free blocks - 1
     s8 freeSlots[0x40];
     u8 unk_41[3];
     struct ObjMemPage* prev;
     struct ObjMemPage* next;
-    u8 data[0x2000];     // +4c
+    u8 data[32 * OBJMEM_LARGE]; // +4c 32 large blocks or 64 small ones
 } ObjMemPage;
+RE_LAYOUT32(ObjMemPage, 0x204c);
 
 // ghidra: off
 typedef s32 (__fastcall *ObjHandlerFn)(GameObj* obj, s32 msg, void* data); // 0 stops the broadcast
