@@ -35,7 +35,7 @@ RE_CHECK_LAYOUT32(sizeof(BombVars) == 0xd0, "BombVars");
 
 // Data of the message 8, as far as a bomb reads it.
 typedef struct BombModifyMsg {
-    s16 kind;                   /* 1: factor on the damage, 6: the blast radius */
+    s16 kind;                   /* WMOD_DAMAGE or WMOD_BLAST_RADIUS */
     u8 unk_02[0x1a];
     union {
         f32 factor;
@@ -217,12 +217,12 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
     }
     case 8: {
         const BombModifyMsg* m = data;
-        if (m->kind == 1) {
+        if (m->kind == WMOD_DAMAGE) {
             long double d = (long double)(s32)b->damage * m->value.factor;
             if (!(d <= 65535.0f))
                 d = 65535.0f;
             b->damage = (u16)(s32)d;
-        } else if (m->kind == 6) {
+        } else if (m->kind == WMOD_BLAST_RADIUS) {
             RE_AT(&b->radius, u32) = m->value.radius;
         }
         break;

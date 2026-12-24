@@ -1,7 +1,7 @@
 // Trigger zones: volumes that act when the position of an object enters or leaves them.
 #include "world/l3d_local.h"
 
-#define g_Unk_543040        RE_GLOBAL(0x00543040, f32)
+#define g_Time        RE_GLOBAL(0x00543040, f32)
 
 RE_FUNC(0x0043F420, u32, __fastcall, Script_Run_43F420, (const char* name, u8 a, LevelZone* zone, void* obj));
 
@@ -143,7 +143,7 @@ static void Zone_ApplyBoundary(const LevelZone* zone, u8 inside)
     u32 outside = zone->e.outside;
     u8 release = outside == 0 ? inside : !inside;
     if (release) {
-        f32 limit = g_Unk_543040;
+        f32 limit = g_Time;
         CraftObj* craft = Players_Get(&g_Players, 0)->obj;
         craft->zoneNormal = (HalVec3){0.0f, 0.0f, 0.0f};
         g_PlayerCraft->unk_120 &= 0xffbfffff;
@@ -162,7 +162,7 @@ static void Zone_ApplyBoundary(const LevelZone* zone, u8 inside)
     if (id != 0 && (id & 0xffff) != 0xffff)
         target = L3d_GetById((u16)id);
     u32 flag = zone->e.flag;
-    f32 limit = g_Unk_543040;
+    f32 limit = g_Time;
 #define CRAFT (Players_Get(&g_Players, 0)->obj)
     if (!(limit > CRAFT->zoneLimit))
         return;
@@ -189,10 +189,10 @@ void __fastcall Zone_UpdateList(void* actor, const HalVec3* pos)
         LevelZone* zone = (LevelZone*)g_Level->byId[(entry & 0xffff) - 1];
         ZoneBlock* block;
         switch (zone->type) {
-        case 0xc: block = &zone->blockC; break;
-        case 0xd: block = &zone->d.block; break;
-        case 0xe:
-        case 0xf: block = &zone->e.block; break;
+        case ACTORTYPE_ZONE: block = &zone->blockC; break;
+        case ACTORTYPE_ZONE_D: block = &zone->d.block; break;
+        case ACTORTYPE_ZONE_E:
+        case ACTORTYPE_BOUNDARY: block = &zone->e.block; break;
         default: continue;
         }
         if (!LevelRef_TestFlag(block->flagRef) || !LevelRef_TestCounter(block->counterRef, block->count))
@@ -204,7 +204,7 @@ void __fastcall Zone_UpdateList(void* actor, const HalVec3* pos)
         if (inside == ((entry & 0x80000000) != 0))
             continue;
         *list = entry ^ 0x80000000;
-        if (zone->type == 0xf)
+        if (zone->type == ACTORTYPE_BOUNDARY)
             Zone_ApplyBoundary(zone, inside);
         else
             Zone_DoAction(inside ? &block->enter : &block->leave, zone, actor);

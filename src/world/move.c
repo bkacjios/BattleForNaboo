@@ -7,7 +7,7 @@
 #include "main/frame_step.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
-#define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_Obstacles g_StaticTable
 RE_VAR(0x0054C558, Players, g_Players);
@@ -141,7 +141,7 @@ u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32
 #endif
             break;
         HalVec3 next = Added(&step, &at);
-        if (g_Unk_54310c) {
+        if (g_HasGround) {
             HalVec3 lo, hi, half;
             Level_GetBounds(&lo, &hi, &half);
             if (at.x < lo.x || at.z < lo.z || at.x > hi.x || at.z > hi.z) {
@@ -169,7 +169,7 @@ u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32
                 World_TrackRoom(inst->unk_0e, &old, &moved, &inst->unk_0e, 0, 0, 1);
             base = cur;
         }
-        if (!g_LevelHasRooms && g_Unk_54310c && hit.t == 0.0f)
+        if (!g_LevelHasRooms && g_HasGround && hit.t == 0.0f)
             PushFromObstacle(&at, &hit);
         if (count >= 4)
             goto blocked;
@@ -242,7 +242,7 @@ u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, 
 #endif
             break;
         HalVec3 next = Added(&step, &at);
-        if (g_Unk_54310c) {
+        if (g_HasGround) {
             HalVec3 lo, hi, half;
             Level_GetBounds(&lo, &hi, &half);
             if (at.x < lo.x || at.z < lo.z || at.x > hi.x || at.z > hi.z) {
@@ -272,7 +272,7 @@ u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, 
                 World_TrackRoom(*room, &old, &moved, room, 0, 0, 1);
             base = cur;
         }
-        if (!g_LevelHasRooms && g_Unk_54310c && hit.t == 0.0f)
+        if (!g_LevelHasRooms && g_HasGround && hit.t == 0.0f)
             PushFromObstacle(&at, &hit);
         if (count >= 4)
             goto blocked;

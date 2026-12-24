@@ -264,7 +264,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
 {
     ExplosionVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const ExplosionParams* p = data;
         v->sprite.flags = 0x100;
         v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
@@ -277,7 +277,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double wait = (long double)v->wait - dt;
         v->wait = hal_Rounded(wait);
@@ -294,7 +294,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4: {
+    case MSG_4: {
         if (v->wait > 0.0f)
             break;
         ModelView* view = data;
@@ -321,7 +321,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
 {
     ExplosionVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const ExplosionParams* p = data;
         v->sprite.flags = 0x300;
         v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
@@ -345,7 +345,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double age = (long double)v->age + dt;
         v->age = hal_Rounded(age);
@@ -372,7 +372,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
         }
         break;
     }
-    case 4: {
+    case MSG_4: {
         ModelView* view = data;
         if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
             break;
@@ -393,7 +393,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
 {
     ExplosionVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const PuffParams* p = data;
         v->sprite.flags = 0x300;
         v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
@@ -412,7 +412,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double wait = (long double)v->wait - dt;
         v->wait = hal_Rounded(wait);
@@ -429,7 +429,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4: {
+    case MSG_4: {
         // Quirk: the wait also runs down while it is drawn.
         ModelView* view = data;
         long double wait = (long double)v->wait - ((const DrawMsg*)data)->dt;

@@ -19,13 +19,10 @@ RE_VAR_DEF(0x0054C508, 4, void*, g_LevelBuf_54C508);
 
 RE_VAR_DEF(0x0054C4D4, 4, void*, g_LevelBuf_54C4D4);
 
-RE_FUNC(0x00443F20, u8, __fastcall, World_Unk_443F20, (s32 flag));
-RE_FUNC(0x00449970, void, __fastcall, World_Unk_449970, (LevelActor* zone));
 RE_FUNC(0x004CDF90, void, __cdecl, Radar_ClearList, (void));
 RE_FUNC(0x004CDFB0, void, __fastcall, Radar_AddToList, (LevelActor* zone));
-RE_FUNC(0x004E70B0, u32, __cdecl, World_Unk_4E70B0, (void));
 
-#define g_Unk_54310C     RE_GLOBAL(0x0054310C, u8)     // the light direction comes from g_Map
+#define g_HasGround     RE_GLOBAL(0x0054310C, u8)     // the light direction comes from g_Map
 RE_VAR(0x0055B618, LightSet*, g_LightSet);
 
 typedef struct LevelBounds {
@@ -343,10 +340,10 @@ u32 __fastcall L3d_Load(const char* level)
             RelocateRef(a, &a->watchers);
             if (!(a->flags & ACTOR_DATA_4C))
                 RelocateRef(a, &a->model);
-            if (g_AppUnk_543418 && g_LevelHasRooms && a->model != 0 && strcmp(Actor_Model(a), "theedian") == 0)
+            if (g_LowMemory && g_LevelHasRooms && a->model != 0 && strcmp(Actor_Model(a), "theedian") == 0)
                 Actor_SetModel(a, (const char*)RE_ADDR(0x0052AE78));     // "theedian_st"
-            if (a->type == 0xb && strcmp(Actor_Model(a), "opee_lod_2") == 0) {
-                if (g_AppUnk_543418) {
+            if (a->type == ACTORTYPE_MACHINE && strcmp(Actor_Model(a), "opee_lod_2") == 0) {
+                if (g_LowMemory) {
                     numMoving--;    // Quirk: also when this actor went into the static table.
                     continue;
                 }
@@ -418,10 +415,10 @@ u32 __fastcall L3d_Load(const char* level)
                 a->unk_06 = ACTOR_NONE;
                 RelocateRef(a, &a->name);
             }
-            if (a->type == 0x17)
+            if (a->type == ACTORTYPE_RADAR)
                 Radar_AddToList(a);
-            else if (a->type == 0x1c)
-                World_Unk_449970(a);
+            else if (a->type == ACTORTYPE_SPAWNER)
+                AiSpawner_Destroy((AiSpawner*)a);
         }
     } else {
         f->zones = NULL;
@@ -460,15 +457,15 @@ u32 __fastcall L3d_Load(const char* level)
     else if (g_StartLevel == 0x10)
         Model_LoadPackage(name, NULL, 1, 0x100000, 0, 4, 0);
     else
-        Model_LoadPackage(name, NULL, g_AppUnk_543418 ? 4 : 1, g_Unk_543419 ? 0x30000000 : 0, 0x100000, 4, 0);
-    World_Unk_4E70B0();
+        Model_LoadPackage(name, NULL, g_LowMemory ? 4 : 1, g_Unk_543419 ? 0x30000000 : 0, 0x100000, 4, 0);
+    Cutscene_Relocate();
 
     if (g_LightSet != NULL) {
         HalVec3* dir = &g_LightSet->sun.dir;
-        if (g_Unk_54310C && g_StartLevel != 8) {
+        if (g_HasGround && g_StartLevel != 8) {
             *dir = g_Map->lightDir;
         } else {
-            if (g_Unk_54310C || g_LevelHasRooms)
+            if (g_HasGround || g_LevelHasRooms)
                 *dir = (HalVec3){1.0f, 1.0f, 1.0f};
             else
                 *dir = (HalVec3){1.0f, 0.0f, -1.0f};
@@ -504,9 +501,12 @@ RE_HOOK(0x00482220, L3d_GetById);
 ActorCondition* __fastcall Actor_GetCondition(LevelActor* actor)
 {
     switch (actor->type) {
-    case 0x08: case 0x09: case 0x0a: case 0x0b: case 0x14: case 0x16: case 0x18: case 0x19: case 0x1b:
-    case 0x1e: case 0x1f: case 0x20: case 0x21: case 0x22: case 0x24: case 0x25: case 0x27: case 0x28:
-    case 0x2b: case 0x2c: case 0x2f:
+    case ACTORTYPE_STATIC: case ACTORTYPE_DSF: case ACTORTYPE_DBMBR: case ACTORTYPE_MACHINE: case ACTORTYPE_BDROID:
+    case ACTORTYPE_DROIDEKA: case ACTORTYPE_STAP: case ACTORTYPE_TANK: case ACTORTYPE_MACHINE_ANIMATED:
+    case ACTORTYPE_GUN_1E: case ACTORTYPE_GUN_1F: case ACTORTYPE_GUN_20: case ACTORTYPE_GUN_21:
+    case ACTORTYPE_GUN_22: case ACTORTYPE_DRONE: case ACTORTYPE_FLAPPER: case ACTORTYPE_DSPHERE:
+    case ACTORTYPE_POWERUP:
+    case ACTORTYPE_GUN_2B: case ACTORTYPE_PATH_VEHICLE: case ACTORTYPE_SMG2A:
         return &actor->condition;
     }
     return NULL;
@@ -518,12 +518,13 @@ void* __fastcall Actor_GetBlock4822E0(LevelActor* actor)
 {
     u8* a = (u8*)actor;
     switch (actor->type) {
-    case 0x09: case 0x0a: case 0x14: case 0x16: case 0x18: case 0x19: case 0x2f: return a + 0x80;
-    case 0x0b: return a + 0x8c;
-    case 0x1b: return a + 0x98;
-    case 0x24: return a + 0xd0;
-    case 0x25: return a + 0xb0;
-    case 0x2c: return a + 0x88;
+    case ACTORTYPE_DSF: case ACTORTYPE_DBMBR: case ACTORTYPE_BDROID: case ACTORTYPE_DROIDEKA: case ACTORTYPE_STAP:
+    case ACTORTYPE_TANK: case ACTORTYPE_SMG2A: return a + 0x80;
+    case ACTORTYPE_MACHINE: return a + 0x8c;
+    case ACTORTYPE_MACHINE_ANIMATED: return a + 0x98;
+    case ACTORTYPE_DRONE: return a + 0xd0;
+    case ACTORTYPE_FLAPPER: return a + 0xb0;
+    case ACTORTYPE_PATH_VEHICLE: return a + 0x88;
     }
     return NULL;
 }
@@ -533,10 +534,10 @@ void* __fastcall Actor_GetBlock4823A0(LevelActor* actor)
 {
     u8* a = (u8*)actor;
     switch (actor->type) {
-    case 0x09: case 0x0a: case 0x18: case 0x2f: return a + 0xa8;
-    case 0x0b: return a + 0xb4;
-    case 0x1b: return a + 0xc0;
-    case 0x2c: return a + 0xb0;
+    case ACTORTYPE_DSF: case ACTORTYPE_DBMBR: case ACTORTYPE_STAP: case ACTORTYPE_SMG2A: return a + 0xa8;
+    case ACTORTYPE_MACHINE: return a + 0xb4;
+    case ACTORTYPE_MACHINE_ANIMATED: return a + 0xc0;
+    case ACTORTYPE_PATH_VEHICLE: return a + 0xb0;
     }
     return NULL;
 }
@@ -546,15 +547,16 @@ void* __fastcall Actor_GetBlock482440(LevelActor* actor)
 {
     u8* a = (u8*)actor;
     switch (actor->type) {
-    case 0x09: case 0x0a: case 0x18: case 0x2f: return a + 0xb8;
-    case 0x0b: return a + 0xc4;
-    case 0x14: return a + 0xbc;
-    case 0x16: return a + 0xb0;
-    case 0x19: case 0x24: return a + 0xa8;
-    case 0x1b: return a + 0xd0;
-    case 0x1e: case 0x1f: case 0x20: case 0x21: case 0x22: case 0x2b: return a + 0x80;
-    case 0x25: return a + 0x88;
-    case 0x2c: return a + 0xc0;
+    case ACTORTYPE_DSF: case ACTORTYPE_DBMBR: case ACTORTYPE_STAP: case ACTORTYPE_SMG2A: return a + 0xb8;
+    case ACTORTYPE_MACHINE: return a + 0xc4;
+    case ACTORTYPE_BDROID: return a + 0xbc;
+    case ACTORTYPE_DROIDEKA: return a + 0xb0;
+    case ACTORTYPE_TANK: case ACTORTYPE_DRONE: return a + 0xa8;
+    case ACTORTYPE_MACHINE_ANIMATED: return a + 0xd0;
+    case ACTORTYPE_GUN_1E: case ACTORTYPE_GUN_1F: case ACTORTYPE_GUN_20: case ACTORTYPE_GUN_21:
+    case ACTORTYPE_GUN_22: case ACTORTYPE_GUN_2B: return a + 0x80;
+    case ACTORTYPE_FLAPPER: return a + 0x88;
+    case ACTORTYPE_PATH_VEHICLE: return a + 0xc0;
     }
     return NULL;
 }
@@ -566,11 +568,11 @@ s32 __fastcall Actor_GetValue(LevelActor* actor)
     if (c != NULL)
         return c->value;
     switch (actor->type) {
-    case 0x03:
+    case ACTORTYPE_PLAYER:
         if (actor->objId != ACTOR_NONE && Obj_Get(actor->objId) != NULL)
             return (s32)g_PlayerCraft->unk_EC;
         break;
-    case 0x15: case 0x2a: case 0x32: case 0x33:
+    case ACTORTYPE_WINDMILL: case ACTORTYPE_CORE_PART: case ACTORTYPE_WRECK: case ACTORTYPE_SEARCHLIGHT:
         return *(const s32*)&actor->condition;     // another block, for these types
     }
     return -1;
@@ -584,24 +586,25 @@ ActorHandlerFn __fastcall Actor_GetHandler(const LevelActor* actor, u32* outFlag
     u8 priority = 0x55;
     uintptr_t handler = 0;
     switch (actor->type) {
-    case 0x08: flags = 0; priority = 0; handler = RE_CODE(0x00401253); break;
-    case 0x09: case 0x0a: case 0x2f: handler = RE_CODE(0x00401C44); break;
-    case 0x0b: case 0x1b: flags = 4; handler = RE_CODE(0x00401B22); break;
-    case 0x14: handler = RE_CODE(0x00401CBC); break;
-    case 0x15: priority = 0x28; handler = RE_CODE(0x004029AF); break;
-    case 0x16: handler = RE_CODE(0x00401537); break;
-    case 0x18: handler = RE_CODE(0x00402DF6); break;
-    case 0x19: handler = RE_CODE(0x00401F73); break;
-    case 0x1e: case 0x1f: case 0x20: case 0x21: case 0x22: case 0x2b: handler = RE_CODE(0x004023BA); break;
-    case 0x24: handler = RE_CODE(0x0040254A); break;
-    case 0x25: handler = RE_CODE(0x00401EA6); break;
-    case 0x27: flags = 4; handler = RE_CODE(0x00402536); break;
-    case 0x28: priority = 0x5a; handler = RE_CODE(0x0040237E); break;
-    case 0x29: priority = 0x64; handler = RE_CODE(0x0040117C); break;
-    case 0x2a: flags = 0; priority = 0; handler = RE_CODE(0x00402E7D); break;
-    case 0x2c: priority = 0x5a; handler = RE_CODE(0x00402AD1); break;
-    case 0x30:
-        if (g_AppUnk_543418) {
+    case ACTORTYPE_STATIC: flags = 0; priority = 0; handler = RE_CODE(0x00401253); break;
+    case ACTORTYPE_DSF: case ACTORTYPE_DBMBR: case ACTORTYPE_SMG2A: handler = RE_CODE(0x00401C44); break;
+    case ACTORTYPE_MACHINE: case ACTORTYPE_MACHINE_ANIMATED: flags = 4; handler = RE_CODE(0x00401B22); break;
+    case ACTORTYPE_BDROID: handler = RE_CODE(0x00401CBC); break;
+    case ACTORTYPE_WINDMILL: priority = 0x28; handler = RE_CODE(0x004029AF); break;
+    case ACTORTYPE_DROIDEKA: handler = RE_CODE(0x00401537); break;
+    case ACTORTYPE_STAP: handler = RE_CODE(0x00402DF6); break;
+    case ACTORTYPE_TANK: handler = RE_CODE(0x00401F73); break;
+    case ACTORTYPE_GUN_1E: case ACTORTYPE_GUN_1F: case ACTORTYPE_GUN_20: case ACTORTYPE_GUN_21:
+    case ACTORTYPE_GUN_22: case ACTORTYPE_GUN_2B: handler = RE_CODE(0x004023BA); break;
+    case ACTORTYPE_DRONE: handler = RE_CODE(0x0040254A); break;
+    case ACTORTYPE_FLAPPER: handler = RE_CODE(0x00401EA6); break;
+    case ACTORTYPE_DSPHERE: flags = 4; handler = RE_CODE(0x00402536); break;
+    case ACTORTYPE_POWERUP: priority = 0x5a; handler = RE_CODE(0x0040237E); break;
+    case ACTORTYPE_SCENERY: priority = 0x64; handler = RE_CODE(0x0040117C); break;
+    case ACTORTYPE_CORE_PART: flags = 0; priority = 0; handler = RE_CODE(0x00402E7D); break;
+    case ACTORTYPE_PATH_VEHICLE: priority = 0x5a; handler = RE_CODE(0x00402AD1); break;
+    case ACTORTYPE_BANNER:
+        if (g_LowMemory) {
             flags = 0;
             priority = 0;
         } else {
@@ -610,9 +613,9 @@ ActorHandlerFn __fastcall Actor_GetHandler(const LevelActor* actor, u32* outFlag
             handler = RE_CODE(0x0040185C);
         }
         break;
-    case 0x32: flags = 1; priority = 0x64; handler = RE_CODE(0x00401B1D); break;
-    case 0x33: priority = 0x28; handler = RE_CODE(0x0040103C); break;
-    case 0x34: flags = 1; priority = 0x64; handler = RE_CODE(0x004023B5); break;
+    case ACTORTYPE_WRECK: flags = 1; priority = 0x64; handler = RE_CODE(0x00401B1D); break;
+    case ACTORTYPE_SEARCHLIGHT: priority = 0x28; handler = RE_CODE(0x0040103C); break;
+    case ACTORTYPE_RUIN: flags = 1; priority = 0x64; handler = RE_CODE(0x004023B5); break;
     }
     if (outFlags != NULL)
         *outFlags = flags;
@@ -633,7 +636,7 @@ u8 __fastcall LevelRef_TestFlag(u32 ref)
         return 1;
     if (bit < 0x80)
         return (g_LevelFlags[bit >> 5 & 3] & 1u << (bit & 0x1f)) != 0;
-    return World_Unk_443F20(bit - 0x80);
+    return Ai_IsTwo(bit - 0x80);
 }
 
 u8 __fastcall LevelRef_TestCounter(u32 ref, s32 count)
@@ -692,7 +695,7 @@ ObjId __fastcall Actor_Spawn(LevelActor* actor)
     if (handler != NULL) {
         id = Obj_Create(handler, actor, (u16)flags, priority);
         actor->objId = id;
-        if (actor->flags & ACTOR_UNK_200)
+        if (actor->flags & ACTOR_NOT_DRAWN)
             Obj_Get(id)->flags |= OBJF_NO_MSG4;
     }
     return id;
@@ -725,7 +728,7 @@ u32 __fastcall Actor_LoadCraftModel(const char* name)
     const char* file = RE_IMAGE_PTR(m->file);
     char path[64];
     strcpy(path, file);
-    if (g_AppUnk_543418) {
+    if (g_LowMemory) {
         sprintf(path, "%slo_HOB", file);
         if (gsys_ResourceExists(g_LevelResGroup, path))
             sprintf(path, "%slo", file);
@@ -733,7 +736,7 @@ u32 __fastcall Actor_LoadCraftModel(const char* name)
             strcpy(path, file);
     }
     u32 objFlags = m->objFlags;
-    if (!g_AppUnk_543418 && (objFlags & 0x14) == 4)
+    if (!g_LowMemory && (objFlags & 0x14) == 4)
         objFlags = (objFlags & ~4u) | 1;
     objFlags &= ~0x10u;
     u32 unk10 = m->unk_10;

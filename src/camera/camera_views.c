@@ -21,7 +21,7 @@ static const CraftVars* Cam_Craft(const Camera* cam)
 }
 
 // After a frame longer than the one before, moves the camera the time difference towards `want` first.
-// Quirk: unk_140 keeps the shorter time then.
+// Quirk: lastDt keeps the shorter time then.
 static void Cam_CatchUp(Camera* cam, const HalVec3* want, f32 dt)
 {
     if (!(dt > cam->unk_140 && __builtin_islessgreater(cam->unk_140, 0.0f))) {

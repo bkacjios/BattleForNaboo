@@ -13,7 +13,7 @@ RE_LAYOUT(CamPlane, 0x10);
 
 enum { CAMF_ENABLED = 1 };      /* Camera.flags; of a player's second camera: a blend is running */
 
-/* Camera.mode: each has a setup function (Camera_InitMode...) and an update function */
+/* Camera.mode: each has a setup function (Camera_Init...) and an update function */
 enum {
     CAMMODE_FREE = 0,           /* flown with the first joystick */
     CAMMODE_CHASE = 1,          /* behind the craft, the player's normal view */
@@ -68,7 +68,7 @@ typedef struct Camera {
     f32 unk_164;                /* +0x164 chase: seconds without a free way */
     f32 unk_168;                /* +0x168 chase: scale of the distance, by craft */
     f32 unk_16c;                /* +0x16c chase: seconds until the look point has its full distance */
-    f32 unk_170;                /* +0x170 chase: seconds behind the craft, up to unk_16c */
+    f32 unk_170;                /* +0x170 chase: seconds behind the craft, up to lookDuration */
     u16 room;                   /* +0x174 */
     u16 unk_176;
     f32 unk_178;                /* +0x178 how solid the player's craft is drawn, 0-1 */

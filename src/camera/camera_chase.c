@@ -6,7 +6,7 @@
 #include "main/frame_step.h"
 
 #define g_Analog            RE_ARRAY(0x0055D888, f32)              // [9] CtrlAnalogRow[3]
-#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
 
 // Flies the camera with the first joystick.
 void __fastcall Camera_UpdateFree(Camera* cam, u8 first, f32 dt)
@@ -256,7 +256,7 @@ static void Chase_Move(Camera* cam, const CraftVars* cfg, const CraftObj* c, Obj
     want->pos = wanted;
     if ((long double)cam->unk_164 > 0.5L) {
         Chase_Snap(cam, c);
-        Unk_455610();
+        Sound_SnapListener();
     } else {
         Camera_FollowSmooth(cam, want, Chase_Lead(cam), dt, notBehind);
     }
@@ -354,7 +354,7 @@ static void Chase_Turn(Camera* cam, const CraftVars* cfg, const CraftObj* c, con
             Camera_EaseTo(cam, &want.frame, !Ctrl_IsActionPressed(0, 0x10));
     } else {
         u32 limit = 0;
-        if (g_Unk_543074 & 8)
+        if (g_OptionFlags & 8)
             limit = !Ctrl_IsActionPressed(0, 0x10);
         Camera_EaseTo(cam, &want.frame, limit);
     }
@@ -425,7 +425,7 @@ void __fastcall Camera_UpdateChase(Camera* cam, u8 first, f32 dt)
     Chase_Move(cam, cfg, c, &want.frame, dt);
     Chase_Turn(cam, cfg, c, &side, dt);
 
-    if (!(g_Unk_543074 & 8)) {
+    if (!(g_OptionFlags & 8)) {
         // no roll
         HalMatrix m;
         HalVec3 at, angles;

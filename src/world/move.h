@@ -5,9 +5,12 @@
 #include "main/model.h"
 #include "main/object.h"
 
+// What was hit: WorldHit, CollideHit and ShotHit.
+enum { HITTYPE_NONE = 0, HITTYPE_LEVEL = 1 /* the ground or a room */, HITTYPE_STATIC = 2, HITTYPE_WATER = 3, HITTYPE_OBJECT = 4 };
+
 // What the collision query of the level fills.
 typedef struct WorldHit {
-    u16 unk_00;
+    u16 unk_00;                 /* +0x00 HITTYPE_ */
     u16 object;                 /* +0x02 entry of the obstacle table */
     HalVec3 pos;                /* +0x04 */
     HalVec3 normal;             /* +0x10 */

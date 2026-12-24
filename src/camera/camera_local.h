@@ -42,7 +42,7 @@ RE_VAR(0x005432A0, CamView[2], g_CamViews);
 RE_FUNC(0x0045A380, void, __fastcall, StaticActor_GetPos, (ObjId id, ObjFrame* out));
 RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const HalVec3* pos));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
-RE_FUNC(0x00455610, void, __cdecl, Unk_455610, (void));
+RE_FUNC(0x00455610, void, __cdecl, Sound_SnapListener, (void));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (CollideHit* hit, f32 x, f32 z));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 flags));
 RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, CollideHit* hit));

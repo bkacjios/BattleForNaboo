@@ -23,8 +23,8 @@ RE_VAR_DEF(0x00543140, 0xac, GroundNode, g_LevelSky);
 #define g_WaterFlags      RE_GLOBAL(0x00549E40, u32)
 #define g_GroundFlags     RE_GLOBAL(0x00549ED0, u32)
 #define g_GroundMem       RE_GLOBAL(0x00549EDC, u32)
-#define g_CamTime         RE_GLOBAL(0x00549E3C, f32)
-#define g_CamVec          RE_GLOBAL(0x00549E50, HalVec3)
+#define g_Unk_549E3C      RE_GLOBAL(0x00549E3C, f32)
+#define g_Unk_549E50      RE_GLOBAL(0x00549E50, HalVec3)
 #define g_Unk_549E7C      RE_GLOBAL(0x00549E7C, u8)
 #define g_ScriptVec       RE_GLOBAL(0x00549E88, HalVec3)
 #define g_ScriptVecOld    RE_GLOBAL(0x00549EA0, HalVec3)
@@ -290,8 +290,8 @@ void __cdecl Ground_Load(void)
     const u32 flags = g_Unk_543419 ? 0x30000000 : 0;
     g_ScriptVec = (HalVec3){ 0 };
     g_ScriptVecOld = (HalVec3){ 0 };
-    g_CamVec = (HalVec3){ 0 };
-    g_CamTime = 0.0f;
+    g_Unk_549E50 = (HalVec3){ 0 };
+    g_Unk_549E3C = 0.0f;
     g_ScriptVecTime = 0.0f;
     g_WaterFlags = flags | 0x80040000;
     g_LevelSky.object.flags = flags | 0x80040000;

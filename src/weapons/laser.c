@@ -13,7 +13,7 @@
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_Unk_54310c     RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_LaserList      RE_GLOBAL(0x005430D4, ObjId)   // types 0, 1 and above 5
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)   // types 2 to 5, with the bombs
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
@@ -92,7 +92,7 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
     GameObj* owner = Obj_Get(v->ownerId);
     u32 hitId;
     ShotHit hit;
-    if (!g_LevelHasRooms && !(lowType && g_Unk_54310c)) {
+    if (!g_LevelHasRooms && !(lowType && g_HasGround)) {
         v->room = 0xffff;
     } else {
         // Is something between the craft and the muzzle?
@@ -114,7 +114,7 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
         v->flags |= LASERF_HOMING;
 
     f32 life;
-    if (!g_Unk_54310c && !g_LevelHasRooms)
+    if (!g_HasGround && !g_LevelHasRooms)
         life = v->ownerId != 0xffff && IsPlayerId(v->ownerId) ? 1.5f : 1.85f;
     else
         life = 1.125f;
@@ -262,7 +262,7 @@ void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
     if (hit->kind == 1 || hit->kind == 3) {
         ObjBody at = v->body;
         at.frame.pos = hit->pos;
-        at.vel = (HalVec3){ 0.0f, g_Unk_54310c ? -5.0f : -0.01f, 0.0f };
+        at.vel = (HalVec3){ 0.0f, g_HasGround ? -5.0f : -0.01f, 0.0f };
         const ModelInst* inst = obj->inst;
         u16 room = inst != NULL ? inst->unk_0e : 0xffff;
         Sfx_SpawnImpact(&hit->pos, &obj->frame->fwd, v->ownerId, hit->kind, room, &at);
@@ -428,7 +428,7 @@ s32 __fastcall Laser_Handler(GameObj* obj, s32 msg, void* data)
     }
     case 8: {
         const LaserModifyMsg* m = data;
-        if (m->kind == 0) {
+        if (m->kind == WMOD_HOME) {
             v->targetId = m->targetId;
             v->firstFwd = v->body.frame.fwd;
             v->homeCos = (f32)__builtin_cosl((long double)m->coneDeg * 0.01745329238474369);

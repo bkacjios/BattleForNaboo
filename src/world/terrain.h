@@ -5,9 +5,6 @@
 #include "world/ground.h"
 #include "world/move.h"
 
-#define TERRAIN_GROUND 1        // WorldHit.unk_00
-#define TERRAIN_WATER  3
-
 // ghidra: off
 x87_ret __thiscall Terrain_Height(WorldHit* hit, f32 x, f32 z);
 x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z);

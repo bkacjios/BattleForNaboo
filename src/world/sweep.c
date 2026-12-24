@@ -236,7 +236,7 @@ u8 __fastcall World_SweepRooms(u16 room, const HalVec3* pos, const HalVec3* delt
     const long double t = (long double)out->dist / length;
     out->t = t < 1.0f ? hal_Rounded(t) : 1.0f;
     FromRooms(&out->pos, &hit->pos);
-    out->type = 1;
+    out->type = HITTYPE_LEVEL;
     out->object = NO_OBJECT;
     return 1;
 }
@@ -305,7 +305,7 @@ u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, 
                                          (long double)delta->x * delta->x);
         out->dist = hal_Rounded(dist);
         out->inRoom = endRoom;
-        out->type = 1;
+        out->type = HITTYPE_LEVEL;
         out->object = NO_OBJECT;
         out->t = hal_Rounded(dist / length);
     }

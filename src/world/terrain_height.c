@@ -183,7 +183,7 @@ x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)
 
     if (hit) {
         const long double kx = (long double)map->scale.x * map->scale.y;
-        hit->unk_00 = water ? TERRAIN_WATER : TERRAIN_GROUND;
+        hit->unk_00 = water ? HITTYPE_WATER : HITTYPE_LEVEL;
         hit->pos.x = x;
         hit->pos.y = h;
         hit->pos.z = z;

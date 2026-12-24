@@ -59,7 +59,7 @@ void __fastcall Camera_EndWatch(u32 player)
 }
 RE_HOOK(0x00453AB0, Camera_EndWatch);
 
-// Quirk: these take unk_3a4 and unk_178 from the first player, whichever player it is.
+// Quirk: these take the timer +0x3a4 and craftFade from the first player, whichever player it is.
 static void Cam_StartView(u32 player, u8 mode, ObjId target)
 {
     Camera cam;

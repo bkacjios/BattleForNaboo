@@ -138,7 +138,7 @@ static u8 Cam_SamePos(const HalVec3* a, const HalVec3* b)
            && !__builtin_isgreaterequal(__builtin_fabsl((long double)a->z - b->z), 0.0);
 }
 
-// As Camera_TurnTo for any frame, keeping level; with roll, leaning into the turn by the camera's unk_158.
+// As Camera_TurnTo for any frame, keeping level; with roll, leaning into the turn by the camera's leanRate.
 void __fastcall Camera_LevelTo(Camera* cam, ObjFrame* f, const ObjFrame* to, f32 t, f32 roll, HalQuat* quat)
 {
     HalMatrix m0, m1, m;

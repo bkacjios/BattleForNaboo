@@ -11,19 +11,17 @@
 #define g_LevelParams      RE_ARRAY(0x00528130, LevelParams)
 RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 RE_VAR(0x00542F68, AppDescriptor, g_AppDescCopy);
-#define g_AppUnk_543418    RE_GLOBAL(0x00543418, u8)
-#define g_AppUnk_543419    RE_GLOBAL(0x00543419, u8)
-#define g_Unk_543078       RE_GLOBAL(0x00543078, u8)
+#define g_OptionFlags2     RE_GLOBAL(0x00543078, u32)
 #define g_ScreenWidth      RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight     RE_GLOBAL(0x00542D2E, u16)
 RE_VAR(0x0054A164, void*, g_PieceVertices);
 RE_VAR_DEF(0x0054A164, 4, void*, g_PieceVertices);
-#define g_Unk_555f30       RE_GLOBAL(0x00555F30, f32)
-#define g_Unk_555f34       RE_GLOBAL(0x00555F34, f32)
+#define g_MenuScaleX       RE_GLOBAL(0x00555F30, f32)
+#define g_MenuScaleY       RE_GLOBAL(0x00555F34, f32)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004F5500, u32, __fastcall, sndFXKeyOff, (u32 voice));
-RE_FUNC(0x00455660, void, __fastcall, Sfx_Unk455660, (u8 unk));
+RE_FUNC(0x00455660, void, __fastcall, Sound_SetReverb, (u8 reverb));
 
 f32 __cdecl LevelParams_Get30(void)
 {
@@ -84,7 +82,7 @@ RE_HOOK(0x00480400, LevelParams_Get44D);
 
 void __fastcall LevelParams_GetUnk(LevelParamsOut* out)
 {
-    if (g_Unk_543078 & 1) {
+    if (g_OptionFlags2 & 1) {
         out->unk_04 = 3.0f;
         out->unk_08 = 2.0f;
     } else {
@@ -99,7 +97,7 @@ RE_HOOK(0x00480430, LevelParams_GetUnk);
 // The string shown before the level.
 u32 __cdecl LevelParams_GetBriefing(void)
 {
-    if (g_AppUnk_543418)
+    if (g_LowMemory)
         return g_LevelParams[g_StartLevel].briefing;
     if (g_StartLevel == 0xe)
         return g_LevelParams[14].briefing + 0x1b8;
@@ -123,7 +121,7 @@ u16 __cdecl Screen_GetHeight(void)
 }
 RE_HOOK(0x00480570, Screen_GetHeight);
 
-// On level 16, removes the actors of types 0x29, 0x2a and 0x2b.
+// On level 16, removes the scenery, the parts of the core and the guns there.
 void __cdecl Level_RemoveSomeActors(void)
 {
     if (g_StartLevel != 0x10)
@@ -131,7 +129,7 @@ void __cdecl Level_RemoveSomeActors(void)
     LevelActor** actors = g_Level->byId;
     for (s32 i = 0; i < (s32)g_Level->numById; i++) {
         u16 type = actors[i]->type;
-        if (type >= 0x29 && (type <= 0x2a || type == 0x2b))
+        if (type >= ACTORTYPE_SCENERY && (type <= ACTORTYPE_CORE_PART || type == ACTORTYPE_GUN_2B))
             Actor_Despawn(actors[i]);
     }
 }
@@ -145,7 +143,7 @@ void __fastcall LevelParams_StopSound(const Sky* sky)
         sndFXKeyOff(sky->voice);
         break;
     case 18:
-        Sfx_Unk455660(0);
+        Sound_SetReverb(0);
         break;
     }
 }
@@ -165,13 +163,13 @@ void __fastcall Level_Change(u32 level)
         desc->sound.channels = 4;
         desc->sound.enabled = 0x15;
         desc->sound.voices = 0x11;
-        g_AppUnk_543419 = 0;
+        g_Unk_543419 = 0;
     } else if (level == 21) {
         desc->sound.channels = 4;
     }
     gsys_ChangeMode(&desc->video, &desc->hal, &desc->sound);
-    g_Unk_555f34 = 1.0f;
-    g_Unk_555f30 = 1.0f;
+    g_MenuScaleY = 1.0f;
+    g_MenuScaleX = 1.0f;
 }
 RE_HOOK(0x0047FEF0, Level_Change);
 

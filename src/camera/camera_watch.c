@@ -135,7 +135,7 @@ static void Orbit_StartOutdoors(Camera* cam, const ObjFrame* target)
     cam->body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
 }
 
-// Looks at the object from a fixed offset, circling it at unk_134 degrees a second (mode 11).
+// Looks at the object from a fixed offset, circling it at speed degrees a second (mode 11).
 void __fastcall Camera_UpdateOrbit(Camera* cam, u8 first, f32 dt)
 {
     ObjBody target;

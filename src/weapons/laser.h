@@ -48,7 +48,7 @@ typedef struct LaserUpdate {
 
 // Data of the message 8, as far as a laser reads it.
 typedef struct LaserModifyMsg {
-    u16 kind;                   /* 0: home on the target */
+    u16 kind;                   /* WMOD_HOME */
     u16 pad_02;
     u32 targetId;               /* +0x04 */
     u32 unk_08, unk_0c;

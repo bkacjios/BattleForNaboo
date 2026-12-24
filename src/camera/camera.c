@@ -194,7 +194,7 @@ void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
         ((CameraUpdateFn)cam->update)(cam, 1, 1.0f);
     }
     cam->flags |= CAMF_ENABLED;
-    Unk_455610();
+    Sound_SnapListener();
 }
 RE_HOOK(0x0044A630, Camera_Init);
 
@@ -251,7 +251,7 @@ void __fastcall Camera_UpdateBlend(u32 player, u32 unused, f32 dt)
     Camera* cur = &g_Cameras[player * 2];
     Camera* old = &g_Cameras[player * 2 + 1];
     Camera* saved = &g_CamSaved[player];
-    Unk_455610();
+    Sound_SnapListener();
     if (__builtin_islessgreater(dt, 0.0f) == 0) {
         *saved = *old;          // Quirk: with no time passing, the camera blended from is shown
         return;
@@ -350,14 +350,14 @@ void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target)
     cam->target = target;
     if (target != 0xffff && !g_InCutscene) {
         if (target != g_PlayerObjIds[0] && target != g_PlayerObjIds[1]) {
-            Unk_455610();
+            Sound_SnapListener();
             return;
         }
         u32 who = target == g_PlayerObjIds[0] ? 0 : 1;
         Camera_LoadOffsets(cam, (u32)Cam_Config(who)->type);
         Camera_FindRoom(cam);
     }
-    Unk_455610();
+    Sound_SnapListener();
 }
 RE_HOOK(0x0044B080, Camera_SetTarget);
 
