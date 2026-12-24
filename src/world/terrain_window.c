@@ -311,6 +311,13 @@ void __fastcall Terrain_FillMap(s32 lod)
 }
 RE_HOOK(0x00477C00, Terrain_FillMap);
 
+// Ground_DrawPiece looks one row further than it draws, at the edge of the map behind the last one.
+#ifdef RE_FIXES
+enum { EXTRA_ROWS = 1 };
+#else
+enum { EXTRA_ROWS = 0 };
+#endif
+
 // Before a level is played, and when the camera jumps.
 void __fastcall Ground_SetStart(const HalVec3* pos)
 {
@@ -319,7 +326,7 @@ void __fastcall Ground_SetStart(const HalVec3* pos)
         g_CellNormals = gsys_malloc(16 * sizeof(HalVec3), 0);
         g_VertexStride[1] = ((map->cols >> 1) + 2) & ~1;
         g_VertexRows[1] = (map->rows >> 1) + 1;
-        g_Vertices[1] = gsys_malloc(g_VertexRows[1] * g_VertexStride[1] * 4, 0);
+        g_Vertices[1] = gsys_malloc((g_VertexRows[1] + EXTRA_ROWS) * g_VertexStride[1] * 4, 0);
         Terrain_FillMap(1);
         if (g_LowMemory) {
             g_RingStride = 0x4c;
@@ -333,7 +340,7 @@ void __fastcall Ground_SetStart(const HalVec3* pos)
             g_VertexStride[0] = (map->cols + 2) & ~1;
             g_VertexRows[0] = map->rows + 1;
             g_NumVertices = g_VertexRows[0] * g_VertexStride[0];
-            g_Vertices[0] = gsys_malloc(g_NumVertices * 8, 0);
+            g_Vertices[0] = gsys_malloc(g_NumVertices * 8 + EXTRA_ROWS * g_VertexStride[0] * 4, 0);
             g_UnlitVertices = g_Vertices[0] + g_NumVertices;
             if (g_SecondPass) {
                 g_WaterVertices = gsys_malloc(g_NumVertices * 8, 0);
