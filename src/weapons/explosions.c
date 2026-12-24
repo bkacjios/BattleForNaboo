@@ -255,8 +255,8 @@ static inline void Effect_Link(ExplosionVars* v, ModelView* view)
     v->sprite.pos[0] = (s16)(s32)(((long double)v->pos.x - view->camera->pos.x) * 16.0f);
     v->sprite.pos[1] = (s16)(s32)(((long double)v->pos.y - view->camera->pos.y) * 16.0f);
     v->sprite.pos[2] = (s16)(s32)(((long double)v->pos.z - view->camera->pos.z) * 16.0f);
-    v->sprite.next = (HalSprite*)view->lists[48];
-    view->lists[48] = (HalNode*)&v->sprite;
+    v->sprite.next = (HalSprite*)view->farObject.prims;
+    view->farObject.prims = (void*)&v->sprite;
 }
 
 // The fire ball of an explosion: twenty pictures in a second, after an optional wait.

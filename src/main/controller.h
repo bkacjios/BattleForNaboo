@@ -3,6 +3,9 @@
 #pragma once
 #include "gsys/input.h"
 
+// Actions of the controls (Ctrl_IsActionPressed)
+enum { ACT_BRAKE = 9, ACT_BOOST = 0xc, ACT_FIRE = 0xd, ACT_SECONDARY = 0xe, ACT_VIEW = 0x10, ACT_SPECIAL = 0x11 };
+
 // Input device types: the first index of the binding, axis and timer tables.
 typedef enum CtrlDevice {
     CTRL_JOYSTICK                = 0,

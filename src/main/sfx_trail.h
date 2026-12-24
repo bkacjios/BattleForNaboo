@@ -3,6 +3,7 @@
 #pragma once
 
 #include "hal/hal.h"
+#include "re/hook.h"
 #include "main/object.h"
 
 // What starts a trail. A negative group: the trail leaves from offset in the object's frame.

@@ -1,6 +1,7 @@
 // An unused test object of the level handlers: a "mikes_cube" model that rolls with gravity and bounces, and a
 // thunk that sits among the sound functions.
 #include "ai/level_test.h"
+#include "craft/players.h"
 #include "craft/craft_vars.h"
 #include "gsys/gsys.h"
 #include "main/model.h"

@@ -5,6 +5,9 @@
 #include "main/model.h"
 #include "main/object.h"
 
+// DamageMsg.kind above the WEAPON_ values
+enum { DAMAGE_RAM = 0xe, DAMAGE_GROUND = 0xf, DAMAGE_SCRAPE = 0x10, DAMAGE_WATER = 0x11 };
+
 enum { SHOTHIT_SCENERY = 2, SHOTHIT_OBJECT = 4 };
 
 // The result of Shot_Sweep. The first 0x2c bytes are a ModelHit with the kind in its unused word.

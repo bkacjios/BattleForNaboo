@@ -2,6 +2,7 @@
 // ghidra: 96
 #pragma once
 #include "hal/hal.h"
+#include "re/hook.h"
 #include "main/object.h"
 #include "craft/craft_vars.h"
 #include "weapons/shot.h"
