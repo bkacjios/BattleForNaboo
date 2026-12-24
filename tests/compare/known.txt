@@ -159,3 +159,5 @@ salMixVoiceMMX	record #, element # +#	made-up counts, sizes, indices or pointers
 sndInit	call	garbage in the upper bits of a small parameter or result
 sndReinit	call	garbage in the upper bits of a small parameter or result
 synthKillAllVoices	call	made-up counts, sizes, indices or pointers that the game does not have
+EngineTrail_Stop	call	made-up counts, sizes, indices or pointers that the game does not have
+EngineTrail_Fade	call	made-up counts, sizes, indices or pointers that the game does not have

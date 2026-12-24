@@ -1,0 +1,101 @@
+CUT ai/static_actor.c: g_StaticBuckets = gsys_malloc(sizeof(StaticBuckets) + g_NumStaticActors * 4 * sizeof(u16) + 0xc, 0);
+CUT ai/static_actor.c: StaticActor* table = gsys_malloc(g_NumStaticActors * sizeof(StaticActor), 0);
+CUT ai/static_actor.c: u32 flag = (u32)(uintptr_t)damage & 0xffffff00;
+CUT frontend/scroller.c: row->unk_04 = (u32)(uintptr_t)last;        // the one before; nothing reads it
+CUT gsys/gsys_memory.c: gsys_ErrorPrintf("gsys_free(): Memory prologue has been damaged at address 0x%08x!\n", (u32)(uintptr_t)ptr);
+CUT gsys/gsys_memory.c: gsys_ErrorPrintf("gsys_free(): Memory epilogue has been damaged at address 0x%08x!\n", (u32)(uintptr_t)ptr);
+CUT gsys/gsys_memory.c: (u32)(uintptr_t)((u8*)rec->block + sizeof(GsysMemBlockHeader)), rec->size, rec->size);
+CUT gsys/gsys_memory.c: gsys_ErrorPrintf("%s, Caller: 0x%08x", flags, (u32)(uintptr_t)rec->caller);
+CUT gsys/gsys_resource.c: u32 idx = (u32)g_ResJobs[g_ResCurJob].req->arg0;
+CUT gsys/gsys_save.c: g_SaveFileSize = g_SaveDesc.dataSize + sizeof(GsysSaveHeader);
+CUT linux/kernel.c: const u32 i = (u32)(uintptr_t)h / 4 - 1;
+CUT linux/kernel.c: Object* o = (u32)(uintptr_t)h % 4 == 0 && i < MAX_HANDLES ? s_handles[i] : NULL;
+CUT linux/kernel.c: s_handles[(u32)(uintptr_t)h / 4 - 1] = NULL;
+CUT main/fireworks.c: fx->groups = gsys_malloc(g_SparkGroups * sizeof(QupaGroup), 0);
+CUT main/fx_misc.c: buf.all = (u32)(uintptr_t)actor;    // Quirk: what is in the register; all of it is written over
+CUT main/light_set.c: u32 v = (u32)(s64)((long double)g_ShadeScale * shade + (s32)g_ShadeBase[i]);
+CUT main/lngm.c: g_TextLines = (char**)crt_malloc(g_TextLineCount * sizeof(char*));
+CUT main/model.c: g_ModelDir = gsys_malloc(g_ModelDirSize * sizeof(ModelDirEntry), 0);
+CUT main/model.c: ((u32*)object)[-1] += (u32)(base - (uintptr_t)object);
+CUT main/model_stream.c: u32 offset = (u32)((uintptr_t)o->prims - geomBase);
+CUT main/model_stream.c: u32 size = ((u32*)o)[-1] - offset - (u32)(base - (uintptr_t)o);
+CUT main/model_stream.c: Stream_AddPart(1, ((u16*)(o + 1))[0] * 8, (u32)((uintptr_t)o->verts - geomBase), &o->verts);
+CUT main/model_stream.c: Stream_AddPart(1, ((u16*)(o + 1))[1] * 8, (u32)((uintptr_t)o->normals - geomBase), &o->normals);
+CUT main/room.c: level->objects = gsys_malloc(g_MaxObjects * sizeof(HalObject), 0);
+CUT main/room.c: g_RoomRects = gsys_malloc(g_MaxVisible * sizeof(RoomRect), 0);
+CUT main/room.c: u32 second = (u32)(uintptr_t)level->objects[first].source;
+CUT main/room.c: obj->unk_18 = (__typeof__(obj->unk_18))(uintptr_t)rect;     // nothing reads it
+CUT main/room.c: u32 second = (u32)(uintptr_t)obj->source;
+CUT musyx/ds.c: u32 period = (u32)(s64)((double)g_dsPeriodMs * 0.001f * (s32)freq.LowPart);
+CUT musyx/util.c: return (u32)(s64)(f * (double)4096.0f / (s32)g_synthOutputRate);    // __ftol: large values wrap
+CUT world/l3d.c: ((u32*)table)[i] += (u32)(uintptr_t)table;
+CUT world/l3d.c: *ref += (u32)(uintptr_t)record;
+CUT world/l3d.c: actor->model = (RecordRef)(uintptr_t)name;
+CUT world/l3d.c: ((u32*)f->byId)[i] += (u32)(uintptr_t)f;
+CUT world/l3d.c: p->events += (u32)(uintptr_t)p;
+CUT world/l3d.c: p->planes += (u32)(uintptr_t)p;
+CUT world/l3d.c: p->nodes += (u32)(uintptr_t)p;
+CUT world/record.h: return (RecordRef)(uintptr_t)target;
+CUT world/weather.c: u32 bytes = (u32)(g_WeatherCount * sizeof(HalHeightCell)) >> 5;
+CUT world/weather.c: __builtin_memset(cells, 0, (u32)(g_WeatherCount * sizeof(HalHeightCell)) >> 5);
+MASK main/app.c: if ((st.dwTotalPhys & 0xfffffc00) <= 0x4000000)
+WRAP ai/ai.c: LevelActor* a = g_Level->byId[ids[i] - 1];
+WRAP ai/ai.c: s32 n = Ai_CollectGroup(members, 20, g_Level->byId[(s32)(actorId - 1)], 0);
+WRAP ai/ai_script.c: ref = g_Level->byId[(s32)(id - 1)];
+WRAP ai/ai_sys.c: g_AiPathUsers[(s32)(i - 1)].next = 0xffff;
+WRAP bgfx_glue/modern_dev.c: u32 *a = j->rgba + y * j->w, *b = j->rgba + (j->h - 1 - y) * j->w;
+WRAP bgfx_glue/modern_exec.c: if (!s_drawCount || memcmp(&s_draws[s_drawCount - 1], key, offsetof(ModernDraw, first)) != 0) {
+WRAP bgfx_glue/modern_exec.c: s_draws[s_drawCount - 1].count += count;
+WRAP bgfx_glue/modern_exec.c: modern_RtAddTri(s_verts[idx[0] & (MAX_VERTS - 1)].view, s_verts[idx[i - 1] & (MAX_VERTS - 1)].view,
+WRAP bgfx_glue/modern_rt.c: const f32 pivot = s_center[s_index[lo + (hi - lo - 1) / 2]][axis];   // the lower middle: [lo, j] never all of it
+WRAP bgfx_glue/modern_rt.c: const f32 pivot = s_runs[lo + (hi - lo - 1) / 2].center[axis];
+WRAP bgfx_glue/modern_rt.c: if (!runs || s_tris[i].object != s_runs[runs - 1].object || s_tris[i].terrain != s_tris[i - 1].terrain)
+WRAP bgfx_glue/modern_rt.c: s_runs[runs - 1].count++;
+WRAP bgfx_glue/modern_tex.c: px[y * w + x] = px[(y < srcH ? y : srcH - 1) * w + (x < srcW ? x : srcW - 1)];
+WRAP dx_glue/d3d_blit.c: dst += (s32)((dstW - pw) * 2);
+WRAP dx_glue/d3d_blit.c: dst += (s32)(wide ? (dstW - pw) * 2 : (dstW - pw));
+WRAP dx_glue/d3d_blit.c: dst += (s32)((dstW - pw) * 4);
+WRAP dx_glue/d3d_blit.c: dst += (s32)(((u32)dstW - srcW) * 2);
+WRAP dx_glue/d3d_blit.c: dst += (s32)((u32)dstW - srcW);
+WRAP dx_glue/d3d_blit.c: dst += (s32)(dstW - pw);
+WRAP dx_glue/d3d_data.c: rgb[(s32)(o - 3)] = rgb[o];
+WRAP dx_glue/d3d_data.c: rgb[(s32)(o - 2)] = rgb[o + 1];
+WRAP dx_glue/d3d_data.c: rgb[(s32)(o - 1)] = rgb[o + 2];
+WRAP dx_glue/d3d_data.c: rgb[o] = rgb[(s32)(o - 3)];
+WRAP dx_glue/d3d_data.c: rgb[o + 1] = rgb[(s32)(o - 2)];
+WRAP dx_glue/d3d_data.c: rgb[o + 2] = rgb[(s32)(o - 1)];
+WRAP dx_glue/windowed_picture.c: u8* dst = out + (height - 1 - y) * row;
+WRAP frontend/controls.c: return Text_Get(g_ControlItems[NUM_ITEMS + g_Device * BOTTOM_ITEMS + row - COLUMN_ROWS].id, 0);
+WRAP frontend/jpeg.c: d->cursor += length - 2;
+WRAP frontend/logos.c: ownLines[n] = strchr(ownLines[(s32)(n - 1)], '\n');
+WRAP frontend/save.c: counts[(s32)(medal - 1)]++;            // Quirk: kinds 5 to 7 count past the four
+WRAP frontend/save.c: g_Save->ranking[i] = g_Save->ranking[(s32)(i - 1)];
+WRAP frontend/scroller.c: const long double end = (long double)Scroller_GetGlyphWidth(0) * scaleX * 0.015625f + v[3 * (n - 4)];
+WRAP frontend/title.c: logo->poly.material = g_PictureTiles[g_TitlePictures[PIC_LOGO].firstTile + *state - TITLE_LOGO_START] << 16;
+WRAP gsys/gsys_resource.c: void* dst = (void*)((uintptr_t)(mem + (len - packed) + 0x40) & ~(uintptr_t)7);
+WRAP gsys/logwin.c: memcpy(w->text[(s32)(i - 1)], w->text[i], 0x80);
+WRAP linux/kernel.c: s_handles[(u32)(uintptr_t)h / 4 - 1] = NULL;
+WRAP linux/window.c: k = (u8)keypad[vk - VK_NUMPAD0];
+WRAP main/fireworks.c: fx->groups[(s32)(g_SparkGroups - 1)].next = NULL;
+WRAP main/light_set.c: set->entries[i].prev = i != 0 ? &set->entries[(s32)(i - 1)] : NULL;
+WRAP main/light_set.c: lights[(s32)(used - 1)].next = NULL;
+WRAP main/model.c: return oneBased != 0 ? &inst->nodes[(s32)(oneBased - 1)] : NULL;
+WRAP main/radar.c: hal_MemCopy(radar->mapBits + at, radar->mapBits + (radar->mapHeight - i - 1) * stride, stride);
+WRAP main/radar.c: hal_MemCopy(radar->mapBits + (radar->mapHeight - i - 1) * stride, buffer, stride);
+WRAP main/radar.c: const LevelActor* target = g_LevelFile->byId[(s32)(link - 1)];
+WRAP musyx/util.c: const u8* p = (const u8*)base + size * (mid - 1);
+WRAP musyx/util.c: if (a < 0x800) return g_sndSinTab[0x3ff - (a & 0x3ff)];
+WRAP musyx/util.c: return (s16)-g_sndSinTab[0x3ff - (a & 0x3ff)];
+WRAP pc/pc_registry.c: data[bytes < REG_BUFFER ? bytes : REG_BUFFER - 1] = 0;
+WRAP pc/pc_registry.c: ((char*)out)[(s32)(size - 1)] = 0;
+WRAP re/libs.c: char* hi = lo + width * (num - 1);
+WRAP re/libs.c: char* hi = (char*)base + (num - 1) * width;
+WRAP re/libs.c: char* mid = lo + ((num & 1) ? half : half - 1) * width;
+WRAP sdl/registry.c: int text = v->size > 1 && v->data[v->size - 1] == 0;
+WRAP world/anim_play.c: else if (time > keys[(s32)(track->numPos - 1)].t)
+WRAP world/anim_play.c: time = keys[(s32)(track->numPos - 1)].t;
+WRAP world/anim_play.c: else if (time > keys[(s32)(track->numRot - 1)].t)
+WRAP world/anim_play.c: time = keys[(s32)(track->numRot - 1)].t;
+WRAP world/l3d.c: table[i] = fixed[(s32)(i - numMoving)];
+WRAP world/l3d_spawn.c: g_SpawnNodes[(s32)(g_Level->numActors - 1)].next = 0xffff;
+WRAP world/l3d_spawn.c: LevelActor* child = g_Level->byId[ids[i] - 1];
