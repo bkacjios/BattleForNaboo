@@ -25,7 +25,7 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 | what | Windows | Linux |
 |---|---|---|
 | Window, keyboard, mouse | Windows, DirectInput | SDL |
-| Graphics | Direct3D 7 unless another one is chosen | Vulkan, or OpenGL (`RE_VIDEO=opengl`); no Direct3D |
+| Graphics | Direct3D 11 with SDL, else Direct3D 7, unless another one is chosen | Vulkan, or OpenGL (`RE_VIDEO=opengl`); no Direct3D |
 | Where the game is | the EXE's folder | `RE_GAME_DIR`, else the current folder, else the program's |
 
 ## SDL3 (`RE_SDL`)
@@ -40,7 +40,7 @@ A fix keeps the original code beside it: `#ifdef RE_FIXES ... #else <original> #
 
 ## The modern renderer (`RE_MODERN_RENDERER`)
 
-Direct3D 7 stays the default. All of it can be chosen in the game: Options, "Graphics".
+Direct3D 7 stays the default, but with `RE_SDL` it is Direct3D 11: Direct3D 7 does not start on every current Windows. All of it can be chosen in the game: Options, "Graphics".
 The choices are saved by the names in brackets among the launcher's settings; a new renderer is used from the next start. The
 environment variables go first.
 
