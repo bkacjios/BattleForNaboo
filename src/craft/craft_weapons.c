@@ -99,8 +99,8 @@ void __fastcall Players_FirePrimary(CraftVars* c)
     if (v->target != 0xffff)
         Frame_TurnToward((ObjFrame*)&frame, &aim, fraction);
 
-
-            long double factor = (g_Players.unk_13c & (1 << UPGRADE_BLASTERS)) ? g_Players.unk_140[v->player][UPGRADE_BLASTERS] : 1.0f;
+    long double factor =
+        (g_Players.unk_13c & (1 << UPGRADE_BLASTERS)) ? g_Players.unk_140[v->player][UPGRADE_BLASTERS] : 1.0f;
     f32 damage = hal_Rounded(factor * g_ShotDamage[c->type]);
 
     u32 type = c->type;

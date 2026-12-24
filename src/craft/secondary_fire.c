@@ -587,8 +587,8 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
     case SECONDARY_HOMING_TORPEDO:
         if (!s->unk_289) {
             u32 w = type == SECONDARY_HOMING_MISSILE ? WEAPON_MISSILE : WEAPON_TORPEDO;
-
-                    f32 damage = hal_Rounded((long double)power * g_Value2(type == SECONDARY_HOMING_MISSILE ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
+            const u8 missile = type == SECONDARY_HOMING_MISSILE;
+            f32 damage = hal_Rounded((long double)power * g_Value2(missile ? RE_ADDR(0x00532C48) : RE_ADDR(0x00532C60))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * 240.0f);
             id = Weapon_Fire(w, owner, &frame->frame, g_ShotSize, 1, speed, damage);
             MissileTarget msg;
@@ -597,13 +597,11 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             msg.target = target;
             msg.unk_08 = 0;
             msg.unk_0c = 10.0f;
-
-                    msg.turn = hal_Rounded((long double)g_Value2(type == SECONDARY_HOMING_MISSILE ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
-
-                    msg.unk_14 = g_Turn2(type == SECONDARY_HOMING_MISSILE ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
+            msg.turn = hal_Rounded((long double)g_Value2(missile ? RE_ADDR(0x00532C38) : RE_ADDR(0x00532C50))[s->upgraded] * aim);
+            msg.unk_14 = g_Turn2(missile ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
             msg.unk_18 = 0;
             msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
-            Sound_PlayAt(body, type == SECONDARY_HOMING_MISSILE ? 0x69 : 0x6D);
+            Sound_PlayAt(body, missile ? 0x69 : 0x6D);
             break;
         }
         s->unk_289 = 0;
