@@ -1,6 +1,7 @@
 // gsys start-up: main window, log, system detection, the game's threads, mode changes.
 #include "re/hook.h"
 #include "gsys/gsys.h"
+#include "dx_glue/d3d.h"
 #include "dx_glue/d3d_enum.h"
 #include "dx_glue/windowed.h"
 
@@ -26,14 +27,13 @@ RE_VAR_DEF(0x00538CE4, 4, HANDLE, g_hAppTimerSem);
 #define g_AppName            RE_ARRAY(0x00538CF8, char)     // [0x100]
 RE_VAR(0x00538DF8, HANDLE, g_hCalibrateEvent);
 RE_VAR_DEF(0x00538DF8, 4, HANDLE, g_hCalibrateEvent);
-#define g_VideoDevices       RE_GLOBAL(0x00538E00, VideoDeviceList)
+RE_VAR_DEF(0x00538E00, 0x460, VideoDeviceList, g_VideoDevices);
 RE_VAR(0x00539260, HANDLE, g_hAppTimerDoneEvent);
 RE_VAR_DEF(0x00539260, 4, HANDLE, g_hAppTimerDoneEvent);
 #define g_LogFileName        RE_ARRAY(0x00539264, char)     // [0x100]
 #define g_CalibrateTimer     RE_ARRAY(0x00539364, u32)
 #define g_ErrorPrintfBuf     RE_ARRAY(0x0053AFB8, char)     // [0x800]
 #define g_ErrorToLog         RE_GLOBAL(0x0053B7B8, u32)
-#define g_D3DVendorId        RE_GLOBAL(0x00590AC0, u32)
 RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 #define g_halDriverType      RE_GLOBAL(0x005F5510, u8)
 RE_VAR(0x005FB840, HINSTANCE, g_hInstance);
@@ -54,7 +54,8 @@ RE_VAR_DEF(0x005FB848, 4, HWND, g_hMainWnd);
 #define g_AppActive          RE_GLOBAL(0x005FB870, u8)
 #define g_LogWindowEnabled   RE_GLOBAL(0x005FB871, u8)
 #define g_LogFileEnabled     RE_GLOBAL(0x005FB872, u8)
-#define g_MainWndClass       RE_GLOBAL(0x0061BD40, WNDCLASSA)
+RE_VAR(0x0061BD40, WNDCLASSA, g_MainWndClass);
+RE_VAR_DEF(0x0061BD40, 0x28, WNDCLASSA, g_MainWndClass);
 
 // The game's own printf: the original code shares its stdout.
 RE_FUNC(0x005049FD, int, __cdecl, crt_printf, (const char* fmt, ...));
@@ -67,7 +68,7 @@ RE_FUNC(0x0042BB92, u32, __cdecl, hal_TimerLap, (u32* timer));
 RE_FUNC(0x004F4120, void, __cdecl, snd_PrepareModeChange, (void));
 RE_FUNC(0x004F40A0, s32, __fastcall, snd_ChangeMode, (u32 rate, u8 enabled, u8 voices, u8 channels, u16 p5, u32 quality));
 
-s32 __stdcall gsys_MainWndProc(HWND hwnd, u32 msg, u32 wParam, s32 lParam);
+LRESULT __stdcall gsys_MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 void __fastcall gsys_FatalError(const char* msg)
 {
@@ -90,7 +91,7 @@ RE_HOOK(0x00404E60, gsys_OnWindowCreated);
 u8 __fastcall gsys_CreateMainWindow(const char* name)
 {
     g_MainWndClass.style = 0;
-    g_MainWndClass.lpfnWndProc = (WNDPROC)gsys_MainWndProc;
+    g_MainWndClass.lpfnWndProc = gsys_MainWndProc;
     g_MainWndClass.cbClsExtra = 0;
     g_MainWndClass.cbWndExtra = 0;
     g_MainWndClass.hInstance = g_hInstance;
@@ -292,19 +293,19 @@ u8 __cdecl gsys_DetectSystem(void)
     GetSystemInfo(&si);
     g_AllocGranularity = si.dwAllocationGranularity;
     g_PageSize = si.dwPageSize;
-    g_CpuMask = si.dwActiveProcessorMask;
+    g_CpuMask = (u32)si.dwActiveProcessorMask;
     g_CpuCount = si.dwNumberOfProcessors;
     switch (si.dwProcessorType) {
     case PROCESSOR_INTEL_386:
-        g_CpuType = 0;
+        g_CpuType = GSYS_CPU_386;
         g_CpuMHz = 0;
         break;
     case PROCESSOR_INTEL_486:
-        g_CpuType = 1;
+        g_CpuType = GSYS_CPU_486;
         g_CpuMHz = 0;
         break;
     case PROCESSOR_INTEL_PENTIUM:
-        g_CpuType = 2;
+        g_CpuType = GSYS_CPU_PENTIUM;
         g_CpuMHz = (u16)gsys_MeasureCpuMHz();
         break;
     default:
@@ -328,7 +329,7 @@ RE_HOOK(0x00405720, gsys_EnumerateVideoDevices);
 DWORD __stdcall gsys_AppThreadProc(GsysThread* thread)
 {
     // FPU exceptions stay off with 3dfx cards.
-    if (g_D3DVendorId == 0x121A)
+    if (g_ddrawVendorId == 0x121A)
         gsys_SetFpuControlNoTraps();
     else
         gsys_SetFpuControl();

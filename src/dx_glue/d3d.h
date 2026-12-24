@@ -66,15 +66,30 @@ typedef struct D3DPaletteRec {
     u16 pad_0a;
 } D3DPaletteRec;
 
-// Pixel format of a texture surface: type 1 PAL4, 2 PAL8, 4 RGB, 8 luminance.
+// Pixel format of a texture surface.
 typedef struct HalPixelFormatDesc {
-    u32 type;                   // +0x00
+    u32 type;                   // +0x00 HAL_TEXFORM_*
     u8  bpp;                    // +0x04
     u8  rShift, rBits;          // +0x05
     u8  gShift, gBits;          // +0x07
     u8  bShift, bBits;          // +0x09
     u8  aShift, aBits;          // +0x0b
 } HalPixelFormatDesc;
+
+// HalPixelFormatDesc.type
+enum { HAL_TEXFORM_PAL4 = 1, HAL_TEXFORM_PAL8 = 2, HAL_TEXFORM_RGBA = 4, HAL_TEXFORM_GRAY = 8 };
+
+// D3DState.flags
+enum {
+    D3D_FLAG_FIXED_DEPTH = 0x01,    // DLRM_FIXED_DEPTH
+    D3D_FLAG_VSYNC       = 0x02,
+    D3D_FLAG_CULL        = 0x04,
+    D3D_FLAG_FOG         = 0x08,    // DLRM_FOG
+    D3D_FLAG_SORT_PASS   = 0x10,    // DLOP_SORT_PASS; nothing reads it
+    D3D_FLAG_KEY_BLEND   = 0x20,    // alpha blending is on for a texture with a colour key
+    D3D_FLAG_LINEAR      = 0x40,    // not DLRM_POINT
+    D3D_FLAG_Z_AS_SCREEN = 0x80     // the depth buffer must have as many bits as the screen
+};
 
 // Back end state at 0x0059E6C0.
 typedef struct D3DState {
@@ -95,7 +110,7 @@ typedef struct D3DState {
     struct IDirect3D7* d3d;                 // +0x020
     struct IDirect3DDevice7* device;        // +0x024
     u8  caps[0xec];             // +0x028 D3DDEVICEDESC7
-    u32 flags;                  // +0x114 1 fixed depth, 2 vsync, 4 cull, 8 fog, ...
+    u32 flags;                  // +0x114 D3D_FLAG_*
     u8* clipVerts;              // +0x118 0x50000 bytes
     u8* tlVerts;                // +0x11c 0x40000 bytes
     f32 zFar;                   // +0x120
@@ -125,7 +140,9 @@ typedef struct D3DState {
     u8  mipFilter;              // +0x177 the device can filter between mip levels
     u8  trilinear;              // +0x178 and linearly
     u8  vertexFog;              // +0x179 fog factor in the specular alpha
-} D3DState;
+    u8  uvQuirkMode;            // +0x17a
+    u8  modulate[4];            // +0x17b R, G, B, A of DLOP_MODULATE
+} D3DState;                     // 0x180
 
 // Entry of the mode lists of a VideoDeviceList.
 typedef struct D3DDisplayMode {
@@ -216,17 +233,26 @@ typedef struct D3DCmdQuadFT {
 } D3DCmdQuadFT;                 // 0x34
 
 // ghidra: off
-RE_CHECK_LAYOUT32(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
-RE_CHECK_LAYOUT32(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
+RE_CHECK_LAYOUT(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
+RE_CHECK_LAYOUT(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
+RE_CHECK_LAYOUT(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
+RE_CHECK_LAYOUT(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
+RE_CHECK_LAYOUT(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
 RE_CHECK_LAYOUT32(offsetof(D3DState, flags) == 0x114, "D3DState");
 RE_CHECK_LAYOUT32(offsetof(D3DState, vertexFog) == 0x179, "D3DState");
 RE_CHECK_LAYOUT32(offsetof(DDrawState, helCaps) == 0x5bc, "DDrawState");
 
-#define g_d3d   RE_GLOBAL(0x0059E6C0, D3DState)
-#define g_ddraw RE_GLOBAL(0x005906A0, DDrawState)
+RE_VAR(0x0059E6C0, D3DState, g_d3d);
+RE_VAR(0x005906A0, DDrawState, g_ddraw);
+#define g_d3dModulate g_d3d.modulate
+#define g_d3dMaxTextureWidth  RE_AT(g_d3d.caps + 0x84, u32)      // dwMaxTextureWidth, 0 = no limit
+#define g_d3dMaxTextureHeight RE_AT(g_d3d.caps + 0x88, u32)
+#define g_ddrawVendorId       RE_AT(g_ddraw.ident + 0x408, u32)  // dwVendorId
+
+// What the display list and the game set for the whole back end.
+RE_VAR(0x0059E848, const void*, g_d3dUnk59e848);        // DLOP_POINT_STATE
+RE_VAR(0x0059E858, const HalVec3*, g_d3dEnvCentre);     // of the environment map (hal_SetUnk59E858)
+#define g_d3dEnvScale RE_GLOBAL(0x0059E85C, f32)
 
 // d3d.c
 f32 __stdcall d3d_NormalizeZ(f32 z);
@@ -342,12 +368,13 @@ struct IDirectDrawPalette* __fastcall d3dtex_GetDDPalette(u16 palette);
 u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);
 
-
+// ghidra: off
 RE_CHECK_LAYOUT32(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
 RE_CHECK_LAYOUT32(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
 
-#define g_d3dTextures RE_ARRAY(0x00594920, D3DTexRecord*)     // [0x800]
-#define g_d3dPalettes RE_ARRAY(0x005983E0, D3DPaletteRec)     // [0x800]
+RE_VAR(0x00594920, D3DTexRecord* [0x800], g_d3dTextures);
+RE_VAR(0x005983E0, D3DPaletteRec[0x800], g_d3dPalettes);
+// ghidra: on
 
 // draw and clip (d3d_draw.c)
 void __cdecl d3d_TransformVertices(const void* verts, u32 count, u8 isFloat);

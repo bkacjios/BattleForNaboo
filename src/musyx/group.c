@@ -4,6 +4,8 @@
 // An id list ends with 0xffff; an id with bit 15 set starts a range: first | 0x8000, last.
 #include "musyx/lib.h"
 
+RE_VAR_DEF(0x0055F860, 0x400, GROUP_STACK_ENTRY [0x80], g_groupStack);
+
 enum { GRP_MACRO = 0, GRP_SAMPLE = 1, GRP_KEYMAP = 2, GRP_LAYER = 3, GRP_CURVE = 4 };
 
 static inline POOL_OBJECT* Section(const void* pool, u32 num)

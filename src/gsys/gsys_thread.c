@@ -5,6 +5,7 @@
 #include "gsys/gsys.h"
 
 #include <windows.h>
+#include <stddef.h>
 #include <stdio.h>
 
 #define g_MsgSerial          RE_GLOBAL(0x0053D458, u16)
@@ -69,7 +70,7 @@ u32 __stdcall gsys_CreateThread(u16 msgSlots, u32 stackSize, u8 priority, void* 
         return 0;
     }
     EnterCriticalSection(g_ThreadCS);
-    GsysThread* t = gsys_malloc(msgSlots * 4 + 0x50, GSYS_MEM_PERM | GSYS_MEM_FIXED);
+    GsysThread* t = gsys_malloc(msgSlots * (u32)sizeof(GsysMsg*) + (u32)offsetof(GsysThread, msgSlots), GSYS_MEM_PERM | GSYS_MEM_FIXED);
     if (t == NULL) {
         gsys_ErrorPrintf("gsys_CreateThread(): No memory for thread structure!\n");
         LeaveCriticalSection(g_ThreadCS);

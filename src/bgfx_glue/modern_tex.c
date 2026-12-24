@@ -11,8 +11,6 @@
 #include "bgfx_glue/modern.h"
 
 enum { MAX_TEXTURES = 0x800, MAX_LEVELS = 12 };
-enum { TEX_ALPHA = 0x80000000, TEX_KEY = 0x40000000, TEX_INTENSITY_A = 0x20000000, TEX_SINGLE = 0x10000000,
-       TEX_PLANE = 0x0c000000 };
 
 typedef struct ModernTex {
     u8  paletted, dirty;          // paletted: texels are indices
@@ -43,53 +41,53 @@ static void Convert(const ModernTex* t, u32 fl, u32 level, u8* dst, u8** mip, co
 {
     const u8* src = mip[level];
     const u16 w = t->w >> level, h = t->h >> level, sw = t->srcW >> level, sh = t->srcH >> level;
-    const BlitAlpha plane = {(fl & TEX_PLANE) ? mip[level + 1] : NULL, alphaShift};
-    const u32 mode = (fl & 0x08000000) ? 1 : 2;
+    const BlitAlpha plane = {(fl & HALTEXF_ALPHAPLANE) ? mip[level + 1] : NULL, alphaShift};
+    const u32 mode = (fl & HALTEXF_ALPHAPLANE4) ? 1 : 2;
     if (!w || !h || !sw || !sh)
         return;
 
     hal_BlitSetInvertAlpha(0);
-    switch (fl & 7) {
-    case 0:
+    switch (fl & HALTEXF_KIND_MASK) {
+    case HALTEX_CI4:
         if (t->paletted)
             hal_BlitP4ToP8Keyed(dst, w, h, src, sw, sh, palette, NULL);
         else
-            hal_BlitP4To32(dst, w, h, src, sw, sh, RGBA8, palette, key, (fl & TEX_ALPHA) != 0);
+            hal_BlitP4To32(dst, w, h, src, sw, sh, RGBA8, palette, key, (fl & HALTEXF_ALPHA) != 0);
         break;
-    case 1:
+    case HALTEX_CI8:
         if (t->paletted)
             hal_BlitP8ToP8Keyed(dst, w, h, src, sw, sh, palette, NULL);
         else
-            hal_BlitP8To32(dst, w, h, src, sw, sh, RGBA8, palette, key, (fl & TEX_ALPHA) != 0);
+            hal_BlitP8To32(dst, w, h, src, sw, sh, RGBA8, palette, key, (fl & HALTEXF_ALPHA) != 0);
         break;
-    case 2:
-        if (fl & TEX_PLANE)
+    case HALTEX_RGBA16:
+        if (fl & HALTEXF_ALPHAPLANE)
             hal_Blit1555To32(dst, w, h, (const u16*)src, sw, sh, RGBA8, NULL, mode, &plane);
         else
             hal_Blit1555To32(dst, w, h, (const u16*)src, sw, sh, RGBA8, key, 0, NULL);
         break;
-    case 3:
-        if (fl & TEX_ALPHA)
+    case HALTEX_RGBA32:
+        if (fl & HALTEXF_ALPHA)
             hal_BlitRGBA32To32(dst, w, h, src, sw, sh, RGBA8, 0);
         else
             hal_BlitRGB24To32(dst, w, h, src, sw, sh, RGBA8, key);
         break;
-    case 4:
-        if (fl & TEX_ALPHA)
+    case HALTEX_I4:
+        if (fl & HALTEXF_ALPHA)
             hal_BlitIA44To32(dst, w, h, src, sw, sh, RGBA8, NULL);
-        else if (fl & TEX_INTENSITY_A)
+        else if (fl & HALTEXF_INTENSITY_A)
             hal_BlitI4To32(dst, w, h, src, sw, sh, RGBA8, NULL, 4);
-        else if (fl & TEX_PLANE)
+        else if (fl & HALTEXF_ALPHAPLANE)
             hal_BlitI4AlphaPlaneTo32(dst, w, h, src, sw, sh, RGBA8, mode, &plane);
         else
             hal_BlitI4To32(dst, w, h, src, sw, sh, RGBA8, key, 0);
         break;
-    case 5:
-        if (fl & TEX_ALPHA)
+    case HALTEX_I8:
+        if (fl & HALTEXF_ALPHA)
             hal_BlitIA88To32(dst, w, h, src, sw, sh, RGBA8, NULL);
-        else if (fl & TEX_INTENSITY_A)
+        else if (fl & HALTEXF_INTENSITY_A)
             hal_BlitI8To32(dst, w, h, src, sw, sh, RGBA8, NULL, 4);
-        else if (fl & TEX_PLANE)
+        else if (fl & HALTEXF_ALPHAPLANE)
             hal_BlitI8AlphaPlaneTo32(dst, w, h, src, sw, sh, RGBA8, mode, &plane);
         else
             hal_BlitI8To32(dst, w, h, src, sw, sh, RGBA8, key, 0);
@@ -145,7 +143,7 @@ static u16 Pow2(u16 v)   // at least 16, as d3dtex_ChooseFormat
 u16 modern_TexCreate(u16 oldTex, u8** mip, const u8* palette, u16 w, u16 h, u32 flags, u8 mipCount, u8 alphaShift,
                      const u32* key, const char* name)
 {
-    const u32 kind = flags & 7;
+    const u32 kind = flags & HALTEXF_KIND_MASK;
     const u16 palCount = kind == 0 ? 0x10 : kind == 1 ? 0x100 : 0;
     u8 colours[0x300];            // before the old texture goes: they may be its own
     if (palCount)
@@ -162,14 +160,14 @@ u16 modern_TexCreate(u16 oldTex, u8** mip, const u8* palette, u16 w, u16 h, u32 
     if (!rec || !t)
         goto fail;
     memset(rec, 0, sizeof *rec);
-    t->keyed = (flags & TEX_KEY) != 0;
-    t->paletted = palCount && !(flags & (TEX_KEY | TEX_ALPHA));
+    t->keyed = (flags & HALTEXF_COLOURKEY) != 0;
+    t->paletted = palCount && !(flags & (HALTEXF_COLOURKEY | HALTEXF_ALPHA));
     t->srcW = w;
     t->srcH = h;
     t->w = Pow2(w);
     t->h = Pow2(h);
     t->handle = UINT16_MAX;
-    t->levels = (flags & TEX_SINGLE) || mipCount < 1 ? 1 : mipCount;
+    t->levels = (flags & HALTEXF_SINGLELEVEL) || mipCount < 1 ? 1 : mipCount;
     while (t->levels > 1 && (t->levels > MAX_LEVELS || !(w >> (t->levels - 1)) || !(h >> (t->levels - 1))))
         t->levels--;
     u32 size = 0;

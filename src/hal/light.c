@@ -2,8 +2,10 @@
 // are dropped after the object), transformed into object space, and the per-vertex shading.
 #include "re/hook.h"
 #include "hal/hal.h"
+#include "dx_glue/d3d.h"
 
-#define g_lightPool          RE_ARRAY(0x005395C8, HalLight)     // [32]
+RE_VAR(0x005395C8, HalLight[32], g_lightPool);
+RE_VAR_DEF(0x005395C8, 0x880, HalLight[32], g_lightPool);
 RE_VAR(0x0053958C, HalLight*, g_lightFreeList);
 RE_VAR_DEF(0x0053958C, 4, HalLight*, g_lightFreeList);
 RE_VAR(0x005395C0, HalLight*, g_lightViewLights);
@@ -19,14 +21,9 @@ RE_VAR(0x00539580, const u8*, g_lightNormals);
 RE_VAR_DEF(0x00539580, 4, const u8*, g_lightNormals);
 #define g_lightNormalsFloat  RE_GLOBAL(0x00539588, u8)
 
-#define g_d3dModulateR       RE_GLOBAL(0x0059E83B, u8)
-#define g_d3dModulateG       RE_GLOBAL(0x0059E83C, u8)
-#define g_d3dModulateB       RE_GLOBAL(0x0059E83D, u8)
-#define g_d3dModulateA       RE_GLOBAL(0x0059E83E, u8)
 #define g_d3dNoViewLights    RE_GLOBAL(0x0059E855, u8)
 
-enum { LIGHT_AMBIENT = 0, LIGHT_DIRECTIONAL = 1, LIGHT_POINT = 2, LIGHT_RADIAL = 3, LIGHT_RADIAL_UNLIT = 4,
-       LIGHT_POOL_SIZE = 32 };
+enum { LIGHT_POOL_SIZE = 32 };
 
 // Vertex and normal arrays for light_ShadeVertices: f32 xyz (12 bytes) when the flag is set, else s16 xyz + pad in
 // 8.8 fixed point.
@@ -108,11 +105,11 @@ RE_HOOK(0x004113D0, light_TransformAll);
 void __fastcall light_Transform(HalLight* light, const HalMatrix* m)
 {
     switch (light->type) {
-    case LIGHT_DIRECTIONAL:
+    case HALLIGHT_DIRECTIONAL:
         hal_MtxRotateVector(m, &light->dir, &light->xf);
         hal_VecNormalize(&light->xf);
         break;
-    case LIGHT_POINT:
+    case HALLIGHT_POINT:
         hal_MtxTransformPoint(m, &light->pos, &light->xf);
         if (light->range != 0.0f) {
             HalVec3 in = {light->range, 0.0f, 0.0f};
@@ -121,8 +118,8 @@ void __fastcall light_Transform(HalLight* light, const HalMatrix* m)
             light->rangeXf = hal_VecLength(&out);
         }
         break;
-    case LIGHT_RADIAL:
-    case LIGHT_RADIAL_UNLIT: {
+    case HALLIGHT_RADIAL:
+    case HALLIGHT_RADIAL_UNLIT: {
         hal_MtxTransformPoint(m, &light->pos, &light->xf);
         // squared radius, scaled by the squared length of the matrix's first column
         x87 r2 = ((x87)m->m[0] * m->m[0] + (x87)m->m[3] * m->m[3] + (x87)m->m[6] * m->m[6])
@@ -155,15 +152,15 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
 
     for (s32 i = 0; i <= last; i++, vertexIdx++, out += 4) {
         u32 c = (flags & 0x10) ? i : 0;
-        u32 alpha = g_d3dModulateA;
+        u32 alpha = g_d3dModulate[3];
         if (flags & 2)
             alpha = (colors[c * 4 + 3] * alpha) >> 8;
         out[3] = (f32)(s32)alpha;
 
         f32 red = 0.0f, green = 0.0f, blue = 0.0f;
-        f32 matR = (f32)((colors[c * 4 + 0] * g_d3dModulateR) >> 8);
-        f32 matG = (f32)((colors[c * 4 + 1] * g_d3dModulateG) >> 8);
-        f32 matB = (f32)((colors[c * 4 + 2] * g_d3dModulateB) >> 8);
+        f32 matR = (f32)((colors[c * 4 + 0] * g_d3dModulate[0]) >> 8);
+        f32 matG = (f32)((colors[c * 4 + 1] * g_d3dModulate[1]) >> 8);
+        f32 matB = (f32)((colors[c * 4 + 2] * g_d3dModulate[2]) >> 8);
         u32 n = normalIdx[(flags & 0x20) ? i : 0];
 
         for (int pass = 0; pass < 2; pass++) {
@@ -181,7 +178,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                 const HalVec3* normal;
                 const HalVec3* vertex;
                 switch (l->type) {
-                case LIGHT_AMBIENT:
+                case HALLIGHT_AMBIENT:
                     red = hal_Rounded((x87)matR * l->color.x + red);
                     green = hal_Rounded((x87)matG * l->color.y + green);
 #ifdef RE_FIXES
@@ -191,7 +188,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
 #endif
                     break;
 
-                case LIGHT_DIRECTIONAL: {
+                case HALLIGHT_DIRECTIONAL: {
                     if (g_lightNormalsFloat) {
                         normal = (const HalVec3*)(g_lightNormals + n * 12);
                     } else {
@@ -207,7 +204,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     break;
                 }
 
-                case LIGHT_POINT: {
+                case HALLIGHT_POINT: {
                     if (g_lightNormalsFloat) {
                         normal = (const HalVec3*)(g_lightNormals + n * 12);
                     } else {
@@ -237,8 +234,8 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     break;
                 }
 
-                case LIGHT_RADIAL:
-                case LIGHT_RADIAL_UNLIT: {
+                case HALLIGHT_RADIAL:
+                case HALLIGHT_RADIAL_UNLIT: {
                     if (g_lightVertsFloat) {
                         vertex = (const HalVec3*)(g_lightVerts + *vertexIdx * 12);
                     } else {
@@ -251,7 +248,7 @@ void __fastcall light_ShadeVertices(f32* out, const u16* vertexIdx, const u8* co
                     x87 d2 = dz * hal_Rounded(dz) + (x87)dy * dy + (x87)dx * dx;
                     if (!(d2 >= l->rangeXf)) {
                         x87 atten = 1.0f - d2 / l->rangeXf;
-                        if (l->type == LIGHT_RADIAL) {
+                        if (l->type == HALLIGHT_RADIAL) {
                             red = hal_Rounded((x87)atten * l->color.x * matR + red);
                             green = hal_Rounded((x87)atten * l->color.y * matG + green);
                             blue = hal_Rounded((x87)atten * l->color.z * matB + blue);

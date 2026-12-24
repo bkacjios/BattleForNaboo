@@ -30,6 +30,8 @@ typedef struct SongInfo {
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_GameConfig        RE_ARRAY(0x0054C700, CraftVars*)
 
+#define SONG_SLOTS 16
+
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
 #define g_MoveSounds        RE_ARRAY(0x00522774, MoveSound)
 #define g_SongInfo          RE_ARRAY(0x00527628, SongInfo)
@@ -38,7 +40,8 @@ typedef struct SongInfo {
 #define g_Reverb            RE_GLOBAL(0x0054914C, u8)
 #define g_AmbientVid        RE_GLOBAL(0x00549150, u32)
 #define g_Listener          RE_GLOBAL(0x00549158, HalVec3)          // its position
-#define g_SoundListener     RE_ARRAY(0x00549168, SND_LISTENER)
+RE_VAR(0x00549168, SND_LISTENER [1], g_SoundListener);
+RE_VAR_DEF(0x00549168, 0x88, SND_LISTENER [1], g_SoundListener);
 RE_VAR(0x005491F0, u8*, g_SoundProject);
 RE_VAR_DEF(0x005491F0, 4, u8*, g_SoundProject);
 RE_VAR(0x005491F4, void*, g_SoundPool);
@@ -48,14 +51,14 @@ RE_VAR_DEF(0x005491F4, 4, void*, g_SoundPool);
 RE_VAR(0x00549214, SDIR_ENTRY*, g_SoundSampleDir);
 RE_VAR_DEF(0x00549214, 4, SDIR_ENTRY*, g_SoundSampleDir);
 #define g_ListenerPrev      RE_GLOBAL(0x00549218, HalVec3)
-#define g_SongSlots         RE_ARRAY(0x00549228, SongSlot)          // [16]
+RE_VAR(0x00549228, SongSlot [SONG_SLOTS], g_SongSlots);
+RE_VAR_DEF(0x00549228, 0x80, SongSlot [SONG_SLOTS], g_SongSlots);
 #define g_AmbientSound      RE_GLOBAL(0x005492A8, u32)
 #define g_ListenerVel       RE_GLOBAL(0x005492B0, HalVec3)
 RE_VAR(0x005492BC, u8*, g_SoundSamples);
 RE_VAR_DEF(0x005492BC, 4, u8*, g_SoundSamples);
 #define g_ReverbLevel       RE_GLOBAL(0x005492C0, f32)              // 0 to 1
 
-#define SONG_SLOTS 16
 #define NO_SONG 0xffff
 
 #define VEC(v) ((const SND_FVECTOR*)&(v))

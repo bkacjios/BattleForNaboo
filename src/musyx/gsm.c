@@ -29,7 +29,7 @@ void __fastcall Gsm_Init(GSM_DEC* d, u8* src, s16* outRing, u32 outRingLen)
     d->outRing = outRing;
     d->outRingLen = outRingLen;
     d->drainLeft = 0;
-    d->state = src ? 1 : 0;
+    d->state = src ? GSM_PREFILL : GSM_IDLE;
     d->unk_41bc = 0;
     d->headerRate = 0;
     d->srcDwordsLeft = 0;
@@ -61,11 +61,11 @@ RE_HOOK(0x005042EB, Gsm_Swap32b);
 // state 4 (finished).
 u32 __fastcall Gsm_Consume(GSM_DEC* d, u32 n)
 {
-    if (d->state != 3) return 0;
+    if (d->state != GSM_PLAYING) return 0;
     if (d->drainLeft > 0) {
         d->drainLeft -= (s32)n;
         if (d->drainLeft <= 0) {
-            d->state = 4;
+            d->state = GSM_FINISHED;
             d->drainLeft = 0;
         }
     }
@@ -78,11 +78,11 @@ RE_HOOK(0x00501DB1, Gsm_Consume);
 
 void __fastcall Gsm_StartPlayback(GSM_DEC* d)
 {
-    if (d->state == 2) d->state = 3;
+    if (d->state == GSM_READY) d->state = GSM_PLAYING;
 }
 RE_HOOK(0x00501E68, Gsm_StartPlayback);
 
-void __fastcall Gsm_Finish(GSM_DEC* d) { d->state = 4; }
+void __fastcall Gsm_Finish(GSM_DEC* d) { d->state = GSM_FINISHED; }
 RE_HOOK(0x00501E8C, Gsm_Finish);
 
 void __fastcall Gsm_MemZero(u8* dst, u32 n)
@@ -117,7 +117,7 @@ void __fastcall Gsm_Pump(GSM_DEC* d)
             d->srcDwordsLeft -= 0x100;
         d->unk_41bc = 0;
     }
-    if ((d->state == 1 || d->state == 2 || d->state == 3) && d->bytesLoaded - d->bytesConsumed < 0xc01) {
+    if ((d->state == GSM_PREFILL || d->state == GSM_READY || d->state == GSM_PLAYING) && d->bytesLoaded - d->bytesConsumed < 0xc01) {
         u32 n;
         if (d->bytesLoaded == 0)
             n = 0x400;
@@ -128,7 +128,7 @@ void __fastcall Gsm_Pump(GSM_DEC* d)
             d->chunkLoaded = 1;
         }
     }
-    for (; d->writePos - d->readPos < d->outRingLen - 0xa0 && (d->state == 1 || d->framesLeft != 0) &&
+    for (; d->writePos - d->readPos < d->outRingLen - 0xa0 && (d->state == GSM_PREFILL || d->framesLeft != 0) &&
            ((d->bytesLoaded != 0 && d->srcDwordsLeft == 0) || 0x24 < d->bytesLoaded - d->bytesConsumed) && 0 < budget;
          budget--) {
         Gsm_DecodeMortFrame(d, d->outRing + (d->writePos % d->outRingLen & 0xfffffffe));
@@ -137,13 +137,13 @@ void __fastcall Gsm_Pump(GSM_DEC* d)
         d->framesLeft--;
         if (d->framesLeft == 0) d->drainLeft = (s32)d->outRingLen;
     }
-    if ((d->state == 3 || d->state == 4) && d->framesLeft == 0) {
+    if ((d->state == GSM_PLAYING || d->state == GSM_FINISHED) && d->framesLeft == 0) {
         for (; d->writePos - d->readPos < d->outRingLen - 0xa0 && 0 < budget; budget--) {
             Gsm_MemSet((u8*)(d->outRing + (d->writePos % d->outRingLen & 0xfffffffe)), 0, 0x140);
             d->writePos += 0xa0;
         }
     }
-    if (d->state == 1 && d->outRingLen - 0x140 <= d->writePos - d->readPos) d->state = 2;
+    if (d->state == GSM_PREFILL && d->outRingLen - 0x140 <= d->writePos - d->readPos) d->state = GSM_READY;
 }
 RE_HOOK(0x00501967, Gsm_Pump);
 

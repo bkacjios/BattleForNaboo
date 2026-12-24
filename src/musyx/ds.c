@@ -68,11 +68,11 @@ RE_FUNC(0x00511200, HRESULT, __stdcall, game_DirectSoundEnumerateA, (LPDSENUMCAL
 #define game_DirectSoundEnumerateA sdl_DirectSoundEnumerateA
 #endif
 typedef u32(__stdcall* TimeFn1)(u32);
-typedef u32(__stdcall* TimeSetEventFn)(u32 delay, u32 resolution, void* proc, u32 user, u32 event);
-#define game_timeKillEvent   RE_GLOBAL(0x0062B834, TimeFn1)
-#define game_timeBeginPeriod RE_GLOBAL(0x0062B83C, TimeFn1)
-#define game_timeSetEvent    RE_GLOBAL(0x0062B840, TimeSetEventFn)
-#define game_timeEndPeriod   RE_GLOBAL(0x0062B844, TimeFn1)
+typedef u32(__stdcall* TimeSetEventFn)(u32 delay, u32 resolution, void* proc, uintptr_t user, u32 event);
+#define game_timeKillEvent   RE_IMPORT(0x0062B834, TimeFn1, timeKillEvent, 4)
+#define game_timeBeginPeriod RE_IMPORT(0x0062B83C, TimeFn1, timeBeginPeriod, 4)
+#define game_timeSetEvent    RE_IMPORT(0x0062B840, TimeSetEventFn, timeSetEvent, 20)
+#define game_timeEndPeriod   RE_IMPORT(0x0062B844, TimeFn1, timeEndPeriod, 4)
 
 // Restores a lost buffer, starts or stops it for the suspend flag, and works out how many bytes the mixer must
 // produce to stay the write-ahead in front of the device's write cursor. Returns 1 when there is something to mix.
@@ -234,7 +234,7 @@ void __cdecl ds_StopThread(void)
 RE_HOOK(0x004F4930, ds_StopThread);
 
 // The multimedia timer callback (every g_dsPeriodMs). Calls g_halTimerHook about every 20 ms.
-void __stdcall ds_TimerProc(u32 timerId, u32 msg, u32 user, u32 dw1, u32 dw2)
+void __stdcall ds_TimerProc(u32 timerId, u32 msg, uintptr_t user, uintptr_t dw1, uintptr_t dw2)
 {
     (void)timerId;
     (void)msg;

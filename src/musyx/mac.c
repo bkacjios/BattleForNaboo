@@ -3,7 +3,8 @@
 #include "musyx/lib.h"
 
 #define g_macCmd     RE_GLOBAL(0x0057A664, MAC_CMD)             // the command being run
-#define g_macSample  RE_GLOBAL(0x0057A648, SND_SAMPLE_INFO)
+RE_VAR(0x0057A648, SND_SAMPLE_INFO, g_macSample);
+RE_VAR_DEF(0x0057A648, 0x1C, SND_SAMPLE_INFO, g_macSample);
 #define g_macSteps   RE_GLOBAL(0x0061F684, u8)                  // commands run in this turn
 #define g_noteRatio  RE_ARRAY(0x0053383C, u16)                  // [13] semitone ratios, 0x1000 = 1.0
 
@@ -326,7 +327,7 @@ u8 __fastcall mcmdSetNote(SYNTH_VOICE* sv, MAC_CMD* c)
     sv->detune = (s8)Byte(c, 2);
     if (voiceIsLastStarted(sv))
         inpSetMidiLastNote(sv->midi, sv->midiSet, (u8)sv->curNote);
-    c->w0 = 4;
+    c->w0 = MCMD_WAIT_TICKS;
     return mcmdWait(sv, c);
 }
 RE_HOOK(0x004FE2A0, mcmdSetNote);
@@ -346,7 +347,7 @@ u8 __fastcall mcmdAddNote(SYNTH_VOICE* sv, MAC_CMD* c)
     sv->detune = (s8)Byte(c, 2);
     if (voiceIsLastStarted(sv))
         inpSetMidiLastNote(sv->midi, sv->midiSet, (u8)sv->curNote);
-    c->w0 = 4;
+    c->w0 = MCMD_WAIT_TICKS;
     return mcmdWait(sv, c);
 }
 RE_HOOK(0x004FE2F0, mcmdAddNote);
@@ -357,7 +358,7 @@ u8 __fastcall mcmdLastNote(SYNTH_VOICE* sv, MAC_CMD* c)
     sv->detune = (s8)Byte(c, 2);
     if (sv->midi != 0xff)
         inpSetMidiLastNote(sv->midi, sv->midiSet, (u8)sv->curNote);
-    c->w0 = 4;
+    c->w0 = MCMD_WAIT_TICKS;
     return mcmdWait(sv, c);
 }
 RE_HOOK(0x004FE380, mcmdLastNote);
@@ -385,7 +386,7 @@ u8 __fastcall mcmdRandomNote(SYNTH_VOICE* sv, MAC_CMD* c)
     else detune = Byte(c, 2);
     s32 note = (s32)(sndRand() & 0xffff) % ((s32)hi - (s32)lo + 1) + lo;
     c->w1 = 0;
-    c->w0 = (u32)note << 8 | (u32)detune << 16 | 0x19;
+    c->w0 = (u32)note << 8 | (u32)detune << 16 | MCMD_SETNOTE;
     mcmdSetNote(sv, c);
     return 0;
 }
@@ -644,7 +645,7 @@ RE_HOOK(0x004FEC30, mcmdScaleReverb);
 u8 __fastcall mcmdSetFlag20000(SYNTH_VOICE* sv, MAC_CMD* c)
 {
     (void)c;
-    sv->flags |= 0x20000;
+    sv->flags |= VOICE_FLAG_20000;
     return 0;
 }
 RE_HOOK(0x004FEC20, mcmdSetFlag20000);
@@ -662,9 +663,9 @@ u8 __fastcall mcmdStartSample(SYNTH_VOICE* sv, MAC_CMD* c)
     case 2:  offset = (u32)VolumeHi(sv) * c->w1 / 127; break;
     default: offset = 0; break;
     }
-    g_macSample.extraData = (void*)offset;
+    g_macSample.extraData = offset;
     if (offset >= g_macSample.length)
-        g_macSample.extraData = (void*)(g_macSample.length - 1);
+        g_macSample.extraData = g_macSample.length - 1;
     hwInitSamplePlayback((u8)sv->vid, sv->studio, &g_macSample, (sv->flags & VOICE_OWN_ADSR) ? 0 : 1);
     sv->sampleInfo = g_macSample.info;
     sv->sampleAddr = g_macSample.addr;
@@ -711,63 +712,63 @@ RE_HOOK(0x004FEC70, mac_SelectSource);
 
 u8 __fastcall mcmdVolumeSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_VOLUME], c, 0x100000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_VOLUME], c, VOICE_VOL_SELECT);
     return 0;
 }
 RE_HOOK(0x004FEC50, mcmdVolumeSelect);
 
 u8 __fastcall mcmdPanningSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PAN], c, 0x200000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PAN], c, VOICE_PAN_SELECT);
     return 0;
 }
 RE_HOOK(0x004FECF0, mcmdPanningSelect);
 
 u8 __fastcall mcmdPitchWheelSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PITCHBEND], c, 0x400000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PITCHBEND], c, VOICE_PITCHW_SELECT);
     return 0;
 }
 RE_HOOK(0x004FED10, mcmdPitchWheelSelect);
 
 u8 __fastcall mcmdModWheelSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_MODULATION], c, 0x800000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_MODULATION], c, VOICE_MODW_SELECT);
     return 0;
 }
 RE_HOOK(0x004FED30, mcmdModWheelSelect);
 
 u8 __fastcall mcmdPedalSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PEDAL], c, 0x4000000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PEDAL], c, VOICE_PEDAL_SELECT);
     return 0;
 }
 RE_HOOK(0x004FED50, mcmdPedalSelect);
 
 u8 __fastcall mcmdPortamentoSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PORTAMENTO], c, 0x2000000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_PORTAMENTO], c, VOICE_PORTA_SELECT);
     return 0;
 }
 RE_HOOK(0x004FED70, mcmdPortamentoSelect);
 
 u8 __fastcall mcmdReverbSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_REVERB], c, 0x1000000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_REVERB], c, VOICE_REVERB_SELECT);
     return 0;
 }
 RE_HOOK(0x004FED90, mcmdReverbSelect);
 
 u8 __fastcall mcmdSurPanningSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_SURPAN], c, 0x8000000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_SURPAN], c, VOICE_SURPAN_SELECT);
     return 0;
 }
 RE_HOOK(0x004FEDB0, mcmdSurPanningSelect);
 
 u8 __fastcall mcmdDopplerSelect(SYNTH_VOICE* sv, MAC_CMD* c)
 {
-    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_DOPPLER], c, 0x10000000);
+    mac_SelectSource(sv, &sv->ctrlDest[CTRL_DEST_DOPPLER], c, VOICE_DOPPLER_SELECT);
     return 0;
 }
 RE_HOOK(0x004FEDD0, mcmdDopplerSelect);
@@ -851,67 +852,67 @@ RE_HOOK(0x004FF030, mac_If);
 static inline u8 Command(SYNTH_VOICE* sv, MAC_CMD* c)
 {
     switch (c->w0 & 0x7f) {
-    case 0x00: return mcmdEnd(sv, c);
-    case 0x01: return mcmdStop(sv, c);
-    case 0x02: return mcmdSplitKey(sv, c);
-    case 0x03: return mcmdSplitVel(sv, c);
-    case 0x04: return mcmdWait(sv, c);
-    case 0x05: return mcmdLoop(sv, c);
-    case 0x06: return mcmdGoto(sv, c);
-    case 0x07: return mcmdWaitMs(sv, c);
-    case 0x08: return mcmdPlayMacro(sv, c);
-    case 0x09: return mcmdSendKeyOff(sv, c);
-    case 0x0a: return mcmdSplitMod(sv, c);
-    case 0x0b: return mcmdPianoPan(sv, c);
-    case 0x0c: return mcmdSetAdsr(sv, c);
-    case 0x0d: return mcmdScaleVolume(sv, c);
-    case 0x0e: return mcmdPanning(sv, c);
-    case 0x0f: return mcmdEnvelope(sv, c);
-    case 0x10: return mcmdStartSample(sv, c);
-    case 0x11: return mcmdStopSample(sv, c);
-    case 0x12: return mcmdKeyOff(sv, c);
-    case 0x13: return mcmdSplitRnd(sv, c);
-    case 0x14: return mcmdFadeIn(sv, c);
-    case 0x15: return mcmdSurPanning(sv, c);
-    case 0x17: return mcmdRandomNote(sv, c);
-    case 0x18: return mcmdAddNote(sv, c);
-    case 0x19: return mcmdSetNote(sv, c);
-    case 0x1a: return mcmdLastNote(sv, c);
-    case 0x1b: return mcmdPortamento(sv, c);
-    case 0x1c: return mcmdVibrato(sv, c);
-    case 0x1d: return mcmdPitchSweep(sv, c, 0);
-    case 0x1e: return mcmdPitchSweep(sv, c, 1);
-    case 0x1f: return mcmdSetPitch(sv, c);
-    case 0x28: return mcmdTrapKeyOff(sv, c);
-    case 0x29: return mcmdUntrapKeyOff(sv, c);
-    case 0x30: return mcmdAddAge(sv, c);
-    case 0x31: return mcmdSetAge(sv, c);
-    case 0x32: return mcmdSendFlag(sv, c);
-    case 0x33: return mcmdPitchBendRange(sv, c);
-    case 0x34: return mcmdScaleReverb(sv, c);
-    case 0x35: return mcmdSetFlag20000(sv, c);
-    case 0x36: return mcmdSetPriority(sv, c);
-    case 0x37: return mcmdAddPriority(sv, c);
-    case 0x38: return mcmdAgeSpeed(sv, c);
-    case 0x39: return mcmdAgeByVolume(sv, c);
-    case 0x40: return mcmdVolumeSelect(sv, c);
-    case 0x41: return mcmdPanningSelect(sv, c);
-    case 0x42: return mcmdPitchWheelSelect(sv, c);
-    case 0x43: return mcmdModWheelSelect(sv, c);
-    case 0x44: return mcmdPedalSelect(sv, c);
-    case 0x45: return mcmdPortamentoSelect(sv, c);
-    case 0x46: return mcmdReverbSelect(sv, c);
-    case 0x47: return mcmdSurPanningSelect(sv, c);
-    case 0x48: return mcmdDopplerSelect(sv, c);
-    case 0x50: return mcmdSetupLfo(sv, c);
-    case 0x60: return mac_VarMath(sv, c, 0);
-    case 0x61: return mac_VarMath(sv, c, 1);
-    case 0x62: return mac_VarMath(sv, c, 2);
-    case 0x63: return mac_VarMath(sv, c, 3);
-    case 0x64: return mac_VarMath(sv, c, 4);
-    case 0x65: return mcmdSetVar(sv, c);
-    case 0x70: return mac_If(sv, c, 0);
-    case 0x71: return mac_If(sv, c, 1);
+    case MCMD_END:            return mcmdEnd(sv, c);
+    case MCMD_STOP:           return mcmdStop(sv, c);
+    case MCMD_SPLITKEY:       return mcmdSplitKey(sv, c);
+    case MCMD_SPLITVEL:       return mcmdSplitVel(sv, c);
+    case MCMD_WAIT_TICKS:     return mcmdWait(sv, c);
+    case MCMD_LOOP:           return mcmdLoop(sv, c);
+    case MCMD_GOTO:           return mcmdGoto(sv, c);
+    case MCMD_WAIT_MS:        return mcmdWaitMs(sv, c);
+    case MCMD_PLAYMACRO:      return mcmdPlayMacro(sv, c);
+    case MCMD_SENDKEYOFF:     return mcmdSendKeyOff(sv, c);
+    case MCMD_SPLITMOD:       return mcmdSplitMod(sv, c);
+    case MCMD_PIANOPAN:       return mcmdPianoPan(sv, c);
+    case MCMD_SETADSR:        return mcmdSetAdsr(sv, c);
+    case MCMD_SCALEVOLUME:    return mcmdScaleVolume(sv, c);
+    case MCMD_PANNING:        return mcmdPanning(sv, c);
+    case MCMD_ENVELOPE:       return mcmdEnvelope(sv, c);
+    case MCMD_STARTSAMPLE:    return mcmdStartSample(sv, c);
+    case MCMD_STOPSAMPLE:     return mcmdStopSample(sv, c);
+    case MCMD_KEYOFF:         return mcmdKeyOff(sv, c);
+    case MCMD_SPLITRND:       return mcmdSplitRnd(sv, c);
+    case MCMD_FADEIN:         return mcmdFadeIn(sv, c);
+    case MCMD_SURPANNING:     return mcmdSurPanning(sv, c);
+    case MCMD_RNDNOTE:        return mcmdRandomNote(sv, c);
+    case MCMD_ADDNOTE:        return mcmdAddNote(sv, c);
+    case MCMD_SETNOTE:        return mcmdSetNote(sv, c);
+    case MCMD_LASTNOTE:       return mcmdLastNote(sv, c);
+    case MCMD_PORTAMENTO:     return mcmdPortamento(sv, c);
+    case MCMD_VIBRATO:        return mcmdVibrato(sv, c);
+    case MCMD_PITCHSWEEP1:    return mcmdPitchSweep(sv, c, 0);
+    case MCMD_PITCHSWEEP2:    return mcmdPitchSweep(sv, c, 1);
+    case MCMD_SETPITCH:       return mcmdSetPitch(sv, c);
+    case MCMD_TRAP_KEYOFF:    return mcmdTrapKeyOff(sv, c);
+    case MCMD_UNTRAP_KEYOFF:  return mcmdUntrapKeyOff(sv, c);
+    case MCMD_ADDAGECOUNT:    return mcmdAddAge(sv, c);
+    case MCMD_SETAGECOUNT:    return mcmdSetAge(sv, c);
+    case MCMD_SENDFLAG:       return mcmdSendFlag(sv, c);
+    case MCMD_PITCHWHEELR:    return mcmdPitchBendRange(sv, c);
+    case MCMD_SCALEREVERB:    return mcmdScaleReverb(sv, c);
+    case MCMD_KEEP_WHEEL:     return mcmdSetFlag20000(sv, c);
+    case MCMD_SETPRIORITY:    return mcmdSetPriority(sv, c);
+    case MCMD_ADDPRIORITY:    return mcmdAddPriority(sv, c);
+    case MCMD_AGECNTSPEED:    return mcmdAgeSpeed(sv, c);
+    case MCMD_AGECNTVEL:      return mcmdAgeByVolume(sv, c);
+    case MCMD_VOL_SELECT:     return mcmdVolumeSelect(sv, c);
+    case MCMD_PAN_SELECT:     return mcmdPanningSelect(sv, c);
+    case MCMD_PITCHW_SELECT:  return mcmdPitchWheelSelect(sv, c);
+    case MCMD_MODW_SELECT:    return mcmdModWheelSelect(sv, c);
+    case MCMD_PEDAL_SELECT:   return mcmdPedalSelect(sv, c);
+    case MCMD_PORTA_SELECT:   return mcmdPortamentoSelect(sv, c);
+    case MCMD_REVERB_SELECT:  return mcmdReverbSelect(sv, c);
+    case MCMD_SURPAN_SELECT:  return mcmdSurPanningSelect(sv, c);
+    case MCMD_DOPPLER_SELECT: return mcmdDopplerSelect(sv, c);
+    case MCMD_SETUP_LFO:      return mcmdSetupLfo(sv, c);
+    case MCMD_ADDVARS:        return mac_VarMath(sv, c, 0);
+    case MCMD_SUBVARS:        return mac_VarMath(sv, c, 1);
+    case MCMD_MULVARS:        return mac_VarMath(sv, c, 2);
+    case MCMD_DIVVARS:        return mac_VarMath(sv, c, 3);
+    case MCMD_ADDIVARS:       return mac_VarMath(sv, c, 4);
+    case MCMD_SETVAR:         return mcmdSetVar(sv, c);
+    case MCMD_IFEQUAL:        return mac_If(sv, c, 0);
+    case MCMD_IFLESS:         return mac_If(sv, c, 1);
     default:   return 0;
     }
 }

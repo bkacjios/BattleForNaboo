@@ -7,7 +7,9 @@
 #include "re/hook.h"
 #include "musyx/lib.h"
 
+#if defined(__i386__) || defined(__x86_64__)
 #include <cpuid.h>
+#endif
 #include <math.h>
 #include <string.h>
 
@@ -43,6 +45,8 @@ RE_VAR_DEF(0x0061F64C, 4, const SAL_REVERB*, g_salReverb);
 #define g_salChunkInit      RE_GLOBAL(0x00621744, u32)
 #define g_salReverbCopy     RE_GLOBAL(0x0057A66C, SAL_REVERB)
 
+RE_VAR_DEF(0x0061C860, 0x1E00, SAL_VOICE [64], g_salVoices);
+
 typedef s32 __attribute__((may_alias)) AliasS32;
 
 // ---------------------------------------------------------------- CPU
@@ -74,9 +78,13 @@ u8 __cdecl salCpuHasMMX(void)
 {
     if (!(salCpuHasCpuid() & 1))
         return 0;
+#if defined(__i386__) || defined(__x86_64__)
     unsigned a, b, c, d;
     __cpuid(1, a, b, c, d);
     return (d & 0x800000) != 0;
+#else
+    return 1;       // the MMX path is plain C here
+#endif
 }
 RE_HOOK(0x005017B5, salCpuHasMMX);
 
@@ -267,7 +275,7 @@ void __fastcall salSetupSample(u8 voice, const SND_SAMPLE_INFO* info, u8 resetAD
         v->releaseMs = 0x28;
     }
     v->base = info->addr;
-    v->posInt = (u32)info->extraData;
+    v->posInt = info->extraData;
     v->posFrac = 0;
     v->loopStart = info->loop;
     v->end = info->length;

@@ -5,6 +5,8 @@
 
 // ---------------------------------------------------------------- GSM speech decoder (gsm.c)
 
+enum { GSM_IDLE, GSM_PREFILL, GSM_READY, GSM_PLAYING, GSM_FINISHED };
+
 typedef struct GSM_DEC {
     s16 dp0[160];        /* 0x0000 LTP history (120) + current drp (40) */
     s32 v[9];            /* 0x0140 short-term synthesis state */
@@ -30,7 +32,7 @@ typedef struct GSM_DEC {
     u32 readPos;         /* 0x41b4 samples consumed by the stream */
     u32 writePos;        /* 0x41b8 samples decoded */
     u8  unk_41bc;        /* 0x41bc */
-    s8  state;           /* 0x41bd 0 idle, 1 prefill, 2 ready, 3 playing, 4 finished */
+    s8  state;           /* 0x41bd GSM_* */
     s8  framesPerPump;   /* 0x41be 2 */
     u8  chunkLoaded;     /* 0x41bf */
 } GSM_DEC;               /* 0x41c0 */
@@ -43,9 +45,11 @@ typedef enum SpeechPlayerFlags {
     SPEECH_STATIC_BUFFERS = 1,   /* one stream buffer per slot, allocated by SpeechPlayer_Init */
 } SpeechPlayerFlags;
 
+enum { SPEECH_FREE, SPEECH_PREFILL, SPEECH_PLAYING, SPEECH_STOPPING };
+
 typedef struct SPEECH_SLOT {
     GSM_DEC dec;
-    u8  state;            /* 0x41c0 0 free, 1 decoding/prefill, 2 playing, 3 stopping */
+    u8  state;            /* 0x41c0 SPEECH_* */
     u8  vol;              /* 0x41c1 */
     u8  pan;              /* 0x41c2 */
     u8  span;             /* 0x41c3 */
@@ -69,7 +73,7 @@ typedef struct SPEECH_SLOT {
 typedef struct SND_SAMPLE_INFO {
     u32 info;            /* 0x00 rate (24 bit) | base key << 24 */
     void * addr;          /* 0x04 PCM16 data */
-    void * extraData;     /* 0x08 the mixer takes it as the start position; 0 */
+    u32 extraData;       /* 0x08 the sample to start at */
     u32 length;          /* 0x0c samples */
     u32 loop;            /* 0x10 */
     u32 loopLength;      /* 0x14 0 = one shot */
@@ -257,8 +261,17 @@ typedef struct SNG_EVENT {
 
 // ---------------------------------------------------------------- sequencer (seq.c)
 
+/* SND_PLAYPARA.flags: which of the fields count. */
+enum {
+    SND_PLAYPARA_TRACKMUTE = 0x01,
+    SND_PLAYPARA_SPEED     = 0x02,
+    SND_PLAYPARA_VOLUME    = 0x04,
+    SND_PLAYPARA_GROUPS    = 0x08,  /* trackGroups */
+    SND_PLAYPARA_PAUSE     = 0x10   /* starts paused */
+};
+
 typedef struct SND_PLAYPARA {
-    u32 flags;            /* 0x00 1 mute, 2 speed, 4 volume, 8 track groups, 0x10 start paused */
+    u32 flags;            /* 0x00 SND_PLAYPARA_* */
     u32 trackMute[2];     /* 0x04 track enable bits */
     u16 speed;            /* 0x0c 8.8 */
     u16 volTime;          /* 0x0e ms */
@@ -271,6 +284,18 @@ typedef struct SND_PLAYPARA {
     u8  unk_19[3];
     u8  * volGroups;       /* 0x1c */
 } SND_PLAYPARA;           /* 0x20 */
+
+/* SND_CROSSFADE.flags */
+enum {
+    SND_CROSSFADE_PAUSE1    = 0x01, /* pauses the first at the end, else stops it */
+    SND_CROSSFADE_CONTINUE2 = 0x02, /* the second is one that was paused */
+    SND_CROSSFADE_WAIT      = 0x04, /* for controller 104 of the first */
+    SND_CROSSFADE_PAUSE2    = 0x08, /* starts the second paused */
+    SND_CROSSFADE_TRACKMUTE = 0x10, /* trackMute2 counts */
+    SND_CROSSFADE_SPEED     = 0x20, /* speed2 counts */
+    SND_CROSSFADE_MUTE1     = 0x40, /* mutes the first at the end */
+    SND_CROSSFADE_MUTE2     = 0x80  /* mutes the second after its start */
+};
 
 typedef struct SND_CROSSFADE {
     u32 seqId1;           /* 0x00 */
@@ -287,9 +312,7 @@ typedef struct SND_CROSSFADE {
     u8  unk_1a[2];
     u32 trackMute2[2];    /* 0x1c */
     u16 speed2;           /* 0x24 */
-    u8  flags;            /* 0x26 1 pause the first, 2 continue the second, 4 wait for controller 104,
-                             8 start paused, 0x10 mute, 0x20 speed, 0x40 mute the first,
-                             0x80 mute the second after starting it */
+    u8  flags;            /* 0x26 SND_CROSSFADE_* */
     u8  unk_27;
 } SND_CROSSFADE;          /* 0x28 */
 
@@ -375,6 +398,22 @@ typedef struct CTRL_DEST {
     u8  unk_11;
 } CTRL_DEST;              /* 0x12 */
 
+/* Controllers: those of MIDI, and MusyX's own from 0x80. */
+enum {
+    MIDI_CTRL_MODULATION = 0x01,
+    MIDI_CTRL_VOLUME     = 0x07,
+    MIDI_CTRL_PAN        = 0x0a,
+    MIDI_CTRL_PEDAL      = 0x40,
+    MIDI_CTRL_PORTAMENTO = 0x41,
+    MIDI_CTRL_REVERB     = 0x5b,
+    MIDI_CTRL_CHORUS     = 0x5d,
+    MIDI_CTRL_PITCHBEND  = 0x80,    /* and 0x81 */
+    MIDI_CTRL_SURPAN     = 0x83,
+    MIDI_CTRL_DOPPLER    = 0x84,    /* and 0x85 */
+    MIDI_CTRL_LFO1       = 0xa0,
+    MIDI_CTRL_LFO2       = 0xa1
+};
+
 enum { CTRL_DEST_VOLUME, CTRL_DEST_PAN, CTRL_DEST_SURPAN, CTRL_DEST_PITCHBEND, CTRL_DEST_DOPPLER,
        CTRL_DEST_MODULATION, CTRL_DEST_PEDAL, CTRL_DEST_PORTAMENTO, CTRL_DEST_REVERB, CTRL_DEST_COUNT };
 
@@ -385,7 +424,72 @@ typedef struct SYNTH_LFO {
     u16 unk_0a;
 } SYNTH_LFO;              /* 0x0c */
 
-/* A sound macro command; the opcode is w0 & 0x7f. */
+/* Sound macro commands. */
+typedef enum MAC_OPCODE {
+    MCMD_END = 0x00,
+    MCMD_STOP = 0x01,
+    MCMD_SPLITKEY = 0x02,
+    MCMD_SPLITVEL = 0x03,
+    MCMD_WAIT_TICKS = 0x04,
+    MCMD_LOOP = 0x05,
+    MCMD_GOTO = 0x06,
+    MCMD_WAIT_MS = 0x07,
+    MCMD_PLAYMACRO = 0x08,
+    MCMD_SENDKEYOFF = 0x09,
+    MCMD_SPLITMOD = 0x0a,
+    MCMD_PIANOPAN = 0x0b,
+    MCMD_SETADSR = 0x0c,
+    MCMD_SCALEVOLUME = 0x0d,
+    MCMD_PANNING = 0x0e,
+    MCMD_ENVELOPE = 0x0f,
+    MCMD_STARTSAMPLE = 0x10,
+    MCMD_STOPSAMPLE = 0x11,
+    MCMD_KEYOFF = 0x12,
+    MCMD_SPLITRND = 0x13,
+    MCMD_FADEIN = 0x14,
+    MCMD_SURPANNING = 0x15,
+    MCMD_RNDNOTE = 0x17,
+    MCMD_ADDNOTE = 0x18,
+    MCMD_SETNOTE = 0x19,
+    MCMD_LASTNOTE = 0x1a,
+    MCMD_PORTAMENTO = 0x1b,
+    MCMD_VIBRATO = 0x1c,
+    MCMD_PITCHSWEEP1 = 0x1d,      /* the first of two */
+    MCMD_PITCHSWEEP2 = 0x1e,
+    MCMD_SETPITCH = 0x1f,
+    MCMD_TRAP_KEYOFF = 0x28,
+    MCMD_UNTRAP_KEYOFF = 0x29,
+    MCMD_ADDAGECOUNT = 0x30,
+    MCMD_SETAGECOUNT = 0x31,
+    MCMD_SENDFLAG = 0x32,
+    MCMD_PITCHWHEELR = 0x33,
+    MCMD_SCALEREVERB = 0x34,
+    MCMD_KEEP_WHEEL = 0x35,       /* the pitch wheel still acts after the key-off */
+    MCMD_SETPRIORITY = 0x36,
+    MCMD_ADDPRIORITY = 0x37,
+    MCMD_AGECNTSPEED = 0x38,
+    MCMD_AGECNTVEL = 0x39,        /* the age from the volume */
+    MCMD_VOL_SELECT = 0x40,
+    MCMD_PAN_SELECT = 0x41,
+    MCMD_PITCHW_SELECT = 0x42,
+    MCMD_MODW_SELECT = 0x43,
+    MCMD_PEDAL_SELECT = 0x44,
+    MCMD_PORTA_SELECT = 0x45,
+    MCMD_REVERB_SELECT = 0x46,
+    MCMD_SURPAN_SELECT = 0x47,
+    MCMD_DOPPLER_SELECT = 0x48,
+    MCMD_SETUP_LFO = 0x50,
+    MCMD_ADDVARS = 0x60,
+    MCMD_SUBVARS = 0x61,
+    MCMD_MULVARS = 0x62,
+    MCMD_DIVVARS = 0x63,
+    MCMD_ADDIVARS = 0x64,         /* adds a constant */
+    MCMD_SETVAR = 0x65,
+    MCMD_IFEQUAL = 0x70,
+    MCMD_IFLESS = 0x71
+} MAC_OPCODE;
+
+/* A sound macro command; the opcode (MCMD_*) is w0 & 0x7f. */
 typedef struct MAC_CMD {
     u32 w0;
     u32 w1;
@@ -413,6 +517,16 @@ typedef enum SynthVoiceFlags {
     VOICE_FLAG_20000  = 0x20000,   /* opcode 0x35 */
     VOICE_LEGATO      = 0x40000,   /* retuned to a new note */
     VOICE_WAIT_SAMPLE = 0x80000,
+    /* the macro chose the controllers of a destination (MCMD_*_SELECT) */
+    VOICE_VOL_SELECT     = 0x100000,
+    VOICE_PAN_SELECT     = 0x200000,
+    VOICE_PITCHW_SELECT  = 0x400000,
+    VOICE_MODW_SELECT    = 0x800000,
+    VOICE_REVERB_SELECT  = 0x1000000,
+    VOICE_PORTA_SELECT   = 0x2000000,
+    VOICE_PEDAL_SELECT   = 0x4000000,
+    VOICE_SURPAN_SELECT  = 0x8000000,
+    VOICE_DOPPLER_SELECT = 0x10000000,
     VOICE_SUSTAINED   = 0x20000000 /* sustain pedal down: key-off is held back */
 } SynthVoiceFlags;
 
@@ -525,6 +639,9 @@ typedef struct VOICE_FREE_NODE {
     u16 free;
 } VOICE_FREE_NODE;
 
+/* What happens to the sequence at the end of a fade. */
+enum { SEQ_END_NONE, SEQ_END_STOP, SEQ_END_PAUSE, SEQ_END_MUTE };
+
 typedef struct SYNTH_VOLGROUP {
     s32 volume;           /* 0x00 16.16 */
     s32 target;
@@ -532,7 +649,7 @@ typedef struct SYNTH_VOLGROUP {
     s32 time;             /* 1/256 ms left of the fade */
     u32 seqId;            /* 0x10 for endAction */
     u8  type;             /* 0x14 0..3, 4 unused */
-    u8  endAction;        /* 1 stop, 2 pause, 3 mute the sequence */
+    u8  endAction;        /* SEQ_END_* */
     u8  unk_16[2];
     s32 volume2;          /* 0x18 second factor */
     s32 target2;
@@ -567,7 +684,15 @@ typedef struct SDIR_ENTRY {
     u16 id;
     u16 refCount;
     u32 offset;           /* into the sample data */
+    // ghidra: off
+#if UINTPTR_MAX > 0xffffffffu
+    u32 unusedAddr;       /* the file has room for 32 bits only: dataGetSample works the address out */
+#else
+    // ghidra: on
     void * addr;           /* set while loaded */
+    // ghidra: off
+#endif
+    // ghidra: on
     u32 info;             /* 0x0c rate | base key << 24 */
     u32 length;           /* 0x10 samples | compression type << 24 */
     u32 loop;             /* 0x14 */
@@ -640,10 +765,12 @@ typedef struct SND_STUDIO_INPUT {
     s16 filter[4];        /* 0x04 */
 } SND_STUDIO_INPUT;       /* 0x0c */
 
+enum { SND_ROOM_FADE_OUT = 0x40000000, SND_ROOM_FADE_IN = (s32)0x80000000 };
+
 typedef struct SND_ROOM {
     struct SND_ROOM * next;    /* 0x00 */
     struct SND_ROOM * prev;    /* 0x04 */
-    u32 flags;                /* 0x08 0x80000000 fading in, 0x40000000 fading out */
+    u32 flags;                /* 0x08 SND_ROOM_* */
     const SAL_REVERB * reverb; /* 0x0c may be NULL */
     u8  studio;               /* 0x10 0xff none */
     u8  inputStudio;          /* 0x11 studio fed into this one, 0xff none */
@@ -665,11 +792,24 @@ typedef struct SND_DOOR {
     s16 filter[4];        /* 0x18 filter of the closed door */
 } SND_DOOR;               /* 0x20 */
 
+/* SND_EMITTER.flags: the low word from the caller, the high word is the state. */
+enum {
+    SND_EMITTER_LIMITED = 0x01,      /* its group limits how many are heard */
+    SND_EMITTER_RESTART = 0x02,      /* begins again when its voice ends */
+    SND_EMITTER_SLEEP   = 0x04,      /* has no voice while it is silent */
+    SND_EMITTER_DOPPLER = 0x08,
+    SND_EMITTER_LINKED  = 0x10000,
+    SND_EMITTER_START   = 0x20000,   /* to be started */
+    SND_EMITTER_REMOVE  = 0x40000,   /* to be removed */
+    SND_EMITTER_ASLEEP  = 0x80000,
+    SND_EMITTER_FADE_IN = 0x100000
+};
+
 typedef struct SND_EMITTER {
     struct SND_EMITTER * next;  /* 0x00 */
     struct SND_EMITTER * prev;  /* 0x04 */
     SND_ROOM * room;            /* 0x08 may be NULL */
-    u32 flags;                 /* 0x0c low word from the caller, high word state */
+    u32 flags;                 /* 0x0c SND_EMITTER_* */
     SND_FVECTOR pos;           /* 0x10 */
     SND_FVECTOR dir;           /* 0x1c velocity per second */
     f32 maxDis;                /* 0x28 */
@@ -683,10 +823,12 @@ typedef struct SND_EMITTER {
     f32 fadeIn;                /* 0x44 */
 } SND_EMITTER;                 /* 0x48 */
 
+enum { SND_LISTENER_DOPPLER = 1 };    /* SND_LISTENER.flags: for all emitters */
+
 typedef struct SND_LISTENER {
     struct SND_LISTENER * next; /* 0x00 */
     struct SND_LISTENER * prev; /* 0x04 */
-    u32 flags;                 /* 0x08 1 = doppler for all emitters */
+    u32 flags;                 /* 0x08 SND_LISTENER_DOPPLER */
     SND_FVECTOR pos;           /* 0x0c */
     SND_FVECTOR dir;           /* 0x18 */
     SND_FVECTOR heading;       /* 0x24 */
@@ -732,3 +874,54 @@ typedef struct POOL_OBJECT {
 } POOL_OBJECT;
 
 typedef s32(__cdecl* SND_COMPARE)(const void* a, const void* b);
+
+// ghidra: off
+RE_LAYOUT32(GSM_DEC, 0x41c0);
+RE_LAYOUT32(SPEECH_SLOT, 0x41e8);
+RE_LAYOUT32(SND_SAMPLE_INFO, 0x1c);
+RE_LAYOUT32(SAL_VOICE, 0x78);
+RE_LAYOUT32(SalMixParams, 0xd0);
+RE_LAYOUT32(SND_STREAM, 0x18);
+RE_LAYOUT32(GROUP_STACK_ENTRY, 8);
+RE_LAYOUT32(SND_PLAYPARA, 0x20);
+RE_LAYOUT32(SND_CROSSFADE, 0x28);
+RE_LAYOUT32(SEQ_NOTE, 0x18);
+RE_LAYOUT32(SEQ_TRACK_STATE, 0x10);
+RE_LAYOUT32(SEQ_PATTERN_STATE, 0x28);
+RE_LAYOUT32(SEQ_INSTANCE, 0xff8);
+RE_LAYOUT32(SYNTH_VOICE, 0x1b0);
+RE_LAYOUT32(VID_LIST, 0x10);
+RE_LAYOUT32(DATA_REF, 8);
+RE_LAYOUT32(DATA_LAYER_REF, 12);
+RE_LAYOUT32(DATA_SDIR, 12);
+RE_LAYOUT32(FX_GROUP, 8);
+RE_LAYOUT32(SND_ROOM, 0x1c);
+RE_LAYOUT32(SND_EMITTER, 0x48);
+RE_LAYOUT32(SND_LISTENER, 0x88);
+RE_LAYOUT32(S3D_START_NODE, 0x1c);
+RE_LAYOUT32(S3D_RUN_NODE, 0x0c);
+RE_LAYOUT32(S3D_EMITTER_GROUP, 0x0c);
+RE_LAYOUT(SAL_REVERB, 0x28);
+RE_LAYOUT(DS_DEVICE_ENTRY, 0x114);
+RE_LAYOUT(MUSYX_GROUP_HEADER, 0x28);
+RE_LAYOUT(MUSYX_PAGE_ENTRY, 6);
+RE_LAYOUT(MUSYX_MIDISETUP, 0x54);
+RE_LAYOUT(SNG_HEADER, 0x18);
+RE_LAYOUT(SNG_TEMPO_ENTRY, 8);
+RE_LAYOUT(SNG_TRACK_ENTRY, 0x0c);
+RE_LAYOUT(SNG_PATTERN_HEADER, 0x0c);
+RE_LAYOUT(SNG_EVENT, 6);
+RE_LAYOUT(CTRL_DEST, 0x12);
+RE_LAYOUT(SYNTH_LFO, 0x0c);
+RE_LAYOUT(MAC_CMD, 8);
+RE_LAYOUT(SYNTH_VOLGROUP, 0x28);
+RE_LAYOUT(MACRO_BUCKET, 4);
+RE_LAYOUT(SDIR_ENTRY, 0x1c);
+RE_LAYOUT(KEYMAP_ENTRY, 8);
+RE_LAYOUT(LAYER_ENTRY, 12);
+RE_LAYOUT(FX_TAB, 10);
+RE_LAYOUT(SND_FMATRIX, 0x30);
+RE_LAYOUT(SND_STUDIO_INPUT, 0x0c);
+RE_LAYOUT(SND_DOOR, 0x20);
+RE_LAYOUT(POOL_OBJECT, 8);
+// ghidra: on

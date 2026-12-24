@@ -140,7 +140,7 @@ static void Save(void)
                 continue;
             if (v == a)
                 fprintf(f, "%s[%s]\n", ftell(f) ? "\n" : "", a->key);
-            fprintf(f, "%s = %lu", v->name, v->type);
+            fprintf(f, "%s = %lu", v->name, (unsigned long)v->type);
             int text = v->size > 1 && v->data[v->size - 1] == 0;
             for (DWORD i = 0; i + 1 < v->size; i++)
                 text &= isprint(v->data[i]) != 0;

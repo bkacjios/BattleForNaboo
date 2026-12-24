@@ -16,9 +16,7 @@
 #define g_halFrameStamp    RE_GLOBAL(0x005F54F4, u32)
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halViewRecords   RE_ARRAY(0x005FB720, HalViewRecord)      // [16]
-#define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)      // [0x400]
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, void*)              // [16][0x60]: 0x40 of HalTransEntry, 0x20 of HalBitmapNode
 RE_VAR(0x0061BD80, u8* [64], g_halBitmapDL);                // one list per bitmap
 #define g_halBitmapCount   RE_GLOBAL(0x005FB874, u32)
 RE_VAR(0x005F52B8, u8*, g_halMatrixPoolCur);
@@ -69,7 +67,7 @@ static inline u8* EmitViewport(u8* dl, s16 x0, s16 y0, s16 x1, s16 y1, f32 zNear
 {
     dl = DLReserve(dl, sizeof(HalDLViewport));
     HalDLViewport* vp = (HalDLViewport*)dl;
-    vp->op = 0x04;
+    vp->op = DLOP_VIEWPORT;
     vp->x0 = x0;
     vp->y0 = y0;
     vp->x1 = x1;
@@ -79,16 +77,16 @@ static inline u8* EmitViewport(u8* dl, s16 x0, s16 y0, s16 x1, s16 y1, f32 zNear
     return dl + sizeof(HalDLViewport);
 }
 
-// op, a 32-bit operand at +4
 static inline u8* EmitPointer(u8* dl, u8 op, const void* p)
 {
-    dl = DLReserve(dl, 8);
+    dl = DLReserve(dl, sizeof(DLCmdPointer));
     DLCmdPointer* c = (DLCmdPointer*)dl;
     c->op = op;
     c->ptr = p;
-    return dl + 8;
+    return dl + sizeof(DLCmdPointer);
 }
 
+// op, a 32-bit operand at +4
 static inline u8* EmitValue(u8* dl, u8 op, u32 value)
 {
     dl = DLReserve(dl, 8);
@@ -118,10 +116,10 @@ void __fastcall hal_RenderView(HalView* view)
     g_halSolidCount++;
 
     dl = DLReserve(dl, 4);
-    dl[0] = 0x11;                               // begin view
+    dl[0] = DLOP_BEGIN_VIEW;
     dl += 4;
     dl = DLReserve(dl, 0x14);
-    dl[0] = 0x0C;                               // screen
+    dl[0] = DLOP_SCREEN;
     *(f32*)(dl + 4) = (f32)view->centerX;
     *(f32*)(dl + 8) = (f32)((s32)g_halTopBorder + view->centerY);
     *(f32*)(dl + 0xc) = (f32)view->width;
@@ -132,7 +130,7 @@ void __fastcall hal_RenderView(HalView* view)
     aspect = (long double)g_halModeHeight / (long double)g_halWidth * aspect;
     Mtx44_Perspective((HalMatrix44*)g_halMatrixPoolCur, view->fovDeg, (f32)(aspect * g_halAspect), view->zNear,
                       view->zFar);
-    dl = EmitPointer(dl, 0x06, g_halMatrixPoolCur);     // projection
+    dl = EmitPointer(dl, DLOP_PROJECTION, g_halMatrixPoolCur);
     g_halMatrixPoolCur += 0x40;
 
     dl = EmitViewport(dl, g_halClipX0 < 0 ? 0 : g_halClipX0,
@@ -146,13 +144,14 @@ void __fastcall hal_RenderView(HalView* view)
         dl = hal_EmitViewClear(dl, g_halBorderFlagC, g_halBorderFlagB);
 
     for (const HalLight* light = view->lights; light != NULL; light = light->next) {
-        dl = DLReserve(dl, 4 + sizeof(HalLight));
-        dl[0] = 0x50;
-        dl[1] = 1;                              // view light
-        memcpy(dl + 4, light, sizeof(HalLight));
-        dl += 4 + sizeof(HalLight);
+        dl = DLReserve(dl, sizeof(DLCmdLight));
+        DLCmdLight* c = (DLCmdLight*)dl;
+        c->op = DLOP_LIGHT;
+        c->viewLight = 1;
+        memcpy(&c->light, light, sizeof(HalLight));
+        dl += sizeof(DLCmdLight);
     }
-    dl[0] = 0x00;
+    dl[0] = DLOP_END;
 
     if (view->root != NULL)
         hal_DrawNodeList(view->root, &view->view, NULL, view);
@@ -182,7 +181,7 @@ u8* __fastcall hal_EmitViewClear(u8* dl, u8 flagA, u8 flagB)
     }
     for (u32 i = 0; i < list->count; i++) {
         dl = DLReserve(dl, 8);
-        dl[0] = 0x03;                           // clear
+        dl[0] = DLOP_CLEAR;
         dl[1] = flagA;
         dl[2] = flagB;
         dl[4] = g_halBorderR;
@@ -235,27 +234,27 @@ RE_HOOK(0x0040BF30, hal_FinishView);
 static inline u8* EmitEntry(u8* dl, const HalMatrix* modelView, const HalMatrix* viewToModel, const HalObject* obj,
                             u8* const* list)
 {
-    dl = EmitPointer(dl, 0x05, modelView != NULL ? (const void*)modelView : (const void*)g_halIdentity);
+    dl = EmitPointer(dl, DLOP_LOAD_MATRIX, modelView != NULL ? (const void*)modelView : (const void*)g_halIdentity);
     if (obj->renderFlags & HALOBJR_UNK8) {
         dl = DLReserve(dl, 4);
-        dl[0] = 0x67;
+        dl[0] = DLOP_FORCE_UNLIT;
         dl[1] = 1;
     } else {
         dl = DLReserve(dl, 4);
-        dl[0] = 0x67;
+        dl[0] = DLOP_FORCE_UNLIT;
         dl[1] = 0;
         dl = DLReserve(dl + 4, 4);
-        dl[0] = 0x68;
+        dl[0] = DLOP_NO_VIEW_LIGHTS;
         dl[1] = (u8)((obj->renderFlags >> 11) & 1);
     }
     dl += 4;
     if (viewToModel != NULL) {
-        dl = EmitPointer(dl, 0x53, viewToModel);        // light matrix
+        dl = EmitPointer(dl, DLOP_LIGHT_MATRIX, viewToModel);
         dl = hal_EmitObjectLights(dl, obj);
     }
-    dl = EmitValue(dl, 0x62, (obj->renderFlags & HALOBJR_COLOUR) ? obj->unk_14 : g_halDefaultColour);
-    dl = EmitValue(dl, 0x70, (obj->renderFlags & HALOBJR_LATE) ? 1 : 0);
-    return EmitPointer(dl, 0x02, *list);                // call
+    dl = EmitValue(dl, DLOP_MODULATE, (obj->renderFlags & HALOBJR_COLOUR) ? obj->unk_14 : g_halDefaultColour);
+    dl = EmitValue(dl, DLOP_BLEND_ALWAYS, (obj->renderFlags & HALOBJR_LATE) ? 1 : 0);
+    return EmitPointer(dl, DLOP_CALL, *list);
 }
 
 // Appends this frame's views to the frame list. Per view: the setup list, the bitmaps behind the scene, the opaque
@@ -267,7 +266,7 @@ void __cdecl hal_LinkFrameDL(void)
     g_halDLEnd = dl + 0xfff;
     if (g_halFrameDLTail != NULL) {
         DLCmdPointer* jump = (DLCmdPointer*)g_halFrameDLTail;
-        jump->op = 0x01;
+        jump->op = DLOP_JUMP;
         jump->ptr = dl;
     } else {
         g_halFrameDL = dl;
@@ -275,19 +274,19 @@ void __cdecl hal_LinkFrameDL(void)
 
     for (u32 v = 0; v < g_halViewCount; v++) {
         const HalViewRecord* rec = &g_halViewRecords[v];
-        void** buckets = &g_halTransBuckets[v * 0x60];
+        const HalViewBuckets* buckets = &g_halViewBuckets[v];
 
-        dl = EmitPointer(dl, 0x02, g_halSolidList[rec->firstSolid].dl);
-        dl = EmitValue(dl, 0x70, 0);
+        dl = EmitPointer(dl, DLOP_CALL, g_halSolidList[rec->firstSolid].dl);
+        dl = EmitValue(dl, DLOP_BLEND_ALWAYS, 0);
         for (int i = rec->bitmapFirst; i < rec->bitmapEnd; i++)
-            dl = EmitPointer(dl, 0x02, g_halBitmapDL[i]);
+            dl = EmitPointer(dl, DLOP_CALL, g_halBitmapDL[i]);
         for (int i = rec->firstSolid + 1; i < (int)rec->endSolid; i++) {
             const HalObject* obj = g_halSolidList[i].object;
             if (!(obj->renderFlags & HALOBJR_LATE))
                 dl = hal_EmitSolidEntry(dl, i, obj);
         }
         for (int b = 0x3f; b >= 0; b--) {
-            for (const HalTransEntry* t = buckets[b]; t != NULL; t = t->next)
+            for (const HalTransEntry* t = buckets->trans[b]; t != NULL; t = t->next)
                 dl = EmitEntry(dl, t->modelView, t->viewToModel, t->object, (u8* const*)&t->dl);
         }
         for (int i = rec->firstSolid + 1; i < (int)rec->endSolid; i++) {
@@ -295,15 +294,15 @@ void __cdecl hal_LinkFrameDL(void)
             if (obj->renderFlags & HALOBJR_LATE)
                 dl = hal_EmitSolidEntry(dl, i, obj);
         }
-        dl = EmitValue(dl, 0x70, 0);
+        dl = EmitValue(dl, DLOP_BLEND_ALWAYS, 0);
         for (int i = rec->overlayFirst; i < rec->overlayEnd; i++)
-            dl = EmitPointer(dl, 0x02, g_halBitmapDL[i]);
-        for (int b = 0x5f; b >= 0x40; b--) {
-            for (void* const* node = buckets[b]; node != NULL; node = node[0])
-                dl = EmitPointer(dl, 0x02, node[1]);
+            dl = EmitPointer(dl, DLOP_CALL, g_halBitmapDL[i]);
+        for (int b = 0x1f; b >= 0; b--) {
+            for (const HalBitmapNode* node = buckets->bitmaps[b]; node != NULL; node = node->next)
+                dl = EmitPointer(dl, DLOP_CALL, node->dl);
         }
     }
-    dl = DLReserve(dl, 8);
+    dl = DLReserve(dl, sizeof(DLCmdPointer));
     g_halFrameDLTail = dl;
 }
 RE_HOOK(0x0040BF50, hal_LinkFrameDL);
@@ -312,11 +311,12 @@ RE_HOOK(0x0040BF50, hal_LinkFrameDL);
 u8* __fastcall hal_EmitObjectLights(u8* dl, const HalObject* obj)
 {
     for (const HalLight* light = obj->lights; light != NULL; light = light->next) {
-        dl = DLReserve(dl, 4 + sizeof(HalLight));
-        dl[0] = 0x50;
-        dl[1] = 0;
-        memcpy(dl + 4, light, sizeof(HalLight));
-        dl += 4 + sizeof(HalLight);
+        dl = DLReserve(dl, sizeof(DLCmdLight));
+        DLCmdLight* c = (DLCmdLight*)dl;
+        c->op = DLOP_LIGHT;
+        c->viewLight = 0;
+        memcpy(&c->light, light, sizeof(HalLight));
+        dl += sizeof(DLCmdLight);
     }
     return dl;
 }
@@ -338,7 +338,7 @@ void __cdecl hal_TerminateFrameDL(void)
     if (g_halViewRectOn)
         dl = hal_EmitViewRectBars(dl);
     dl = hal_EmitDebugText(dl);
-    dl[0] = 0x00;
+    dl[0] = DLOP_END;
 }
 RE_HOOK(0x0040C8B0, hal_TerminateFrameDL);
 
@@ -346,7 +346,7 @@ static inline u8* EmitBar(u8* dl, s16 x0, s16 y0, s16 x1, s16 y1, u8 r, u8 g, u8
 {
     dl = EmitViewport(dl, x0, y0, x1, y1, 0.5f, 1.0f);
     dl = DLReserve(dl, 8);
-    dl[0] = 0x03;                               // clear
+    dl[0] = DLOP_CLEAR;
     dl[1] = 1;
     dl[2] = 0;
     dl[4] = r;

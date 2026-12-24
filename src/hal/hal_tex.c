@@ -13,7 +13,8 @@
 
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)    // [0x800]
-#define g_halHooks         RE_ARRAY(0x005F54D4, HalHookFn)      // [8]
+RE_VAR(0x005F54D4, HalHookFn[8], g_halHooks);
+RE_VAR_DEF(0x005F54D4, 0x20, HalHookFn[8], g_halHooks);
 RE_VAR(0x00539558, HANDLE, g_halHookSemaphore);
 RE_VAR_DEF(0x00539558, 4, HANDLE, g_halHookSemaphore);
 RE_VAR(0x0053955C, HANDLE, g_halHookQuitEvent);
@@ -133,9 +134,9 @@ RE_HOOK(0x0040DEC0, hal_TexCreate);
 // kind 0 (bits 0-2) makes a 16-entry palette, anything else 256 entries.
 u16 __fastcall hal_PaletteCreate(u16 oldPalette, const u8* rgb, u32 kind, u32 unused)
 {
-    MODERN(return d3dtex_CreateSoftPalette(oldPalette, rgb, (kind & 7) ? 0x100 : 0x10));
+    MODERN(return d3dtex_CreateSoftPalette(oldPalette, rgb, (kind & HALTEXF_KIND_MASK) ? 0x100 : 0x10));
     if (g_halDriverType == 1)
-        return d3dtex_CreatePalette(oldPalette, rgb, (kind & 7) ? 0x100 : 0x10);
+        return d3dtex_CreatePalette(oldPalette, rgb, (kind & HALTEXF_KIND_MASK) ? 0x100 : 0x10);
     return HAL_NO_HANDLE;
 }
 RE_HOOK(0x0040DF30, hal_PaletteCreate);
@@ -167,7 +168,7 @@ u8 __fastcall hal_MaterialFree(u16 material)
     if (flags == 0)
         return 0;
     g_halMaterials[material].flags = 0;
-    if (flags & 1) {
+    if (flags & HALMATF_TEXTURED) {
         u16 texture = g_halMaterials[material].texture;
         for (u16 i = 0; i < HAL_MAX_MATERIALS; i++) {
             if (g_halMaterials[i].flags != 0 && g_halMaterials[i].texture == texture)
@@ -191,7 +192,7 @@ RE_HOOK(0x0040E070, hal_MaterialFreeAll);
 
 u8 __fastcall hal_MaterialGetTexSize(u16 material, u16* width, u16* height)
 {
-    if (!(g_halMaterials[material].flags & 1))
+    if (!(g_halMaterials[material].flags & HALMATF_TEXTURED))
         return 0;
     hal_TexGetSize(g_halMaterials[material].texture, width, height);
     return 1;
@@ -222,7 +223,7 @@ u16 __fastcall hal_MaterialCreate(u32 index, HalMaterial* desc, const HalTexInfo
                                     tex->mipCount, tex->alphaPlaneShift, (u32*)&tex->colourKey, tex->name);
         if (texture == HAL_NO_HANDLE)
             return HAL_NO_HANDLE;
-        desc->flags |= 1;
+        desc->flags |= HALMATF_TEXTURED;
         desc->texture = texture;
     }
     g_halMaterials[index] = *desc;
@@ -237,7 +238,7 @@ u16 __fastcall hal_MaterialReload(u32 index, HalMaterial* desc, const HalTexInfo
     u16 flags = g_halMaterials[slot].flags;
     if (flags == 0)
         return HAL_NO_HANDLE;
-    if (flags & 1) {
+    if (flags & HALMATF_TEXTURED) {
         if (tex != NULL) {
             u16 width, height;
             hal_MaterialGetTexSize((u16)index, &width, &height);
@@ -307,7 +308,7 @@ RE_HOOK(0x0040E4A0, hal_TexRotatePalette);
 // 0 for a material without a texture.
 u8 __fastcall hal_TexAnimBegin(u16 material, HalTexLock* lock)
 {
-    if (!(g_halMaterials[material].flags & 1))
+    if (!(g_halMaterials[material].flags & HALMATF_TEXTURED))
         return 0;
     u16 texture = g_halMaterials[material].texture;
     lock->matIdx = material;
@@ -356,12 +357,12 @@ u8 __fastcall hal_TexAnimConvertFrame(HalTexLock* lock, u8** buffer, u8** mip, c
     if (g_halDriverType == 1) {
         u32 flags = lock->texFlags;
         u8 hasAlpha = (u16)flags >> 31;
-        const u8* key = (flags & 0x40000000) ? lock->colourKey : NULL;
+        const u8* key = (flags & HALTEXF_COLOURKEY) ? lock->colourKey : NULL;
         if (d3dtex_ConvertImage(*buffer, g_halMaterials[lock->matIdx].texture, mip, palette, 1, key)) {
-            u16 kind = lock->texFlags & 7;
-            if (kind == 0)
+            u16 kind = lock->texFlags & HALTEXF_KIND_MASK;
+            if (kind == HALTEX_CI4)
                 d3dtex_CopyPaletteRange(*buffer + lock->bufferSize - 0x30, palette, 0, 0x10, hasAlpha, 0);
-            else if (kind == 1)
+            else if (kind == HALTEX_CI8)
                 d3dtex_CopyPaletteRange(*buffer + lock->bufferSize - 0x300, palette, 0, 0x100, hasAlpha, 0);
         }
     }
@@ -372,7 +373,7 @@ RE_HOOK(0x0040E5B0, hal_TexAnimConvertFrame);
 // Uploads a converted frame and frees it if the HAL allocated it.
 u8 __fastcall hal_TexAnimUpload(HalTexLock* lock, u8* frame)
 {
-    if (!(g_halMaterials[lock->matIdx].flags & 1))
+    if (!(g_halMaterials[lock->matIdx].flags & HALMATF_TEXTURED))
         return 0;
     MODERN(modern_TexUnlock(lock, frame));
     if (g_halDriverType == 1)
@@ -386,7 +387,7 @@ RE_HOOK(0x0040E6E0, hal_TexAnimUpload);
 // Palette handle of a material's texture, or 0xffff.
 u16 __fastcall hal_TexGetPalette(u16 material)
 {
-    if ((g_halMaterials[material].flags & 1) && HAL_HAS_TEXTURES)
+    if ((g_halMaterials[material].flags & HALMATF_TEXTURED) && HAL_HAS_TEXTURES)
         return d3dtex_GetPaletteIndex(g_halMaterials[material].texture);
     return HAL_NO_HANDLE;
 }
@@ -400,7 +401,7 @@ void* __fastcall hal_TexLockSurface(u16 material)
     switch (g_halDriverType) {
     case 0:
         if (hal_TexAnimBegin(material, &lock))
-            return (void*)lock.texIdx;
+            return (void*)(uintptr_t)lock.texIdx;
         break;
     case 1:
         return d3dtex_LockSurface(g_halMaterials[material].texture);
@@ -426,11 +427,11 @@ void __fastcall hal_TexGetPixelFormat(u16 material, void* out)
 }
 RE_HOOK(0x0040E850, hal_TexGetPixelFormat);
 
-u32 __fastcall hal_PaletteGetData(u16 palette)
+u8* __fastcall hal_PaletteGetData(u16 palette)
 {
     if (HAL_HAS_TEXTURES)
-        return (u32)d3dtex_GetPaletteData(palette);
-    return 0;
+        return d3dtex_GetPaletteData(palette);
+    return NULL;
 }
 RE_HOOK(0x0040E890, hal_PaletteGetData);
 

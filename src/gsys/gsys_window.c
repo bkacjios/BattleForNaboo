@@ -13,7 +13,6 @@
 
 #define g_SoundInitialized   RE_GLOBAL(0x00538CE0, u8)
 #define g_MessageLoopRunning RE_GLOBAL(0x00538CF4, u8)
-#define g_VideoDevices       RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_AppQuitting        RE_GLOBAL(0x00539370, u8)
 RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 RE_VAR_DEF(0x005F52A4, 4, AppDescriptor*, g_AppDesc);
@@ -51,7 +50,7 @@ RE_FUNC(0x004F4150, void, __fastcall, snd_SetSuspended, (u8 on));
 
 void __cdecl gsys_OnWindowDestroyed(void);
 
-s32 __stdcall gsys_MainWndProc(HWND hwnd, u32 msg, u32 wParam, s32 lParam)
+LRESULT __stdcall gsys_MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
     case WM_CREATE:
@@ -96,14 +95,14 @@ s32 __stdcall gsys_MainWndProc(HWND hwnd, u32 msg, u32 wParam, s32 lParam)
     case WM_SYSKEYDOWN:
         if (!g_MessageLoopRunning)
             break;
-        gsys_QueueKeyChar(wParam, (lParam >> 16) & 0x1FF, 1);
+        gsys_QueueKeyChar((u32)wParam, (lParam >> 16) & 0x1FF, 1);
         return 0;
 
     case WM_KEYUP:
     case WM_SYSKEYUP:
         if (!g_MessageLoopRunning)
             break;
-        gsys_QueueKeyChar(wParam, (lParam >> 16) & 0x1FF, 0);
+        gsys_QueueKeyChar((u32)wParam, (lParam >> 16) & 0x1FF, 0);
         return 0;
 
     case WM_SYSCOMMAND:
@@ -251,7 +250,8 @@ int __stdcall App_WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* cm
 
     gsys_LogLine("HAL/GSYS - Windows95/98 0.342 - Thu Feb  8 17:21:59 2001\n");
     gsys_DetectSystem();
-    const char* cpu = g_CpuType == 0 ? "386" : g_CpuType == 1 ? "486" : g_CpuType == 2 ? "Pentium" : "unknown";
+    const char* cpu = g_CpuType == GSYS_CPU_386 ? "386" : g_CpuType == GSYS_CPU_486 ? "486"
+                    : g_CpuType == GSYS_CPU_PENTIUM ? "Pentium" : "unknown";
     const char* os = g_OsType == 0 ? "95" : g_OsType == 1 ? "98" : g_OsType == 3 ? "2000" : "NT";
     gsys_LogPrintf("System information:\nWindows %s Version %d.%d Build %d\n%d processor(s) (%s,%dMhz)\n\n", os, g_OsMajorVersion,
                    g_OsMinorVersion, g_OsBuild, g_CpuCount, cpu, g_CpuMHz);
@@ -264,6 +264,6 @@ int __stdcall App_WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, char* cm
     RunApp(&msg);
     if (g_LogWindowEnabled)
         LogWin_DestroyAll();
-    return msg.wParam;
+    return (int)msg.wParam;
 }
 RE_HOOK(0x00405CA0, App_WinMain);

@@ -8,7 +8,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define g_GsysMem  RE_GLOBAL(0x0053CC80, GsysMemState)
 #define g_NumFrame RE_GLOBAL(0x00542D28, unsigned)
 
 enum { GUARD = 0xCD, MAX_SEEN = 64 };

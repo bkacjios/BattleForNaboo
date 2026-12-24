@@ -148,13 +148,33 @@ extern unsigned char re_image[] __asm__("re_image");
 #define RE_VAR_DEF(addr, size, type, name) RE_VAR_SIZE(size, type); __typeof__(type) name
 #define RE_VAR_DATA(addr, size, type, name, ...) RE_VAR_SIZE(size, type); __typeof__(type) name = __VA_ARGS__
 
-// The original's bytes at `addr`, for the code that fills a RE_VAR from them. Pointers in it are 32 bits, the low half of the
-// address: RE_IMAGE_PTR makes a pointer of one.
+// The original's bytes at `addr`, for the code that fills a RE_VAR from them. Pointers in it are 32 bits, the distance from
+// re_image in a 64-bit build: RE_IMAGE_PTR makes a pointer of one.
 #define RE_IMAGE(addr, type) ((const type*)RE_ADDR(addr))
+#if UINTPTR_MAX > 0xffffffffu
 #define RE_IMAGE_PTR(word) ((void*)(re_image + (int32_t)(word)))
+#else
+#define RE_IMAGE_PTR(word) ((void*)(uintptr_t)(word))
+#endif
+
+// A function that the original calls through its import table: RE_IMPORT(0x0062B838, TimeGetTimeFn, timeGetTime, 0) is
+// timeGetTime of type TimeGetTimeFn, which has 0 bytes of parameters. The slot in the table has only 32 bits.
+#if defined(_WIN32) && !defined(_WIN64)
+#define RE_IMPORT_SYMBOL(symbol, bytes) "_" #symbol "@" #bytes
+#elif defined(__APPLE__)
+#define RE_IMPORT_SYMBOL(symbol, bytes) "_" #symbol
+#else
+#define RE_IMPORT_SYMBOL(symbol, bytes) #symbol
+#endif
+#define RE_IMPORT(addr, type, symbol, bytes)                                                              \
+    (__extension__({                                                                                      \
+        extern __typeof__(*(type)0) re_import_##symbol __asm__(RE_IMPORT_SYMBOL(symbol, bytes));          \
+        (type)re_import_##symbol;                                                                         \
+    }))
 #else
 #define RE_IMAGE(addr, type) ((const type*)(addr))
 #define RE_IMAGE_PTR(word) ((void*)(uintptr_t)(word))
+#define RE_IMPORT(addr, type, symbol, bytes) (*(type*)(addr))
 #ifdef _WIN32
 #define RE_VAR_SYMBOL "_re_var_"
 #else

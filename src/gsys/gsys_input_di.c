@@ -14,25 +14,25 @@
 #include <string.h>
 #include <windows.h>
 
-// ---- COM helpers (all stdcall, 32 bit arguments) -------------------------
+// ---- COM helpers (all stdcall; every argument has the size of a pointer) -------------------------
 #define VT(o) (*(void***)(o))
 static inline s32 com0(void* o, int slot) { return ((s32(__stdcall*)(void*))VT(o)[slot])(o); }
-static inline s32 com1(void* o, int slot, u32 a) { return ((s32(__stdcall*)(void*, u32))VT(o)[slot])(o, a); }
-static inline s32 com2(void* o, int slot, u32 a, u32 b)
+static inline s32 com1(void* o, int slot, uintptr_t a) { return ((s32(__stdcall*)(void*, uintptr_t))VT(o)[slot])(o, a); }
+static inline s32 com2(void* o, int slot, uintptr_t a, uintptr_t b)
 {
-    return ((s32(__stdcall*)(void*, u32, u32))VT(o)[slot])(o, a, b);
+    return ((s32(__stdcall*)(void*, uintptr_t, uintptr_t))VT(o)[slot])(o, a, b);
 }
-static inline s32 com3(void* o, int slot, u32 a, u32 b, u32 c)
+static inline s32 com3(void* o, int slot, uintptr_t a, uintptr_t b, uintptr_t c)
 {
-    return ((s32(__stdcall*)(void*, u32, u32, u32))VT(o)[slot])(o, a, b, c);
+    return ((s32(__stdcall*)(void*, uintptr_t, uintptr_t, uintptr_t))VT(o)[slot])(o, a, b, c);
 }
-static inline s32 com4(void* o, int slot, u32 a, u32 b, u32 c, u32 d)
+static inline s32 com4(void* o, int slot, uintptr_t a, uintptr_t b, uintptr_t c, uintptr_t d)
 {
-    return ((s32(__stdcall*)(void*, u32, u32, u32, u32))VT(o)[slot])(o, a, b, c, d);
+    return ((s32(__stdcall*)(void*, uintptr_t, uintptr_t, uintptr_t, uintptr_t))VT(o)[slot])(o, a, b, c, d);
 }
 // The import stub.
 RE_FUNC(0x004F3FE0, s32, __stdcall, DirectInputCreateA_, (void* hinst, u32 version, void** out, void* outer));
-#define ADDR(a) ((u32)(a))
+#define ADDR(a) ((uintptr_t)(a))
 // Vtable slots (offset / 4). IDirectInput: 2 Release, 3 CreateDevice, 4 EnumDevices.
 // IDirectInputDevice: 0 QueryInterface, 2 Release, 3 GetCapabilities, 6 SetProperty, 7 Acquire,
 // 9 GetDeviceState, 11 SetDataFormat, 13 SetCooperativeLevel, 15 GetDeviceInfo, 19 EnumObjects;
@@ -51,7 +51,7 @@ RE_VAR_DEF(0x0057E420, 4, void*, g_DirectInput);
 #define g_DirectInputVersion RE_GLOBAL(0x0057E424, u32)
 #define g_FFDisabled        RE_GLOBAL(0x0057E428, u8)
 #define g_JoystickCount     RE_GLOBAL(0x0057E429, u8)
-#define g_Joysticks         RE_ARRAY(0x0057E42C, GsysJoystick)
+RE_VAR_DEF(0x0057E42C, 0x11DD0, GsysJoystick[4], g_Joysticks);
 RE_VAR(0x0053C928, GsysJoystickObjects*, g_EnumJoystickObjects);
 RE_VAR_DEF(0x0053C928, 4, GsysJoystickObjects*, g_EnumJoystickObjects);
 RE_VAR(0x0053CB30, GsysJoystickState*, g_JoystickStateBuf);
@@ -126,10 +126,10 @@ void __cdecl gsys_InitMouse(void)
         return;
     if (com2(g_MouseDevice, DEV_SETCOOP, ADDR(g_hMainWnd), 6) < 0)
         return;
-    g_MouseInstance.size = 0x230;
+    g_MouseInstance.size = sizeof(GsysDiInstance);
     if (com1(g_MouseDevice, DEV_GETINFO, ADDR(&g_MouseInstance)) < 0)
         return;
-    g_MouseCaps.size = 0x2c;
+    g_MouseCaps.size = sizeof(GsysDiCaps);
     if (com1(g_MouseDevice, DEV_GETCAPS, ADDR(&g_MouseCaps)) < 0)
         return;
     g_MouseAcquired = 1;
@@ -219,7 +219,7 @@ void __cdecl gsys_InitKeyboard(void)
         return;
     if (com2(g_KeyboardDevice, DEV_SETCOOP, ADDR(g_hMainWnd), 6) < 0)
         return;
-    g_KeyboardInstance.size = 0x230;
+    g_KeyboardInstance.size = sizeof(GsysDiInstance);
     if (com1(g_KeyboardDevice, DEV_GETINFO, ADDR(&g_KeyboardInstance)) < 0)
         return;
     g_KeyboardAcquired = 1;
@@ -388,10 +388,10 @@ u8 __cdecl gsys_PollJoysticks(void)
         o->valid = 1;
         o->x = (s16)st.lX;
         o->y = (s16)st.lY;
-        o->z = (j->axisMask & 4) ? (s16)st.lZ : 0;
-        o->rx = (j->axisMask & 8) ? (s16)st.lRx : 0;
-        o->ry = (j->axisMask & 0x10) ? (s16)st.lRy : 0;
-        o->rz = (j->axisMask & 0x20) ? (s16)st.lRz : 0;
+        o->z = (j->axisMask & JOYAXISF_Z) ? (s16)st.lZ : 0;
+        o->rx = (j->axisMask & JOYAXISF_RX) ? (s16)st.lRx : 0;
+        o->ry = (j->axisMask & JOYAXISF_RY) ? (s16)st.lRy : 0;
+        o->rz = (j->axisMask & JOYAXISF_RZ) ? (s16)st.lRz : 0;
         o->axisMask = j->axisMask;
         for (s32 k = 0; k < 4; k++) {
             if ((st.pov[k] & 0xffff) == 0xffff)
@@ -526,25 +526,25 @@ s32 __stdcall gsys_EnumJoysticksCb(const GsysDiInstance* devInst, void* ref)
         goto fail;
     if (com2(dev2 ? dev2 : dev, DEV_SETCOOP, ADDR(g_hMainWnd), 9) != 0)
         goto fail;
-    j->instance.size = 0x230;
+    j->instance.size = sizeof(GsysDiInstance);
     if (com1(dev, DEV_GETINFO, ADDR(&j->instance)) < 0)
         goto fail;
-    j->caps.size = 0x2c;
+    j->caps.size = sizeof(GsysDiCaps);
     if (com1(dev, DEV_GETCAPS, ADDR(&j->caps)) < 0)
         goto fail;
     if (!SetAxis(dev, 0))   // x, y must succeed
         goto fail;
     if (!SetAxis(dev, 4))
         goto fail;
-    u32 mask = 3;
+    u32 mask = JOYAXISF_X | JOYAXISF_Y;
     if (SetAxis(dev, 8))
-        mask = 7;
+        mask = JOYAXISF_X | JOYAXISF_Y | JOYAXISF_Z;
     if (SetAxis(dev, 0xc))
-        mask |= 8;
+        mask |= JOYAXISF_RX;
     if (SetAxis(dev, 0x10))
-        mask |= 0x10;
+        mask |= JOYAXISF_RY;
     if (SetAxis(dev, 0x14))
-        mask |= 0x20;
+        mask |= JOYAXISF_RZ;
     DiPropDword ac = {0x14, 0x10, 0, 0, (g_AppDesc->hal.flags >> 1) & 1};   // DIPROP_AUTOCENTER
     com2(dev, DEV_SETPROP, 9, ADDR(&ac));
     gsys_LogPrintf("Joystick #%d detected and initialized.\n", (u32)g_JoystickCount);

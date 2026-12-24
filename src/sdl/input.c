@@ -144,9 +144,9 @@ static s32 __stdcall SetProperty(Device* d, uintptr_t property, const u32* p)   
 }
 
 static s32 __stdcall Ok0(Device* d) { (void)d; return DI_OK_; }                    // Acquire, Unacquire
-static s32 __stdcall Ok1(Device* d, u32 a) { (void)d, (void)a; return DI_OK_; }    // SetDataFormat
-static s32 __stdcall Ok2(Device* d, u32 a, u32 b) { (void)d, (void)a, (void)b; return DI_OK_; }   // SetCooperativeLevel
-static s32 __stdcall DevEnumObjects(Device* d, u32 callback, u32 ref, u32 flags)
+static s32 __stdcall Ok1(Device* d, uintptr_t a) { (void)d, (void)a; return DI_OK_; }    // SetDataFormat
+static s32 __stdcall Ok2(Device* d, uintptr_t a, uintptr_t b) { (void)d, (void)a, (void)b; return DI_OK_; }   // SetCooperativeLevel
+static s32 __stdcall DevEnumObjects(Device* d, uintptr_t callback, uintptr_t ref, uintptr_t flags)
 {
     (void)d, (void)callback, (void)ref, (void)flags;
     return DI_FAIL;                // only asked for to set up force feedback
@@ -203,7 +203,7 @@ static u32 HatAngle(u8 hat)        // hundredths of a degree, clockwise from up
     return hat == SDL_HAT_CENTERED ? 0xffffffffu : angle[hat & 15];
 }
 
-static s32 __stdcall GetDeviceState(Device* d, u32 size, void* out)
+static s32 __stdcall GetDeviceState(Device* d, uintptr_t size, void* out)
 {
     memset(out, 0, size);
 #ifndef _WIN32
@@ -281,7 +281,7 @@ static s32 __stdcall CreateDevice(Input* di, const u32* guid, Device** out, void
 static SDL_JoystickID s_seen[16];
 static int s_seenCount = -1;
 
-static s32 __stdcall EnumDevices(Input* di, u32 type, s32(__stdcall* callback)(u8* instance, void* ref), void* ref, u32 flags)
+static s32 __stdcall EnumDevices(Input* di, uintptr_t type, s32(__stdcall* callback)(u8* instance, void* ref), void* ref, uintptr_t flags)
 {
     (void)di, (void)type, (void)flags;
     int n = 0;

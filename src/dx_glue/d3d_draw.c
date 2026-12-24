@@ -19,16 +19,9 @@
 #define g_d3dClipVertsOut   RE_ARRAY(0x0053A998, D3DTLVert)     // the clipped polygon
 #define g_d3dClipPlaneBits  RE_ARRAY(0x0051E0C8, u8)            // [6] {0x20, 2, 4, 8, 0x10, 1}
 
-#define g_d3dModulateR   RE_GLOBAL(0x0059E83B, u8)
-#define g_d3dModulateG   RE_GLOBAL(0x0059E83C, u8)
-#define g_d3dModulateB   RE_GLOBAL(0x0059E83D, u8)
-#define g_d3dModulateA   RE_GLOBAL(0x0059E83E, u8)
-#define g_d3dForceUnlit  RE_GLOBAL(0x0059E854, u8)           // DL opcode 0x67
+#define g_d3dForceUnlit  RE_GLOBAL(0x0059E854, u8)           // DLOP_FORCE_UNLIT
 #define g_d3dEnvMap      RE_GLOBAL(0x0059E856, u8)           // the texture has flag 6
-#define g_d3dEnvCentre   RE_GLOBAL(0x0059E858, const HalVec3*)
-#define g_d3dEnvScale    RE_GLOBAL(0x0059E85C, f32)
 
-enum { D3D_FLAG_FIXED_DEPTH = 0x01, D3D_FLAG_FOG = 0x08 };
 enum { TLVERT_FVF = D3DFVF_TLVERTEX };
 
 #define CLIP_VERTS ((D3DClipVert*)g_d3d.clipVerts)
@@ -240,17 +233,17 @@ void __fastcall d3d_SetVertexColors(D3DTLVert** verts, const u8* rgba, u32 flags
     if (flags & HALPOLY_TRANS) {
         u8 invert = g_d3d.invertAlpha;
         for (int k = 0; k < n; k++) {
-            u8 a = (u8)((rgba[k * 4 + 3] * g_d3dModulateA) >> 8);
+            u8 a = (u8)((rgba[k * 4 + 3] * g_d3dModulate[3]) >> 8);
             ((u8*)&verts[k]->color)[3] = invert ? (u8)(0xff - a) : a;
         }
     } else {
         for (int k = n - 1; k >= 0; k--)
-            ((u8*)&verts[k]->color)[3] = g_d3dModulateA;
+            ((u8*)&verts[k]->color)[3] = g_d3dModulate[3];
     }
     for (int k = 0; k < n; k++) {
-        ((u8*)&verts[k]->color)[2] = (u8)((rgba[k * 4 + 0] * g_d3dModulateR) >> 8);
-        ((u8*)&verts[k]->color)[1] = (u8)((rgba[k * 4 + 1] * g_d3dModulateG) >> 8);
-        ((u8*)&verts[k]->color)[0] = (u8)((rgba[k * 4 + 2] * g_d3dModulateB) >> 8);
+        ((u8*)&verts[k]->color)[2] = (u8)((rgba[k * 4 + 0] * g_d3dModulate[0]) >> 8);
+        ((u8*)&verts[k]->color)[1] = (u8)((rgba[k * 4 + 1] * g_d3dModulate[1]) >> 8);
+        ((u8*)&verts[k]->color)[0] = (u8)((rgba[k * 4 + 2] * g_d3dModulate[2]) >> 8);
     }
 }
 RE_HOOK(0x0041C670, d3d_SetVertexColors);
@@ -269,10 +262,10 @@ void __fastcall d3d_SetFlatColor(const u8* rgba, u32 flags, const u16* vertexIdx
         c[3] = (u8)(s64)(g_d3d.invertAlpha ? (x87)255.0f - lit[3] : (x87)lit[3]);
         return;
     }
-    c[2] = (u8)((rgba[0] * g_d3dModulateR) >> 8);
-    c[1] = (u8)((rgba[1] * g_d3dModulateG) >> 8);
-    c[0] = (u8)((rgba[2] * g_d3dModulateB) >> 8);
-    u8 a = (flags & HALPOLY_TRANS) ? (u8)((rgba[3] * g_d3dModulateA) >> 8) : g_d3dModulateA;
+    c[2] = (u8)((rgba[0] * g_d3dModulate[0]) >> 8);
+    c[1] = (u8)((rgba[1] * g_d3dModulate[1]) >> 8);
+    c[0] = (u8)((rgba[2] * g_d3dModulate[2]) >> 8);
+    u8 a = (flags & HALPOLY_TRANS) ? (u8)((rgba[3] * g_d3dModulate[3]) >> 8) : g_d3dModulate[3];
     c[3] = g_d3d.invertAlpha ? (u8)(0xff - a) : a;
 }
 RE_HOOK(0x0041CFB0, d3d_SetFlatColor);
@@ -506,7 +499,7 @@ static void LoadUV(const u32* flags, const u16* idx, const f32 (*uv)[2], int cou
 {
     for (int i = 0; i < count; i++) {
         D3DClipVert* c = &CLIP_VERTS[idx[i]];
-        if (*flags & 0x1000) {
+        if (*flags & HALPOLY_UV_TIMES_8) {
             c->u = (x87)uv[i][0] * 8.0f;
             c->v = (x87)uv[i][1] * 8.0f;
         } else if (g_d3dEnvMap) {
@@ -537,7 +530,7 @@ static inline void QuadVerts(D3DTLVert** p, const u16* v)
         p[i] = &TL_VERTS[v[i]];
 }
 
-// DL opcodes 0x20 and 0x22 (0x22 commands are shorter, but drawn the same).
+// DLOP_TRI_G and DLOP_TRI_F (the second is shorter, but drawn the same).
 void __fastcall d3d_OpTriG(const D3DCmdTriG* cmd)
 {
     D3DTLVert* p[3];
@@ -547,7 +540,7 @@ void __fastcall d3d_OpTriG(const D3DCmdTriG* cmd)
 }
 RE_HOOK(0x0041BCF0, d3d_OpTriG);
 
-// DL opcode 0x21
+// DLOP_TRI_GT
 void __fastcall d3d_OpTriGT(const D3DCmdTriGT* cmd)
 {
     D3DTLVert* p[3];
@@ -558,7 +551,7 @@ void __fastcall d3d_OpTriGT(const D3DCmdTriGT* cmd)
 }
 RE_HOOK(0x0041CD00, d3d_OpTriGT);
 
-// DL opcode 0x23
+// DLOP_TRI_FT
 void __fastcall d3d_OpTriFT(const D3DCmdTriFT* cmd)
 {
     d3d_SetFlatColor((const u8*)&cmd->rgba, cmd->flags, cmd->v, &cmd->n);
@@ -567,7 +560,7 @@ void __fastcall d3d_OpTriFT(const D3DCmdTriFT* cmd)
 }
 RE_HOOK(0x0041CE80, d3d_OpTriFT);
 
-// DL opcode 0x30
+// DLOP_QUAD_G
 void __fastcall d3d_OpQuadG(const D3DCmdQuadG* cmd)
 {
     D3DTLVert* p[4];
@@ -577,7 +570,7 @@ void __fastcall d3d_OpQuadG(const D3DCmdQuadG* cmd)
 }
 RE_HOOK(0x0041D170, d3d_OpQuadG);
 
-// DL opcode 0x32
+// DLOP_QUAD_F
 void __fastcall d3d_OpQuadF(const D3DCmdQuadF* cmd)
 {
     d3d_SetFlatColor((const u8*)&cmd->rgba, cmd->flags, cmd->v, &cmd->n);
@@ -585,7 +578,7 @@ void __fastcall d3d_OpQuadF(const D3DCmdQuadF* cmd)
 }
 RE_HOOK(0x0041D520, d3d_OpQuadF);
 
-// DL opcode 0x31
+// DLOP_QUAD_GT
 void __fastcall d3d_OpQuadGT(const D3DCmdQuadGT* cmd)
 {
     D3DTLVert* p[4];
@@ -596,7 +589,7 @@ void __fastcall d3d_OpQuadGT(const D3DCmdQuadGT* cmd)
 }
 RE_HOOK(0x0041D570, d3d_OpQuadGT);
 
-// DL opcode 0x33
+// DLOP_QUAD_FT
 void __fastcall d3d_OpQuadFT(const D3DCmdQuadFT* cmd)
 {
     d3d_SetFlatColor((const u8*)&cmd->quad.rgba, cmd->quad.flags, cmd->quad.v, &cmd->quad.n);

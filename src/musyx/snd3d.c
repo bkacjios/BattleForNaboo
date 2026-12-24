@@ -12,13 +12,17 @@ RE_VAR_DEF(0x00628B28, 4, SND_ROOM*, g_s3dRoomRoot);
 #define g_s3dRoomMask      RE_GLOBAL(0x0055FFB8, u32)               // rooms that have a studio
 #define g_s3dStudioBase    RE_GLOBAL(0x00560340, u8)                // first studio of the rooms
 #define g_s3dNumStudios    RE_GLOBAL(0x00560342, u8)
-#define g_s3dGroups        RE_ARRAY(0x0055FC68, S3D_EMITTER_GROUP)  // [32]
-#define g_s3dRunNodes      RE_ARRAY(0x0055FDE8, S3D_RUN_NODE)       // [32]
-#define g_s3dStartNodes    RE_ARRAY(0x0055FFC0, S3D_START_NODE)     // [32]
+RE_VAR(0x0055FC68, S3D_EMITTER_GROUP [32], g_s3dGroups);
+RE_VAR_DEF(0x0055FC68, 0x180, S3D_EMITTER_GROUP [32], g_s3dGroups);
+RE_VAR(0x0055FDE8, S3D_RUN_NODE [32], g_s3dRunNodes);
+RE_VAR_DEF(0x0055FDE8, 0x180, S3D_RUN_NODE [32], g_s3dRunNodes);
+RE_VAR(0x0055FFC0, S3D_START_NODE [32], g_s3dStartNodes);
+RE_VAR_DEF(0x0055FFC0, 0x380, S3D_START_NODE [32], g_s3dStartNodes);
 #define g_s3dNumGroups     RE_GLOBAL(0x0055FF68, u8)
 #define g_s3dNumRunNodes   RE_GLOBAL(0x00560341, u8)
 #define g_s3dNumStartNodes RE_GLOBAL(0x00560343, u8)
-#define g_s3dTempEmitter   RE_GLOBAL(0x0055FF70, SND_EMITTER)       // for one-shot sounds
+RE_VAR(0x0055FF70, SND_EMITTER, g_s3dTempEmitter);     // for one-shot sounds
+RE_VAR_DEF(0x0055FF70, 0x48, SND_EMITTER, g_s3dTempEmitter);
 
 #define TO127 0.007874016f      // 1 / 127
 
@@ -128,7 +132,7 @@ u8 __fastcall sndAddRoom(SND_ROOM* room, const SAL_REVERB* reverb, u8 inputStudi
         if (g_s3dRoomRoot) g_s3dRoomRoot->prev = room;
         room->prev = NULL;
         g_s3dRoomRoot = room;
-        room->flags = 0x80000000;
+        room->flags = SND_ROOM_FADE_IN;
         room->fade = 0;
         room->reverb = reverb;
         room->inputStudio = inputStudio;
@@ -154,7 +158,7 @@ u8 __fastcall sndRemoveRoom(SND_ROOM* room)
 {
     if (!g_sndActive) return 0;
     hwDisableIrq();
-    room->flags = (room->flags & 0x3fffffff) | 0x40000000;
+    room->flags = (room->flags & 0x3fffffff) | SND_ROOM_FADE_OUT;
     hwEnableIrq();
     return 1;
 }
@@ -200,7 +204,7 @@ void __cdecl s3dHandleRooms(void)
             }
             s3dSetRoomVolume(r);
         }
-        if (!(r->flags & 0x40000000)) continue;
+        if (!(r->flags & SND_ROOM_FADE_OUT)) continue;
         r->fade -= 0x40000;
         if ((s32)r->fade > 0) {
             s3dSetRoomVolume(r);
@@ -244,8 +248,8 @@ void __fastcall s3dCalcEmitter(SND_EMITTER* em, f32* vol, f32* doppler, f32* pan
         double d = (double)dist / em->maxDis;
         double v = 1.0 - (d * em->comp + (1.0 - (double)em->comp)) * d;
         *vol = R32((((double)em->maxVol - em->minVol) * v + em->minVol) * li->vol + *vol);
-        if (em->flags & 0x80000) continue;
-        if ((em->flags & 8) || (li->flags & 1)) {
+        if (em->flags & SND_EMITTER_ASLEEP) continue;
+        if ((em->flags & SND_EMITTER_DOPPLER) || (li->flags & SND_LISTENER_DOPPLER)) {
             double rx = (double)li->dir.x - em->dir.x;
             double ry = (double)li->dir.y - em->dir.y;
             double rz = (double)li->dir.z - em->dir.z;
@@ -293,7 +297,7 @@ void __fastcall s3dSetFXParams(SND_EMITTER* em, f32 vol, f32 pan, f32 y, f32 spa
     u32 vid = em->vid;
     (void)y;
     double v = vol;
-    if (em->flags & 0x100000) v *= em->fadeIn;
+    if (em->flags & SND_EMITTER_FADE_IN) v *= em->fadeIn;
     synthFXSetVolume(vid, s3dClamp127((u8)(s64)(v * 127.0f)));
     synthFXSetPanning(vid, s3dClamp127((u8)(s64)(((double)pan + 1.0f) * 64.0f)));
     synthFXSetSurPanning(vid, s3dClamp127((u8)(s64)((1.0 - (double)span) * 64.0f)));
@@ -326,7 +330,7 @@ u32 __fastcall s3dAddEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SND_
         e->prev = NULL;
         g_s3dEmitterRoot = e;
         e->vid = 0xffffffff;
-        e->flags |= 0x30000;
+        e->flags |= SND_EMITTER_LINKED | SND_EMITTER_START;
         e->restartCnt = 0;
     } else if (!room || room->studio != 0xff) {
         f32 vol, doppler, pan, y, span;
@@ -389,7 +393,7 @@ u8 __fastcall sndUpdateEmitter(SND_EMITTER* em, const SND_FVECTOR* pos, const SN
             } else {
                 synthFXKeyOff(vid);
                 em->vid = 0xffffffff;
-                em->flags |= 0x80000;
+                em->flags |= SND_EMITTER_ASLEEP;
             }
         }
         em->room = room;
@@ -435,7 +439,7 @@ u32 __fastcall sndCheckEmitter(const SND_EMITTER* em)
     u32 r = 0xffffffff;
     if (g_sndActive) {
         hwDisableIrq();
-        if (em->flags & 0x10000) r = em->vid;
+        if (em->flags & SND_EMITTER_LINKED) r = em->vid;
         hwEnableIrq();
     }
     return r;
@@ -638,22 +642,20 @@ void __cdecl s3dStartPending(void)
                 em->vid = synthFXStart(em->fxId, 0x7f, 0x40, RoomStudio(em->room));
                 if (em->vid != 0xffffffff) {
                     em->fadeIn = 0.0f;
-                    em->flags |= 0x100000;
+                    em->flags |= SND_EMITTER_FADE_IN;
                     s3dSetFXParams(em, n->vol, n->pan, n->unused, n->span, n->doppler);
-                    em->flags &= 0xfffdffff;
+                    em->flags &= ~(u32)SND_EMITTER_START;
                     if (g_s3dGroups[g].runList) g_s3dGroups[g].runList = g_s3dGroups[g].runList->next;
                     continue;
                 }
             }
-            if (!(em->flags & 2)) em->flags = (em->flags & 0xfffdffff) | 0x40000;
+            if (!(em->flags & SND_EMITTER_RESTART))
+                em->flags = (em->flags & ~(u32)SND_EMITTER_START) | SND_EMITTER_REMOVE;
         }
     }
 }
 RE_HOOK(0x004F7300, s3dStartPending);
 
-// Emitter flags: 1 limited by its group, 2 keeps going (restarted when its voice ends), 4 sleeps when
-// silent; 0x10000 linked, 0x20000 to be started, 0x40000 to be removed, 0x80000 asleep, 0x100000
-// fading in.
 void __cdecl s3dHandle(void)
 {
     f32 vol, doppler, pan, y, span;     // keep their values from one emitter to the next
@@ -661,54 +663,54 @@ void __cdecl s3dHandle(void)
     s3dClearGroupLists();
     for (SND_EMITTER* em = g_s3dEmitterRoot; em; em = next) {
         next = em->next;
-        if (em->flags & 0x40000) {
+        if (em->flags & SND_EMITTER_REMOVE) {
             s3dRemoveEmitter(em);
             continue;
         }
-        if (em->flags & 0x20001) s3dCalcEmitter(em, &vol, &doppler, &pan, &y, &span);
+        if (em->flags & (SND_EMITTER_START | SND_EMITTER_LIMITED)) s3dCalcEmitter(em, &vol, &doppler, &pan, &y, &span);
 
-        if (em->flags & 0x80000) {
+        if (em->flags & SND_EMITTER_ASLEEP) {
             if (em->room && em->room->studio == 0xff) continue;
-            if (vol != 0.0f) em->flags = (em->flags & 0xfff7ffff) | 0x20000;
+            if (vol != 0.0f) em->flags = (em->flags & ~(u32)SND_EMITTER_ASLEEP) | SND_EMITTER_START;
             continue;
         }
-        if (!(em->flags & 0x20000)) {
+        if (!(em->flags & SND_EMITTER_START)) {
             em->vid = sndFXCheck(em->vid);
-            if (em->vid == 0xffffffff) em->flags |= (em->flags & 2) ? 0x20000 : 0x40000;
-        } else if (vol == 0.0f && (em->flags & 4)) {
-            em->flags = (em->flags & 0xfffdffff) | 0x80000;
-        } else if (!(em->flags & 1)) {
+            if (em->vid == 0xffffffff) em->flags |= (em->flags & SND_EMITTER_RESTART) ? SND_EMITTER_START : SND_EMITTER_REMOVE;
+        } else if (vol == 0.0f && (em->flags & SND_EMITTER_SLEEP)) {
+            em->flags = (em->flags & ~(u32)SND_EMITTER_START) | SND_EMITTER_ASLEEP;
+        } else if (!(em->flags & SND_EMITTER_LIMITED)) {
             u8 started = 0;
             if (!em->room || em->room->studio != 0xff) {
                 em->vid = synthFXStart(em->fxId, 0x7f, 0x40, RoomStudio(em->room));
                 started = em->vid != 0xffffffff;
             }
             if (!started) {
-                if (em->flags & 2) continue;
-                em->flags = (em->flags & 0xfffdffff) | 0x40000;
+                if (em->flags & SND_EMITTER_RESTART) continue;
+                em->flags = (em->flags & ~(u32)SND_EMITTER_START) | SND_EMITTER_REMOVE;
             }
         } else if (s3dAddStartRequest(em, vol, pan, y, span, doppler)) {
             continue;
         }
 
         if (em->vid != 0xffffffff) {
-            if (em->flags & 1) s3dAddRunning(em, vol);
-            if (vol == 0.0f && (em->flags & 4)) {
+            if (em->flags & SND_EMITTER_LIMITED) s3dAddRunning(em, vol);
+            if (vol == 0.0f && (em->flags & SND_EMITTER_SLEEP)) {
                 synthFXKeyOff(em->vid);
                 em->vid = 0xffffffff;
-                if (em->flags & 2) {
-                    em->flags |= 0x80000;
+                if (em->flags & SND_EMITTER_RESTART) {
+                    em->flags |= SND_EMITTER_ASLEEP;
                 } else {
-                    em->flags |= 0x40000;
+                    em->flags |= SND_EMITTER_REMOVE;
                 }
             } else {
                 s3dSetFXParams(em, vol, pan, y, span, doppler);
             }
         }
-        if (em->flags & 0x100000) {
+        if (em->flags & SND_EMITTER_FADE_IN) {
             double fade = (double)em->fadeIn + (double)0.3f;
             em->fadeIn = R32(fade);
-            if (!(fade < 1.0f)) em->flags &= 0xffefffff;
+            if (!(fade < 1.0f)) em->flags &= ~(u32)SND_EMITTER_FADE_IN;
         }
     }
     s3dStartPending();

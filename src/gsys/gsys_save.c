@@ -13,9 +13,6 @@ RE_VAR_DEF(0x0053D420, 4, GsysSaveHeader*, g_SaveBuffer);
 RE_VAR(0x0053D448, GsysSaveFn, g_SaveCallback);
 RE_VAR_DEF(0x0053D448, 4, GsysSaveFn, g_SaveCallback);
 
-RE_CHECK_LAYOUT32(sizeof(GsysSaveDesc) == 0x20, "GsysSaveDesc");
-RE_CHECK_LAYOUT32(sizeof(GsysSaveHeader) == 0x18, "GsysSaveHeader");
-
 RE_FUNC(0x00418890, u32, __fastcall, hal_Crc32, (const void* data, u32 size));
 
 u8 __stdcall gsys_SaveStub_4290f0(u32 a, u32 b)

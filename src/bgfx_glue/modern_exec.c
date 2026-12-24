@@ -28,16 +28,12 @@
 #define g_halMaterials  RE_ARRAY(0x00604D00, HalMaterial)
 
 // What the display list sets for the whole back end, used by light.c and UpdateParticles too.
-#define g_d3dModulate     RE_ARRAY(0x0059E83B, u8)              // R, G, B, A
 RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);
 RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);
-#define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, const void*)
 RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);
 RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);
 #define g_d3dForceUnlit   RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
-#define g_d3dEnvCentre    RE_GLOBAL(0x0059E858, const HalVec3*)
-#define g_d3dEnvScale     RE_GLOBAL(0x0059E85C, f32)
 #define g_d3dBlendAlways  RE_GLOBAL(0x0059E860, u8)
 
 enum { MAX_CALL_DEPTH = 8 };
@@ -133,7 +129,7 @@ static void MakeKey(ModernDraw* out)
     key.texture = UINT16_MAX;
     if (g.textured) {
         key.texture = g.texture;
-        key.sampler = ((g.texFlags & 0x2000000) ? 0 : BGFX_SAMPLER_U_CLAMP) | ((g.texFlags & 0x1000000) ? 0 : BGFX_SAMPLER_V_CLAMP) |
+        key.sampler = ((g.texFlags & HALTEXF_WRAP_U) ? 0 : BGFX_SAMPLER_U_CLAMP) | ((g.texFlags & HALTEXF_WRAP_V) ? 0 : BGFX_SAMPLER_V_CLAMP) |
                       (!g.linear ? BGFX_SAMPLER_POINT
                        : g_modernOptions.filter == MODERN_FILTER_ANISOTROPIC
                            ? BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC : 0);
@@ -658,7 +654,7 @@ static void SetUV(const u16* v, const f32 (*uv)[2], int count, u32 polyFlags)
 {
     for (int i = 0; i < count; i++) {
         Vert* c = &s_verts[v[i] & (MAX_VERTS - 1)];
-        if (polyFlags & 0x1000) {
+        if (polyFlags & HALPOLY_UV_TIMES_8) {
             c->u = uv[i][0] * 8.0f;
             c->v = uv[i][1] * 8.0f;
         } else if (g.envMap) {
@@ -750,7 +746,7 @@ static void SetRenderMode(const u8* cmd)
 {
     const u16 flags = *(const u16*)(cmd + 2);
     const f32* f = (const f32*)(cmd + 4);
-    g.fixedDepth = (flags & 2) != 0;
+    g.fixedDepth = (flags & DLRM_FIXED_DEPTH) != 0;
     if (g.fixedDepth) {
         if (f[0] < 0.0f) {
             g.fixedZ = 0.0f;
@@ -762,8 +758,8 @@ static void SetRenderMode(const u8* cmd)
                 g.fixedRhw = g.zNear / g.zFar;
         }
     }
-    g.linear = !(flags & 1);
-    g.fogOn = (flags & 4) != 0;
+    g.linear = !(flags & DLRM_POINT);
+    g.fogOn = (flags & DLRM_FOG) != 0;
 }
 
 #define g_ShadowTextures RE_ARRAY(0x00557E28, u16)   // [18] materials of main/shadows.c, ground_shadows.c; 0xffff: not loaded
@@ -776,14 +772,14 @@ static void SetTexture(u16 idx)
             g.shadowTexture |= idx && g_ShadowTextures[i] == idx;
     g.texture = g_halMaterials[idx].texture;
     g.textured = modern_TexInfo(g.texture, &g.texFlags, &g.uv);
-    g.envMap = g.texFlags >> 6 & 1;
-    g.alphaTest = g.textured && (g.texFlags & 0x40000000);
+    g.envMap = g.texFlags >> 6 & 1;       // HALTEXF_ENVMAP
+    g.alphaTest = g.textured && (g.texFlags & HALTEXF_COLOURKEY);
 }
 
 // 0 texture only, 1 colours multiplied, 2 alpha too
 static void SetTexEnv(const u8* cmd)
 {
-    const int keyed = (g.texFlags & 0x40000000) != 0;
+    const int keyed = (g.texFlags & HALTEXF_COLOURKEY) != 0;
     switch (cmd[1]) {
     case 0:
         g.colorSource = 1;
@@ -795,7 +791,7 @@ static void SetTexEnv(const u8* cmd)
         if (keyed)
             g.alphaSource = 1;
         else if (cmd[2])
-            g.alphaSource = (g.texFlags & 0xac000000) ? 2 : 0;
+            g.alphaSource = (g.texFlags & HALTEXF_TRANSLUCENT) ? 2 : 0;
         break;
     case 2:
         g.colorSource = g.alphaSource = 2;
@@ -907,7 +903,7 @@ int modern_AllocVerts(void)
 // The level's ground (main/shadows.c): lightDir is the way to its sun, by which the game moves its own shadow pictures.
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
-#define g_Ground        RE_GLOBAL(0x00543120, const GroundMap*)
+RE_VAR(0x00543120, GroundMap*, g_Map);
 
 void modern_RtNoteCamera(const HalMatrix* camera)
 {
@@ -918,10 +914,10 @@ void modern_RtNoteCamera(const HalMatrix* camera)
     if (s_cameraCount < RT_CAMERAS) {
         s_cameras[s_cameraCount] = *camera;
         // Streets and rooms have no sun, only lights that aim at the middle of a room: the game's shadows stay there.
-        const int sun = g_HasGround && !g_LevelHasRooms && g_Ground;
+        const int sun = g_HasGround && !g_LevelHasRooms && g_Map;
         s_cameraHasSun[s_cameraCount] = (u8)sun;
         if (sun)
-            memcpy(s_cameraSun[s_cameraCount], &g_Ground->lightDir, sizeof s_cameraSun[0]);
+            memcpy(s_cameraSun[s_cameraCount], &g_Map->lightDir, sizeof s_cameraSun[0]);
     }
     s_cameraCount++;
 }
@@ -1017,75 +1013,75 @@ u8 modern_RenderFrame(u8* dl)
     modern_RtBegin();
     for (;;) {
         switch (p[0]) {
-        case 0xff:                              // continue in the next block
+        case DLOP_NEXT_BLOCK:
             block = block->next;
             p = block->data;
             break;
-        case 0x00:                              // return
+        case DLOP_END:                          // return
             if (depth == 0)
                 goto done;
             depth--;
             p = stack[depth].ret;
             block = stack[depth].block;
             break;
-        case 0x02:                              // call
+        case DLOP_CALL:
             if (depth == MAX_CALL_DEPTH)
                 goto done;
-            stack[depth].ret = p + 8;
+            stack[depth].ret = p + sizeof(DLCmdPointer);
             stack[depth++].block = block;
             [[fallthrough]];
-        case 0x01:                              // jump
+        case DLOP_JUMP:
             p = PTR;
             block = hal_DLBlockFromData(p);
             break;
-        case 0x03:                              // clear {target, depth, -, R, G, B, A}
+        case DLOP_CLEAR:                        // clear {target, depth, -, R, G, B, A}
             Fill(0, 0, menuScale_Width(), menuScale_Height(),
                  (u32)p[7] << 24 | (u32)p[4] << 16 | (u32)p[5] << 8 | p[6], p[1] != 0, p[2] != 0, 0);
             p += 8;
             break;
-        case 0x04:
+        case DLOP_VIEWPORT:
             SetViewport((DLViewport*)p);
             p += 0x14;
             break;
-        case 0x05:                              // model view matrix
+        case DLOP_LOAD_MATRIX:                  // model view matrix
             if (s_modelView != PTR)              // the rooms of a level load the same one again: one object
                 s_object = (s_object + 1) & 0xffffff;   // exact in a float
             s_modelView = PTR;
             hal_Mtx44MulMtx(s_projection, s_modelView, &s_clipMatrix);
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x06:
+        case DLOP_PROJECTION:
             s_projection = PTR;
             s_viewLens[12] = s_projection->m[0];
             s_viewLens[13] = s_projection->m[5];
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x07:
+        case DLOP_RENDER_MODE:
             SetRenderMode(p);
             p += 0x14;
             break;
-        case 0x08:                              // sort pass: only sets a flag nothing reads
+        case DLOP_SORT_PASS:                    // sort pass: only sets a flag nothing reads
             p += 4;
             break;
-        case 0x09:
+        case DLOP_DEPTH:
             g.zTest = p[2] != 0;
             g.zWrite = p[1] != 0;
             p += 4;
             break;
-        case 0x0a:                              // no texture
+        case DLOP_MATERIAL:
             g.textured = g.alphaTest = 0;
             p += 4;
             break;
-        case 0x0b: {                            // vertices
+        case DLOP_VERTICES: {                   // vertices
             const DLCmdVertices* c = (const DLCmdVertices*)p;
             Transform(c->verts, c->numVerts, c->floatVerts);
             if (g.lighting)
                 light_SetVertexArrays(c->verts, c->numVerts, c->floatVerts, c->normals, c->floatNormals);
             s_polyRow = -1;
-            p += 0x14;
+            p += sizeof(DLCmdVertices);
             break;
         }
-        case 0x0c: {                            // screen transform
+        case DLOP_SCREEN: {
             const f32* f = (const f32*)(p + 4);
             g.screenX = f[0];
             g.screenY = f[1];
@@ -1095,38 +1091,38 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x14;
             break;
         }
-        case 0x0d:
+        case DLOP_CULL:
             g.cull = p[1] ? CULL_CW : CULL_NONE;
             p += 4;
             break;
-        case 0x0e: {
+        case DLOP_BLEND: {
             const u32 mode = g_d3dBlendAlways ? BLEND_ALPHA : p[1];
             if (mode <= BLEND_ADD)
                 g.blend = (u8)mode;
             p += 4;
             break;
         }
-        case 0x0f:
+        case DLOP_TEXTURE:
             SetTexture(U16(2));
             p += 4;
             break;
-        case 0x10:
+        case DLOP_TEXENV:
             SetTexEnv(p);
             p += 4;
             break;
-        case 0x11:
+        case DLOP_BEGIN_VIEW:
             BeginView();
             p += 4;
             break;
-        case 0x20:
-        case 0x22: {                            // the original reads the shorter command as the long one, too
+        case DLOP_TRI_G:
+        case DLOP_TRI_F: {                      // the original reads the shorter command as the long one, too
             const D3DCmdTriG* t = (const D3DCmdTriG*)p;
             SetVertexColors(t->v, t->n, t->rgba, t->flags);
             DrawPoly(t->v, 3, 0, 1);
-            p += p[0] == 0x20 ? 0x20 : 0x14;
+            p += p[0] == DLOP_TRI_G ? 0x20 : 0x14;
             break;
         }
-        case 0x21: {
+        case DLOP_TRI_GT: {
             const D3DCmdTriGT* t = (const D3DCmdTriGT*)p;
             SetVertexColors(t->tri.v, t->tri.n, t->tri.rgba, t->tri.flags);
             SetUV(t->tri.v, t->uv, 3, t->tri.flags);
@@ -1134,7 +1130,7 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x38;
             break;
         }
-        case 0x23: {
+        case DLOP_TRI_FT: {
             const D3DCmdTriFT* t = (const D3DCmdTriFT*)p;
             SetFlatColor(&t->rgba, t->flags, t->v, &t->n);
             SetUV(t->v, t->uv, 3, t->flags);
@@ -1142,14 +1138,14 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x2c;
             break;
         }
-        case 0x30: {
+        case DLOP_QUAD_G: {
             const D3DCmdQuadG* q = (const D3DCmdQuadG*)p;
             SetVertexColors(q->v, q->n, q->rgba, q->flags);
             DrawQuad(q->v, 0, 1);
             p += 0x28;
             break;
         }
-        case 0x31: {
+        case DLOP_QUAD_GT: {
             const D3DCmdQuadGT* q = (const D3DCmdQuadGT*)p;
             SetVertexColors(q->quad.v, q->quad.n, q->quad.rgba, q->quad.flags);
             SetUV(q->quad.v, q->uv, 4, q->quad.flags);
@@ -1157,14 +1153,14 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x48;
             break;
         }
-        case 0x32: {
+        case DLOP_QUAD_F: {
             const D3DCmdQuadF* q = (const D3DCmdQuadF*)p;
             SetFlatColor(&q->rgba, q->flags, q->v, &q->n);
             DrawQuad(q->v, 0, 0);
             p += 0x14;
             break;
         }
-        case 0x33: {
+        case DLOP_QUAD_FT: {
             const D3DCmdQuadFT* q = (const D3DCmdQuadFT*)p;
             SetFlatColor(&q->quad.rgba, q->quad.flags, q->quad.v, &q->quad.n);
             SetUV(q->quad.v, q->uv, 4, q->quad.flags);
@@ -1172,75 +1168,75 @@ u8 modern_RenderFrame(u8* dl)
             p += 0x34;
             break;
         }
-        case 0x40: {
+        case DLOP_RECT2D: {
             const f32* f = (const f32*)(p + 4);
             DrawRect(p + 0x24, f[0], f[1], f[2], f[3], f[4], f[5], f[6], f[7], g.fixedZ, g.fixedRhw);
             p += 0x28;
             break;
         }
-        case 0x50:
-            light_Add((const HalLight*)(p + 4), p[1]);
+        case DLOP_LIGHT:
+            light_Add(&((const DLCmdLight*)p)->light, ((const DLCmdLight*)p)->viewLight);
             LightsChanged();
-            p += 0x48;
+            p += sizeof(DLCmdLight);
             break;
-        case 0x51:
+        case DLOP_POP_LIGHTS:
             light_FreeObjectLights();
             LightsChanged();
             p += 4;
             break;
-        case 0x52:
+        case DLOP_LIGHTING:
             g.lighting = p[1];
             if (p[1])
                 light_TransformAll();
             LightsChanged();
             p += 4;
             break;
-        case 0x53:
+        case DLOP_LIGHT_MATRIX:
             light_SetMatrix((const HalMatrix*)PTR);
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x60:
+        case DLOP_POINTS:
             HeightmapSprites((const DLCmdPoints*)p);
-            p += 0x30;
+            p += sizeof(DLCmdPoints);
             break;
-        case 0x61:
+        case DLOP_MOVE_POINTS:
             d3d_UpdateParticles((const DLCmdMovePoints*)p, &age);
-            p += 0x20;
+            p += sizeof(DLCmdMovePoints);
             break;
-        case 0x62:
+        case DLOP_MODULATE:
             memcpy(g_d3dModulate, p + 4, 4);
             p += 8;
             break;
-        case 0x63:
+        case DLOP_RESPAWN_BOX:
             g_d3dRespawnBox = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x64:
+        case DLOP_VELOCITY_A:
             g_d3dVelocityA = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x65:
+        case DLOP_VELOCITY_B:
             g_d3dVelocityB = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x66:
+        case DLOP_POINT_STATE:
             g_d3dUnk59e848 = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x67:
+        case DLOP_FORCE_UNLIT:
             g_d3dForceUnlit = p[1];
             p += 4;
             break;
-        case 0x68:
+        case DLOP_NO_VIEW_LIGHTS:
             g_d3dNoViewLights = p[1];
             LightsChanged();
             p += 4;
             break;
-        case 0x69:
+        case DLOP_WRAP_BOX:
             g_d3dWrapBox = PTR;
-            p += 8;
+            p += sizeof(DLCmdPointer);
             break;
-        case 0x70:
+        case DLOP_BLEND_ALWAYS:
             g_d3dBlendAlways = p[4];
             p += 8;
             break;

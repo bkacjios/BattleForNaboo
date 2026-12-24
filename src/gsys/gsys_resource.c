@@ -5,12 +5,21 @@
 #include "gsys/base.h"
 #include "gsys/gsys.h"
 
+#include <stddef.h>
 #include <string.h>
 #include <windows.h>
 
 #define g_ResCacheSize   RE_GLOBAL(0x0053D040, u32)
-#define g_ResSlots       RE_ARRAY(0x0053CCD8, GsysResSlot)   // 16 (index 16 is read by a quirk, see DoLoad)
-#define g_ResJobs        RE_ARRAY(0x0053CE58, GsysResJob)    // 8
+// One variable, because index 16 of the slots is read by a quirk (see DoLoad) and must be the first job.
+typedef struct GsysResTables {
+    GsysResSlot slots[16];
+    GsysResJob  jobs[8];         // +0x180
+} GsysResTables;
+RE_VAR(0x0053CCD8, GsysResTables, g_ResTables);
+RE_VAR_DEF(0x0053CCD8, 0x340, GsysResTables, g_ResTables);
+RE_CHECK_LAYOUT(offsetof(GsysResTables, jobs) == 16 * sizeof(GsysResSlot), "the jobs follow the slots");
+#define g_ResSlots       ((GsysResSlot*)&g_ResTables)
+#define g_ResJobs        (g_ResTables.jobs)
 RE_VAR(0x0053D018, GsysResEntry*, g_ResRootDir);
 RE_VAR_DEF(0x0053D018, 4, GsysResEntry*, g_ResRootDir);
 RE_VAR(0x0053D01C, void*, g_ResCache);
@@ -25,14 +34,16 @@ RE_VAR_DEF(0x0053D03C, 4, GsysFile*, g_ResDataFile);
 #define g_ResRootCount   RE_GLOBAL(0x0053D190, u32)
 RE_VAR(0x0053D194, GsysResEntry*, g_ResHeader);
 RE_VAR_DEF(0x0053D194, 4, GsysResEntry*, g_ResHeader);
-#define g_ResGroups      RE_ARRAY(0x0053D198, GsysResGroup)  // 4
+RE_VAR(0x0053D198, GsysResGroup[4], g_ResGroups);
+RE_VAR_DEF(0x0053D198, 0x134, GsysResGroup[4], g_ResGroups);
 #define g_ResThreadId    RE_GLOBAL(0x0053D2CC, u32)
 #define g_ResJobRing     RE_GLOBAL(0x0053D2D0, u32)
 #define g_ResRequestRing RE_GLOBAL(0x0053D2D4, u32)
 #define g_ResHeaderSize  RE_GLOBAL(0x0053D2D8, u32)
 #define g_ResUnused      RE_GLOBAL(0x0053D2DC, u32)
 
-#define g_ResRequests    RE_ARRAY(0x0053D050, GsysResRequest) // 8, stride 0x28
+RE_VAR(0x0053D050, GsysResRequest[8], g_ResRequests);
+RE_VAR_DEF(0x0053D050, 0x140, GsysResRequest[8], g_ResRequests);
 
 u8 __stdcall gsys_UnregisterResource(s32 group);
 
@@ -54,7 +65,7 @@ RE_HOOK(0x00427E50, gsys_AllocJob);
 u8 __fastcall resthread_EvalMsg(GsysResRequest* msg)
 {
     u16 id = msg->hdr.id;
-    if (id < 0x8000 || id > 0x80ff) {
+    if (id < GSYS_MSG_RES_LOAD || id > GSYS_MSG_RES_DONE) {
         gsys_ErrorPrintf("EvalMsg(): Misrouted message (id: %04x)!\n", id);
         return 0;
     }
@@ -68,10 +79,10 @@ u8 __fastcall resthread_EvalMsg(GsysResRequest* msg)
     job->unk_02 = 0;
     job->req = msg;
     switch (id & 0xff) {
-    case 0: job->type = 0; break;
-    case 1: job->type = 1; break;
+    case 0: job->type = GSYS_JOB_LOAD; break;
+    case 1: job->type = GSYS_JOB_UNLOAD; break;
     case 2:
-        job->type = 2;
+        job->type = GSYS_JOB_GETDATA;
         job->flags = 0;
         job->src = NULL;
         break;
@@ -141,7 +152,7 @@ u8 __fastcall resthread_DoLoad(s32* outSlot)
             *outSlot = -1;
             return 1;
         }
-        void* dst = (void*)(((u32)(mem + (len - packed) + 0x40)) & 0xfffffff8);
+        void* dst = (void*)((uintptr_t)(mem + (len - packed) + 0x40) & ~(uintptr_t)7);
         if (gsys_fread(dst, 1, packed, g_ResDataFile) != packed) {
             gsys_ErrorPrintf("gsys_LoadResource(): Error loading resource!\n");
             *outSlot = -1;
@@ -174,7 +185,7 @@ RE_HOOK(0x004277F0, resthread_DoLoad);
 // Unload job.
 u8 __cdecl resthread_DoUnload(void)
 {
-    u32 idx = g_ResJobs[g_ResCurJob].req->arg0;
+    u32 idx = (u32)g_ResJobs[g_ResCurJob].req->arg0;
     if (idx >= 0x10) {
         gsys_ErrorPrintf("gsys_UnloadResource(): Illegal resource id %d!\n", idx);
         return 1;
@@ -277,15 +288,15 @@ u32 __cdecl gsys_ResourceThreadProc(GsysThread* self)
             s32 slotOut;
             u8 errOut;
             switch (job->type) {
-            case 0:
+            case GSYS_JOB_LOAD:
                 done = resthread_DoLoad(&slotOut);
                 if (done == 1)
                     job->req->reply->result = (u32)slotOut;
                 break;
-            case 1:
+            case GSYS_JOB_UNLOAD:
                 done = resthread_DoUnload();
                 break;
-            case 2:
+            case GSYS_JOB_GETDATA:
                 done = resthread_DoGetData(&errOut);
                 if (done == 1) {
                     gsys_free(job->src);
@@ -417,13 +428,13 @@ int __cdecl gsys_AllocJobMsg(void)
 }
 RE_HOOK(0x00428730, gsys_AllocJobMsg);
 
-// Wait for the 0x80ff reply, handing other messages back to the thread's queue.
+// Wait for the GSYS_MSG_RES_DONE reply, handing other messages back to the thread's queue.
 static GsysMsg* WaitReply(u32 thread)
 {
     GsysMsg* m;
     for (;;) {
         m = gsys_WaitMsg(thread);
-        if (m->id == 0x80ff)
+        if (m->id == GSYS_MSG_RES_DONE)
             break;
         gsys_PutbackMsg(thread, m);
     }
@@ -639,16 +650,16 @@ s32 __stdcall gsys_LoadResource(u32 thread, u16* asyncStatus, s32 group, const c
         return 0;
     }
     GsysResRequest* r = &g_ResRequests[j];
-    r->hdr.id = 0x8000;
+    r->hdr.id = GSYS_MSG_RES_LOAD;
     r->senderThread = thread;
-    r->arg0 = (u32)e;
+    r->arg0 = (uintptr_t)e;
     r->arg1 = (u32)group;
     *((u16*)(&r->arg2)) = flags;      // only the low word is written
     s32 result;
     if (asyncStatus == NULL) {
         GsysMsg local;
         r->reply = &local;
-        local.id = 0x80ff;
+        local.id = GSYS_MSG_RES_DONE;
         gsys_SendMsg(thread, g_ResThreadId, &r->hdr, 1);
         result = (s32)WaitReply(thread)->result;
     } else {
@@ -672,9 +683,9 @@ u8 __stdcall gsys_UnloadResource(u32 thread, s32 slot)
         return 0;
     }
     GsysMsg local;
-    local.id = 0x80ff;
+    local.id = GSYS_MSG_RES_DONE;
     GsysResRequest* r = &g_ResRequests[j];
-    r->hdr.id = 0x8001;
+    r->hdr.id = GSYS_MSG_RES_UNLOAD;
     r->senderThread = thread;
     r->reply = &local;
     r->arg0 = (u32)slot;
@@ -753,7 +764,7 @@ u8 __stdcall gsys_GetData(u32 thread, u16* asyncStatus, s32 slot, u32 offset, u3
             gsys_ErrorPrintf("gsys_GetData(): Job queue is full!\n");
         } else {
             GsysResRequest* r = &g_ResRequests[j];
-            r->hdr.id = 0x8002;
+            r->hdr.id = GSYS_MSG_RES_GETDATA;
             r->senderThread = thread;
             r->arg0 = (u32)slot;
             r->arg1 = offset;
@@ -762,7 +773,7 @@ u8 __stdcall gsys_GetData(u32 thread, u16* asyncStatus, s32 slot, u32 offset, u3
             if (asyncStatus == NULL) {
                 GsysMsg local;
                 r->reply = &local;
-                local.id = 0x80ff;
+                local.id = GSYS_MSG_RES_DONE;
                 gsys_SendMsg(thread, g_ResThreadId, &r->hdr, 1);
                 GsysMsg* m = WaitReply(thread);
                 u8 res = (u8)gsys_GetMsgResult(m);

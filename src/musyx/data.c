@@ -3,28 +3,39 @@
 // them up by id. Insert and remove change the tables with the mixer locked.
 #include "musyx/lib.h"
 
-enum { MAX_REFS = 0x800, MAX_LAYERS = 0x100, MAX_SDIRS = 8, MAX_FX_GROUPS = 0x80 };
+// Quirk: the keymaps are let in up to MAX_REFS too, but their table has NUM_KEYMAPS.
+enum { MAX_REFS = 0x800, NUM_KEYMAPS = 0x100, MAX_LAYERS = 0x100, MAX_SDIRS = 8, MAX_FX_GROUPS = 0x80 };
 
 #define g_dataNumLayers   RE_GLOBAL(0x00569B48, s32)
-#define g_dataLayers      RE_ARRAY(0x00569B50, DATA_LAYER_REF)
+RE_VAR(0x00569B50, DATA_LAYER_REF [MAX_LAYERS], g_dataLayers);
+RE_VAR_DEF(0x00569B50, 0xC00, DATA_LAYER_REF [MAX_LAYERS], g_dataLayers);
 #define g_dataNumCurves   RE_GLOBAL(0x0056A75C, s32)
-#define g_dataCurves      RE_ARRAY(0x0056A760, DATA_REF)
+RE_VAR(0x0056A760, DATA_REF [MAX_REFS], g_dataCurves);
+RE_VAR_DEF(0x0056A760, 0x4000, DATA_REF [MAX_REFS], g_dataCurves);
 #define g_dataNumSDirs    RE_GLOBAL(0x0056E764, s32)
 #define g_dataNumKeymaps  RE_GLOBAL(0x0056E768, s32)
-#define g_dataKeymaps     RE_ARRAY(0x0056E770, DATA_REF)
+RE_VAR(0x0056E770, DATA_REF [NUM_KEYMAPS], g_dataKeymaps);
+RE_VAR_DEF(0x0056E770, 0x800, DATA_REF [NUM_KEYMAPS], g_dataKeymaps);
 #define g_dataNumFxGroups RE_GLOBAL(0x0056EF88, s32)
-#define g_dataFxGroups    RE_ARRAY(0x0056EFB0, FX_GROUP)
+RE_VAR(0x0056EFB0, FX_GROUP [MAX_FX_GROUPS], g_dataFxGroups);
+RE_VAR_DEF(0x0056EFB0, 0x400, FX_GROUP [MAX_FX_GROUPS], g_dataFxGroups);
 #define g_dataNumMacros   RE_GLOBAL(0x0056EFA8, s32)
-#define g_dataMacros      RE_ARRAY(0x0056F3B0, DATA_REF)
+RE_VAR(0x0056F3B0, DATA_REF [MAX_REFS], g_dataMacros);
+RE_VAR_DEF(0x0056F3B0, 0x4000, DATA_REF [MAX_REFS], g_dataMacros);
 #define g_dataMacroHash   RE_ARRAY(0x00573438, MACRO_BUCKET)   // [0x200]
-#define g_dataSDirs       RE_ARRAY(0x005733D8, DATA_SDIR)
+RE_VAR(0x005733D8, DATA_SDIR [MAX_SDIRS], g_dataSDirs);
+RE_VAR_DEF(0x005733D8, 0x60, DATA_SDIR [MAX_SDIRS], g_dataSDirs);
 
 // Search keys and results, static in the library.
-#define g_dataCurveKey    RE_GLOBAL(0x0056EF74, DATA_REF)
-#define g_dataLayerKey    RE_GLOBAL(0x0056EF7C, DATA_LAYER_REF)
+RE_VAR(0x0056EF74, DATA_REF, g_dataCurveKey);
+RE_VAR_DEF(0x0056EF74, 8, DATA_REF, g_dataCurveKey);
+RE_VAR(0x0056EF7C, DATA_LAYER_REF, g_dataLayerKey);
+RE_VAR_DEF(0x0056EF7C, 12, DATA_LAYER_REF, g_dataLayerKey);
 #define g_dataSampleKey   RE_GLOBAL(0x0056EF8C, SDIR_ENTRY)
-#define g_dataMacroKey    RE_GLOBAL(0x0056A754, DATA_REF)
-#define g_dataKeymapKey   RE_GLOBAL(0x005733C8, DATA_REF)
+RE_VAR(0x0056A754, DATA_REF, g_dataMacroKey);
+RE_VAR_DEF(0x0056A754, 8, DATA_REF, g_dataMacroKey);
+RE_VAR(0x005733C8, DATA_REF, g_dataKeymapKey);
+RE_VAR_DEF(0x005733C8, 8, DATA_REF, g_dataKeymapKey);
 #define g_dataFxKey       RE_GLOBAL(0x005733B8, FX_TAB)
 #define g_dataMacroBucket RE_GLOBAL(0x005733B0, u32)
 #define g_dataMacroStart  RE_GLOBAL(0x0056E760, u32)
@@ -203,8 +214,13 @@ u8 __fastcall dataAddSampleReference(u16 id, SDIR_ENTRY* sdir)
         if (e->id != id) continue;
         if (e->refCount == 0) {
             void* header = &e->info;
+#if UINTPTR_MAX > 0xffffffffu
+            void* addr = g_dataSDirs[i].samples + e->offset;
+            hwSaveSample(&header, &addr);
+#else
             e->addr = g_dataSDirs[i].samples + e->offset;
             hwSaveSample(&header, &e->addr);
+#endif
         }
         e->refCount++;
         break;
@@ -222,7 +238,7 @@ u8 __fastcall dataRemoveSampleReference(u16 id)
         for (SDIR_ENTRY* e = g_dataSDirs[i].entries; e->id != 0xffff; e++) {
             if (e->id == id) {
                 if (--e->refCount == 0)
-                    hwRemoveSample(&e->info, (void*)e->offset);    // the offset, not the address
+                    hwRemoveSample(&e->info, (void*)(uintptr_t)e->offset);    // the offset, not the address
                 found = 1;
             }
             if (e->refCount != 0) used = 1;
@@ -372,8 +388,12 @@ s32 __fastcall dataGetSample(u16 id, SND_SAMPLE_INFO* out)
         if (!e) continue;
         g_dataSampleData = &e->info;
         out->info = e->info;
+#if UINTPTR_MAX > 0xffffffffu
+        out->addr = g_dataSDirs[i].samples + e->offset;
+#else
         out->addr = g_dataSampleFound->addr;
-        out->extraData = NULL;
+#endif
+        out->extraData = 0;
         out->loop = g_dataSampleData[2];
         out->length = g_dataSampleData[1] & 0xffffff;
         out->loopLength = g_dataSampleData[3];

@@ -13,7 +13,7 @@
 #define g_halDebugCursorY      RE_GLOBAL(0x0059490C, u16)
 #define g_halDebugFontW        RE_GLOBAL(0x0059490E, u16)           // font texture size
 #define g_halDebugFontH        RE_GLOBAL(0x00594910, u16)
-#define g_halDebugCharset      RE_GLOBAL(0x0051FA90, const char*)   // 21 characters per row of the font image
+#define g_halDebugCharset      ((const char*)RE_IMAGE_PTR(*RE_IMAGE(0x0051FA90, u32)))   // 21 characters per row of the font image
 #define g_halRenderModeFog     RE_GLOBAL(0x006024D0, f32)
 #define g_halWidth             RE_GLOBAL(0x005F54C0, s16)
 #define g_halModeHeight        RE_GLOBAL(0x005F54C6, s16)
@@ -49,7 +49,7 @@ void __fastcall hal_DebugFontInit(u32 thread)
     g_halDebugFontW = tex.width;
     g_halDebugFontH = tex.height;
     tex.mipCount = 1;
-    tex.flags = *(u32*)img | 0x40000000u;
+    tex.flags = *(u32*)img | HALTEXF_COLOURKEY;
     g_halDebugFontMaterial = hal_MaterialCreateAuto(&mat, &tex, 1);
     gsys_free(img);
     gsys_UnregisterResource(group);
@@ -121,17 +121,17 @@ u8* __fastcall hal_EmitDebugText(u8* dl)
 {
     if (g_halDebugCharCount) {
         g_halRenderModeFog = -1.0f;
-        u8* p = hal_EmitRenderMode(dl, 0x98000, NULL);
+        u8* p = hal_EmitRenderMode(dl, HALOBJ_POINTFILTER | HALOBJ_NOFOG | HALOBJ_FIXEDDEPTH, NULL);
         p = DLReserve(p, 4);
-        p[0] = 8;
+        p[0] = DLOP_SORT_PASS;
         p[1] = 0;
         p = hal_EmitMaterial(p + 4, g_halDebugFontMaterial, 0);
-        p = hal_EmitBlendOpaque(p, 0x98000, g_halDebugFontMaterial, 0);
+        p = hal_EmitBlendOpaque(p, HALOBJ_POINTFILTER | HALOBJ_NOFOG | HALOBJ_FIXEDDEPTH, g_halDebugFontMaterial, 0);
         p = DLReserve(p, 4);
-        p[0] = 0xd;
+        p[0] = DLOP_CULL;
         p[1] = 0;
         p = DLReserve(p + 4, 4);
-        p[0] = 9;
+        p[0] = DLOP_DEPTH;
         p[1] = 0;
         p[2] = 0;
         dl = p + 4;
@@ -148,7 +148,7 @@ u8* __fastcall hal_EmitDebugText(u8* dl)
             u0 = hal_Rounded(u0);
             v0 = hal_Rounded(v0);
             dl = DLReserve(dl, 0x28);
-            dl[0] = 0x40;
+            dl[0] = DLOP_RECT2D;
             *(f32*)(dl + 0x04) = (f32)g_halDebugChars[i].x;
             *(f32*)(dl + 0x08) = (f32)g_halDebugChars[i].y;
             *(f32*)(dl + 0x0c) = (f32)(g_halDebugChars[i].x + 8);

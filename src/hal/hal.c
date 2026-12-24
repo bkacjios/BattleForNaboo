@@ -16,12 +16,11 @@
 // Other HAL files.
 
 u8 __cdecl hal_Unk_406c60(void);
-u8 __fastcall hal_SetUnk5394F8(u32 value);
+u8 __fastcall hal_SetUnk5394F8(HalRectList* rects);
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b);
 u8 __cdecl hal_ClearViewRect(void);
 
 RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
-#define g_VideoDevices     RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
 #define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
@@ -56,13 +55,12 @@ RE_VAR(0x005394F8, HalRectList*, g_halClearRects);
 #define g_halViewRectOn    RE_GLOBAL(0x005F550E, u8)
 
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)        // [0x800]
-#define g_halTexRecords    RE_ARRAY(0x00594920, u32*)               // by texture handle; word 0 = flags
 RE_VAR(0x006024D8, HalDLBlock* [2], g_halFrameChain);        // [2], by frame parity
 RE_VAR_DEF(0x006024D8, 0x8, HalDLBlock* [2], g_halFrameChain);
 RE_VAR(0x005FB2E0, HalDLBlock*, g_halFrameTail);
 RE_VAR_DEF(0x005FB2E0, 4, HalDLBlock*, g_halFrameTail);
-#define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock**)      // of the chain being built
-#define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock**)
+RE_VAR_DEF(0x006010A0, 4, HalDLBlock**, g_halDLHeadPtr);
+RE_VAR_DEF(0x006024CC, 4, HalDLBlock**, g_halDLTailPtr);
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)               // fog start in DLOP_RENDER_MODE
 #define g_halRenderModeNear RE_GLOBAL(0x0061BE80, f32)
 #define g_halUncacheCount  RE_GLOBAL(0x005F52A8, u32)
@@ -79,7 +77,6 @@ RE_VAR(0x005FB700, u8*, g_halFrameDLTail);
 #define g_halTransCount     RE_GLOBAL(0x005FB878, u32)
 #define g_halSpriteVertCount     RE_GLOBAL(0x006024C8, u32)
 #define g_halSolidCount     RE_GLOBAL(0x006024E4, u32)
-#define g_halViewBuckets   RE_ARRAY(0x005FF8A0, u8)                 // 16 views of 0x180 bytes
 
 #define g_halSortKeys      RE_ARRAY(0x0061AD28, u16)                // [0x801]
 #define g_halSortTable     RE_ARRAY(0x006020C0, u32)                // [0x100]
@@ -166,7 +163,7 @@ RE_HOOK(0x00406490, hal_DLFreeChain);
 
 HalDLBlock* __fastcall hal_DLBlockFromData(u8* data)
 {
-    return (HalDLBlock*)(data - 8);
+    return (HalDLBlock*)(data - offsetof(HalDLBlock, data));
 }
 RE_HOOK(0x004064C0, hal_DLBlockFromData);       // 4 bytes, padding follows
 
@@ -342,9 +339,9 @@ void __cdecl hal_ClearTransBuckets(void)
     g_halTransCount = 0;
     g_halBitmapCount = 0;
     g_halBitmapNodeCount = 0;
-    for (u8* view = g_halViewBuckets; view < g_halViewBuckets + 16 * 0x180; view += 0x180) {
-        memset(view, 0, 0x100);
-        memset(view + 0x100, 0, 0x80);
+    for (HalViewBuckets* view = g_halViewBuckets; view < g_halViewBuckets + 16; view++) {
+        memset(view->trans, 0, sizeof(view->trans));
+        memset(view->bitmaps, 0, sizeof(view->bitmaps));
     }
 }
 RE_HOOK(0x00406920, hal_ClearTransBuckets);
@@ -392,19 +389,19 @@ RE_HOOK(0x00406A90, hal_ClearSortTables);
 // index, and the view's depth range (0.2 .. 1 without a view).
 u8* __fastcall hal_EmitRenderMode(u8* dl, u32 objectFlags, const HalView* view)
 {
-    u16 flags = (objectFlags >> 15) & 1;
-    if (objectFlags & 0x80000)
-        flags |= 2;
-    if (!(objectFlags & 0x10000) && g_halFogEnable)
-        flags |= 4;
+    u16 flags = (objectFlags >> 15) & 1;       // HALOBJ_POINTFILTER, DLRM_POINT
+    if (objectFlags & HALOBJ_FIXEDDEPTH)
+        flags |= DLRM_FIXED_DEPTH;
+    if (!(objectFlags & HALOBJ_NOFOG) && g_halFogEnable)
+        flags |= DLRM_FOG;
     u8 quality;
-    if (objectFlags & 0x1C00000)
+    if (objectFlags & HALOBJ_QUALITY_MASK)
         quality = (u8)g_halRenderModeByQuality[(objectFlags >> 22) & 7];
     else
         quality = (u8)g_halDefaultRenderMode;
 
     dl = DLReserve(dl, 0x14);
-    dl[0] = 0x07;
+    dl[0] = DLOP_RENDER_MODE;
     *(u16*)(dl + 2) = flags;
     dl[1] = quality;
     *(f32*)(dl + 4) = g_halRenderModeFog;
@@ -467,7 +464,7 @@ void __fastcall hal_UncacheObject(HalObject* object)
 {
     g_halUncacheList[g_halUncacheCount] = object->dlBlocks;
     g_halUncacheCount++;
-    object->flags &= ~0x18u;
+    object->flags &= ~(u32)(HALOBJ_CACHE | HALOBJ_CACHED);
 }
 RE_HOOK(0x0040CF00, hal_UncacheObject);
 
@@ -620,7 +617,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
 
     HalMaterial desc;
     memcpy(desc.name, RE_ARRAY(0x0051E034, char), 12);  // "mat_default"
-    desc.flags = 4;
+    desc.flags = HALMATF_USED;
     if (hal_MaterialCreateAuto(&desc, NULL, 1) == 0xFFFF)
         return 0;
     g_halMatrixPool[0] = gsys_malloc(0xC000, 0);
@@ -640,7 +637,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
                 hal_SetBorderFlagA(1);
                 hal_SetBorderFlagB(1);
                 hal_SetBorderFlagC(1);
-                hal_SetUnk5394F8(0);
+                hal_SetUnk5394F8(NULL);
                 g_halFrameStamp = 1;
                 g_halDefaultRenderMode = 2;
                 g_halUnk5F54FA = hal_Unk_406c60();
@@ -841,28 +838,29 @@ u32 __stdcall hal_Stub_40d890(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g)
 }
 RE_HOOK(0x0040D890, hal_Stub_40d890);
 
-void __thiscall hal_SetUnk59E858(u32 a, f32 b)
+// The centre and the scale of the environment map (d3d_draw.c).
+void __thiscall hal_SetUnk59E858(const HalVec3* centre, f32 scale)
 {
-    RE_GLOBAL(0x0059E858, u32) = a;
-    RE_GLOBAL(0x0059E85C, f32) = b;
+    g_d3dEnvCentre = centre;
+    g_d3dEnvScale = scale;
 }
 RE_HOOK(0x0040D8B0, hal_SetUnk59E858);
 
-// A texture with flag 30 gets flag 30 cleared and flag 29 toggled.
+// A texture with a colour key loses it, and HALTEXF_INTENSITY_A is toggled.
 void __fastcall hal_MaterialClearFlag30(u16 material)
 {
-    u32* record = g_halTexRecords[g_halMaterials[material].texture];
-    u32 flags = *record;
-    if (flags & 0x40000000)
-        *record = flags ^ 0x60000000;
+    D3DTexRecord* record = g_d3dTextures[g_halMaterials[material].texture];
+    u32 flags = record->flags;
+    if (flags & HALTEXF_COLOURKEY)
+        record->flags = flags ^ (HALTEXF_COLOURKEY | HALTEXF_INTENSITY_A);
 }
 RE_HOOK(0x0040D8E0, hal_MaterialClearFlag30);
 
 // ---------------------------------------------------------------- view rectangle
 
-u8 __fastcall hal_SetUnk5394F8(u32 value)
+u8 __fastcall hal_SetUnk5394F8(HalRectList* rects)
 {
-    g_halClearRects = (HalRectList*)(uintptr_t)value;
+    g_halClearRects = rects;
     return 1;
 }
 RE_HOOK(0x0040BE30, hal_SetUnk5394F8);

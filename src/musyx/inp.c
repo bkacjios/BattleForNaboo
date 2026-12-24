@@ -41,16 +41,16 @@ void __fastcall inpResetMidiCtrl(u8 channel, u8 set)
 {
     u8* row = CtrlRow(channel, set);
     for (u32 i = 0; i < NUM_CTRL; i++) row[i] = 0;
-    inpSetMidiCtrl(0x07, channel, set, 0x7f);     // volume
-    inpSetMidiCtrl(0x0a, channel, set, 0x40);     // pan
-    inpSetMidiCtrl(0x80, channel, set, 0x40);     // pitch wheel
-    inpSetMidiCtrl(0x81, channel, set, 0);
-    inpSetMidiCtrl(0x40, channel, set, 0);        // sustain pedal
-    inpSetMidiCtrl(0x41, channel, set, 0);        // portamento
-    inpSetMidiCtrl(0x5b, channel, set, 0);        // reverb
-    inpSetMidiCtrl(0x83, channel, set, 0);        // surround pan
-    inpSetMidiCtrl(0x84, channel, set, 0x40);     // doppler
-    inpSetMidiCtrl(0x85, channel, set, 0);
+    inpSetMidiCtrl(MIDI_CTRL_VOLUME, channel, set, 0x7f);
+    inpSetMidiCtrl(MIDI_CTRL_PAN, channel, set, 0x40);
+    inpSetMidiCtrl(MIDI_CTRL_PITCHBEND, channel, set, 0x40);
+    inpSetMidiCtrl(MIDI_CTRL_PITCHBEND + 1, channel, set, 0);
+    inpSetMidiCtrl(MIDI_CTRL_PEDAL, channel, set, 0);
+    inpSetMidiCtrl(MIDI_CTRL_PORTAMENTO, channel, set, 0);
+    inpSetMidiCtrl(MIDI_CTRL_REVERB, channel, set, 0);
+    inpSetMidiCtrl(MIDI_CTRL_SURPAN, channel, set, 0);
+    inpSetMidiCtrl(MIDI_CTRL_DOPPLER, channel, set, 0x40);
+    inpSetMidiCtrl(MIDI_CTRL_DOPPLER + 1, channel, set, 0);
     inpSetMidiLastNote(channel, set, 0xff);
     inpSetMidiPortaFlag(channel, set, 0);
 }
@@ -88,11 +88,11 @@ RE_HOOK(0x004FCA60, inpCopyFXCtrl);
 
 void __fastcall inpCopyFXCtrls(SYNTH_VOICE* dst, SYNTH_VOICE* src)
 {
-    inpCopyFXCtrl(0x07, dst, src);
-    inpCopyFXCtrl(0x0a, dst, src);
-    inpCopyFXCtrl(0x5b, dst, src);
-    inpCopyFXCtrl(0x80, dst, src);
-    inpCopyFXCtrl(0x84, dst, src);
+    inpCopyFXCtrl(MIDI_CTRL_VOLUME, dst, src);
+    inpCopyFXCtrl(MIDI_CTRL_PAN, dst, src);
+    inpCopyFXCtrl(MIDI_CTRL_REVERB, dst, src);
+    inpCopyFXCtrl(MIDI_CTRL_PITCHBEND, dst, src);
+    inpCopyFXCtrl(MIDI_CTRL_DOPPLER, dst, src);
 }
 RE_HOOK(0x004FA530, inpCopyFXCtrls);
 
@@ -125,7 +125,10 @@ RE_HOOK(0x004FCC20, inpGetMidiPortaFlag);
 // The default routing: each voice parameter follows its standard controller.
 void __fastcall inpInit(SYNTH_VOICE* sv)
 {
-    static const u8 ctrl[CTRL_DEST_COUNT] = { 0x07, 0x0a, 0x83, 0x80, 0x84, 0x01, 0x40, 0x41, 0x5b };
+    static const u8 ctrl[CTRL_DEST_COUNT] = {
+        MIDI_CTRL_VOLUME, MIDI_CTRL_PAN, MIDI_CTRL_SURPAN, MIDI_CTRL_PITCHBEND, MIDI_CTRL_DOPPLER,
+        MIDI_CTRL_MODULATION, MIDI_CTRL_PEDAL, MIDI_CTRL_PORTAMENTO, MIDI_CTRL_REVERB
+    };
     for (u32 i = 0; i < CTRL_DEST_COUNT; i++) {
         sv->ctrlDest[i].source[0].midiCtrl = ctrl[i];
         sv->ctrlDest[i].source[0].combine = 0;
@@ -146,10 +149,11 @@ u16 __fastcall inpGetExCtrlValue(SYNTH_VOICE* sv, const CTRL_DEST* dest)
     for (u32 i = 0; i < dest->numSource; i++) {
         const CTRL_SOURCE* src = &dest->source[i];
         u8 c = src->midiCtrl;
-        if (c == 0x80 || c == 0x01 || c == 0x0a || c == 0xa0 || c == 0xa1 || c == 0x83 || c == 0x84) {
+        if (c == MIDI_CTRL_PITCHBEND || c == MIDI_CTRL_MODULATION || c == MIDI_CTRL_PAN || c == MIDI_CTRL_LFO1 ||
+            c == MIDI_CTRL_LFO2 || c == MIDI_CTRL_SURPAN || c == MIDI_CTRL_DOPPLER) {
             s32 v;
-            if (c == 0xa0) v = sv->lfo[0].value * 2;
-            else if (c == 0xa1) v = sv->lfo[1].value * 2;
+            if (c == MIDI_CTRL_LFO1) v = sv->lfo[0].value * 2;
+            else if (c == MIDI_CTRL_LFO2) v = sv->lfo[1].value * 2;
             else v = (s32)inpGetMidiCtrl(c, sv->midi, sv->midiSet) - 0x2000;
             v = ClampBipolar((v * src->scale) >> 8);
             if (src->combine == 0)
@@ -235,12 +239,12 @@ RE_HOOK(0x004FCF50, inpGetReverb);
 u8 __fastcall macTranslateCtrl(u8 ctrl)
 {
     switch (ctrl) {
-    case 0x80: return 0x80;
+    case 0x80: return MIDI_CTRL_PITCHBEND;
     case 0x81: return 0x82;
-    case 0x82: return 0xa0;
-    case 0x83: return 0xa1;
-    case 0x84: return 0x83;
-    case 0x85: return 0x84;
+    case 0x82: return MIDI_CTRL_LFO1;
+    case 0x83: return MIDI_CTRL_LFO2;
+    case 0x84: return MIDI_CTRL_SURPAN;
+    case 0x85: return MIDI_CTRL_DOPPLER;
     default:   return ctrl;
     }
 }
@@ -249,8 +253,8 @@ RE_HOOK(0x004FCF60, macTranslateCtrl);
 u32 __fastcall macGetCtrlValue(SYNTH_VOICE* sv, u8 ctrl)
 {
     u8 t = macTranslateCtrl(ctrl);
-    if (t == 0xa0) return (u16)(sv->lfo[0].value + 0x1000) * 2;
-    if (t == 0xa1) return (u16)(sv->lfo[1].value + 0x1000) * 2;
+    if (t == MIDI_CTRL_LFO1) return (u16)(sv->lfo[0].value + 0x1000) * 2;
+    if (t == MIDI_CTRL_LFO2) return (u16)(sv->lfo[1].value + 0x1000) * 2;
     if (sv->midi == 0xff) return 0;
     return inpGetMidiCtrl(ctrl, sv->midi, sv->midiSet);     // Quirk: the number before translation
 }
@@ -260,7 +264,7 @@ void __fastcall macSetCtrl(SYNTH_VOICE* sv, u8 ctrl, s16 value)
 {
     u32 v = value < 0 ? 0 : (value > 0x3fff ? 0x3fff : value);
     u8 t = macTranslateCtrl(ctrl);
-    if (t != 0xa0 && t != 0xa1 && sv->midi != 0xff)
+    if (t != MIDI_CTRL_LFO1 && t != MIDI_CTRL_LFO2 && sv->midi != 0xff)
         inpSetMidiCtrl14(ctrl, sv->midi, sv->midiSet, v);
 }
 RE_HOOK(0x004FD010, macSetCtrl);

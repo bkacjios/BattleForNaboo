@@ -18,7 +18,7 @@ void __fastcall gsys_ArenaReset(GsysArenaBlock* mem, u32 size)
     g_ArenaSize = size;
     g_ArenaHead = mem;
     g_ArenaEnd = (GsysArenaBlock*)((u8*)mem + size);
-    g_ArenaFree = size - 0x20;
+    g_ArenaFree = size - 2 * (u32)sizeof(GsysArenaBlock);
     mem->next = g_ArenaEnd;
     g_ArenaHead->prev = NULL;
     g_ArenaHead->size = g_ArenaSize;
@@ -37,7 +37,7 @@ u8 __fastcall gsys_InitArena(void* mem, u32 size)
         g_ArenaHead = NULL;
         return 0;
     }
-    gsys_ArenaReset(mem, size - 0x10);
+    gsys_ArenaReset(mem, size - (u32)sizeof(GsysArenaBlock));
     return 1;
 }
 RE_HOOK(0x00423030, gsys_InitArena);
@@ -46,13 +46,13 @@ u32 __cdecl gsys_ArenaGetFree(void)
 {
     if (g_ArenaHead == NULL)
         return 0;
-    return g_ArenaFree - 0x20;
+    return g_ArenaFree - 2 * (u32)sizeof(GsysArenaBlock);
 }
 RE_HOOK(0x004230F0, gsys_ArenaGetFree);
 
 void* __fastcall gsys_ArenaAllocBlock(u32 size, void* owner)
 {
-    u32 bytes = ((size + 15) & ~15u) + 0x10;
+    u32 bytes = ((size + 15) & ~15u) + (u32)sizeof(GsysArenaBlock);
     GsysArenaBlock* block = g_ArenaHead;
     if (block->next == NULL)
         return NULL;
