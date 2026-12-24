@@ -9,8 +9,8 @@
 #include "dx_glue/screen_size.h"
 
 #define g_LevelParams      RE_ARRAY(0x00528130, LevelParams)
-#define g_AppDescriptor    RE_GLOBAL(0x00521590, AppDescriptor)
-#define g_AppDescCopy      RE_GLOBAL(0x00542F68, AppDescriptor)
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+RE_VAR(0x00542F68, AppDescriptor, g_AppDescCopy);
 #define g_AppUnk_543418    RE_GLOBAL(0x00543418, u8)
 #define g_AppUnk_543419    RE_GLOBAL(0x00543419, u8)
 #define g_Unk_543078       RE_GLOBAL(0x00543078, u8)

@@ -16,15 +16,15 @@ RE_VAR(0x0054C558, Players, g_Players);
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
-        (u32 room, void* self, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
+        (u16 room, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
 
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
         (u32 room, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
 
-u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius,
+u8 __fastcall World_QueryStep(const ModelInst* inst, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius,
                               WorldHit* hit, u32 mask)
 {
-    return World_QueryRoom(inst->unk_0e, self, from, step, radius, hit, mask);
+    return World_QueryRoom(inst->unk_0e, skip, from, step, radius, hit, mask);
 }
 RE_HOOK(0x00497800, World_QueryStep);
 
@@ -108,7 +108,7 @@ static inline void AlongCrease(HalVec3* cur, const HalVec3* a, const HalVec3* b)
 }
 
 // Moves the body by its velocity for dt seconds. Returns 0 if it got stuck; its velocity is then 0.
-u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce)
+u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce)
 {
     HalVec3* vel = &body->vel;
     if (((long double)vel->x * vel->x + (long double)vel->y * vel->y) + (long double)vel->z * vel->z < 0.0001f)
@@ -150,7 +150,7 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
             }
         }
         WorldHit hit;
-        if (!World_QueryStep(inst, self, &at, &step, radius, &hit, 0xff)) {
+        if (!World_QueryStep(inst, skip, &at, &step, radius, &hit, 0xff)) {
             if (g_LevelHasRooms)
                 World_TrackRoom(inst->unk_0e, &at, &next, &inst->unk_0e, 0, 0, 1);
             *vel = cur;

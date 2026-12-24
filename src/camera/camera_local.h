@@ -12,38 +12,32 @@
 #include "camera/camera.h"
 #include "camera/camera_update.h"
 #include "world/move.h"
-#include "craft/craft_vars.h"
+#include "world/ground.h"
+#include "craft/players.h"
 
-#define g_CamSaved          RE_ARRAY(0x00548608, Camera)           // [2] one per player
-#define g_Cameras           RE_ARRAY(0x00548928, Camera)           // [player * 2 + slot]
 #define g_CamBlend          RE_ARRAY(0x00548918, CameraBlend)      // [2]
 #define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
-#define g_CamModeSwitch     RE_ARRAY(0x00523678, u32)              // by mode: 0x45 no switch
-#define g_PlayerCraft        RE_ARRAY(0x0054C700, CraftVars*)       // [2]
-#define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)              // [2]
+#define g_CamModeSwitch     RE_ARRAY(0x00523678, u32)              // by mode: CAM_NO_SWITCH or the next
+enum { CAM_NO_SWITCH = 0x45 };
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerCraft       g_Players.craft
+#define g_PlayerObjIds      g_Players.objId
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
 #define g_Gravity           RE_GLOBAL(0x005423F0, f32)
-#define g_SkyUnk            RE_GLOBAL(0x005431E8, f32)             // field +0xa8 of the sky node
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-#define g_Players           RE_GLOBAL(0x0054C558, u8)
 
-// Per player, 0x84 bytes; only what the camera reads.
+// The renderer's view of a player.
 struct CamView {
-    u8 unk_00[0x10];
-    s16 width, height;          // +10
-    s16 centerX, centerY;       // +14
-    f32 fov;                    // +18
-    f32 nearZ;                  // +1c
-    f32 farZ;                   // +20
-    HalMatrix matrix;           // +24
+    HalView view;               // +00
     u8 unk_54[0x30];
 };
 typedef struct CamView CamView;
-#define g_CamViews          RE_ARRAY(0x005432A0, CamView)
+RE_LAYOUT32(CamView, 0x84);
+RE_VAR(0x005432A0, CamView[2], g_CamViews);
 
 RE_FUNC(0x0045A380, void, __fastcall, StaticActor_GetPos, (ObjId id, ObjFrame* out));
 RE_FUNC(0x004779E0, void, __fastcall, Ground_SetStart, (const HalVec3* pos));
@@ -83,14 +77,6 @@ static inline CraftVars* Cam_Config(u32 player)
 {
     return player < 2 ? g_PlayerCraft[player] : NULL;
 }
-
-// The joystick state Camera.unk_17c points to.
-typedef struct CamPad {
-    u32 buttons;
-    s16 x, y;
-    u8 unk_08[0x12];
-    u8 present;                 // +1a
-} CamPad;
 
 // Zero, as the original tests it (a NaN counts as zero).
 static inline u8 Cam_IsZero(const HalVec3* v)

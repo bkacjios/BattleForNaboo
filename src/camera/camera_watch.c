@@ -305,7 +305,7 @@ void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
         }
     } else if (cam->unk_134 > 0.0f && (cfg->unk_120 & 0x2000000) != 0x2000000 && (cfg->unk_120 & 0x800000) == 0x800000) {
         // circles the craft, unless a blend is going
-        if (!(g_Cameras[1].flags & 1)) {
+        if (!(g_Cameras[1].flags & CAMF_ENABLED)) {
             long double angle = (long double)dt * cam->unk_134 + cam->unk_12c;
             cam->unk_12c = hal_Rounded(angle);
             if (__builtin_fabsl(angle) > 180.0L)
@@ -347,7 +347,7 @@ void __fastcall Camera_UpdateFlyby(Camera* cam, u8 first, f32 dt)
                        + (long double)d.x * c->door.frame.fwd.x > 0.0L)
                 Flyby_End(cfg, c);
             Camera_FollowSmooth(cam, &want.frame, 0.0f, dt, 0);
-        } else if ((cfg->unk_120 & 0x800000) != 0x800000 && !(g_Cameras[1].flags & 1)) {
+        } else if ((cfg->unk_120 & 0x800000) != 0x800000 && !(g_Cameras[1].flags & CAMF_ENABLED)) {
             Flyby_End(cfg, c);
         }
     }

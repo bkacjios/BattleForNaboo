@@ -3,8 +3,7 @@
 #include "camera/camera_update.h"
 #include "main/frame_step.h"
 
-#define g_AppWidth          RE_GLOBAL(0x005215A4, s16)             // g_AppDescriptor +0x14
-#define g_AppBorder         RE_GLOBAL(0x005215C4, u16)             // g_AppDescriptor +0x34
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 #define g_Unk_549E50        RE_GLOBAL(0x00549E50, HalVec3)
 #define g_Unk_549E7C        RE_GLOBAL(0x00549E7C, u8)
 #define g_ScriptVec         RE_GLOBAL(0x00549E88, HalVec3)
@@ -18,25 +17,25 @@ void __stdcall Camera_Update(f32 dt)
     Camera* saved = &g_CamSaved[0];
     u8 started = 0;
     if (g_Unk_548F48) {
-        if (cur->mode != 0) {
-            Camera_Init(cur, 0, (ObjId)g_PlayerObjIds[0]);
+        if (cur->mode != CAMMODE_FREE) {
+            Camera_Init(cur, CAMMODE_FREE, (ObjId)g_PlayerObjIds[0]);
             memcpy(cur, saved, offsetof(Camera, flags));
-            old->flags &= ~1u;
+            old->flags &= ~(u32)CAMF_ENABLED;
             ((CameraUpdateFn)cur->update)(cur, 1, 0.0f);
         }
-    } else if (cur->mode == 0) {
+    } else if (cur->mode == CAMMODE_FREE) {
         if (g_LoopFlags & 0x2000)
             Camera_StartFlyby(0, Cam_Config(0)->obj->id, (const ObjBody*)RE_ADDR(0x00532E40));
         else
-            Camera_Init(cur, 1, (ObjId)g_PlayerObjIds[0]);
+            Camera_Init(cur, CAMMODE_CHASE, (ObjId)g_PlayerObjIds[0]);
         memcpy(cur, saved, offsetof(Camera, flags));
-        old->flags &= ~1u;
+        old->flags &= ~(u32)CAMF_ENABLED;
         ((CameraUpdateFn)cur->update)(cur, 1, 0.0f);
         started = 1;
     }
     ((CameraUpdateFn)cur->update)(cur, 0, dt);
     HalVec3 prev = saved->body.frame.pos;
-    if (old->flags & 1) {
+    if (old->flags & CAMF_ENABLED) {
         if (old->update != NULL) {
             ((CameraUpdateFn)old->update)(old, 0, dt);
         } else {
@@ -85,20 +84,20 @@ RE_HOOK(0x0044C450, Camera_Update);
 Camera* __fastcall Camera_Get(u32 player)
 {
     Camera* c = &g_CamSaved[player];
-    return (c->flags & 1) ? c : NULL;
+    return (c->flags & CAMF_ENABLED) ? c : NULL;
 }
 RE_HOOK(0x0044C840, Camera_Get);
 
 static void Cam_SetNear(u32 bits)
 {
-    memcpy(&g_CamViews[0].nearZ, &bits, 4);
+    memcpy(&g_CamViews[0].view.zNear, &bits, 4);
 }
 
 // The near plane of the outdoor views: farther with the camera close to its object or the ground.
 static void Cam_SetGroundNear(f32 dist, f32 height)
 {
-    g_CamViews[0].farZ = 93.75f;
-    g_CamViews[0].nearZ = hal_Rounded((long double)g_Gravity * 0.00390625f);
+    g_CamViews[0].view.zFar = 93.75f;
+    g_CamViews[0].view.zNear = hal_Rounded((long double)g_Gravity * 0.00390625f);
     if (!__builtin_isgreaterequal(dist, 19.0f) || !__builtin_isgreaterequal(height, 10.0f))
         Cam_SetNear(0x3D700000);
     if (!__builtin_isgreaterequal(dist, 12.0f))
@@ -127,12 +126,12 @@ static long double Cam_Distance(const HalVec3* a, const HalVec3* b)
 
 // The renderer's view from the player's camera. Returns 0 when b is set.
 // Quirk: the first view is written and returned for either player.
-CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY, u32 w, u32 h)
+HalView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY, u32 w, u32 h)
 {
     if (b != 0)
         return NULL;
     Camera* cam = &g_CamSaved[player];
-    CamView* view = &g_CamViews[0];
+    HalView* view = &g_CamViews[0].view;
     HalMatrix m;
     u8 ground = (g_LoopFlags & 0x1000) != 0;
     if (!ground && !g_InCutscene) {
@@ -157,8 +156,8 @@ CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY
             Cam_SetGroundNear(dist, height);
         } else {
             Frame_ToMatrix(&m, &cam->body.frame, g_Gravity);
-            view->nearZ = 0.02f;
-            view->farZ = 93.75f;
+            view->zNear = 0.02f;
+            view->zFar = 93.75f;
         }
     } else if (!(ground && !g_InCutscene) && cam->target != 0xffff) {
         HalVec3 p;
@@ -177,24 +176,24 @@ CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY
         Frame_ToMatrix(&m, &cam->body.frame, hal_Rounded((long double)g_Gravity * 4.0f));
         Cam_SetGroundNear(dist, height);
         if (g_StartLevel == 0x10)
-            view->nearZ = 0.375f;
+            view->zNear = 0.375f;
     } else {
         Frame_ToMatrix(&m, &cam->body.frame, g_Gravity);
-        view->nearZ = 0.04f;
-        view->farZ = 93.75f;
+        view->zNear = 0.04f;
+        view->zFar = 93.75f;
     }
     view->width = (s16)w;
     view->centerX = (s16)centerX;
     view->centerY = (s16)centerY;
-    memset(view->unk_00, 0, sizeof view->unk_00);
+    memset(view, 0, offsetof(HalView, width));      // nothing to draw yet
     view->height = (s16)h;
     if (g_StartLevel == 0x14) {
-        s32 width = g_AppWidth;
-        view->fov = hal_Rounded((long double)width * cam->fov / (s32)(width + g_AppBorder * 2));
+        s32 height = (s16)g_AppDescriptor.video.height;
+        view->fovDeg = hal_Rounded((long double)height * cam->fov / (s32)(height + g_AppDescriptor.hal.unk_08 * 2));
     } else {
-        view->fov = cam->fov;
+        view->fovDeg = cam->fov;
     }
-    hal_MtxInverse(&view->matrix, &m);
+    hal_MtxInverse(&view->view, &m);
     return view;
 }
 RE_HOOK(0x0044C870, Camera_SetupView);
@@ -311,7 +310,7 @@ u8 __fastcall Camera_FollowRate(Camera* cam, const ObjFrame* frame, f32 lead, f3
     HalVec3 d = Cam_Delta(&at, &cam->body.frame.pos);
     if ((u8)notBehind && Cam_Behind(&d, &frame->fwd))
         return 1;
-    HalVec3* last = (HalVec3*)cam->unk_144;
+    HalVec3* last = &cam->unk_144;
     f32 len = hal_Rounded(hal_VecLength(&d));
     u8 r = 1;
     if (!(__builtin_fabsl((long double)len) <= 0.009999999776482582 || __builtin_isunordered(len, 0.0f))) {
@@ -402,7 +401,7 @@ u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, 
         r = Camera_Move(cam, &move, 1);
         cam->body.vel = d;
     }
-    *(HalVec3*)cam->unk_144 = at;
+    cam->unk_144 = at;
     return r;
 }
 RE_HOOK(0x0044D630, Camera_FollowSmooth);

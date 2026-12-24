@@ -88,7 +88,7 @@ void __fastcall Camera_UpdateFixed(Camera* cam, u8 first, f32 dt)
     const CraftVars* cfg = Cam_Craft(cam);
     if (cfg == NULL)
         return;
-    if (first && cam->mode == 6)
+    if (first && cam->mode == CAMMODE_FIXED_HIDDEN)
         cam->unk_178 = 0.0f;
     const CraftObj* c = cfg->obj;
     HalVec3 want;

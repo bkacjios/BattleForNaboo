@@ -12,12 +12,12 @@ static const CraftObj* Cam_CraftOf(u32 player)
 static u8 Cam_InMode(u32 player, u8 mode)
 {
     const Camera* c = &g_Cameras[player * 2];
-    return (c->flags & 1) && c->mode == mode;
+    return (c->flags & CAMF_ENABLED) && c->mode == mode;
 }
 
 static u8 Cam_Blending(u32 player)
 {
-    return (g_Cameras[player * 2 + 1].flags & 1) != 0;
+    return (g_Cameras[player * 2 + 1].flags & CAMF_ENABLED) != 0;
 }
 
 // Looks at an object: kind 1 from where the camera is (mode 12), kind 2 away from the surface hit, else circling it
@@ -26,9 +26,9 @@ void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void
 {
     Camera cam;
     if (kind == 1) {
-        Camera_Init(&cam, 12, target);
+        Camera_Init(&cam, CAMMODE_WATCH, target);
     } else if (kind == 2) {
-        Camera_Init(&cam, 11, target);
+        Camera_Init(&cam, CAMMODE_ORBIT, target);
         if (hit != NULL) {
             const CollideHit* h = (const CollideHit*)hit;
             cam.unk_134 = 0.0f;
@@ -38,7 +38,7 @@ void __fastcall Camera_StartWatch(u32 player, ObjId target, u32 kind, const void
             ((CameraUpdateFn)cam.update)(&cam, 1, 0.0f);
         }
     } else {
-        Camera_Init(&cam, 11, target);
+        Camera_Init(&cam, CAMMODE_ORBIT, target);
         // a player's craft is circled every other time
         if (target != 0xffff && (target == g_PlayerObjIds[0] || target == g_PlayerObjIds[1])) {
             if (Random_Next() & 1)
@@ -54,7 +54,7 @@ RE_HOOK(0x00453930, Camera_StartWatch);
 void __fastcall Camera_EndWatch(u32 player)
 {
     u8 mode = g_Cameras[player * 2].mode;
-    if (mode == 11 || mode == 12)
+    if (mode == CAMMODE_ORBIT || mode == CAMMODE_WATCH)
         Camera_Start(player, (u8)Cam_CraftOf(player)->view, Cam_CraftOf(player)->id);
 }
 RE_HOOK(0x00453AB0, Camera_EndWatch);
@@ -79,14 +79,14 @@ static void Cam_EndView(u32 player)
 void __fastcall Camera_StartCockpit(u32 player, ObjId target)
 {
     // unlike the others, without looking whether the camera is in use
-    if (g_Cameras[player * 2].mode != 7)
-        Cam_StartView(player, 7, target);
+    if (g_Cameras[player * 2].mode != CAMMODE_COCKPIT)
+        Cam_StartView(player, CAMMODE_COCKPIT, target);
 }
 RE_HOOK(0x00453B30, Camera_StartCockpit);
 
 void __fastcall Camera_EndCockpit(u32 player)
 {
-    if (g_Cameras[player * 2].mode == 7 && !Cam_Blending(player))
+    if (g_Cameras[player * 2].mode == CAMMODE_COCKPIT && !Cam_Blending(player))
         Cam_EndView(player);
 }
 RE_HOOK(0x00453BC0, Camera_EndCockpit);
@@ -94,14 +94,14 @@ RE_HOOK(0x00453BC0, Camera_EndCockpit);
 // Mode 10, the secondary weapons' view.
 void __fastcall Camera_StartTargetView(u32 player, ObjId target)
 {
-    if (!Cam_InMode(player, 10))
-        Cam_StartView(player, 10, target);
+    if (!Cam_InMode(player, CAMMODE_TARGET))
+        Cam_StartView(player, CAMMODE_TARGET, target);
 }
 RE_HOOK(0x00453D40, Camera_StartTargetView);
 
 void __fastcall Camera_EndTargetView(u32 player)
 {
-    if (Cam_InMode(player, 10) && !Cam_Blending(player))
+    if (Cam_InMode(player, CAMMODE_TARGET) && !Cam_Blending(player))
         Cam_EndView(player);
 }
 RE_HOOK(0x00453DD0, Camera_EndTargetView);
@@ -109,10 +109,10 @@ RE_HOOK(0x00453DD0, Camera_EndTargetView);
 // The outside view of the craft (mode 8), placed at `at`.
 void __fastcall Camera_StartFlyby(u32 player, ObjId target, const ObjBody* at)
 {
-    if (Cam_InMode(player, 8))
+    if (Cam_InMode(player, CAMMODE_FLYBY))
         return;
     Camera cam;
-    Camera_Init(&cam, 8, target);
+    Camera_Init(&cam, CAMMODE_FLYBY, target);
     u32 still = g_LoopFlags & 0x2000;
     cam.unk_dc.x = 0.0f;
     if (still) {
@@ -133,7 +133,7 @@ RE_HOOK(0x004547A0, Camera_StartFlyby);
 
 void __fastcall Camera_EndFlyby(u32 player)
 {
-    if (!Cam_InMode(player, 8) || Cam_Blending(player))
+    if (!Cam_InMode(player, CAMMODE_FLYBY) || Cam_Blending(player))
         return;
     Camera cam;
     Camera_Init(&cam, (u8)Cam_CraftOf(player)->view, Cam_CraftOf(player)->id);
@@ -143,7 +143,7 @@ RE_HOOK(0x00454900, Camera_EndFlyby);
 
 u8 __fastcall Camera_IsFlybyDone(u32 player)
 {
-    if (!Cam_InMode(player, 8))
+    if (!Cam_InMode(player, CAMMODE_FLYBY))
         return 0;
     if (g_LoopFlags & 0x2000)
         return !(g_Cameras[player * 2].unk_134 > 0.0f);
@@ -154,10 +154,10 @@ RE_HOOK(0x004549D0, Camera_IsFlybyDone);
 // Mode 9, at once.
 void __fastcall Camera_StartBehind(u32 player)
 {
-    if (Cam_InMode(player, 9))
+    if (Cam_InMode(player, CAMMODE_BEHIND))
         return;
     Camera cam;
-    Camera_Init(&cam, 9, 0xffff);
+    Camera_Init(&cam, CAMMODE_BEHIND, 0xffff);
     Camera_BlendTo(player, &cam, 0.0f);
     g_CamSaved[player] = g_Cameras[player * 2];
 }
@@ -166,7 +166,7 @@ RE_HOOK(0x00454C80, Camera_StartBehind);
 // Leaves mode 9 at once, for the player's own mode.
 void __fastcall Camera_EndBehind(u32 player)
 {
-    if (Cam_InMode(player, 9))
+    if (Cam_InMode(player, CAMMODE_BEHIND))
         Camera_Start(player, (u8)Cam_CraftOf(player)->view, Cam_CraftOf(player)->id);
 }
 RE_HOOK(0x00454D10, Camera_EndBehind);

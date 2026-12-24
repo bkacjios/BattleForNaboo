@@ -3,11 +3,9 @@
 #pragma once
 #include "camera/camera.h"
 
-typedef struct CamView CamView;
-
 void __stdcall Camera_Update(f32 dt);
 Camera* __fastcall Camera_Get(u32 player);
-CamView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY, u32 w, u32 h);
+HalView* __fastcall Camera_SetupView(u32 player, u32 b, u32 centerX, u32 centerY, u32 w, u32 h);
 u8 __fastcall Camera_Follow(Camera* cam, const ObjFrame* frame, f32 wanted, f32 dt, u32 notBehind);
 u8 __fastcall Camera_FollowRate(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind);
 u8 __fastcall Camera_FollowSmooth(Camera* cam, const ObjFrame* frame, f32 lead, f32 dt, u32 notBehind);

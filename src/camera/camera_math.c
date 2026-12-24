@@ -178,7 +178,7 @@ void __fastcall Camera_LevelTo(Camera* cam, ObjFrame* f, const ObjFrame* to, f32
         Frame_ToMatrix(&m1, &want, 1.0f);
         q0 = q;
         hal_QuatFromMtx(&m1, &q1);
-        memcpy(&cam->unk_154, &lean, 4);
+        cam->unk_154 = lean;
         hal_QuatSlerp(&q0, &q1, cam->unk_158, &q);
     }
     hal_QuatToMtx(&q, &m);

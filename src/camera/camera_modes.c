@@ -5,7 +5,7 @@
 
 #define g_DefaultBody       RE_GLOBAL(0x00523648, ObjBody)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-#define g_Joystick0         RE_GLOBAL(0x005433A8, u8)
+#define g_Joystick0         RE_GLOBAL(0x005433A8, GsysJoystickState)
 
 // What all setups begin with.
 static inline void Cam_Setup(Camera* cam)
@@ -34,7 +34,7 @@ static inline void Cam_Scale(HalVec3* v, f32 k)
 }
 
 // The end of most setups.
-static inline void Cam_SetupTail(Camera* cam, u32 update)
+static inline void Cam_SetupTail(Camera* cam, uintptr_t update)
 {
     cam->update = (void*)update;
     cam->target = 0xffff;
@@ -125,7 +125,7 @@ void __fastcall Camera_InitMode4(Camera* cam)
 }
 RE_HOOK(0x004518A0, Camera_InitMode4);
 
-static inline void Cam_InitChase120(Camera* cam, u32 update)
+static inline void Cam_InitChase120(Camera* cam, uintptr_t update)
 {
     Cam_Setup(cam);
     cam->fov = g_LevelHasRooms ? 75.0f : 45.0f;
@@ -150,7 +150,7 @@ void __fastcall Camera_InitMode7(Camera* cam)
 RE_HOOK(0x004523E0, Camera_InitMode7);
 
 // Modes 11 and 12: looking down from above.
-static inline void Cam_InitAbove(Camera* cam, f32 up, f32 back, u32 update)
+static inline void Cam_InitAbove(Camera* cam, f32 up, f32 back, uintptr_t update)
 {
     Cam_Setup(cam);
     cam->fov = 45.0f;
