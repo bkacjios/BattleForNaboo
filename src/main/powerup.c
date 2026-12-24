@@ -3,7 +3,7 @@
 #include "re/hook.h"
 #include "main/death.h"
 #include "main/frame.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "main/model.h"
 #include "sound/sound.h"
 #include "world/l3d.h"
@@ -11,7 +11,6 @@
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define k_HalfPi            RE_GLOBAL(0x0051B610, double)
 #define k_Pi                RE_GLOBAL(0x0051A968, double)
 #define k_TwoPi             RE_GLOBAL(0x0051A958, double)
@@ -26,6 +25,7 @@ typedef struct PowerUpDef {
     f32 swingSize;                  // +8c
     f32 swingRate;                  // +90
 } PowerUpDef;
+RE_LAYOUT(PowerUpDef, 0x94);
 
 typedef struct PowerUpMem {
     ModelInst* inst;

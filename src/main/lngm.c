@@ -33,7 +33,7 @@ RE_HOOK(0x0042B650, CompareKeys);
 
 // The runtime's character classes. Quirk: indexed with a signed char, so characters from 0x80 up read the data in front
 // of the table, and some of them count as digits.
-#define g_CtypeTable RE_GLOBAL(0x00534AB0, const u16*)
+#define g_CtypeTable ((const u16*)RE_IMAGE_PTR(*RE_IMAGE(0x00534AB0, u32)))
 #ifdef RE_FIXES
 static bool IsDigit(char c) { return (g_CtypeTable[(u8)c] & 4) != 0; }
 static bool IsHexDigit(char c) { return (g_CtypeTable[(u8)c] & 0x80) != 0; }

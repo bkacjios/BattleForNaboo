@@ -33,7 +33,7 @@
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
 #define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
-#define g_Camera            RE_GLOBAL(0x00548928, ObjFrame)      // player 0, slot 0
+#define g_Camera            g_Cameras[0].body.frame             // player 0, slot 0
 RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define g_CraftClass        RE_ARRAY(0x0052B76C, u8)             // [craft]
 

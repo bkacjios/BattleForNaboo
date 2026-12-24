@@ -21,8 +21,10 @@ typedef struct Rumble {
     u16* length;                    // grows from step to step
     u16* strength;                  // and this one falls
 } Rumble;                           // 0x0c
+RE_LAYOUT32(Rumble, 0xc);
 
-#define g_Rumbles           ((Rumble*)RE_ADDR(0x0055D6A0))
+RE_VAR(0x0055D6A0, Rumble [RUMBLES], g_Rumbles);
+RE_VAR_DEF(0x0055D6A0, 0x9c, Rumble [RUMBLES], g_Rumbles);
 #define g_RumbleLengths     ((u16(*)[RUMBLE_STEPS])RE_ADDR(0x0055D498))
 #define g_RumbleStrengths   ((u16(*)[RUMBLE_STEPS])RE_ADDR(0x0055D290))
 
@@ -55,7 +57,7 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
     int* id = (int*)&v->unk_418;
     if (*id != -1)
         gsys_FFStopEffect(*id);
-    *id = gsys_FFPlayEffect((u8)n, (u16*)&g_Rumbles[effect]);
+    *id = gsys_FFPlayEffect((u8)n, &g_Rumbles[effect].type);
     if (*id != -1)
         v->unk_41c = effect;
 }

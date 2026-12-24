@@ -6,14 +6,16 @@
 #include "ai/ai_move.h"
 #include "ai/static_actor.h"
 #include "camera/camera.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 #include "frontend/queue.h"
+#include "main/collide.h"
 #include "main/controller.h"
 #include "main/cutscene.h"
 #include "main/frame.h"
 #include "main/fx_misc.h"
 #include "main/gameloop.h"
+#include "main/hangar.h"
 #include "main/object.h"
 #include "main/score.h"
 #include "main/script.h"
@@ -39,21 +41,13 @@
 #define g_Unk543858         RE_GLOBAL(0x00543858, u32)
 #define g_Unk548F48         RE_GLOBAL(0x00548F48, u8)
 #define g_Unk54381C         RE_GLOBAL(0x0054381C, u8)
-#define g_PlayerLives       RE_GLOBAL(0x0054C710, s32)
-#define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 RE_VAR_DEF(0x0054C4B8, 4, LevelFile*, g_Level);
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
 RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
 #define g_StaticStates g_StaticTable
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
-#define g_Players           ((void*)RE_ADDR(0x0054C558))
-#define g_Camera            ((Camera*)RE_ADDR(0x00548928))            // player 0, slot 0
-#define g_CraftModel        RE_ARRAY(0x0052B7C0, char*)        // [craft]
-#define g_CraftModel2       RE_GLOBAL(0x0052B7D8, char*)
-#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, char*)
-#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, char*)
+#define g_Camera            (&g_Cameras[0])           // player 0, slot 0
 #define g_LineCutscenes     RE_ARRAY(0x0051B6ED, s8)         // [level][7], -1 ends
 #define g_LineSounds        RE_ARRAY(0x0051B775, u8)         // [level][7]
 #define g_IntroDeath        RE_GLOBAL(0x0051B75D, s8)
@@ -88,8 +82,8 @@ RE_VAR(0x0055B674, AiPathDef*, c_PathActor);
 RE_VAR_DEF(0x0055B674, 4, AiPathDef*, c_PathActor);
 RE_VAR(0x0055B668, AiPathDef*, c_NextActor);
 RE_VAR_DEF(0x0055B668, 4, AiPathDef*, c_NextActor);
-#define c_Spline            RE_GLOBAL(0x0055B6D0, SplineSet)
-#define c_SplineLength      RE_GLOBAL(0x0055B6D8, f32)
+RE_VAR(0x0055B6D0, SplineSet, c_Spline);
+RE_VAR_DEF(0x0055B6D0, 0xc, SplineSet, c_Spline);
 #define c_Point             RE_GLOBAL(0x0055B678, SplinePoint)
 #define c_TargetId          RE_GLOBAL(0x0055B6F4, u16)
 RE_VAR(0x0055B65C, LevelActor*, c_TargetActor);
@@ -105,13 +99,12 @@ RE_VAR_DEF(0x0055B65C, 4, LevelActor*, c_TargetActor);
 
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
 RE_FUNC(0x0040D7B0, void, __fastcall, hal_SetTopBar, (s32 height));
-RE_FUNC(0x00489250, void, __fastcall, Mtx_GetAngles, (const HalMatrix* m, HalVec3* out));
-RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_Ground, (void* craft, void* out));
-RE_FUNC(0x0048B4F0, void, __thiscall, Players_Unk_48B4F0, (void* players, u32 n));
-RE_FUNC(0x0048B5B0, void, __thiscall, Players_Unk_48B5B0, (void* players, u32 n));
-RE_FUNC(0x0048B710, void, __thiscall, Players_Unk_48B710, (void* players, u32 n));
+RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_Ground, (CraftObj* craft, WorldHit* out));
+RE_FUNC(0x0048B4F0, void, __thiscall, Players_Unk_48B4F0, (Players* players, u32 n));
+RE_FUNC(0x0048B5B0, void, __thiscall, Players_Unk_48B5B0, (Players* players, u32 n));
+RE_FUNC(0x0048B710, void, __thiscall, Players_Unk_48B710, (Players* players, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
-        (u16 room, const void* pos, const HalVec3* move, void* hit, u32 mask));
+        (u16 room, const HalVec3* pos, const HalVec3* move, CollideHit* hit, u32 mask));
 RE_FUNC(0x004C6C10, u8, __fastcall, Voice_IsBusy, (u32 line));
 RE_FUNC(0x004C6CB0, void, __fastcall, Voice_Play, (u32 line));
 RE_FUNC(0x004D1680, void, __fastcall, Unk_4D1680, (u32 a));
@@ -121,6 +114,7 @@ typedef struct CraftActor {
     LevelActor head;
     u32 craft;              // +80 from 0
 } CraftActor;
+RE_LAYOUT(CraftActor, 0x84);
 
 static u8* StaticState(const LevelActor* actor)
 {
@@ -334,17 +328,17 @@ static void SetPath(AiPathDef* actor)
 {
     c_PathActor = actor;
     c_Spline.numPoints = actor->numPoints;
-    c_Spline.knots = actor->lengths;
-    c_SplineLength = actor->lengths[actor->numPoints - 2];
+    c_Spline.knots = Path_Lengths(actor);
+    c_Spline.offset = ((const u32*)Path_Lengths(actor))[actor->numPoints - 2];
 }
 
 static void StartPath(u16 id)
 {
     SetPath((AiPathDef*)L3d_GetById(id));
     c_PathAt = 0.0f;
-    RE_GLOBAL(0x0055B6B8, u32) = 0;
-    RE_GLOBAL(0x0055B6BC, u32) = 0xFFFFFFFF;
-    RE_GLOBAL(0x0055B6B4, u32) = 0;
+    c_Point.segment = 0;
+    c_Point.cacheHandle = 0xFFFFFFFF;
+    c_Point.bank = 0.0f;
     Spline_EvalThrough(&c_Spline, &c_Point, c_PathAt);
 }
 
@@ -441,14 +435,14 @@ void __thiscall Actor_SetPathPos(u16 id, f32 at)
     if (a == NULL || (ActorFlags(a) & 0x400) || (ActorFlags(a) & 8) || ActorObj(a) == 0xFFFF)
         return;
     GameObj* obj = Obj_Get(ActorObj(a));
-    AiRec* o = (AiRec*)(uintptr_t)obj->unk_10;
+    AiRec* o = (AiRec*)obj->unk_10;
     if (o->moveMode != 1)
         return;
-    AiPathState* path = (AiPathState*)o->move;
-    const SplineSet* set = (const SplineSet*)&path->numPoints;
+    AiPathState* path = &o->move.path;
+    const SplineSet* set = &path->spline;
     f32 v = hal_Rounded((long double)set->knots[set->numPoints - 3] * at);
     path->dist = v;
-    Spline_Eval(set, (SplinePoint*)&path->point, v);
+    Spline_Eval(set, &path->point, v);
 }
 RE_HOOK(0x004E6ED0, Actor_SetPathPos);
 
@@ -480,7 +474,7 @@ void __fastcall Actor_SetShown(u16 id, u8 shown)
             if (a->objId != 0xFFFF) {
                 GameObj* obj = Obj_Get(a->objId);
                 if (a->owner >= 0x80) {
-                    AiRec* o = (AiRec*)(uintptr_t)obj->unk_10;
+                    AiRec* o = (AiRec*)obj->unk_10;
                     if (o != NULL)
                         o->flags &= ~2u;
                 }
@@ -511,28 +505,32 @@ static void Scale10(f32* v)
         v[i] = v[i] * 10.0f;
 }
 
-// Turns the offsets of the level's cutscenes into pointers, scales their positions and marks their actors.
+// Turns the offsets of the level's cutscenes into pointers, scales their positions and marks their actors. Where pointers have
+// 64 bits, the loader of the level has made the pointers.
 u8 __cdecl Cutscene_Relocate(void)
 {
     LevelFile* level = g_Level;
     if (level->numCutscenes == 0)
         return 0;
     c_Unk654 = 0;
-    *(u32*)&level->cutscenes += (u32)level;
+    if (RECORD_POINTERS)
+        level->cutscenes = (Cutscene*)((uintptr_t)level->cutscenes + (uintptr_t)level);
     for (u32 i = 0; i < Cutscene_Count(); i++) {
         Cutscene* base = g_Level->cutscenes;
         Cutscene* c = &base[i];
-        u32 b = (u32)base;
-        c->shownA = (u16*)((u8*)c->shownA + b);
-        c->events = (CutsceneEvent*)((u8*)c->events + b);
-        c->shownB = (u16*)((u8*)c->shownB + b);
-        c->keys = (CutsceneKey*)((u8*)c->keys + b);
-        c->wingmen = (u16*)((u8*)c->wingmen + b);
+        uintptr_t b = (uintptr_t)base;
+        if (RECORD_POINTERS) {
+            c->shownA = (u16*)((uintptr_t)c->shownA + b);
+            c->events = (CutsceneEvent*)((uintptr_t)c->events + b);
+            c->shownB = (u16*)((uintptr_t)c->shownB + b);
+            c->keys = (CutsceneKey*)((uintptr_t)c->keys + b);
+            c->wingmen = (u16*)((uintptr_t)c->wingmen + b);
+        }
         if (!g_LevelHasRooms)
             Scale10(&c->pos.x);
-        for (u32 j = 0; j < c->numEvents; j++) {
+        for (u32 j = 0; RECORD_POINTERS && j < c->numEvents; j++) {
             if (c->events[j].runScript)
-                c->events[j].script += b;
+                c->events[j].script = (u8*)((uintptr_t)c->events[j].script + b);
         }
         for (u32 j = 0; j < c->numKeys; j++) {
             if (!g_LevelHasRooms)
@@ -616,7 +614,7 @@ static void Bring(LevelActor* a)
         return;
     GameObj* obj = Obj_Get(oid);
     if (a->owner >= 0x80) {
-        AiRec* o = (AiRec*)(uintptr_t)obj->unk_10;
+        AiRec* o = (AiRec*)obj->unk_10;
         if (o != NULL)
             o->flags &= ~2u;
     }
@@ -628,9 +626,9 @@ static void Dress(LevelActor* a)
     if (a->type == 0x2c) {
         ((CraftActor*)a)->craft = craft - 1;
     } else if ((g_Unk543074 & 0x80000) && craft == 2) {
-        a->model = g_StartLevel == 5 ? g_CraftModelAlt5 : g_CraftModelAlt;
+        Actor_SetModel(a, g_StartLevel == 5 ? g_CraftModelAlt[1] : g_CraftModelAlt[0]);
     } else {
-        a->model = g_CraftModel[craft];
+        Actor_SetModel(a, g_CraftModelName[craft]);
     }
 }
 
@@ -667,7 +665,7 @@ void __cdecl Cutscene_Setup(void)
             if (a->type == 0x2c)
                 ((CraftActor*)a)->craft = 5;
             else
-                a->model = g_CraftModel2;
+                Actor_SetModel(a, g_CraftModelName[6]);
         } else {
             Dress(a);
         }
@@ -755,7 +753,7 @@ static void Respawn(void)
     HalVec3 pos = craft->body.frame.pos;
     HalQuat* quat = &craft->quat;
     HalQuat saved = *quat;
-    Players_Unk_48B710(g_Players, 0);
+    Players_Unk_48B710(&g_Players, 0);
     craft->maxPitch = cfg->unk_9C;
     craft->minPitch = cfg->unk_98;
     craft->body.frame.pos = pos;
@@ -794,7 +792,7 @@ static void Respawn(void)
     if (model != NULL)
         Frame_ToMatrix(&model->nodes[0].node.data->local, &craft->body.frame, craft->scale);
     Hud_Reset();
-    craft->floor = (f32)Craft_Ground(craft, &t);
+    craft->floor = (f32)Craft_Ground(craft, &t.hit);
     craft->floorNormal = t.hit.normal;
     Secondary_StopAll();
     Secondary_InitFromConfig(0, 0);
@@ -858,7 +856,7 @@ void __fastcall Cutscene_Start(u32 n)
         c_Held = 1;
     else
         c_Held = 0;
-    Players_Unk_48B4F0(g_Players, 0);
+    Players_Unk_48B4F0(&g_Players, 0);
     if (GameLoop_IsEnding() || c_Ending) {
         Speech_FadeOut();
         Speech_Enable();
@@ -951,7 +949,7 @@ void __cdecl Cutscene_End(void)
     Sound_SnapListener();
     Ctrl_LatchInputs();
     if (!GameLoop_IsEnding() && !(g_LoopFlags & 0x10000)) {
-        Players_Unk_48B5B0(g_Players, 0);
+        Players_Unk_48B5B0(&g_Players, 0);
         Speech_Enable();
         Camera_EndBehind(0);
     } else {
@@ -1084,8 +1082,8 @@ void __stdcall Cutscene_Update(f32 dt)
                 c_NextActor = NULL;
                 c_PathAt = over;
                 SetPath(a);
-                RE_GLOBAL(0x0055B6B8, u32) = 0;
-                RE_GLOBAL(0x0055B6BC, u32) = 0xFFFFFFFF;
+                c_Point.segment = 0;
+                c_Point.cacheHandle = 0xFFFFFFFF;
             } else {
                 c_PathAt = PathEnd();
             }
@@ -1133,15 +1131,11 @@ void __stdcall Cutscene_Update(f32 dt)
         move.y = eye->y - start.y;
         move.z = eye->z - start.z;
         if (!(dx == 0.0f && move.y == 0.0f && move.z == 0.0f)) {
-            struct {
-                u8 unk_00[0x2c];
-                u16 room;
-                u8 unk_2e[0x26];
-            } hit;
+            CollideHit hit;
             if (World_HitRoom(g_Camera->room, &start, &move, &hit, 0x3f))
                 Camera_FindRoom(g_Camera);
             else
-                g_Camera->room = hit.room;
+                g_Camera->room = hit.inRoom;
         }
     }
     c_Time = c_Time + dt;

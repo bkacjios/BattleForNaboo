@@ -12,7 +12,7 @@
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
-RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (u32 value));
+RE_FUNC(0x0040BE30, u8, __fastcall, hal_SetUnk5394F8, (HalRectList* rects));
 RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 RE_FUNC(0x00427440, u8, __cdecl, gsys_GetMemoryModel, (void));
 RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
@@ -80,7 +80,7 @@ void __fastcall Video_ShowBlankFrames(s32 frames)
     hal_SetBorderFlagA(1);
     hal_SetBorderFlagC(1);
     hal_SetBorderFlagB(1);
-    hal_SetUnk5394F8(0);
+    hal_SetUnk5394F8(NULL);
     for (s32 i = 0; i < frames; i++) {
         gsys_PollInput();
         hal_Nop_406990();

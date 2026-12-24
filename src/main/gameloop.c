@@ -19,11 +19,14 @@
 #include "main/score.h"
 #include "main/sfx.h"
 #include "main/textset.h"
-#include "craft/craft_vars.h"
+#include "ai/loop_slots.h"
+#include "craft/players.h"
 #include "craft/secondary.h"
 #include "musyx/lib.h"
 #include "weapons/weapons.h"
+#include "world/ground.h"
 #include "world/l3d.h"
+#include "main/script.h"
 #include "main/speech.h"
 #include "sound/sound.h"
 #include "dx_glue/windowed.h"
@@ -67,8 +70,10 @@ RE_VAR_DEF(0x00543850, 4, u8*, g_LevelScript);
 #define g_FrameTimes      RE_ARRAY(0x0054385C, f32)             // [25]
 #define g_Unk_5438C9      RE_GLOBAL(0x005438C9, u8)
 #define g_Unk_5438CA      RE_GLOBAL(0x005438CA, u8)
-#define g_DrawViews       RE_ARRAY(0x005438D8, DrawView)        // [2]
-#define g_DrawDt          RE_GLOBAL(0x00543B68, f32)            // behind the views, ends them for the handlers
+RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
+RE_VAR(0x005438D8, DrawMsg, g_DrawMsg);
+RE_VAR_DEF(0x005438D8, 0x294, DrawMsg, g_DrawMsg);
+#define g_DrawViews       g_DrawMsg.views                       // [2]
 #define g_PauseSetUnk200  RE_GLOBAL(0x00543B6C, u8)
 #define g_BorderFromTime  RE_GLOBAL(0x00543B74, f32)
 #define g_WorldObj        RE_GLOBAL(0x00543B78, ObjId)
@@ -89,7 +94,6 @@ RE_VAR_DEF(0x00543850, 4, u8*, g_LevelScript);
 #define g_StartDelay      RE_GLOBAL(0x00542D50, f32)
 #define g_LevelCounters   RE_ARRAY(0x00542D54, s32)             // [0x80]
 #define g_LevelFlags      RE_ARRAY(0x00543110, u32)             // [4]
-#define g_LevelSky        RE_GLOBAL(0x00543140, HalNode)
 #define g_Unk_542A1F      RE_GLOBAL(0x00542A1F, u8)
 #define g_Unk_5423EC      RE_GLOBAL(0x005423EC, u8)
 #define g_CutsceneDelay   RE_GLOBAL(0x00543038, f32)
@@ -117,14 +121,11 @@ typedef struct StartActor {
     u8 actor[0x70];         // LevelActor
     u32 script;             // offset of the level's script from here
 } StartActor;
+RE_LAYOUT(StartActor, 0x74);
 RE_VAR(0x00543800, StartActor*, g_StartActor);
 RE_VAR_DEF(0x00543800, 4, StartActor*, g_StartActor);
 #define g_ModelChromeMaterial RE_GLOBAL(0x00543D34, u16)       // 0xffff = none
 #define g_ModelEnvMaterial RE_GLOBAL(0x00543D3C, u16)
-#define g_PlayersPtr      RE_ADDR(0x0054C558)
-#define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)             // [2]
-#define g_PlayerLives     RE_GLOBAL(0x0054C710, s32)
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 #define g_LevelFile g_Level
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
@@ -153,15 +154,14 @@ RE_FUNC(0x004C6980, void, __cdecl, Unk_4C6980, (void));
 RE_FUNC(0x004A33D0, u32, __cdecl, Unk_4A33D0, (void));
 // Level
 RE_FUNC(0x0047FEF0, void, __fastcall, Level_Change, (u32 level));
-RE_FUNC(0x00480140, void, __fastcall, Sky_Create, (HalNode* node));
+RE_FUNC(0x00480140, void, __fastcall, Sky_Create, (GroundNode* node));
 RE_FUNC(0x00480590, void, __cdecl, Level_RemoveSomeActors, (void));
-RE_FUNC(0x004896F0, void, __fastcall, Players_Init, (void* p));
-RE_FUNC(0x0048A580, void*, __thiscall, Players_Create, (void* p, u32 n, u32 craft));
-RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* p, s32 n));
-RE_FUNC(0x0048ACD0, void, __thiscall, Players_Remove, (void* p, s32 n));
+RE_FUNC(0x004896F0, void, __fastcall, Players_Init, (Players* p));
+RE_FUNC(0x0048A580, CraftVars*, __thiscall, Players_Create, (Players* p, u32 n, u32 craft));
+RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (Players* p, s32 n));
+RE_FUNC(0x0048ACD0, void, __thiscall, Players_Remove, (Players* p, s32 n));
 RE_FUNC(0x0048DFF0, void, __fastcall, Craft_GetHudFrame, (CraftVars* config, f32* out));
 RE_FUNC(0x004E2C70, void, __fastcall, Craft_DrawHud, (u8 unit, DrawView* views, f32* frame));
-RE_FUNC(0x0043F420, u32, __fastcall, Script_Run, (u8* script, u8 a, u32 b, u32 c));
 // AI, camera, songs
 RE_FUNC(0x004417D0, void, __cdecl, Ai_Update, (void));
 RE_FUNC(0x00441820, void, __cdecl, Ai_Unk_441820, (void));
@@ -179,7 +179,7 @@ RE_FUNC(0x00459730, void, __cdecl, Unk_459730, (void));
 RE_FUNC(0x004598D0, void, __fastcall, Unk_4598D0, (DrawView* views, f32 dt));
 RE_FUNC(0x0045AB80, void, __cdecl, Unk_45AB80, (void));
 RE_FUNC(0x0045ABB0, void, __cdecl, Unk_45ABB0, (void));
-RE_FUNC(0x0045F710, void, __fastcall, Unk_45F710, (void* p));
+RE_FUNC(0x0045F710, void, __fastcall, Unk_45F710, (AiLoopSlots* p));
 RE_FUNC(0x0046F370, void, __cdecl, Unk_46F370, (void));
 RE_FUNC(0x0046F3A0, void, __stdcall, Unk_46F3A0, (f32 dt));
 RE_FUNC(0x0046F750, void, __fastcall, Unk_46F750, (DrawView* views));
@@ -228,10 +228,10 @@ s32 __fastcall App_GetVideoSize(s32 which)
 #ifdef RE_ENHANCEMENTS
         return screen_LayoutWidth();            // the callers place pictures by it
 #else
-        return RE_GLOBAL(0x005215A2, s16);
+        return (s16)g_AppDescriptor.video.width;
 #endif
     if (which == 1)
-        return RE_GLOBAL(0x005215A4, s16);
+        return (s16)g_AppDescriptor.video.height;
     return 0;
 }
 RE_HOOK(0x0042C020, App_GetVideoSize);
@@ -307,7 +307,7 @@ void __stdcall Game_ThreadMain(GsysThread* thread)
         Model_InitSystem(g_ModelChromeMaterial, g_ModelEnvMaterial);
         TextSet_ResetAll();
         g_Stats.lives = 3;
-        Players_Init((void*)g_PlayersPtr);
+        Players_Init(&g_Players);
         Sound_Init();
         Speech_Init(0, g_Unk_54307E);
         Subtitles_Init();
@@ -413,7 +413,7 @@ void __cdecl GameLoop_Init(void)
     memset(&g_Stats, 0, sizeof(g_Stats));
     g_Stats.lives = 3;
     Weapons_ClearUnk54ccc0();
-    Unk_45F710((void*)RE_ADDR(0x00549AF8));
+    Unk_45F710(&g_VehicleLoops);
     Unk_45AB80();
     Unk_46F370();
 
@@ -467,8 +467,8 @@ void __cdecl GameLoop_Init(void)
     Music_StartLevel();
     Unk_44BFB0();
     Ctrl_Init();
-    Players_Init((void*)g_PlayersPtr);
-    Players_Create((void*)g_PlayersPtr, 0, g_StartLevel < 20 ? g_StartCraft[g_StartLevel] : 4);
+    Players_Init(&g_Players);
+    Players_Create(&g_Players, 0, g_StartLevel < 20 ? g_StartCraft[g_StartLevel] : 4);
     ObjId player = g_PlayerObjIds[0];
     L3d_FindByName("player_StartPosition")->objId = player;
     Camera_Start(0, 1, player);
@@ -483,7 +483,7 @@ void __cdecl GameLoop_Init(void)
     Unk_4E9F40();
     g_EndFlags = 0;
     Level_RemoveSomeActors();
-    Players_ApplyCheats((void*)g_PlayersPtr, 0);
+    Players_ApplyCheats(&g_Players, 0);
     g_BeforeFlipFn = (void*)RE_CODE(0x0042DDE0);
     Unk_4C6960();
     if (g_StartLevel == 20)
@@ -494,7 +494,7 @@ void __cdecl GameLoop_Init(void)
     if (g_StartLevel == 21) {
         Song_Play(0x44, 1, 0x7f);
         g_LoopFlags &= ~LOOP_CUTSCENES;
-        Script_Run(g_LevelScript, 0, 0, 0);
+        Script_Run((ScriptBlock*)g_LevelScript, 0, 0, NULL);
         g_LoopFlags |= LOOP_CUTSCENES;
     } else if (g_StartLevel == 20) {
         Cutscene_Start(0);
@@ -512,7 +512,7 @@ void __cdecl GameLoop_Shutdown(void)
 {
     Unk_4C6980();
     for (s32 i = 0; i < 2; i++)
-        Players_Remove((void*)g_PlayersPtr, i);
+        Players_Remove(&g_Players, i);
     g_BeforeFlipFn = NULL;
     TextFile_FreeAll();
     Music_Nop();
@@ -755,7 +755,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
     if (!g_InCutscene && !firstFrame) {
         UpdateTimers(dt);
         if (g_LevelScript != NULL)
-            Script_Run(g_LevelScript, 0, 0, 0);
+            Script_Run((ScriptBlock*)g_LevelScript, 0, 0, NULL);
         Ai_Update();
     }
     if (g_LoopFlags & LOOP_CUTDELAY) {
@@ -863,8 +863,8 @@ static void DrawFrame(f32 dt, HalVec3* envCentre)
         SetupViewNode(&dv[i].nearNode, &dv[i].nearData, &dv[i].nearObject, &dv[i].camera->pos, 4.0f);
     }
     if (g_Unk_5423EC && (g_LoopFlags & LOOP_UNK2000) == 0)
-        dv->lists[3] = &g_LevelSky;
-    g_DrawDt = dt;
+        dv->lists[3] = &g_LevelSky.node;
+    g_DrawMsg.dt = dt;
 
     HalNode* roomNode = NULL;
     if ((g_LoopFlags & LOOP_UNK2000) == 0) {

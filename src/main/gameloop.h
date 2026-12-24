@@ -19,19 +19,8 @@ typedef struct LevelStats {
 } LevelStats;
 RE_CHECK_LAYOUT(sizeof(LevelStats) == 24, "LevelStats");
 
-// What is drawn in one view. The start is what the handlers see as ModelView.
-typedef struct DrawView {
-    HalView* view;              // +0x00
-    ModelCamera* camera;        // +0x04 NULL = not used
-    HalNode* lists[6];          // +0x08
-    HalNode  farNode;           // +0x20
-    HalNode  nearNode;          // +0x30
-    HalNodeData farData;        // +0x40
-    HalNodeData nearData;       // +0x74
-    HalObject farObject;        // +0xa8 its prims are the sprites of the effects
-    HalObject nearObject;       // +0xf8
-} DrawView;
-RE_LAYOUT32(DrawView, 0x148);
+// What is drawn in one view: the handlers get two of them.
+typedef ModelView DrawView;
 
 // Data of the draw message.
 typedef struct DrawMsg {

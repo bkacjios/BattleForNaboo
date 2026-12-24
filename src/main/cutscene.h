@@ -29,7 +29,7 @@ typedef struct CutsceneKey {
     HalVec3 offset;         // +10
     f32 ease[4];            // +1c cubic in the time since the key
 } CutsceneKey;              // 0x2c
-RE_CHECK_LAYOUT32(sizeof(CutsceneKey) == 0x2c, "CutsceneKey");
+RE_CHECK_LAYOUT(sizeof(CutsceneKey) == 0x2c, "CutsceneKey");
 
 typedef struct Cutscene {
     HalVec3 pos;            // +00 camera

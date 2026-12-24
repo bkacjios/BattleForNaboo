@@ -8,6 +8,7 @@
 #include "main/sfx_emitters.h"
 #include "main/sfx.h"
 #include "sound/sound.h"
+#include "weapons/shot.h"
 #include "weapons/explosions.h"
 #include "world/l3d.h"
 
@@ -134,12 +135,7 @@ RE_HOOK(0x004EDFD0, Wreck_Explode);
 // The message an object sends itself once its delay has passed.
 static void TakeDamage(GameObj* obj)
 {
-    struct {
-        u32 a, b;
-        u16 kind, d;
-        u32 e, f, g, h;
-        u32 i;
-    } hit = { 0xFFFF, 0xFFFF, 6, 0xFFFF, 0, 0, 0, 0, 0xFFFFFFFF };
+    DamageMsg hit = { 0xFFFF, 0xFFFF, 6, 0xFFFF, { 0.0f, 0.0f, 0.0f }, NULL, -1 };
     msg_SendToList(obj->id, 5, &hit);
 }
 
