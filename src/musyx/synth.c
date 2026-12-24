@@ -6,6 +6,7 @@ enum { NUM_VOLGROUPS = 32, VOLGROUP_MUSIC = 0x15, VOLGROUP_FX = 0x16 };
 
 #define g_synthTempo       RE_ARRAY(0x00569B20, u32)             // [9] ticks per second of each set
 #define g_volGroup         RE_ARRAY(0x006283E0, SYNTH_VOLGROUP)  // [32]
+RE_VAR_DEF(0x006217E0, 0x6C00, SYNTH_VOICE [64], g_synthVoice);
 
 
 void __fastcall synthSetBpm(u32 bpm, u8 set)

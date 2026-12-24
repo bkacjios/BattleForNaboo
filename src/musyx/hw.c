@@ -248,8 +248,12 @@ RE_HOOK(0x004F93C0, hwSetSuspended);
 u32 __cdecl hwFreqToPitch(u32 freq)
 {
     u64 n = (u64)freq << 13;
+#if defined(__i386__) || defined(__x86_64__)
     u32 q;
     __asm__("divl %4" : "=a"(q), "=d"(freq) : "a"((u32)n), "d"((u32)(n >> 32)), "rm"(g_synthOutputRate) : "cc");
+#else
+    u32 q = (u32)(n / g_synthOutputRate);
+#endif
     return (q + 1) >> 1;
 }
 RE_HOOK(0x004F93D0, hwFreqToPitch);

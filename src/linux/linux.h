@@ -21,8 +21,6 @@ void linux_FilePath(char* out, const char* path); // Windows path -> a path here
 enum { LINUX_PATH = 1024 };
 extern const char* linux_cdDir;                   // the folder that is D:\, or NULL: the game's own
 void linux_SetCommandLine(const char* line);
-#ifdef RE_64
-#endif
 
 // kernel.c: handles
 HANDLE linux_NewFile(int fd);

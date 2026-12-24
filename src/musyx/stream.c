@@ -5,7 +5,8 @@
 #include "re/hook.h"
 #include "musyx/lib.h"
 
-#define g_sndStreams RE_ARRAY(0x00628B40, SND_STREAM)     // one per voice
+RE_VAR(0x00628B40, SND_STREAM [64], g_sndStreams);     // one per voice
+RE_VAR_DEF(0x00628B40, 0x600, SND_STREAM [64], g_sndStreams);
 
 void __cdecl streamInit(void)
 {
@@ -69,7 +70,7 @@ s32 __fastcall sndStreamAlloc(u8 prio, s16* buffer, u32 numSamples, u32 freq, u8
         SND_SAMPLE_INFO info;
         info.info = freq | 0x400000;
         info.addr = buffer;
-        info.extraData = NULL;
+        info.extraData = 0;
         info.length = numSamples;
         info.loop = 0;
         info.loopLength = numSamples;

@@ -12,13 +12,17 @@ RE_VAR_DEF(0x00628B28, 4, SND_ROOM*, g_s3dRoomRoot);
 #define g_s3dRoomMask      RE_GLOBAL(0x0055FFB8, u32)               // rooms that have a studio
 #define g_s3dStudioBase    RE_GLOBAL(0x00560340, u8)                // first studio of the rooms
 #define g_s3dNumStudios    RE_GLOBAL(0x00560342, u8)
-#define g_s3dGroups        RE_ARRAY(0x0055FC68, S3D_EMITTER_GROUP)  // [32]
-#define g_s3dRunNodes      RE_ARRAY(0x0055FDE8, S3D_RUN_NODE)       // [32]
-#define g_s3dStartNodes    RE_ARRAY(0x0055FFC0, S3D_START_NODE)     // [32]
+RE_VAR(0x0055FC68, S3D_EMITTER_GROUP [32], g_s3dGroups);
+RE_VAR_DEF(0x0055FC68, 0x180, S3D_EMITTER_GROUP [32], g_s3dGroups);
+RE_VAR(0x0055FDE8, S3D_RUN_NODE [32], g_s3dRunNodes);
+RE_VAR_DEF(0x0055FDE8, 0x180, S3D_RUN_NODE [32], g_s3dRunNodes);
+RE_VAR(0x0055FFC0, S3D_START_NODE [32], g_s3dStartNodes);
+RE_VAR_DEF(0x0055FFC0, 0x380, S3D_START_NODE [32], g_s3dStartNodes);
 #define g_s3dNumGroups     RE_GLOBAL(0x0055FF68, u8)
 #define g_s3dNumRunNodes   RE_GLOBAL(0x00560341, u8)
 #define g_s3dNumStartNodes RE_GLOBAL(0x00560343, u8)
-#define g_s3dTempEmitter   RE_GLOBAL(0x0055FF70, SND_EMITTER)       // for one-shot sounds
+RE_VAR(0x0055FF70, SND_EMITTER, g_s3dTempEmitter);     // for one-shot sounds
+RE_VAR_DEF(0x0055FF70, 0x48, SND_EMITTER, g_s3dTempEmitter);
 
 #define TO127 0.007874016f      // 1 / 127
 

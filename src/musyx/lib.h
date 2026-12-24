@@ -24,7 +24,7 @@ void __fastcall sndStreamMixParameter(s32 stid, u8 vol, u8 pan, u8 span, u8 auxa
 void __fastcall sndStreamFree(s32 stid);
 
 // sal.c: the software mixer's voices
-#define g_salVoices      RE_ARRAY(0x0061C860, SAL_VOICE)
+RE_VAR(0x0061C860, SAL_VOICE [64], g_salVoices);
 
 u8   __fastcall salInit(u32 numVoices, u32 rate, u32 auxEnable, u32 quality);
 void __cdecl    salExit(void);
@@ -63,7 +63,7 @@ void __fastcall salReverbMMX(u32 n);
 #define g_synthOutputRate  RE_GLOBAL(0x00628B0C, u32)
 #define g_hwActive         RE_GLOBAL(0x00628B2C, u8)
 #define g_salChunkInit     RE_GLOBAL(0x00621744, u32)          // samples per mix call, a multiple of 16
-#define g_groupStack       RE_ARRAY(0x0055F860, GROUP_STACK_ENTRY)
+RE_VAR(0x0055F860, GROUP_STACK_ENTRY [0x80], g_groupStack);
 #define g_groupStackDepth  RE_GLOBAL(0x0055FC60, s16)
 
 // hw.c: locking, start-up and the voice interface of the synth layer
@@ -165,7 +165,7 @@ u32  __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend);
 #define g_synthDeltaTime   RE_GLOBAL(0x006288E0, u32)            // voice time per frame
 #define g_synthMono        RE_GLOBAL(0x006217A0, u8)
 #define g_synthGlobalVars  RE_ARRAY(0x006217C0, s16)            // [16] macro variables 16..31
-#define g_synthVoice       RE_ARRAY(0x006217E0, SYNTH_VOICE)    // [64]
+RE_VAR(0x006217E0, SYNTH_VOICE [64], g_synthVoice);
 
 // hw.c: sample memory hooks, empty on PC
 void __fastcall hwSaveSample(void** header, void** addr);

@@ -6,7 +6,8 @@
 #define g_maxSfxVoices     RE_GLOBAL(0x00620022, u8)
 #define g_allocDisabled    RE_GLOBAL(0x00628B08, u8)
 
-#define g_vidNodes         RE_ARRAY(0x00573C48, VID_LIST)         // [64]
+RE_VAR(0x00573C48, VID_LIST [64], g_vidNodes);
+RE_VAR_DEF(0x00573C48, 0x400, VID_LIST [64], g_vidNodes);
 RE_VAR(0x00573C38, VID_LIST*, g_vidRoot);   // sorted by vid
 RE_VAR_DEF(0x00573C38, 4, VID_LIST*, g_vidRoot);
 RE_VAR(0x00573C3C, VID_LIST*, g_vidFree);

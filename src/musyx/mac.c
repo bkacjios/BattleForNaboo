@@ -3,7 +3,8 @@
 #include "musyx/lib.h"
 
 #define g_macCmd     RE_GLOBAL(0x0057A664, MAC_CMD)             // the command being run
-#define g_macSample  RE_GLOBAL(0x0057A648, SND_SAMPLE_INFO)
+RE_VAR(0x0057A648, SND_SAMPLE_INFO, g_macSample);
+RE_VAR_DEF(0x0057A648, 0x1C, SND_SAMPLE_INFO, g_macSample);
 #define g_macSteps   RE_GLOBAL(0x0061F684, u8)                  // commands run in this turn
 #define g_noteRatio  RE_ARRAY(0x0053383C, u16)                  // [13] semitone ratios, 0x1000 = 1.0
 
@@ -662,9 +663,9 @@ u8 __fastcall mcmdStartSample(SYNTH_VOICE* sv, MAC_CMD* c)
     case 2:  offset = (u32)VolumeHi(sv) * c->w1 / 127; break;
     default: offset = 0; break;
     }
-    g_macSample.extraData = (void*)offset;
+    g_macSample.extraData = offset;
     if (offset >= g_macSample.length)
-        g_macSample.extraData = (void*)(g_macSample.length - 1);
+        g_macSample.extraData = g_macSample.length - 1;
     hwInitSamplePlayback((u8)sv->vid, sv->studio, &g_macSample, (sv->flags & VOICE_OWN_ADSR) ? 0 : 1);
     sv->sampleInfo = g_macSample.info;
     sv->sampleAddr = g_macSample.addr;

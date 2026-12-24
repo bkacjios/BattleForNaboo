@@ -69,7 +69,7 @@ typedef struct SPEECH_SLOT {
 typedef struct SND_SAMPLE_INFO {
     u32 info;            /* 0x00 rate (24 bit) | base key << 24 */
     void * addr;          /* 0x04 PCM16 data */
-    void * extraData;     /* 0x08 the mixer takes it as the start position; 0 */
+    u32 extraData;       /* 0x08 the sample to start at */
     u32 length;          /* 0x0c samples */
     u32 loop;            /* 0x10 */
     u32 loopLength;      /* 0x14 0 = one shot */
@@ -567,7 +567,15 @@ typedef struct SDIR_ENTRY {
     u16 id;
     u16 refCount;
     u32 offset;           /* into the sample data */
+    // ghidra: off
+#if UINTPTR_MAX > 0xffffffffu
+    u32 unusedAddr;       /* the file has room for 32 bits only: dataGetSample works the address out */
+#else
+    // ghidra: on
     void * addr;           /* set while loaded */
+    // ghidra: off
+#endif
+    // ghidra: on
     u32 info;             /* 0x0c rate | base key << 24 */
     u32 length;           /* 0x10 samples | compression type << 24 */
     u32 loop;             /* 0x14 */
@@ -732,3 +740,54 @@ typedef struct POOL_OBJECT {
 } POOL_OBJECT;
 
 typedef s32(__cdecl* SND_COMPARE)(const void* a, const void* b);
+
+// ghidra: off
+RE_LAYOUT32(GSM_DEC, 0x41c0);
+RE_LAYOUT32(SPEECH_SLOT, 0x41e8);
+RE_LAYOUT32(SND_SAMPLE_INFO, 0x1c);
+RE_LAYOUT32(SAL_VOICE, 0x78);
+RE_LAYOUT32(SalMixParams, 0xd0);
+RE_LAYOUT32(SND_STREAM, 0x18);
+RE_LAYOUT32(GROUP_STACK_ENTRY, 8);
+RE_LAYOUT32(SND_PLAYPARA, 0x20);
+RE_LAYOUT32(SND_CROSSFADE, 0x28);
+RE_LAYOUT32(SEQ_NOTE, 0x18);
+RE_LAYOUT32(SEQ_TRACK_STATE, 0x10);
+RE_LAYOUT32(SEQ_PATTERN_STATE, 0x28);
+RE_LAYOUT32(SEQ_INSTANCE, 0xff8);
+RE_LAYOUT32(SYNTH_VOICE, 0x1b0);
+RE_LAYOUT32(VID_LIST, 0x10);
+RE_LAYOUT32(DATA_REF, 8);
+RE_LAYOUT32(DATA_LAYER_REF, 12);
+RE_LAYOUT32(DATA_SDIR, 12);
+RE_LAYOUT32(FX_GROUP, 8);
+RE_LAYOUT32(SND_ROOM, 0x1c);
+RE_LAYOUT32(SND_EMITTER, 0x48);
+RE_LAYOUT32(SND_LISTENER, 0x88);
+RE_LAYOUT32(S3D_START_NODE, 0x1c);
+RE_LAYOUT32(S3D_RUN_NODE, 0x0c);
+RE_LAYOUT32(S3D_EMITTER_GROUP, 0x0c);
+RE_LAYOUT(SAL_REVERB, 0x28);
+RE_LAYOUT(DS_DEVICE_ENTRY, 0x114);
+RE_LAYOUT(MUSYX_GROUP_HEADER, 0x28);
+RE_LAYOUT(MUSYX_PAGE_ENTRY, 6);
+RE_LAYOUT(MUSYX_MIDISETUP, 0x54);
+RE_LAYOUT(SNG_HEADER, 0x18);
+RE_LAYOUT(SNG_TEMPO_ENTRY, 8);
+RE_LAYOUT(SNG_TRACK_ENTRY, 0x0c);
+RE_LAYOUT(SNG_PATTERN_HEADER, 0x0c);
+RE_LAYOUT(SNG_EVENT, 6);
+RE_LAYOUT(CTRL_DEST, 0x12);
+RE_LAYOUT(SYNTH_LFO, 0x0c);
+RE_LAYOUT(MAC_CMD, 8);
+RE_LAYOUT(SYNTH_VOLGROUP, 0x28);
+RE_LAYOUT(MACRO_BUCKET, 4);
+RE_LAYOUT(SDIR_ENTRY, 0x1c);
+RE_LAYOUT(KEYMAP_ENTRY, 8);
+RE_LAYOUT(LAYER_ENTRY, 12);
+RE_LAYOUT(FX_TAB, 10);
+RE_LAYOUT(SND_FMATRIX, 0x30);
+RE_LAYOUT(SND_STUDIO_INPUT, 0x0c);
+RE_LAYOUT(SND_DOOR, 0x20);
+RE_LAYOUT(POOL_OBJECT, 8);
+// ghidra: on

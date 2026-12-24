@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <sys/mman.h>
 
+#include "gsys/gsys.h"
 #include "linux/guard.h"
 
 enum { PAGE = 4096, MAX_BLOCKS = 1 << 18, DEPTH = 9 };
@@ -102,11 +103,12 @@ static void Trace(const char* what, void* const* at)
 
 void linux_ExplainAddress(const void* at)
 {
+    const u32 header = sizeof(GsysMemBlockHeader);          // in front of what the game gets
     for (u32 i = 0; s_blocks && i < MAX_BLOCKS; i++) {
         const Block* b = &s_blocks[i];
         if (b->state == UNUSED || (const u8*)at < b->map || (const u8*)at >= b->map + b->length)
             continue;
-        re_Log("crash: %p is at +0x%X of a %s block of 0x%X bytes", at, (u32)((const u8*)at - (const u8*)b->user) - 0x10,
+        re_Log("crash: %p is at +0x%X of a %s block of 0x%X bytes", at, (u32)((const u8*)at - (const u8*)b->user) - header,
                b->state == LIVE ? "live" : "freed", b->bytes);
         Trace("allocated", b->made);
         if (b->state == LOCKED)

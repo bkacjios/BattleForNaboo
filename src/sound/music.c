@@ -9,7 +9,7 @@
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
-#define g_LevelReverb       RE_ARRAY(0x00527820, const SAL_REVERB*)     // by level
+#define g_LevelReverb       RE_IMAGE(0x00527820, u32)       // SAL_REVERB* by level, in the original's data
 #define g_MusicFlags        RE_GLOBAL(0x00549318, u32)
 #define g_Music             RE_ARRAY(0x0054931C, MusicChannel)          // [3]: main, queued, jingle
 
@@ -64,7 +64,8 @@ void __cdecl Music_StartLevel(void)
         g_Music[i].seqId = NO_SEQ;
         g_Music[i].song = NO_SONG;
     }
-    const SAL_REVERB* reverb = g_LevelReverb[g_StartLevel];
+    u32 word = g_LevelReverb[g_StartLevel];
+    const SAL_REVERB* reverb = word != 0 ? RE_IMAGE_PTR(word) : NULL;
     if (reverb != NULL && !g_LowMemory)
         sndSetReverb(0, reverb);
 }

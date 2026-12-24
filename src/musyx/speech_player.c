@@ -13,11 +13,13 @@ RE_VAR_DEF(0x0053D494, 4, u8*, g_speechBankBase);
 RE_VAR(0x0053D498, u8*, g_speechBank);
 RE_VAR_DEF(0x0053D498, 4, u8*, g_speechBank);
 #define g_speechNextId      RE_GLOBAL(0x0053D49C, u32)
-#define g_speechSlots       RE_ARRAY(0x0053D4A0, SPEECH_SLOT)
+RE_VAR(0x0053D4A0, SPEECH_SLOT [SPEECH_NUM_SLOTS], g_speechSlots);
+RE_VAR_DEF(0x0053D4A0, 0x41E8, SPEECH_SLOT [SPEECH_NUM_SLOTS], g_speechSlots);
 RE_VAR(0x00541688, HANDLE, g_speechSem);
 RE_VAR_DEF(0x00541688, 4, HANDLE, g_speechSem);
 #define g_speechBankCount   RE_GLOBAL(0x0054168C, u32)
-#define g_speechBuffers     RE_ARRAY(0x00541690, s16*)
+RE_VAR(0x00541690, s16* [SPEECH_NUM_SLOTS], g_speechBuffers);
+RE_VAR_DEF(0x00541690, 4, s16* [SPEECH_NUM_SLOTS], g_speechBuffers);
 #define g_speechFlags       RE_GLOBAL(0x00541694, u32)
 #define g_speechActive      RE_GLOBAL(0x00541698, u8)
 #define g_speechPumpBoost   RE_GLOBAL(0x00541699, u8)

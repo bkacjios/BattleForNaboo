@@ -108,6 +108,8 @@ KEEP void __cdecl re_qsort(void* base, u32 num, u32 width, re_CompareFn comp)
 
 KEEP void* __cdecl re_bsearch(const void* key, const void* base, u32 num, u32 width, re_CompareFn compare)
 {
+    if (num == 0)
+        return NULL;
     char* lo = (char*)base;
     char* hi = (char*)base + (num - 1) * width;
     while (lo <= hi) {
