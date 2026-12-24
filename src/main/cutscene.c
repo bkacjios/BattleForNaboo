@@ -61,7 +61,7 @@ RE_VAR_DEF(0x0055B708, 4, Cutscene*, c_Current);
 #define c_Delay             RE_GLOBAL(0x0055B71C, s32)       // frames before the setup
 #define c_Ready             RE_GLOBAL(0x0055B719, u8)
 #define c_Skipping          RE_GLOBAL(0x0055B718, u8)
-#define c_Unk700            RE_GLOBAL(0x0055B700, u8)
+#define c_LastSecond        RE_GLOBAL(0x0055B700, u8)
 #define c_FadeOut           RE_GLOBAL(0x0055B720, f32)
 #define c_Ending            RE_GLOBAL(0x0055B725, u8)
 #define c_EndComplete       RE_GLOBAL(0x0055B726, u8)
@@ -72,8 +72,8 @@ RE_VAR_DEF(0x0055B708, 4, Cutscene*, c_Current);
 #define c_Key               RE_GLOBAL(0x0055B6C0, u32)
 #define c_KeyEnd            RE_GLOBAL(0x0055B650, u32)
 #define c_Unk670            RE_GLOBAL(0x0055B670, u8)
-#define c_Unk6E8            RE_GLOBAL(0x0055B6E8, u8)
-#define c_Unk660            RE_GLOBAL(0x0055B660, f32)
+#define c_CameraCut         RE_GLOBAL(0x0055B6E8, u8)
+#define c_EventTime         RE_GLOBAL(0x0055B660, f32)
 #define c_KeepBar           RE_GLOBAL(0x0055B654, u8)
 #define c_BarHeight         RE_GLOBAL(0x0055B6C8, s32)
 #define c_PathAt            RE_GLOBAL(0x0055B658, f32)
@@ -361,7 +361,7 @@ void __fastcall Cutscene_RunEvent(const CutsceneEvent* e, u8 force)
     }
     if (e->runScript) {
         e->script[0] = 1;
-        Script_Run((ScriptBlock*)e->script, 0, 0, NULL);
+        Script_Run((ScriptBlock*)e->script, 0, NULL, NULL);
     }
     if (e->moveCamera) {
         c_PathAt = (f32)((long double)PathEnd() * e->speed);
@@ -383,9 +383,9 @@ void __fastcall Cutscene_RunEvent(const CutsceneEvent* e, u8 force)
         }
         c_TargetObj = obj;
         Camera_SetTarget(0, 0, obj);
-        c_Unk6E8 = 1;
+        c_CameraCut = 1;
         g_StartDelay = 1.0f;
-        *(u32*)&c_Unk660 = *(const u32*)&e->time;
+        *(u32*)&c_EventTime = *(const u32*)&e->time;
         if (!g_LevelHasRooms)
             g_StartDelay = 0.3f;
         Sound_SnapListener();
@@ -626,7 +626,7 @@ static void Dress(LevelActor* a)
     u32 craft = g_GameConfig->type;
     if (a->type == 0x2c) {
         ((CraftActor*)a)->craft = craft - 1;
-    } else if ((g_Unk_543074 & OPT_CAR) && craft == 2 /* CRAFT_GIAN */) {
+    } else if ((g_Unk_543074 & OPT_CAR) && craft == CRAFT_GIAN) {
         Actor_SetModel(a, g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0]);
     } else {
         Actor_SetModel(a, g_CraftModelName[craft]);
@@ -662,7 +662,7 @@ void __cdecl Cutscene_Setup(void)
     }
     for (u32 i = 0; i < c->numC; i++, c = c_Current) {
         LevelActor* a = L3d_GetById(c->wingmen[i]);
-        if (g_StartLevel == LEVEL_NABOO_BAYOU && g_GameConfig->type == 9 /* CRAFT_SWAMP */) {
+        if (g_StartLevel == LEVEL_NABOO_BAYOU && g_GameConfig->type == CRAFT_SWAMP) {
             if (a->type == 0x2c)
                 ((CraftActor*)a)->craft = 5;
             else
@@ -815,7 +815,7 @@ void __fastcall Cutscene_Start(u32 n)
     c_SavedTime = g_Time;
     c_Left = c->length;
     c_Skipping = 0;
-    c_Unk700 = 0;
+    c_LastSecond = 0;
     c_Zooming = 0;
     c_Event = 0;
     c_FadeOut = 0.0f;
@@ -850,7 +850,7 @@ void __fastcall Cutscene_Start(u32 n)
         } bar = { (f32)off };
         Unk_4E6630_Set(bar.f);
     }
-    c_Unk6E8 = 0;
+    c_CameraCut = 0;
     Input_ClearQueue();
     Input_Poll();
     if ((Input_Buttons(0) & MENU_CONFIRM) || Ctrl_IsActionPressed(0, ACT_PAUSE))
@@ -1012,13 +1012,13 @@ void __stdcall Cutscene_Update(f32 dt)
     } else if (SkipPressed()) {
         c_Held = 1;
     }
-    if (!(c_Left > 1.0f) && !c_Unk700)
-        c_Unk700 = 1;
+    if (!(c_Left > 1.0f) && !c_LastSecond)
+        c_LastSecond = 1;
 
     Cutscene* c = c_Current;
     if ((long double)c_Time + dt > c->length)
         dt = (f32)((long double)c->length - c_Time);
-    c_Unk6E8 = 0;
+    c_CameraCut = 0;
     while ((long double)c_Time + dt >= c_NextEventTime) {
         Cutscene_RunEvent(&c->events[c_Event], 0);
         c = c_Current;

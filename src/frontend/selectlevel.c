@@ -27,7 +27,6 @@ enum {
 };
 enum { NUM_SHOWN = 18, PIC_HOLDERS = 3, LINE_NAME = 0, LINE_DESCRIPTION = 1 };
 enum { BOARD_COLS = 6, BOARD_ROWS = 7, BOARD_POLYS = BOARD_COLS * BOARD_ROWS, BOARD_VERTS = 7 * 8 };
-enum { MENU_START = 0x1000, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
 
 typedef struct BoardPoly {
     u32 flags;                      /* +0x00 */

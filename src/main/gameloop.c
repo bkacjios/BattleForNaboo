@@ -483,7 +483,7 @@ void __cdecl GameLoop_Init(void)
     if (g_StartLevel == LEVEL_ENDING) {
         Song_Play(0x44, 1, 0x7f);
         g_LoopFlags &= ~LOOP_CUTSCENES;
-        Script_Run((ScriptBlock*)g_LevelScript, 0, 0, NULL);
+        Script_Run((ScriptBlock*)g_LevelScript, 0, NULL, NULL);
         g_LoopFlags |= LOOP_CUTSCENES;
     } else if (g_StartLevel == LEVEL_INTRO) {
         Cutscene_Start(0);
@@ -744,7 +744,7 @@ static FrameResult UpdateLevel(UpdateMsg* msg, f32 realDt, int firstFrame)
     if (!g_InCutscene && !firstFrame) {
         UpdateTimers(dt);
         if (g_LevelScript != NULL)
-            Script_Run((ScriptBlock*)g_LevelScript, 0, 0, NULL);
+            Script_Run((ScriptBlock*)g_LevelScript, 0, NULL, NULL);
         Ai_RunScripts();
     }
     if (g_LoopFlags & LOOP_CUTDELAY) {

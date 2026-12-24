@@ -6,6 +6,11 @@
 /* Bits of Input_ReadDevices. */
 enum {
     MENU_SPACE       = 0x000001,
+    KEY_RIGHT        = 0x000100,    /* the direction keys as such; MENU_ is for those of all devices */
+    KEY_LEFT         = 0x000200,
+    KEY_DOWN         = 0x000400,
+    KEY_UP           = 0x000800,
+    MENU_START       = 0x001000,
     MENU_CANCEL      = 0x004000,    /* Escape, right mouse button */
     MENU_CONFIRM     = 0x008000,    /* Enter, left mouse button */
     MENU_DOWN        = 0x100000,

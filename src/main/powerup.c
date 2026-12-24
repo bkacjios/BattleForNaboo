@@ -148,7 +148,7 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
 {
     PowerUpMem* m = obj->mem;
     switch ((u16)msg) {
-    case 6 /* MSG_LOAD */:
+    case MSG_LOAD:
         Actor_LoadCraftModel((const char*)RE_ADDR(0x0052B094));      // "powup"
         return 1;
     case MSG_CREATE: {

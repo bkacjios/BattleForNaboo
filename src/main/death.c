@@ -136,7 +136,7 @@ RE_HOOK(0x004EDFD0, Wreck_Explode);
 static void TakeDamage(GameObj* obj)
 {
     DamageMsg hit = { 0xFFFF, 0xFFFF, 6, 0xFFFF, { 0.0f, 0.0f, 0.0f }, NULL, -1 };
-    msg_SendToList(obj->id, 5 /* MSG_HIT */, &hit);
+    msg_SendToList(obj->id, MSG_HIT, &hit);
 }
 
 s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
@@ -163,7 +163,7 @@ s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
                 TakeDamage(obj);
         }
         return 1;
-    case 5 /* MSG_HIT */:
+    case MSG_HIT:
         if (g_ObjFreeTop > 20 && hal_Get0x32000() > 0xA000)
             Wreck_Explode(obj, m);
         Obj_Delete(obj->id);
@@ -268,7 +268,7 @@ s32 __fastcall Ruin_Handler(GameObj* obj, s32 msg, void* data)
                 TakeDamage(obj);
         }
         return 1;
-    case 5 /* MSG_HIT */:
+    case MSG_HIT:
         if (g_ObjFreeTop > 20 && hal_Get0x32000() > 0xA000)
             Ruin_Effects(obj, m);
         Obj_Delete(obj->id);

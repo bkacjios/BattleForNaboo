@@ -10,4 +10,7 @@ typedef struct ScriptBlock {
     u8  size;                   // +0x03 words after the header
 } ScriptBlock;                  // then the conditions and commands: {code, size in words, ...}
 
-u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, u32 arg, LevelActor* actor);
+// How a condition compares a counter with its number (Script_If_Counter; also of the marks on the radar)
+enum { CMP_EQ, CMP_NE, CMP_LT, CMP_LE, CMP_GT, CMP_GE };
+
+u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, const void* arg, LevelActor* actor);

@@ -8,6 +8,7 @@
 #include "craft/players.h"
 #include "gsys/gsys.h"
 #include "ai/ai.h"
+#include "main/script.h"
 #include "main/room.h"
 #include "world/ground.h"
 
@@ -643,11 +644,11 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
             s32 c = g_LevelCounters[m->show.counterRef & 0x7F], v = m->show.count;
             if (op <= 5) {
                 switch (op) {
-                case 0: ok = c == v; break;
-                case 1: ok = c != v; break;
-                case 2: ok = c < v; break;
-                case 3: ok = c <= v; break;
-                case 4: ok = c > v; break;
+                case CMP_EQ: ok = c == v; break;
+                case CMP_NE: ok = c != v; break;
+                case CMP_LT: ok = c < v; break;
+                case CMP_LE: ok = c <= v; break;
+                case CMP_GT: ok = c > v; break;
                 default: ok = c >= v; break;
                 }
                 if (!ok)
@@ -660,12 +661,12 @@ void __fastcall Radar_UpdateMarker(Radar* radar, const ObjFrame* frame, const Ha
             u32 op = m->hide.op;
             s32 c = g_LevelCounters[m->hide.counterRef & 0x7F], v = m->hide.count;
             switch (op) {
-            case 0: ok = c != v; break;
-            case 1: ok = c == v; break;
-            case 2: ok = c >= v; break;
-            case 3: ok = c > v; break;
-            case 4: ok = c <= v; break;
-            case 5: ok = c < v; break;
+            case CMP_EQ: ok = c != v; break;
+            case CMP_NE: ok = c == v; break;
+            case CMP_LT: ok = c >= v; break;
+            case CMP_LE: ok = c > v; break;
+            case CMP_GT: ok = c <= v; break;
+            case CMP_GE: ok = c < v; break;
             }
         }
         if (!ok)

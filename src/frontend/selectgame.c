@@ -38,7 +38,7 @@ enum {
 enum { CARD_START, CARD_DELETE, CARD_BACK, NUM_CHOICES };          // g_Choice
 enum { LINE_TITLE, LINE_DELETE, LINE_BACK, LINE_ASK, LINE_SURE, LINE_YES, LINE_NO, LINE_NAME,
        LINE_COUNTS = 10, NUM_COUNTS = 4 };                          // lines 7-9 are the names of the three cards
-enum { ANIM_GLOW = 6, MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
+enum { ANIM_GLOW = 6 };
 
 #define g_LoadedSlot        RE_GLOBAL(0x005430A4, u8)
 #define g_Time              RE_GLOBAL(0x00543040, f32)

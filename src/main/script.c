@@ -60,12 +60,12 @@ u8 __fastcall Script_If_Counter(const u8* cmd)
     s32 counter = g_LevelCounters[cmd[2] & 0x7f];
     s32 value = (s32)U32(cmd + 4);
     switch (cmd[3]) {
-    case 0: return counter == value;
-    case 1: return counter != value;
-    case 2: return counter < value;
-    case 3: return counter <= value;
-    case 4: return counter > value;
-    case 5: return counter >= value;
+    case CMP_EQ: return counter == value;
+    case CMP_NE: return counter != value;
+    case CMP_LT: return counter < value;
+    case CMP_LE: return counter <= value;
+    case CMP_GT: return counter > value;
+    case CMP_GE: return counter >= value;
     }
     return 0;
 }
@@ -183,7 +183,7 @@ u8 __fastcall Script_SongPlay(const u8* cmd)
 RE_HOOK(0x0043FF90, Script_SongPlay);
 
 // {code, size, actor + 1 (2 bytes; 0 = not at a place), sound}
-u8 __fastcall Script_PlaySound(const u8* cmd, u32 unused, LevelActor* unused2)
+u8 __fastcall Script_PlaySound(const u8* cmd, const void* unused, LevelActor* unused2)
 {
     u8 sound = cmd[4];
     switch (sound) {
@@ -208,7 +208,7 @@ RE_HOOK(0x0043FFD0, Script_PlaySound);
 
 enum { CONDITION_OR = 7 };
 
-static u8 TestCondition(const u8* cmd, u32 arg, LevelActor* actor)
+static u8 TestCondition(const u8* cmd, const void* arg, LevelActor* actor)
 {
     switch (cmd[0]) {
     case 1:  return Script_If_Random(cmd);
@@ -225,7 +225,7 @@ static u8 TestCondition(const u8* cmd, u32 arg, LevelActor* actor)
 }
 
 // Nonzero: the block stays active.
-static u8 RunCommand(const u8* cmd, u32 arg, LevelActor* actor)
+static u8 RunCommand(const u8* cmd, const void* arg, LevelActor* actor)
 {
     switch (cmd[0]) {
     case 0x00: return Script_Clear_54A1A0(cmd);
@@ -284,7 +284,7 @@ static u8 RunCommand(const u8* cmd, u32 arg, LevelActor* actor)
 
 // Runs the commands of every active block whose conditions hold. The conditions of a block are joined by "and";
 // CONDITION_OR starts an alternative. A block that ran is inactive unless keepActive or a command says otherwise.
-u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, u32 arg, LevelActor* actor)
+u8 __fastcall Script_Run(ScriptBlock* block, u8 keepActive, const void* arg, LevelActor* actor)
 {
     g_NumSpeechChoices = 0;
     for (; block->numConditions != 0 || block->numCommands != 0; block = (ScriptBlock*)((u8*)block + block->size * 4 + 4)) {

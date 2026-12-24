@@ -24,7 +24,6 @@ enum { CODES_SLIDE_IN, CODES_TYPE, CODES_PICTURES, CODES_TEXTS };
 enum { ITEM_WHEEL, ITEM_ENTER, ITEM_BACK, CODES_ITEMS };
 enum { LINE_TITLE, LINE_CODE, LINE_ENTER, LINE_BACK, LINE_HINT = 5, LINE_HINT_ITEM };
 // of the cheats: what the last code asked for
-enum { KEY_UP = 0x800, KEY_DOWN = 0x400 };
 
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]

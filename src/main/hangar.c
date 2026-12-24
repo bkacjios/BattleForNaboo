@@ -148,34 +148,34 @@ u8 __fastcall Hangar_CraftUnlocked(u32 craft)
     if (h_AllCrafts)
         return 1;
     u32 flags = g_Unk_543074;
-    if ((flags & OPT_ALL_CRAFT) && craft != 8 /* CRAFT_AAT */ && craft != 11 /* CRAFT_INFILTRATOR */ && craft != 9 /* CRAFT_SWAMP */)
+    if ((flags & OPT_ALL_CRAFT) && craft != CRAFT_AAT && craft != CRAFT_INFILTRATOR && craft != CRAFT_SWAMP)
         return 1;
     u8 done = g_LastLevel;
     if (g_StartLevel >= done)
         return 0;
     switch (craft) {
-    case 1 /* CRAFT_STAP */:
-    case 6 /* CRAFT_CRUISER */:
+    case CRAFT_STAP:
+    case CRAFT_CRUISER:
         return done > 2;
-    case 2 /* CRAFT_GIAN */:
+    case CRAFT_GIAN:
         return done > 0xE;
-    case 3 /* CRAFT_FLASH */:
+    case CRAFT_FLASH:
         return 1;
-    case 4 /* CRAFT_NABOO */:
+    case CRAFT_NABOO:
         return done > 6;
-    case 5 /* CRAFT_GUNBOAT */:
+    case CRAFT_GUNBOAT:
         return done > 8;
-    case 7 /* CRAFT_BOMBER */:
+    case CRAFT_BOMBER:
         return done > 0xD;
-    case 8 /* CRAFT_AAT */:
+    case CRAFT_AAT:
         if (flags & OPT_AAT)
             return 1;
         return Medals_AtLeast(4, 0x13, g_Medals) != 0;
-    case 9 /* CRAFT_SWAMP */:
+    case CRAFT_SWAMP:
         if (flags & OPT_SWAMP)
             return 1;
         return Medals_AtLeast(4, 0x13, g_Medals) != 0;
-    case 11 /* CRAFT_INFILTRATOR */:
+    case CRAFT_INFILTRATOR:
         if (flags & OPT_INFILTRATOR)
             return 1;
         return Medals_AtLeast(3, 0x12, g_Medals) != 0;
@@ -221,13 +221,13 @@ void __fastcall Hangar_LoadCraft(Hangar* h, HangarCraft* c)
 {
     const char* name;
     u32 craft = c->craft;
-    if ((g_Unk_543074 & OPT_CAR) && craft == 2 /* CRAFT_GIAN */)
+    if ((g_Unk_543074 & OPT_CAR) && craft == CRAFT_GIAN)
         name = g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0];
     else
         name = g_CraftModelName[craft];
     Actor_LoadCraftModel(name);
     craft = c->craft;
-    if ((g_Unk_543074 & OPT_CAR) && craft == 2 /* CRAFT_GIAN */)
+    if ((g_Unk_543074 & OPT_CAR) && craft == CRAFT_GIAN)
         name = g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0];
     else
         name = g_CraftModelName[craft];

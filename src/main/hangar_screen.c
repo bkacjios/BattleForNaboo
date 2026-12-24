@@ -8,6 +8,7 @@
 #include "craft/secondary.h"
 #include "main/engine_fx.h"
 #include "main/frame.h"
+#include "main/fx_misc.h"
 #include "main/gameloop.h"
 #include "main/hal_helper.h"
 #include "main/hangar.h"
@@ -106,11 +107,6 @@ RE_FUNC(0x004AA300, void, __cdecl, Speech_Enable, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 #define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
-RE_FUNC(0x004E8E30, void, __cdecl, Unk_4E8E30_SaveSettings, (void));
-RE_FUNC(0x004E8EA0, void, __cdecl, Unk_4E8EA0_RestoreSettings, (void));
-RE_FUNC(0x004E6630, void, __stdcall, Unk_4E6630_Set, (f32 value));
-RE_FUNC(0x004E9920, void, __stdcall, Unk_4E9920_Announce, (f32 seconds));
-RE_FUNC(0x004EF480, void, __cdecl, Unk_4EF480_SetFlag, (void));
 RE_FUNC(0x0048CCF0, void, __stdcall, Players_ChangeCraft, (u32 n, u32 type));
 RE_FUNC(0x00496BD0, void, __fastcall, Parts_SetShared, (HalNode* node, HalLight* lights));
 RE_FUNC(0x00480570, u16, __cdecl, Screen_GetHeight, (void));
@@ -120,24 +116,24 @@ static void PrintCraftLines(u32 craft)
 {
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0053314C), Text_Get(h_CraftNames[craft], 0));       // " %s "
     Text_PrintLine(1, h_Text, 1.0f, -1);
-    const char* first = Text_Get((g_CheatBits & 0x1 /* TECH_ADV_BLASTERS */) ? 0x2E : 0x21, 0);
+    const char* first = Text_Get((g_CheatBits & TECH_ADV_BLASTERS) ? 0x2E : 0x21, 0);
     const char* head = Text_Get(0x1C, 0);
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, first);                            // "%s %s"
     Text_PrintLine(2, h_Text, 1.0f, -1);
     s32 id;
     switch (g_CraftClass[craft]) {
     case 1: id = 0x22; break;
-    case 2: id = (g_CheatBits & 0x4 /* TECH_SEEKER_MISSILES */) ? 0x25 : (g_CheatBits & 0x2 /* TECH_ADV_MISSILES */) ? 0x2F : 0x24; break;
-    case 4: id = (g_CheatBits & 0x40 /* TECH_ADV_BOMBS */) ? 0x31 : 0x26; break;
-    case 5: id = (g_CheatBits & 0x20 /* TECH_SEEKER_CLUSTER */) ? 0x2A : (g_CheatBits & 0x10 /* TECH_SEEKER_TORPEDOES */) ? 0x29 : (g_CheatBits & 0x8 /* TECH_ADV_TORPEDOES */) ? 0x30 : 0x27; break;
-    case 10: id = (g_CheatBits & 0x40 /* TECH_ADV_BOMBS */) ? 0x32 : 0x2B; break;
+    case 2: id = (g_CheatBits & TECH_SEEKER_MISSILES) ? 0x25 : (g_CheatBits & TECH_ADV_MISSILES) ? 0x2F : 0x24; break;
+    case 4: id = (g_CheatBits & TECH_ADV_BOMBS) ? 0x31 : 0x26; break;
+    case 5: id = (g_CheatBits & TECH_SEEKER_CLUSTER) ? 0x2A : (g_CheatBits & TECH_SEEKER_TORPEDOES) ? 0x29 : (g_CheatBits & TECH_ADV_TORPEDOES) ? 0x30 : 0x27; break;
+    case 10: id = (g_CheatBits & TECH_ADV_BOMBS) ? 0x32 : 0x2B; break;
     default: id = 0x2C; break;
     }
     const char* second = Text_Get(id, 0);
     head = Text_Get(0x1D, 0);
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, second);
     Text_PrintLine(3, h_Text, 1.0f, -1);
-    if ((g_CheatBits & 0x80 /* TECH_ADV_SHIELD */) && g_StatsBonus != 8)
+    if ((g_CheatBits & TECH_ADV_SHIELD) && g_StatsBonus != 8)
         crt_sprintf(h_Text, (const char*)RE_ADDR(0x0051DB9C), Text_Get(0x2D, 0));                  // "%s"
     else
         crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052F214));                                     // " "
