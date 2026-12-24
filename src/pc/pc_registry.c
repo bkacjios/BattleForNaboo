@@ -22,10 +22,10 @@ u8 __fastcall PcRegistry_ReadValue(void* out, const char* name, u32 size)
 
     u8* data = crt_malloc(REG_BUFFER);
     DWORD bytes = REG_BUFFER;
-    HKEY P32 software = NULL;
-    HKEY P32 company = NULL;
-    HKEY P32 game = NULL;
-    HKEY P32 retail = NULL;
+    HKEY software = NULL;
+    HKEY company = NULL;
+    HKEY game = NULL;
+    HKEY retail = NULL;
     if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, "Software", 0, KEY_READ, &software) == 0) {
         if (RegOpenKeyExA(software, "LucasArts Entertainment Company LLC", 0, KEY_READ, &company) == 0) {
             if (RegOpenKeyExA(company, "Battle For Naboo", 0, KEY_READ, &game) == 0) {
@@ -71,7 +71,7 @@ RE_HOOK(0x004F24A0, PcRegistry_ReadValue);
 // Not in the original: saves a text among the launcher's values.
 void PcRegistry_WriteValue(const char* name, const char* text)
 {
-    HKEY P32 retail = NULL;
+    HKEY retail = NULL;
     LSTATUS r = RegCreateKeyExA(HKEY_LOCAL_MACHINE, "Software\\LucasArts Entertainment Company LLC\\Battle For Naboo\\Retail", 0,
                                 NULL, 0, KEY_WRITE, NULL, &retail, NULL);
     if (r == 0) {

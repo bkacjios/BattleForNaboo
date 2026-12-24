@@ -12,9 +12,9 @@
 #define g_FFEffects      RE_ARRAY(0x0057A900, GsysFFEffectSlot)   // 16
 #define g_FFEffectSerial RE_GLOBAL(0x0053C520, s32)
 #define FF_SLOTS 16
-_Static_assert(sizeof(GsysJoystick) == 0x4774, "joystick stride");
-_Static_assert(offsetof(GsysJoystick, objects.ffAvailable) == 0x4768, "joystick");
-_Static_assert(sizeof(GsysFFEffectSlot) == 12, "ff slot");
+RE_CHECK_LAYOUT32(sizeof(GsysJoystick) == 0x4774, "joystick stride");
+RE_CHECK_LAYOUT32(offsetof(GsysJoystick, objects.ffAvailable) == 0x4768, "joystick");
+RE_CHECK_LAYOUT32(sizeof(GsysFFEffectSlot) == 12, "ff slot");
 
 
 // DirectInput DIEFFECT (DX5 layout, 0x34 bytes) and DIPERIODIC.
@@ -22,20 +22,20 @@ typedef struct FFDiEffect FFDiEffect;
 struct FFDiEffect {
     u32 size, flags, duration, samplePeriod, gain, triggerButton, triggerRepeat;
     u32 axisCount;
-    const void* P32 axes;
-    const void* P32 direction;
-    const void* P32 envelope;
+    const void* axes;
+    const void* direction;
+    const void* envelope;
     u32 typeParamsSize;
-    void* P32 typeParams;
+    void* typeParams;
 };
 typedef struct FFDiPeriodic { u32 magnitude; s32 offset; u32 phase; u32 period; } FFDiPeriodic;
 
 // IDirectInputDevice2 / IDirectInputEffect vtable slots.
-typedef int (__stdcall *CreateEffectFn)(void* self, const void* guid, const FFDiEffect* eff, void* P32* out, void* outer);
+typedef int (__stdcall *CreateEffectFn)(void* self, const void* guid, const FFDiEffect* eff, void** out, void* outer);
 typedef int (__stdcall *SetParametersFn)(void* self, const FFDiEffect* eff, u32 flags);
 typedef int (__stdcall *StatusFn)(void* self, u32* status);
 typedef int (__stdcall *VoidFn)(void* self);
-#define VT(obj, off) (*(void* P32* P32*)obj)[(off) / 4]
+#define VT(obj, off) (*(void***)obj)[(off) / 4]
 
 // First free slot (assigns a new serial id), -1 if full.
 int __cdecl gsys_FFAllocEffectSlot(void)
@@ -67,7 +67,7 @@ void __fastcall gsys_FFFreeEffectSlot(int id)
 RE_HOOK(0x00424990, gsys_FFFreeEffectSlot);
 
 // Create the default periodic effect on a device (ecx = IDirectInputDevice2*).
-u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void* P32* outEffect)
+u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect)
 {
     if (device2 == NULL)
         return 0;

@@ -12,7 +12,7 @@
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_LoopSounds       RE_ARRAY(0x005220B4, LoopSound)
-#define g_Debris           RE_GLOBAL(0x0054CCB8, DebrisState* P32)
+#define g_Debris           RE_GLOBAL(0x0054CCB8, DebrisState*)
 #define g_LoopSoundBits    RE_GLOBAL(0x0054CCC0, u8)        // which of the two emitters play
 #define g_ExplosionCount   RE_GLOBAL(0x0054CE00, u32)
 typedef struct LoopEmitter {
@@ -20,7 +20,7 @@ typedef struct LoopEmitter {
     u8 volume;                  // +48
     u8 unk_49[3];
 } LoopEmitter;                  // 0x4c
-_Static_assert(sizeof(LoopEmitter) == 0x4c, "LoopEmitter");
+RE_CHECK_LAYOUT32(sizeof(LoopEmitter) == 0x4c, "LoopEmitter");
 
 #define g_LoopEmitters     RE_ARRAY(0x0054CC18, LoopEmitter)    // [2]
 #define g_LoopDir          ((const SND_FVECTOR*)RE_ADDR(0x0051B320))
@@ -214,7 +214,7 @@ RE_HOOK(0x004A2250, Explosion_SpawnPair);
 
 void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c)
 {
-    struct { const HalVec3* P32 pos; u32 a, b, c; } p = { pos, a, b, c };
+    struct { const HalVec3* pos; u32 a, b, c; } p = { pos, a, b, c };
     Obj_Create((void*)RE_CODE(0x004A22F0), &p, 1, 0xa);
 }
 RE_HOOK(0x004A22A0, Explosion_SpawnOther);
@@ -237,9 +237,9 @@ typedef struct ExplosionVars {
 
 // Creation record of a puff of smoke.
 typedef struct PuffParams {
-    const HalVec3* P32 pos;
+    const HalVec3* pos;
     f32 size;                   /* +0x04 */
-    const u8* P32 color;            /* +0x08 four bytes */
+    const u8* color;            /* +0x08 four bytes */
     f32 wait;                   /* +0x0c */
 } PuffParams;
 

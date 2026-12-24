@@ -37,23 +37,23 @@ typedef struct CrawlRow {
     HalMesh mesh;
     HalQuad quad;                   // +0x10
 } CrawlRow;
-_Static_assert(sizeof(CrawlRow) == 0x38, "CrawlRow");
+RE_CHECK_LAYOUT32(sizeof(CrawlRow) == 0x38, "CrawlRow");
 
 // A line of the text.
 typedef struct CrawlLine {
     HalObject obj;
-    f32* P32 verts;                     // +0x50 also in obj
+    f32* verts;                     // +0x50 also in obj
 } CrawlLine;
-_Static_assert(sizeof(CrawlLine) == 0x54, "CrawlLine");
+RE_CHECK_LAYOUT32(sizeof(CrawlLine) == 0x54, "CrawlLine");
 
 // One of the two things of the start: the words "Star Wars" and the logo.
 typedef struct CrawlShip {
-    const char* P32 name;               // +0x00 a label: see Hangar_ParseLabel
-    ModelInst* P32  inst;
-    LevelActor* P32 actor;              // where the level puts it
+    const char* name;               // +0x00 a label: see Hangar_ParseLabel
+    ModelInst* inst;
+    LevelActor* actor;              // where the level puts it
     HalVec3     pos, rot, scale;    // +0x0c
 } CrawlShip;
-_Static_assert(sizeof(CrawlShip) == 0x30, "CrawlShip");
+RE_CHECK_LAYOUT32(sizeof(CrawlShip) == 0x30, "CrawlShip");
 
 // A path of the level as the fly-by uses it.
 typedef struct CrawlPath {
@@ -61,12 +61,12 @@ typedef struct CrawlPath {
     HalVec3 origin;                 // +0x10
     s32     numPoints;              // +0x1c
     u32     unk_20;
-    const u32* P32 knots;               // +0x24
+    const u32* knots;               // +0x24
 } CrawlPath;
 
 // A ship of the fly-by at the end.
 typedef struct CrawlCraft {
-    ModelInst* P32  inst;               // +0x00
+    ModelInst* inst;               // +0x00
     f32         t;                  // +0x04 along its path, 0-1
     f32         volume;             // +0x08 0-1
     SND_EMITTER emitter;            // +0x0c
@@ -77,22 +77,22 @@ typedef struct CrawlCraft {
     u8          loop;               // +0xb8 its slot in the engine loops
     u8          unk_b9[3];
 } CrawlCraft;
-_Static_assert(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
+RE_CHECK_LAYOUT32(sizeof(CrawlCraft) == 0xBC, "CrawlCraft");
 
 #define g_Ships             RE_ARRAY(0x00556100, CrawlShip)
 #define g_Craft             RE_ARRAY(0x00556160, CrawlCraft)
 #define g_EngineLoops       RE_ARRAY(0x00556978, AiLoopSlots)
 #define g_Listener          RE_GLOBAL(0x00556BF0, SND_LISTENER)
-RE_VAR(0x00556C78, u16* P32, g_GlyphMaterials);
-RE_VAR_DEF(0x00556C78, 4, u16* P32, g_GlyphMaterials);
+RE_VAR(0x00556C78, u16*, g_GlyphMaterials);
+RE_VAR_DEF(0x00556C78, 4, u16*, g_GlyphMaterials);
 #define g_SoundRamp         RE_GLOBAL(0x00556C7C, f32)
-RE_VAR(0x00556BE8, CrawlRow* P32, g_Rows);
-RE_VAR_DEF(0x00556BE8, 4, CrawlRow* P32, g_Rows);
+RE_VAR(0x00556BE8, CrawlRow*, g_Rows);
+RE_VAR_DEF(0x00556BE8, 4, CrawlRow*, g_Rows);
 #define g_LastListenerPos   RE_GLOBAL(0x005560C0, HalVec3)
 #define g_CrawlMatrix       RE_GLOBAL(0x005560D0, HalMatrix)
 #define g_LabelName             RE_ARRAY(0x005560A0, char)
-#define g_CraftNames        RE_ARRAY(0x005310F8, const char* P32)
-#define g_PackageNames      RE_ARRAY(0x00531124, const char* P32)
+#define g_CraftNames        RE_ARRAY(0x005310F8, const char*)
+#define g_PackageNames      RE_ARRAY(0x00531124, const char*)
 #define g_CraftLodDist      RE_ARRAY(0x00531130, f32)
 #define g_CraftOffset       RE_GLOBAL(0x00531148, HalVec3)
 #define g_GlyphWidths       RE_ARRAY(0x00531154, u8)
@@ -105,7 +105,7 @@ RE_VAR_DEF(0x00556BE8, 4, CrawlRow* P32, g_Rows);
 #define g_TextTableLoaded   RE_GLOBAL(0x0054303C, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
+RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 
 // The object of a craft or ship model: they have one node.
 static HalObject* ModelObject(ModelInst* inst)
@@ -182,7 +182,7 @@ RE_HOOK(0x004C2960, Scroller_AddRow);
 
 void __fastcall Scroller_AddObject(HalNodeData* data, HalObject* object)
 {
-    HalObject* P32* at = &data->objects;
+    HalObject** at = &data->objects;
     while (*at != NULL)
         at = &(*at)->next;
     *at = object;
@@ -484,7 +484,7 @@ void __cdecl Scroller_StartFlyBy(void)
         HalObject* obj = ModelObject(craft->inst);
         obj->renderFlags |= 1;
         memset(&obj->unk_14, 0xFF, 4);
-        const CrawlPath* path = ((const CrawlPath* P32 const*)g_Level->paths)[i];
+        const CrawlPath* path = ((const CrawlPath* const*)g_Level->paths)[i];
         craft->path.numPoints = path->numPoints;
         craft->path.knots = (const f32*)path->knots;
         craft->path.offset = path->knots[path->numPoints - 2];

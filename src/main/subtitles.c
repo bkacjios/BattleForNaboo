@@ -14,7 +14,7 @@ typedef struct TextFileHeader {
     u16 numTexts;           // +02
     u32 offsets[8];         // +04 of each language, and the end
 } TextFileHeader;           // 0x24
-_Static_assert(sizeof(TextFileHeader) == 0x24, "TextFileHeader");
+RE_CHECK_LAYOUT32(sizeof(TextFileHeader) == 0x24, "TextFileHeader");
 
 // A line of speech, shown in pages of one row.
 typedef struct Subtitles {
@@ -26,12 +26,12 @@ typedef struct Subtitles {
     s16 right;              // +022
     s16 numPages;           // +024
     s16 page;               // +026 -1: the speech has not started
-    TextBitmap* P32 pages[SUB_PAGES]; // +028
+    TextBitmap* pages[SUB_PAGES]; // +028
     f32 ends[SUB_PAGES];    // +128 part of the text up to the end of the page
     f32 time;               // +228
     f32 duration;           // +22c
 } Subtitles;                // 0x230
-_Static_assert(sizeof(Subtitles) == 0x230, "Subtitles");
+RE_CHECK_LAYOUT32(sizeof(Subtitles) == 0x230, "Subtitles");
 
 #define g_SubtitlesOn     RE_GLOBAL(0x005423F4, u8)
 #define g_ScreenWidth     RE_GLOBAL(0x00542D2C, u16)
@@ -41,11 +41,11 @@ _Static_assert(sizeof(Subtitles) == 0x230, "Subtitles");
 #define g_GameThreadId    RE_GLOBAL(0x00543298, u32)
 #define g_NumTexts        RE_ARRAY(0x005556A8, u16)                 // [2]
 #define g_TextFileHeader  RE_GLOBAL(0x005556B0, TextFileHeader)
-#define g_TextFiles       RE_ARRAY(0x005556D4, u8* P32)                 // [2]
-RE_VAR(0x005556E8, Subtitles* P32, g_Subtitles);
-RE_VAR_DEF(0x005556E8, 4, Subtitles* P32, g_Subtitles);
+#define g_TextFiles       RE_ARRAY(0x005556D4, u8*)                 // [2]
+RE_VAR(0x005556E8, Subtitles*, g_Subtitles);
+RE_VAR_DEF(0x005556E8, 4, Subtitles*, g_Subtitles);
 #define g_BorderHeight    RE_GLOBAL(0x0055B704, f32)                // of the black bars in cutscenes
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_SmallFont g_Fonts[0]
 
 #define g_TextTableLoaded RE_GLOBAL(0x0054303C, u8)

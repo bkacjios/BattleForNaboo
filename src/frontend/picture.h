@@ -6,10 +6,10 @@
 typedef struct Picture {
     u16 numTiles;                   /* +0x00 */
     u16 unk_02;
-    const char* P32 name;               /* +0x04 */
+    const char* name;               /* +0x04 */
     u16 tileW, tileH;               /* +0x08 */
     u32 flags;                      /* +0x0c of the texture */
-    const char* P32 alphaName;          /* +0x10 may be NULL */
+    const char* alphaName;          /* +0x10 may be NULL */
     u16 firstTile;                  /* +0x14 in g_PictureTiles */
     u16 unk_16;
 } Picture;                          /* 0x18 */

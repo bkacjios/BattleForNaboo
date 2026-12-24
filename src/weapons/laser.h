@@ -42,7 +42,7 @@ typedef struct LaserVars {
 // Data of MSG_UPDATE as a laser reads it.
 typedef struct LaserUpdate {
     f32 seconds;
-    const HalVec3* P32 listener;    /* +0x04 */
+    const HalVec3* listener;    /* +0x04 */
 } LaserUpdate;
 
 // Data of the message 8, as far as a laser reads it.

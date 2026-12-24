@@ -14,22 +14,22 @@ typedef struct AiFlapperActor {
     AiWeaponDef weapon;         // +88
     AiPathBlock path;           // +b0
 } AiFlapperActor;
-RE_LAYOUT(AiFlapperActor, 0xd8);
+RE_LAYOUT32(AiFlapperActor, 0xd8);
 
 typedef struct AiFlapper {
-    const AiFlapperActor* P32 actor; // +00
-    AiRec* P32 ai;                  // +04
+    const AiFlapperActor* actor; // +00
+    AiRec* ai;                  // +04
     u8 state;                   // +08 1 alive
     u8 kind;                    // +09 index of the model names
     u8 unk_0a[2];
     f32 radius;                 // +0c
     f32 scale;                  // +10
-    Shadow* P32 shadow;             // +14
+    Shadow* shadow;             // +14
     s32 group;                  // +18 the locator group "gn1", below 0 none
     f32 phase;                  // +1c 0..2: which of the two models
     f32 rate;                   // +20 models per second
 } AiFlapper;                    // 0x24
-_Static_assert(sizeof(AiFlapper) == 0x24, "AiFlapper");
+RE_CHECK_LAYOUT32(sizeof(AiFlapper) == 0x24, "AiFlapper");
 
 u32 __fastcall AiFlapper_Load(const AiFlapperActor* actor);
 u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data);

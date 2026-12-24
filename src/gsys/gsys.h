@@ -17,8 +17,8 @@ typedef enum GsysMemFlag {
 
 /* Bookkeeping record, 256 per page. */
 typedef struct GsysMemRecord {
-    void * P32 caller;        /* +0x00 return address of the gsys_malloc call */
-    void * P32 block;         /* +0x04 GsysMemBlockHeader* */
+    void * caller;        /* +0x00 return address of the gsys_malloc call */
+    void * block;         /* +0x04 GsysMemBlockHeader* */
     u32   size;          /* +0x08 requested size, 0 = unused record */
     u32   heapSize;      /* +0x0c size with header, padding and guards */
     u16   flags;         /* +0x10 GsysMemFlag */
@@ -31,14 +31,14 @@ typedef struct GsysMemPage {
     GsysMemRecord rec[256];
     u16           freeCount;     /* +0x1800 */
     u16           freeHead;      /* +0x1802 */
-    struct GsysMemPage * P32 next;    /* +0x1804 */
-    struct GsysMemPage * P32 prev;    /* +0x1808 */
+    struct GsysMemPage * next;    /* +0x1804 */
+    struct GsysMemPage * prev;    /* +0x1808 */
 } GsysMemPage;                   /* 0x180c */
 
 /* In front of every block. After the block, from its size on: 0xCD up to the end, at least 8 bytes. */
 typedef struct GsysMemBlockHeader {
-    GsysMemPage   * P32 page;
-    GsysMemRecord * P32 record;
+    GsysMemPage   * page;
+    GsysMemRecord * record;
     u32            guard0;       /* 0xCDCDCDCD */
     u32            guard1;       /* 0xCDCDCDCD */
 } GsysMemBlockHeader;
@@ -48,9 +48,9 @@ typedef struct GsysMemState {
     u32          heapBytes;      /* +0x18 taken from Windows, bookkeeping included */
     u32          freeBytes;      /* +0x1c */
     u32          availBytes;     /* +0x20 */
-    GsysMemPage * P32 permList;       /* +0x24 */
+    GsysMemPage * permList;       /* +0x24 */
     u32          totalBytes;     /* +0x28 */
-    GsysMemPage * P32 tempList;       /* +0x2c freed by gsys_FreeTempMemory */
+    GsysMemPage * tempList;       /* +0x2c freed by gsys_FreeTempMemory */
     u8           initialized;    /* +0x30 */
     u8           debugFill;      /* +0x31 fill freed blocks with 0xCD */
     u8           debugList;      /* +0x32 gsys_CheckMemory lists every block */
@@ -80,10 +80,10 @@ u8 __cdecl gsys_IsMemoryInitialized(void);
 
 /* Header in front of every arena block. */
 typedef struct GsysArenaBlock {
-    struct GsysArenaBlock * P32 next;
-    struct GsysArenaBlock * P32 prev;
+    struct GsysArenaBlock * next;
+    struct GsysArenaBlock * prev;
     u32   size;                  /* bytes including the header */
-    void * P32 owner;                 /* the user's pointer variable (NULL = free block); cleared on free */
+    void * owner;                 /* the user's pointer variable (NULL = free block); cleared on free */
 } GsysArenaBlock;
 
 u8 __fastcall gsys_InitArena(void* mem, u32 size);
@@ -106,7 +106,7 @@ typedef struct GsysMsg {
     u16   serial;                /* +0x02 set when sent */
     u8    flag;                  /* +0x04 GsysMsgFlag */
     u8    unk_05[3];
-    struct GsysMsgQueue * P32 senderQueue; /* +0x08 set when sent */
+    struct GsysMsgQueue * senderQueue; /* +0x08 set when sent */
     u32   result;                /* +0x0c reply value */
 } GsysMsg;
 
@@ -115,7 +115,7 @@ typedef struct GsysMsgQueue {
     u32       count;             /* +0x04 */
     u32       head;              /* +0x08 read index */
     u32       ownerId;           /* +0x0c thread id */
-    GsysMsg * P32* P32 slots;             /* +0x10 -> GsysThread.msgSlots */
+    GsysMsg ** slots;             /* +0x10 -> GsysThread.msgSlots */
 } GsysMsgQueue;
 
 typedef enum GsysThreadState {
@@ -130,17 +130,17 @@ typedef struct GsysThread {
     u8           priority;       /* +0x04 0-255, see gsys_MapPriority */
     u8           state;          /* +0x05 GsysThreadState */
     u8           unk_06[2];
-    void        * P32 proc;           /* +0x08 gets the GsysThread*; NULL = the thread that called gsys_CreateThread */
+    void        * proc;           /* +0x08 gets the GsysThread*; NULL = the thread that called gsys_CreateThread */
     u32          stackSize;      /* +0x0c */
-    struct GsysThread * P32 next;     /* +0x10 */
+    struct GsysThread * next;     /* +0x10 */
     GsysMsgQueue queue;          /* +0x14 */
-    void        * P32 hAccessSem;     /* +0x28 guards the queue */
-    void        * P32 hMsgSem;        /* +0x2c counts the queued messages */
+    void        * hAccessSem;     /* +0x28 guards the queue */
+    void        * hMsgSem;        /* +0x2c counts the queued messages */
     char         accessSemName[12]; /* +0x30 "SA%08x" */
     char         msgSemName[12]; /* +0x3c "SM%08x" */
-    void        * P32 hThread;        /* +0x48 */
+    void        * hThread;        /* +0x48 */
     u32          threadId;       /* +0x4c */
-    GsysMsg     * P32 msgSlots[1];    /* +0x50 [capacity] */
+    GsysMsg     * msgSlots[1];    /* +0x50 [capacity] */
 } GsysThread;
 
 u8 __cdecl gsys_InitThreads(void);
@@ -193,7 +193,7 @@ typedef enum GsysSeek {
 
 typedef struct GsysFile {
     char  name[0x100];           /* path relative to the data dir */
-    void * P32 hFile;                 /* +0x100 */
+    void * hFile;                 /* +0x100 */
     u32   pos;                   /* +0x104 */
     u8    used;                  /* +0x108 */
     u8    open;                  /* +0x109 */
@@ -211,7 +211,7 @@ typedef struct GsysFind {
     u8    unk_104[0x100];
     u8    active;                /* +0x204 */
     u8    unk_205[3];
-    void * P32 hFind;                 /* +0x208 */
+    void * hFind;                 /* +0x208 */
 } GsysFind;
 
 u8 __stdcall gsys_InitFileSystem(const char* dataDir);
@@ -263,7 +263,7 @@ typedef struct GsysResRoot {
 typedef struct GsysResGroup {
     char          unk_00[0x20];
     char          path[0x20];    /* +0x20 prefix prepended by gsys_FindResource */
-    GsysResEntry * P32 dir;           /* +0x40 loaded directory */
+    GsysResEntry * dir;           /* +0x40 loaded directory */
     u32           baseOffset;    /* +0x44 offset in DATA.BIN */
     u32           entryCount;    /* +0x48 */
     u8            used;          /* +0x4c */
@@ -274,12 +274,12 @@ typedef struct GsysResGroup {
 typedef struct GsysResSlot {
     u8            used;          /* +0x00 */
     u8            unk_01[3];
-    GsysResEntry * P32 entry;         /* +0x04 */
+    GsysResEntry * entry;         /* +0x04 */
     u32           unk_08;
     u16           flags;         /* +0x0c from the load request; bit0 = load into cache now */
     u8            unk_0e[2];
     u32           group;         /* +0x10 */
-    void         * P32 data;          /* +0x14 cached data (arena block) or NULL */
+    void         * data;          /* +0x14 cached data (arena block) or NULL */
 } GsysResSlot;
 
 /* Request message sent to the data thread. 8 in a ring. */
@@ -292,12 +292,12 @@ typedef enum GsysResMsgId {
 
 typedef struct GsysResRequest {
     GsysMsg  hdr;                /* +0x00 */
-    GsysMsg * P32 reply;              /* +0x10 reply message (local wait) or caller's async status word */
+    GsysMsg * reply;              /* +0x10 reply message (local wait) or caller's async status word */
     u32      senderThread;       /* +0x14 */
     u32      arg0;               /* +0x18 load: entry; unload/getdata: slot */
     u32      arg1;               /* +0x1c load: group; getdata: offset */
     u32      arg2;               /* +0x20 load: flags (u16); getdata: length */
-    void    * P32 arg3;               /* +0x24 getdata: destination */
+    void    * arg3;               /* +0x24 getdata: destination */
 } GsysResRequest;
 
 /* Data-thread job, 8 of them. */
@@ -305,11 +305,11 @@ typedef struct GsysResJob {
     u8              type;        /* +0x00 0 load, 1 unload, 2 getdata */
     u8              active;      /* +0x01 */
     u16             unk_02;
-    GsysResRequest * P32 req;         /* +0x04 */
+    GsysResRequest * req;         /* +0x04 */
     u16             flags;       /* +0x08 0x200 = transfer started */
     u8              unk_0a[2];
-    u8             * P32 src;         /* +0x0c */
-    u8             * P32 dst;         /* +0x10 */
+    u8             * src;         /* +0x0c */
+    u8             * dst;         /* +0x10 */
     u8              unk_14[0xc];
     u32             chunk;       /* +0x20 bytes copied this step (max 0x1000) */
     u8              unk_24[0xc];
@@ -389,7 +389,7 @@ typedef struct VideoDeviceList {
     u8          ddrawDevice[4];  /* +0x05 passed to ddraw_Init */
     u8          numModes[4];     /* +0x09 */
     u8          unk_0d[3];
-    void       * P32 modes[4];        /* +0x10 */
+    void       * modes[4];        /* +0x10 */
     VideoDevice devices[4];      /* +0x20 */
     u8          guids[4][0x10];  /* +0x420 */
 } VideoDeviceList;               /* 0x460 */
@@ -430,16 +430,16 @@ typedef void (__cdecl *AppTimerFn)(void);
 
 /* The game's description of itself, from its command line parser. */
 typedef struct AppDescriptor {
-    AppPreInitFn P32   preInit;      /* +0x00 may choose the video device; NULL = none */
-    AppThreadFn P32    appMain;      /* +0x04 the game thread; NULL = none */
-    AppTimerFn P32     timerFn;      /* +0x08 called every timerPeriodMs; NULL = none */
+    AppPreInitFn   preInit;      /* +0x00 may choose the video device; NULL = none */
+    AppThreadFn    appMain;      /* +0x04 the game thread; NULL = none */
+    AppTimerFn     timerFn;      /* +0x08 called every timerPeriodMs; NULL = none */
     u32            timerPeriodMs; /* +0x0c */
     AppVideoMode   video;        /* +0x10 */
     AppSoundConfig sound;        /* +0x1c */
     AppHalConfig   hal;          /* +0x2c */
-    char          * P32 dataDir;      /* +0x3c */
-    char          * P32 resHeaderFile; /* +0x40 */
-    char          * P32 resDataFile;  /* +0x44 */
+    char          * dataDir;      /* +0x3c */
+    char          * resHeaderFile; /* +0x40 */
+    char          * resDataFile;  /* +0x44 */
     u32            resCacheSize; /* +0x48 */
 } AppDescriptor;                 /* 0x4c */
 

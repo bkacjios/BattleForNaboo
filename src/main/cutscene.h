@@ -6,7 +6,7 @@
 
 typedef struct CutsceneEvent {
     f32 time;               // +00 -1 = at the end
-    u8* P32 script;             // +04
+    u8* script;             // +04
     f32 speed;              // +08 along the camera's path, 1 = its length
     u16 target;             // +0c actor the camera looks at
     u16 path;               // +0e actor the camera moves along
@@ -18,7 +18,7 @@ typedef struct CutsceneEvent {
     u8 unk_1e;
     u8 runScript;           // +1f
 } CutsceneEvent;            // 0x20
-_Static_assert(sizeof(CutsceneEvent) == 0x20, "CutsceneEvent");
+RE_CHECK_LAYOUT32(sizeof(CutsceneEvent) == 0x20, "CutsceneEvent");
 
 // The camera's offset over a part of a cutscene.
 typedef struct CutsceneKey {
@@ -29,7 +29,7 @@ typedef struct CutsceneKey {
     HalVec3 offset;         // +10
     f32 ease[4];            // +1c cubic in the time since the key
 } CutsceneKey;              // 0x2c
-_Static_assert(sizeof(CutsceneKey) == 0x2c, "CutsceneKey");
+RE_CHECK_LAYOUT32(sizeof(CutsceneKey) == 0x2c, "CutsceneKey");
 
 typedef struct Cutscene {
     HalVec3 pos;            // +00 camera
@@ -39,22 +39,22 @@ typedef struct Cutscene {
     u16 path;               // +28
     u16 target;             // +2a
     f32 length;             // +2c seconds
-    u16* P32 shownA;            // +30 actors shown, removed afterwards
-    u16* P32 shownB;            // +34
+    u16* shownA;            // +30 actors shown, removed afterwards
+    u16* shownB;            // +34
     u16 numA;               // +38
     u16 numB;               // +3a
-    CutsceneEvent* P32 events;  // +3c
+    CutsceneEvent* events;  // +3c
     u16 numEvents;          // +40
     u8 unk_42[2];
     u16 playerActor;        // +44
     u16 numC;               // +46
-    u16* P32 wingmen;           // +48
+    u16* wingmen;           // +48
     u8 unk_4c[4];
-    CutsceneKey* P32 keys;      // +50
+    CutsceneKey* keys;      // +50
     u16 numKeys;            // +54
     u8 unk_56[2];
 } Cutscene;                 // 0x58
-_Static_assert(sizeof(Cutscene) == 0x58, "Cutscene");
+RE_CHECK_LAYOUT32(sizeof(Cutscene) == 0x58, "Cutscene");
 
 void __fastcall Cutscene_StartIntro(LevelActor* actor);
 void __stdcall Cutscene_UpdateIntro(f32 dt);

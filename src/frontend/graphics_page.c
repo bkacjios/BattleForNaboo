@@ -9,10 +9,10 @@
 #include <ctype.h>
 #include <stdio.h>
 
-static const char* P32 const s_displays[] = {"WINDOW", "BORDERLESS", "FULL SCREEN"};
-static const char* P32 const s_filters[] = {"ORIGINAL", "MIPMAPS", "ANISOTROPIC"};
-static const char* P32 const s_aos[] = {"OFF", "SSAO", "HBAO", "GTAO"};
-static const struct { u8 mode; const char* P32 name; } s_lights[] = {
+static const char* const s_displays[] = {"WINDOW", "BORDERLESS", "FULL SCREEN"};
+static const char* const s_filters[] = {"ORIGINAL", "MIPMAPS", "ANISOTROPIC"};
+static const char* const s_aos[] = {"OFF", "SSAO", "HBAO", "GTAO"};
+static const struct { u8 mode; const char* name; } s_lights[] = {
     {MODERN_LIGHT_ORIGINAL, "ORIGINAL"}, {MODERN_LIGHT_VERTEX, "PER VERTEX"}, {MODERN_LIGHT_PIXEL, "PER PIXEL"},
     {MODERN_LIGHT_DYNAMIC, "SHADOW MAPS"}, {MODERN_LIGHT_RAYTRACED, "TRACED SHADOWS"}};
 enum { NUM_LIGHTS = sizeof s_lights / sizeof s_lights[0] };

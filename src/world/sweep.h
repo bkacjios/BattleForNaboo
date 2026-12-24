@@ -17,16 +17,16 @@ enum {
 typedef struct RoomHit {
     u32     flags;              // +00 ROOMHIT_
     u32     unk_04;
-    const RoomSurface* P32 surface; // +08 NULL of a portal
+    const RoomSurface* surface; // +08 NULL of a portal
     s32     link;               // +0c an entry of "plst"; bits 16-27: the room behind the portal
     HalVec3 normal;             // +10
     f32     dist;               // +1c
     u8      used;               // +20
     u8      unk_21[3];
     HalVec3 pos;                // +24
-    const RoomDef* P32 room;    // +30 not set of a portal
+    const RoomDef* room;    // +30 not set of a portal
 } RoomHit;                      // 0x34
-_Static_assert(sizeof(RoomHit) == 0x34, "RoomHit");
+RE_CHECK_LAYOUT32(sizeof(RoomHit) == 0x34, "RoomHit");
 
 enum { ROOMHIT_UNK_1 = 1, ROOMHIT_PORTAL = 0x20 };
 

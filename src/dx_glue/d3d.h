@@ -29,8 +29,8 @@ typedef struct D3DTexRecord {
     f32 vOffset[2];             // +0x28
     u32 colourKey;              // +0x30
     u32 byteSize;               // +0x34 surface bytes
-    struct IDirectDrawSurface7* P32 surface;    // +0x38
-    struct _DDPIXELFORMAT* P32 pf;  // +0x3c
+    struct IDirectDrawSurface7* surface;    // +0x38
+    struct _DDPIXELFORMAT* pf;  // +0x3c
     u8  mipCount;               // +0x40
     char name[0x23];            // +0x41
 } D3DTexRecord;                 // 0x64
@@ -60,8 +60,8 @@ enum {
 
 // Palette slot of g_d3dPalettes.
 typedef struct D3DPaletteRec {
-    u8* P32 rgb;                    // +0x00 RGB triplets, NULL = free
-    struct IDirectDrawPalette* P32 ddpal;       // +0x04 NULL for a software palette
+    u8* rgb;                    // +0x00 RGB triplets, NULL = free
+    struct IDirectDrawPalette* ddpal;       // +0x04 NULL for a software palette
     u16 count;                  // +0x08 16 or 256
     u16 pad_0a;
 } D3DPaletteRec;
@@ -89,15 +89,15 @@ typedef struct D3DState {
     u8  useZBuffer;             // +0x010
     u8  lightingOn;             // +0x011
     u8  unk_12[2];
-    struct IDirectDrawSurface7* P32 primary;    // +0x014
-    struct IDirectDrawSurface7* P32 backBuffer; // +0x018
-    struct IDirectDrawSurface7* P32 zBuffer;    // +0x01c
-    struct IDirect3D7* P32 d3d;                 // +0x020
-    struct IDirect3DDevice7* P32 device;        // +0x024
+    struct IDirectDrawSurface7* primary;    // +0x014
+    struct IDirectDrawSurface7* backBuffer; // +0x018
+    struct IDirectDrawSurface7* zBuffer;    // +0x01c
+    struct IDirect3D7* d3d;                 // +0x020
+    struct IDirect3DDevice7* device;        // +0x024
     u8  caps[0xec];             // +0x028 D3DDEVICEDESC7
     u32 flags;                  // +0x114 1 fixed depth, 2 vsync, 4 cull, 8 fog, ...
-    u8* P32 clipVerts;              // +0x118 0x50000 bytes
-    u8* P32 tlVerts;                // +0x11c 0x40000 bytes
+    u8* clipVerts;              // +0x118 0x50000 bytes
+    u8* tlVerts;                // +0x11c 0x40000 bytes
     f32 zFar;                   // +0x120
     f32 zNear;                  // +0x124
     f32 fixedRhw;               // +0x128
@@ -109,8 +109,8 @@ typedef struct D3DState {
     f32 fogScale;               // +0x140 255 / (fogEndZ - fogStartZ)
     u32 flatColor;              // +0x144
     u32 numVerts;               // +0x148
-    HalMaterial* P32 material;      // +0x14c
-    struct D3DTexRecord* P32 texture;   // +0x150
+    HalMaterial* material;      // +0x14c
+    struct D3DTexRecord* texture;   // +0x150
     f32 uOffset;                // +0x154
     f32 vOffset;                // +0x158
     f32 uScale;                 // +0x15c
@@ -139,7 +139,7 @@ enum { D3D_MAX_MODES = 32 };
 
 // DirectDraw state at 0x005906A0.
 typedef struct DDrawState {
-    struct IDirectDraw7* P32 dd;    // +0x000
+    struct IDirectDraw7* dd;    // +0x000
     u32 deviceGuid[4];          // +0x004
     u8  useGuid;                // +0x014
     u8  pad_015[3];
@@ -216,14 +216,14 @@ typedef struct D3DCmdQuadFT {
 } D3DCmdQuadFT;                 // 0x34
 
 // ghidra: off
-_Static_assert(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
-_Static_assert(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
-_Static_assert(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
-_Static_assert(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
-_Static_assert(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
-_Static_assert(offsetof(D3DState, flags) == 0x114, "D3DState");
-_Static_assert(offsetof(D3DState, vertexFog) == 0x179, "D3DState");
-_Static_assert(offsetof(DDrawState, helCaps) == 0x5bc, "DDrawState");
+RE_CHECK_LAYOUT32(sizeof(D3DClipVert) == 0x28, "D3DClipVert");
+RE_CHECK_LAYOUT32(sizeof(D3DCmdTriGT) == 0x38, "D3DCmdTriGT");
+RE_CHECK_LAYOUT32(sizeof(D3DCmdTriFT) == 0x2c, "D3DCmdTriFT");
+RE_CHECK_LAYOUT32(sizeof(D3DCmdQuadGT) == 0x48, "D3DCmdQuadGT");
+RE_CHECK_LAYOUT32(sizeof(D3DCmdQuadFT) == 0x34, "D3DCmdQuadFT");
+RE_CHECK_LAYOUT32(offsetof(D3DState, flags) == 0x114, "D3DState");
+RE_CHECK_LAYOUT32(offsetof(D3DState, vertexFog) == 0x179, "D3DState");
+RE_CHECK_LAYOUT32(offsetof(DDrawState, helCaps) == 0x5bc, "DDrawState");
 
 #define g_d3d   RE_GLOBAL(0x0059E6C0, D3DState)
 #define g_ddraw RE_GLOBAL(0x005906A0, DDrawState)
@@ -261,10 +261,10 @@ u8 __fastcall d3d_SetMode(s16 width, s16 height, u32 bpp, s16 borderTop, s16 bor
 
 // A separate alpha plane.
 typedef struct BlitAlpha {
-    const u8* P32 plane;
+    const u8* plane;
     u32 log2Scale;              // +0x04
 } BlitAlpha;
-u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip, const u8* palette, u32 alphaShift,
+u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8** mip, const u8* palette, u32 alphaShift,
                                   const u8* colourKey);
 
 // d3d_blit.c
@@ -313,7 +313,7 @@ void* __fastcall hal_BlitP4Copy(u8* dst, u16 dstW, u16 dstH, const u8* src, u16 
 
 // d3d_texture.c (textures)
 void d3dtex_Init(void);
-u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8* P32* mip, const u8* palette, u16 width, u16 height, u32 flags,
+u16 __fastcall d3dtex_CreateTexture(u16 oldTexture, u8** mip, const u8* palette, u16 width, u16 height, u32 flags,
                                     u8 mipCount, u8 alphaPlaneShift, u32* colourKey, char* name);
 struct _DDPIXELFORMAT* __fastcall d3dtex_ChooseFormat(u16* width, u16* height, struct _DDPIXELFORMAT* pfOut,
                                                       f32* uScale, f32* vScale, f32* uOffset, f32* vOffset,
@@ -343,10 +343,10 @@ u32 __fastcall d3dtex_GetFlags(u16 texture);
 u8 d3d_IsAlphaTestSupported(void);
 
 
-_Static_assert(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
-_Static_assert(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
+RE_CHECK_LAYOUT32(offsetof(D3DTexRecord, pf) == 0x3c, "D3DTexRecord");
+RE_CHECK_LAYOUT32(sizeof(D3DPaletteRec) == 0xc, "D3DPaletteRec");
 
-#define g_d3dTextures RE_ARRAY(0x00594920, D3DTexRecord* P32)     // [0x800]
+#define g_d3dTextures RE_ARRAY(0x00594920, D3DTexRecord*)     // [0x800]
 #define g_d3dPalettes RE_ARRAY(0x005983E0, D3DPaletteRec)     // [0x800]
 
 // draw and clip (d3d_draw.c)
@@ -357,7 +357,7 @@ void __fastcall d3d_DrawRect2D(const u8* rgba, u8 useDepth, f32 x0, f32 y0, f32 
 void __fastcall d3d_DrawTriangle(u32 i0, u32 i1, u32 i2, u8 textured, u8 gouraud);
 void __fastcall d3d_DrawQuad(u32 i0, u32 i1, u32 i2, u32 i3, u8 textured, u8 gouraud);
 void __fastcall d3d_ClipTriangle(u8 textured, u8 gouraud);
-void __fastcall d3d_SetVertexColors(D3DTLVert* P32* verts, const u8* rgba, u32 flags, const u16* vertexIdx,
+void __fastcall d3d_SetVertexColors(D3DTLVert** verts, const u8* rgba, u32 flags, const u16* vertexIdx,
                                     const u16* normalIdx);
 void __fastcall d3d_SetFlatColor(const u8* rgba, u32 flags, const u16* vertexIdx, const u16* normalIdx);
 void __fastcall d3d_OpTriG(const D3DCmdTriG* cmd);

@@ -31,7 +31,7 @@ typedef struct LandingHit {
     u16 kind;
     u16 damage;
     HalVec3 push;
-    const WorldHit* P32 hit;
+    const WorldHit* hit;
     s32 sound;                  // set by the receiver, below 0 for none
 } LandingHit;
 

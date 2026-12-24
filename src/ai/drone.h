@@ -25,16 +25,16 @@ typedef struct AiDroneActor {
     AiWeaponDef weapon;         // +a8
     AiPathBlock path;           // +d0
 } AiDroneActor;
-RE_LAYOUT(AiDroneActor, 0xf8);
+RE_LAYOUT32(AiDroneActor, 0xf8);
 typedef struct AiDrone {
-    const AiDroneActor* P32 actor;  // +00
-    AiRec* P32 ai;                  // +04
+    const AiDroneActor* actor;  // +00
+    AiRec* ai;                  // +04
     u8 state;                   // +08 1 looking, 2 alive, 3 falling, 4 blown up
     u8 kind;                    // +09
     u8 unk_0a[2];
     f32 radius;                 // +0c
     f32 scale;                  // +10
-    Shadow* P32 shadow;             // +14
+    Shadow* shadow;             // +14
     s32 group;                  // +18 the locator group "gn1", below 0 none
     f32 yaw;                    // +1c
     f32 pitch;                  // +20
@@ -48,8 +48,8 @@ typedef struct AiDrone {
     u8 unk_7b;
     f32 quiet;                  // +7c seconds since the dive sound
 } AiDrone;                      // 0x80
-_Static_assert(__builtin_offsetof(AiDrone, em) == 0x30, "AiDrone");
-_Static_assert(sizeof(AiDrone) == 0x80, "AiDrone");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiDrone, em) == 0x30, "AiDrone");
+RE_CHECK_LAYOUT32(sizeof(AiDrone) == 0x80, "AiDrone");
 
 u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall AiDrone_Explode(AiDrone* d, GameObj* obj);

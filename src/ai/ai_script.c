@@ -33,7 +33,7 @@
 #define g_DrawBorder1       RE_GLOBAL(0x0054382C, u8)
 #define g_Unk_55B654        RE_GLOBAL(0x0055B654, u8)
 #define g_NoSky             RE_GLOBAL(0x0054384B, u8)
-#define g_Unk_54C6F8        RE_GLOBAL(0x0054C6F8, LevelActor* P32)
+#define g_Unk_54C6F8        RE_GLOBAL(0x0054C6F8, LevelActor*)
 #define g_Unk_54A1A0        RE_GLOBAL(0x0054A1A0, u8)
 
 RE_FUNC(0x0045A270, void, __fastcall, Obstacle_Damage, (u32 id, AiHitMsg* msg));
@@ -140,7 +140,7 @@ RE_HOOK(0x004402D0, Script_If_Config118);
 u8 __fastcall Script_If_InGroup(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--)
         if (found[i] == actor)
@@ -150,7 +150,7 @@ u8 __fastcall Script_If_InGroup(const u8* cmd, u32 unused, LevelActor* actor)
 RE_HOOK(0x004403E0, Script_If_InGroup);
 
 // The records of the reference's type within g_ScriptRadius of it (x, z); with no radius its group.
-s32 __fastcall Script_CollectActors(LevelActor* P32* out, s32 max, u32 id, LevelActor* actor)
+s32 __fastcall Script_CollectActors(LevelActor** out, s32 max, u32 id, LevelActor* actor)
 {
     LevelActor* ref;
     if (id != 0 && (id & 0xffff) != 0xffff)
@@ -173,7 +173,7 @@ s32 __fastcall Script_CollectActors(LevelActor* P32* out, s32 max, u32 id, Level
     }
     f32 radius2 = hal_Rounded((long double)g_ScriptRadius * g_ScriptRadius);
     s32 left = g_Level->numActors;
-    LevelActor* P32* next = g_Level->actors;
+    LevelActor** next = g_Level->actors;
     s32 n = 0;
     for (; left > 0; left--, next++) {
         LevelActor* a = *next;
@@ -201,7 +201,7 @@ RE_HOOK(0x00440450, Script_CollectActors);
 u8 __fastcall Script_SetMode48(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--) {
         LevelActor* a = found[i];
@@ -236,7 +236,7 @@ RE_HOOK(0x004406D0, Script_SetRadius);
 u8 __fastcall Script_Damage(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     if (n <= 0)
         return 0;
@@ -338,7 +338,7 @@ s32 __fastcall Script_CollectObjects(ObjId* out, s32 max, u32 id, LevelActor* ac
     }
     f32 radius2 = hal_Rounded((long double)g_ScriptRadius * g_ScriptRadius);
     s32 left = g_Level->numActors;
-    LevelActor* P32* next = g_Level->actors;
+    LevelActor** next = g_Level->actors;
     s32 n = 0;
     for (; left > 0; left--, next++) {
         LevelActor* a = *next;
@@ -363,13 +363,13 @@ RE_HOOK(0x004409C0, Script_CollectObjects);
 u8 __fastcall Script_Despawn(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     if (n <= 0)
         return 0;
     if (g_StartLevel == 0x10 && found[0]->type == 0x29) {
         s32 left = g_Level->numById;
-        LevelActor* P32* next = g_Level->byId;
+        LevelActor** next = g_Level->byId;
         for (; left > 0; left--, next++)
             if ((*next)->type == 0x29 || (*next)->type == 0x2a || (*next)->type == 0x2b)
                 Actor_Despawn(*next);
@@ -384,13 +384,13 @@ RE_HOOK(0x00440B70, Script_Despawn);
 u8 __fastcall Script_Requeue(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     if (n <= 0)
         return 0;
     if (g_StartLevel == 0x10 && found[0]->type == 0x29) {
         s32 left = g_Level->numById;
-        LevelActor* P32* next = g_Level->byId;
+        LevelActor** next = g_Level->byId;
         for (; left > 0; left--, next++)
             if ((*next)->type == 0x29 || (*next)->type == 0x2a || (*next)->type == 0x2b)
                 Actor_Requeue(*next);
@@ -405,7 +405,7 @@ RE_HOOK(0x00440C40, Script_Requeue);
 u8 __fastcall Script_SetCondition18(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--) {
         LevelActor* a = found[i];
@@ -423,7 +423,7 @@ RE_HOOK(0x00440D10, Script_SetCondition18);
 u8 __fastcall Script_SetByte48(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--) {
         LevelActor* a = found[i];
@@ -484,7 +484,7 @@ RE_HOOK(0x00440F60, Script_SetStats15);
 u8 __fastcall Script_RadarAlert(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--)
         Radar_Alert(found[i]);
@@ -495,7 +495,7 @@ RE_HOOK(0x00440F90, Script_RadarAlert);
 u8 __fastcall Script_SetActorFlag1000(const u8* cmd, u32 unused, LevelActor* actor)
 {
     (void)unused;
-    LevelActor* P32 found[20];
+    LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     for (s32 i = n - 1; n > 0 && i >= 0; i--)
         found[i]->flags |= 0x1000;

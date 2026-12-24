@@ -3,12 +3,12 @@
 #include "ai/static_local.h"
 #include "main/model.h"
 
-RE_VAR_DEF(0x00549960, 4, CollideHit* P32, g_SweepHit);
-RE_VAR_DEF(0x00549964, 4, const HalVec3* P32, g_SweepFrom);
-RE_VAR_DEF(0x0054996C, 4, const HalVec3* P32, g_SweepStep);
-RE_VAR_DEF(0x00549994, 4, u16* P32, g_SweepVisited);
-RE_VAR_DEF(0x00549998, 4, u16* P32, g_TreeNodes);
-RE_VAR_DEF(0x0054999C, 4, u16* P32, g_RoomLists);
+RE_VAR_DEF(0x00549960, 4, CollideHit*, g_SweepHit);
+RE_VAR_DEF(0x00549964, 4, const HalVec3*, g_SweepFrom);
+RE_VAR_DEF(0x0054996C, 4, const HalVec3*, g_SweepStep);
+RE_VAR_DEF(0x00549994, 4, u16*, g_SweepVisited);
+RE_VAR_DEF(0x00549998, 4, u16*, g_TreeNodes);
+RE_VAR_DEF(0x0054999C, 4, u16*, g_RoomLists);
 
 // The actor's model instance, lent now if it has none.
 static inline ModelInst* HitInst(u32 index, LevelActor* a)
@@ -566,7 +566,7 @@ u8 __fastcall StaticActor_HitSegment(u32 index, const HalVec3* from, const HalVe
         return 0;
     if (!Ray_HitsSphere(&s->pos.x, from, step))
         return 0;
-    const ObstacleBox* P32 boxes;
+    const ObstacleBox* boxes;
     s32 n = StaticActor_GetBoxes(index, &boxes);
     u8 found = 0;
     f32 best = maxT;

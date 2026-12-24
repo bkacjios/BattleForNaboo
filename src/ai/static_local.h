@@ -11,18 +11,18 @@
 #include "world/move.h"
 
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
-RE_VAR(0x0054C52C, LevelActor* P32* P32, g_StaticActors);
-RE_VAR(0x005499AC, StaticActor* P32, g_StaticTable);
-RE_VAR(0x005493A8, StaticPool* P32, g_StaticPool);
-RE_VAR(0x005493A4, StaticBuckets* P32, g_StaticBuckets);
-RE_VAR(0x00549970, StaticShapeCache* P32, g_StaticShapes);
+RE_VAR(0x0054C52C, LevelActor**, g_StaticActors);
+RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
+RE_VAR(0x005493A8, StaticPool*, g_StaticPool);
+RE_VAR(0x005493A4, StaticBuckets*, g_StaticBuckets);
+RE_VAR(0x00549970, StaticShapeCache*, g_StaticShapes);
 
 // The running query.
 #define g_SweepMaxT         RE_GLOBAL(0x00549958, f32)
-RE_VAR(0x00549960, CollideHit* P32, g_SweepHit);
-RE_VAR(0x00549964, const HalVec3* P32, g_SweepFrom);
+RE_VAR(0x00549960, CollideHit*, g_SweepHit);
+RE_VAR(0x00549964, const HalVec3*, g_SweepFrom);
 #define g_SweepRadius       RE_GLOBAL(0x00549968, f32)
-RE_VAR(0x0054996C, const HalVec3* P32, g_SweepStep);
+RE_VAR(0x0054996C, const HalVec3*, g_SweepStep);
 #define g_SweepHalfX        RE_ARRAY(0x005493B0, f32)              // [5] by tree level: half a node, in t of the step
 #define g_SweepHalfZ        RE_ARRAY(0x005493C4, f32)
 #define g_TreeSizes         RE_ARRAY(0x005278A0, f32)              // [5] half a node of a level, 1 = the whole tree
@@ -36,9 +36,9 @@ RE_VAR(0x0054996C, const HalVec3* P32, g_SweepStep);
 #define g_TreeInvZ          RE_GLOBAL(0x0054998C, f32)
 #define g_SweepStamp        RE_GLOBAL(0x00549990, u16)
 #define g_SweepStamp32      RE_GLOBAL(0x00549990, u32)
-RE_VAR(0x00549994, u16* P32, g_SweepVisited);   // per static actor
-RE_VAR(0x00549998, u16* P32, g_TreeNodes);
-RE_VAR(0x0054999C, u16* P32, g_RoomLists);   // per room the offset of its list, 0xffff none
+RE_VAR(0x00549994, u16*, g_SweepVisited);   // per static actor
+RE_VAR(0x00549998, u16*, g_TreeNodes);
+RE_VAR(0x0054999C, u16*, g_RoomLists);   // per room the offset of its list, 0xffff none
 
 // The walk over the ground map's cells under an actor.
 #define g_CellColumn0       RE_GLOBAL(0x005499A8, s32)
@@ -48,8 +48,8 @@ RE_VAR(0x0054999C, u16* P32, g_RoomLists);   // per room the offset of its list,
 #define g_CellRow1          RE_GLOBAL(0x005499A0, s32)
 #define g_CellRow           RE_GLOBAL(0x005493AC, s32)
 
-#define g_Map               RE_GLOBAL(0x00543120, GroundMap* P32)
-RE_VAR(0x00543124, u16* P32, g_CellLists);
+#define g_Map               RE_GLOBAL(0x00543120, GroundMap*)
+RE_VAR(0x00543124, u16*, g_CellLists);
 #define g_MapScaleX         RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ         RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX        RE_GLOBAL(0x00543134, f32)
@@ -58,8 +58,8 @@ RE_VAR(0x00543124, u16* P32, g_CellLists);
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_LevelFlags        RE_ARRAY(0x00543110, u32)              // [4]
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
-RE_VAR(0x0054490C, const u16* P32, g_VisibleRooms);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
+RE_VAR(0x0054490C, const u16*, g_VisibleRooms);
 #define g_ShadeScale        RE_GLOBAL(0x00521BBC, f32)
 #define g_ShadeBase         RE_ARRAY(0x00521BC0, u8)               // [3]
 

@@ -51,7 +51,7 @@ typedef struct ModelNode {
 // The nodes of a model in one table: 1-based indices of the next, parent and first child node.
 typedef struct ModelSkelNode {
     u32        links;       // next << 24 | parent << 8 | child
-    ModelNode* P32 node;
+    ModelNode* node;
 } ModelSkelNode;
 
 typedef struct ModelSkeleton {
@@ -64,7 +64,7 @@ typedef struct ModelSkeleton {
 typedef struct ModelLod {
     u16 numNodes;
     u16 numObjects;
-    HalObject* P32 objects[1];
+    HalObject* objects[1];
 } ModelLod;
 
 typedef struct ModelNodeName {
@@ -73,7 +73,7 @@ typedef struct ModelNodeName {
 } ModelNodeName;
 
 typedef struct ModelObjectName {
-    HalObject* P32 object;      // the list ends at NULL
+    HalObject* object;      // the list ends at NULL
     char name[8];
 } ModelObjectName;
 
@@ -88,7 +88,7 @@ typedef struct ModelLocator {
 typedef struct ModelLocatorIter {
     char name[6];
     u16  count;
-    ModelLocator* P32 next;
+    ModelLocator* next;
 } ModelLocatorIter;
 
 enum { MODELSHAPE_BOX = 0, MODELSHAPE_CYLINDER = 1 };
@@ -103,15 +103,15 @@ typedef struct ModelShape {
 
 typedef struct ModelDef {
     char   name[16];            // +00 not terminated when 16 long
-    ModelNode* P32 root;            // +10
-    ModelSkeleton* P32 skeleton;    // +14
-    ModelLod* P32 lods[5];          // +18
-    ModelNodeName* P32 nodeNames;   // +2c
-    ModelObjectName* P32 objectNames; // +30 objects that are not cached or streamed
-    ModelLocator* P32 locators;     // +34
+    ModelNode* root;            // +10
+    ModelSkeleton* skeleton;    // +14
+    ModelLod* lods[5];          // +18
+    ModelNodeName* nodeNames;   // +2c
+    ModelObjectName* objectNames; // +30 objects that are not cached or streamed
+    ModelLocator* locators;     // +34
     f32    radius;              // +38
     u32    unk_3c;
-    void* P32  unk_40;
+    void* unk_40;
     u16    flags;               // +44 MODELF_
     u16    unk_46;
     u16    unk_48;
@@ -122,7 +122,7 @@ typedef struct ModelDef {
     f32    drawScale;           // +50 radius for each unit of scale
     f32    sphereRadius2;       // +54
     HalVec3 sphereCentre;       // +58
-    ModelShape* P32 shapes;         // +64
+    ModelShape* shapes;         // +64
     union {
         u8 unk_68[0x18];
         struct {
@@ -131,18 +131,18 @@ typedef struct ModelDef {
         };
     };
 } ModelDef;                     // 0x80
-_Static_assert(sizeof(ModelDef) == 0x80, "ModelDef");
-_Static_assert(__builtin_offsetof(ModelDef, shapes) == 0x64, "ModelDef");
+RE_CHECK_LAYOUT32(sizeof(ModelDef) == 0x80, "ModelDef");
+RE_CHECK_LAYOUT32(__builtin_offsetof(ModelDef, shapes) == 0x64, "ModelDef");
 
 typedef struct ModelInstNode {
     HalNode     node;       // +00 prev is the parent
     HalNodeData draw;       // +10
 } ModelInstNode;            // 0x44
-_Static_assert(sizeof(ModelInstNode) == 0x44, "ModelInstNode");
+RE_CHECK_LAYOUT32(sizeof(ModelInstNode) == 0x44, "ModelInstNode");
 
 typedef struct ModelInst {
-    ModelDef* P32 def;          // +00
-    f32* P32   lodDist;         // +04 five squared distances
+    ModelDef* def;          // +00
+    f32* lodDist;         // +04 five squared distances
     u16    flags;           // +08 INSTF_
     u8     unk_0a;
     u8     alpha;           // +0b
@@ -157,13 +157,13 @@ typedef struct ModelSimpleInst {
     ModelInst inst;
     HalObject object;       // +54
 } ModelSimpleInst;          // 0xa4
-_Static_assert(sizeof(ModelSimpleInst) == 0xa4, "ModelSimpleInst");
+RE_CHECK_LAYOUT32(sizeof(ModelSimpleInst) == 0xa4, "ModelSimpleInst");
 
 typedef struct ModelDirEntry {
     u16   next;             // in the bucket or the free list, 0xffff = end
     u16   pad_02;
-    ModelDef* P32 def;
-    void* P32 block;            // the package, on its first model
+    ModelDef* def;
+    void* block;            // the package, on its first model
 } ModelDirEntry;
 
 // What a view shows: planes point inwards.
@@ -176,18 +176,18 @@ typedef struct ModelCamera {
 } ModelCamera;
 
 typedef struct ModelView {
-    HalView* P32 view;
-    ModelCamera* P32 camera;    // NULL ends the views
-    HalNode* P32 lists[80];
+    HalView* view;
+    ModelCamera* camera;    // NULL ends the views
+    HalNode* lists[80];
 } ModelView;                // 0x148
-_Static_assert(sizeof(ModelView) == 0x148, "ModelView");
+RE_CHECK_LAYOUT32(sizeof(ModelView) == 0x148, "ModelView");
 
 // Data of message 4 (draw).
 typedef struct ModelViewsMsg {
     ModelView views[2];
     f32 seconds;            // +290
 } ModelViewsMsg;
-RE_LAYOUT(ModelViewsMsg, 0x294);
+RE_LAYOUT32(ModelViewsMsg, 0x294);
 
 typedef struct ModelHit {
     u32     unk_00;
@@ -196,7 +196,7 @@ typedef struct ModelHit {
     f32     t;              // +1c along the ray, 1 = its end
     f32     dist;           // +20
     f32     volume;         // +24 of the shape hit
-    ModelNodeName* P32 part;    // +28
+    ModelNodeName* part;    // +28
 } ModelHit;
 
 // model.c
@@ -224,8 +224,8 @@ u8 __fastcall Model_DrawFrame(ModelView* views, ModelInst* inst, const ObjFrame*
                               s32 list);
 void __fastcall Model_Link(ModelView* views, ModelInst* inst, u32 viewMask, s32 list);
 void __fastcall Model_FreeSphere(ModelInst* inst);
-ModelInstNode* __fastcall Model_GetNode(ModelInst* inst, const char* name, ModelNode* P32* defNode);
-ModelObjectName* __fastcall Model_GetObject(ModelInst* inst, const char* name, HalObject* P32* object);
+ModelInstNode* __fastcall Model_GetNode(ModelInst* inst, const char* name, ModelNode** defNode);
+ModelObjectName* __fastcall Model_GetObject(ModelInst* inst, const char* name, HalObject** object);
 HalObject* __fastcall Model_FindInstObject(HalNode* node, const HalObject* source);
 void __fastcall Model_GetNodeMatrix(HalMatrix* out, const ModelInstNode* node);
 void __fastcall Model_GetNodePivot(HalVec3* out, const ModelInstNode* node, const ModelNode* defNode);

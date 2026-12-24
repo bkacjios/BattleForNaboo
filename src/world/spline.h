@@ -17,7 +17,7 @@ void __cdecl Spline_CloseFile(void);
 // A spline as its users hold it: knots along the length, and its records in the file.
 typedef struct SplineSet {
     s32 numPoints;              /* +0x00 */
-    const f32* P32 knots;           /* +0x04 */
+    const f32* knots;           /* +0x04 */
     u32 offset;                 /* +0x08 of the first record */
 } SplineSet;
 

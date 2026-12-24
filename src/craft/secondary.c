@@ -9,8 +9,8 @@
 #define g_QupaColors    RE_ARRAY(0x00559BC4, u8)            // 8 ramps of 64 RGBA colours
 #define g_QupaRampA     RE_ARRAY(0x0055A3C4, u16)           // [64][2]
 #define g_QupaRampB     RE_ARRAY(0x0055A4C4, u16)           // [64][2]
-#define g_TextureNames  RE_ARRAY(0x00532BF0, const char* P32)   // [10]
-#define g_GameConfig    RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_TextureNames  RE_ARRAY(0x00532BF0, const char*)   // [10]
+#define g_GameConfig    RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_ConfigFlags   RE_GLOBAL(0x0054C694, u8)
 #define g_Unk_543074    RE_GLOBAL(0x00543074, u32)
 

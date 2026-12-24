@@ -8,8 +8,8 @@ typedef enum CreditsState {
 } CreditsState;
 
 typedef struct Credits {
-    char* P32 next;                     /* +0x00 in the script */
-    char* P32 script;                   /* +0x04 */
+    char* next;                     /* +0x00 in the script */
+    char* script;                   /* +0x04 */
     f32   hold;                     /* +0x08 seconds the page stays */
     f32   alpha;                    /* +0x0c 0..1 */
     u32   used;                     /* +0x10 bit per text */
@@ -17,7 +17,7 @@ typedef struct Credits {
     u8    mode;                     /* +0x15 1 = the next page scrolls */
     u8    last;                     /* +0x16 the credits end with this page */
     u8    unk_17;
-    char* P32 lines[16];                /* +0x18 of a scrolling page: left column, right column, centred lines */
+    char* lines[16];                /* +0x18 of a scrolling page: left column, right column, centred lines */
     f32   scroll;                   /* +0x58 */
     f32   speed;                    /* +0x5c per second */
 } Credits;                          /* 0x60 */

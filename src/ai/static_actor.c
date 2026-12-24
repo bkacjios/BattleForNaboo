@@ -11,9 +11,9 @@
 #include "musyx/lib.h"
 #include "sound/sound.h"
 
-RE_VAR_DEF(0x005493A8, 4, StaticPool* P32, g_StaticPool);
-RE_VAR_DEF(0x005493A4, 4, StaticBuckets* P32, g_StaticBuckets);
-RE_VAR_DEF(0x00549970, 4, StaticShapeCache* P32, g_StaticShapes);
+RE_VAR_DEF(0x005493A8, 4, StaticPool*, g_StaticPool);
+RE_VAR_DEF(0x005493A4, 4, StaticBuckets*, g_StaticBuckets);
+RE_VAR_DEF(0x00549970, 4, StaticShapeCache*, g_StaticShapes);
 
 // The looping sound of a piece of scenery.
 typedef struct ScenerySound {
@@ -420,9 +420,9 @@ void __fastcall StaticActors_Sort(u32 which, const HalVec3* eye)
     b->slot[which] = spare;
     b->slot[3] = from;
     b->list[from][0] = 0;
-    u16* P32 head[3];
+    u16* head[3];
     u16 n[3];
-    u16* P32 out[3];
+    u16* out[3];
     for (s32 i = 0; i < 3; i++) {
         head[i] = b->list[b->slot[i]];
         n[i] = head[i][0];
@@ -537,7 +537,7 @@ u32 __fastcall StaticActor_Next(u32* next)
 RE_HOOK(0x0045A4F0, StaticActor_Next);
 
 // The boxes of the actor's model in the world, from the cache.
-u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox* P32* out)
+u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox** out)
 {
     StaticActor* s = &g_StaticTable[index];
     StaticShapeCache* cache = g_StaticShapes;

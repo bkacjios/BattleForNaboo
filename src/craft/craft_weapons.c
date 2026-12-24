@@ -41,7 +41,7 @@ typedef struct ShotModifyMsg {
     u8 unk_02[0x1a];
     f32 radius;                 // +0x1c
 } ShotModifyMsg;
-RE_LAYOUT(ShotModifyMsg, 0x20);
+RE_LAYOUT32(ShotModifyMsg, 0x20);
 
 static inline const f32* Craft_ShotTable(u32 type)
 {

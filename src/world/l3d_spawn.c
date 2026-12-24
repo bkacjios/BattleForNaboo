@@ -9,9 +9,9 @@
 
 #include <string.h>
 
-RE_VAR_DEF(0x0054C528, 4, SpawnNode* P32, g_SpawnNodes);
+RE_VAR_DEF(0x0054C528, 4, SpawnNode*, g_SpawnNodes);
 
-RE_VAR_DEF(0x0054C504, 4, SpawnGrid* P32, g_SpawnGrid);
+RE_VAR_DEF(0x0054C504, 4, SpawnGrid*, g_SpawnGrid);
 
 RE_FUNC(0x0044C840, const HalVec3*, __fastcall, World_Unk_44C840, (u32 player));
 
@@ -353,8 +353,8 @@ RE_HOOK(0x00483B80, Actor_Requeue);
 
 // The memory of a scenery object: a model standing still.
 typedef struct SceneryVars {
-    ModelInst* P32 inst;            // +0x00
-    LevelActor* P32 actor;          // +0x04
+    ModelInst* inst;            // +0x00
+    LevelActor* actor;          // +0x04
     HalVec3 pos;                // +0x08
 } SceneryVars;
 

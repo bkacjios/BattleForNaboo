@@ -37,9 +37,9 @@ typedef struct Secondary {
     u8 emitterOn;           // +2f4
     u8 unk_2f5[3];
 } Secondary;                // 0x2f8
-_Static_assert(sizeof(Secondary) == 0x2f8, "Secondary");
-_Static_assert(__builtin_offsetof(Secondary, emitter) == 0x2ac, "Secondary");
-_Static_assert(__builtin_offsetof(Secondary, aim) == 0x298, "Secondary");
+RE_CHECK_LAYOUT32(sizeof(Secondary) == 0x2f8, "Secondary");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Secondary, emitter) == 0x2ac, "Secondary");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Secondary, aim) == 0x298, "Secondary");
 
 // secondary_fire.c
 u32 __fastcall Secondary_FindTarget(const ObjBody* body, u32 current, HalVec3* out, Secondary* s, u8* listOut, f32 dt);

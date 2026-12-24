@@ -5,8 +5,8 @@
 
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
-RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
-RE_VAR(0x00559B88, u32* P32, g_ParticlePal);
+RE_VAR(0x00559B84, u16*, g_ParticleTex);
+RE_VAR(0x00559B88, u32*, g_ParticlePal);
 
 void __fastcall AiLoopSlots_Reset(AiLoopSlots* s)
 {

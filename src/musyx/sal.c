@@ -14,19 +14,19 @@
 #define g_salRate           RE_GLOBAL(0x0061EE20, u32)
 #define g_salNumVoices      RE_GLOBAL(0x0061EE24, u32)
 #define g_salChunk          RE_GLOBAL(0x0061EE28, u32)
-RE_VAR(0x0061EE2C, u8* P32, g_salBusLeft);
-RE_VAR(0x0061EE30, u8* P32, g_salBusRight);
-RE_VAR(0x0061EE34, u8* P32[2], g_salBusSurround);     // [2], double buffered
-RE_VAR_DEF(0x0061EE34, 0x8, u8* P32[2], g_salBusSurround);
-RE_VAR(0x0061EE3C, u8* P32[512], g_salBusAux);     // [512] ring
-RE_VAR_DEF(0x0061EE3C, 0x800, u8* P32[512], g_salBusAux);
-RE_VAR(0x0061F63C, u8* P32, g_salBusMem);
-RE_VAR_DEF(0x0061F63C, 4, u8* P32, g_salBusMem);
-RE_VAR(0x0061F640, u8* P32, g_salReverbMem);
-RE_VAR_DEF(0x0061F640, 4, u8* P32, g_salReverbMem);
+RE_VAR(0x0061EE2C, u8*, g_salBusLeft);
+RE_VAR(0x0061EE30, u8*, g_salBusRight);
+RE_VAR(0x0061EE34, u8* [2], g_salBusSurround);     // [2], double buffered
+RE_VAR_DEF(0x0061EE34, 0x8, u8* [2], g_salBusSurround);
+RE_VAR(0x0061EE3C, u8* [512], g_salBusAux);     // [512] ring
+RE_VAR_DEF(0x0061EE3C, 0x800, u8* [512], g_salBusAux);
+RE_VAR(0x0061F63C, u8*, g_salBusMem);
+RE_VAR_DEF(0x0061F63C, 4, u8*, g_salBusMem);
+RE_VAR(0x0061F640, u8*, g_salReverbMem);
+RE_VAR_DEF(0x0061F640, 4, u8*, g_salReverbMem);
 #define g_salReverbHistory  RE_GLOBAL(0x0061F644, u64)
-RE_VAR(0x0061F64C, const SAL_REVERB* P32, g_salReverb);
-RE_VAR_DEF(0x0061F64C, 4, const SAL_REVERB* P32, g_salReverb);
+RE_VAR(0x0061F64C, const SAL_REVERB*, g_salReverb);
+RE_VAR_DEF(0x0061F64C, 4, const SAL_REVERB*, g_salReverb);
 #define g_salSurroundToggle RE_GLOBAL(0x0061F650, u8)
 #define g_salAuxIdx         RE_GLOBAL(0x0061F652, u16)
 #define g_salAuxCount       RE_GLOBAL(0x0061F654, u16)

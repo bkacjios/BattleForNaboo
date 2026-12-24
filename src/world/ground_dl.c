@@ -10,7 +10,7 @@
 #define g_PassTextures    RE_ARRAY(0x0054A0FC, u16)
 #define g_GroundUnk_54a180 RE_GLOBAL(0x0054A180, u16)
 #define g_GroundUnk_54a184 RE_GLOBAL(0x0054A184, u32)
-#define g_Map             RE_GLOBAL(0x00543120, const GroundMap* P32)
+#define g_Map             RE_GLOBAL(0x00543120, const GroundMap*)
 
 
 static inline void Ground_ClearCommand(u8* p)
@@ -24,7 +24,7 @@ static inline void Ground_ClearCommand(u8* p)
     RE_AT(p + 0x10, u32) = 0;
 }
 
-void __fastcall Ground_BeginDraw(GroundNode* draw, u8* P32* dl, HalDLChain* chain, u32 pass)
+void __fastcall Ground_BeginDraw(GroundNode* draw, u8** dl, HalDLChain* chain, u32 pass)
 {
     u8* p = hal_DLAllocBlock()->data;
     *dl = p;
@@ -91,7 +91,7 @@ void __fastcall Ground_BeginDraw(GroundNode* draw, u8* P32* dl, HalDLChain* chai
 RE_HOOK(0x0047C7D0, Ground_BeginDraw);
 
 // Ends the lists and puts the node at the front of the view's second list.
-void __fastcall Ground_EndDraw(DrawView* view, HalNode* node, u8* P32* dl, HalDLChain* chain)
+void __fastcall Ground_EndDraw(DrawView* view, HalNode* node, u8** dl, HalDLChain* chain)
 {
     **dl = 0;
     if (g_SecondPass) {

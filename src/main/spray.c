@@ -13,11 +13,11 @@ typedef struct SprayObj {
     FxLink link;                    // +08
     u8 prim[0x80];                  // +9c
 } SprayObj;                         // 0x11c
-_Static_assert(sizeof(SprayObj) == 0x11c, "SprayObj");
+RE_CHECK_LAYOUT32(sizeof(SprayObj) == 0x11c, "SprayObj");
 
 typedef s16 SprayPoint[4];
-RE_VAR(0x0055D280, SprayPoint* P32, g_SprayPoints);
-RE_VAR_DEF(0x0055D280, 4, SprayPoint* P32, g_SprayPoints);
+RE_VAR(0x0055D280, SprayPoint*, g_SprayPoints);
+RE_VAR_DEF(0x0055D280, 4, SprayPoint*, g_SprayPoints);
 
 void __fastcall Spray_RandomPoints(s16 (*points)[4], s32 count, f32 low, f32 high)
 {

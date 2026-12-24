@@ -33,21 +33,21 @@ typedef struct SearchlightDef {
     u32 random2;                    // +84
     u32 range;                      // +88 of its light
 } SearchlightDef;
-_Static_assert(__builtin_offsetof(SearchlightDef, low1) == 0x68, "SearchlightDef");
+RE_CHECK_LAYOUT32(__builtin_offsetof(SearchlightDef, low1) == 0x68, "SearchlightDef");
 
 typedef struct SearchlightMem {
-    ModelInst* P32 inst;
-    SearchlightDef* P32 def;            // +04
+    ModelInst* inst;
+    SearchlightDef* def;            // +04
     f32 radius;                     // +08
     f32 scale;                      // +0c
     ObjFrame frame;                 // +10
     HalVec3 velocity;               // +34
-    const ModelNode* P32 nodeDef1;      // +40 "rot0"
-    ModelInstNode* P32 node1;           // +44
+    const ModelNode* nodeDef1;      // +40 "rot0"
+    ModelInstNode* node1;           // +44
     u8 up1;                         // +48
     u8 unk_49[3];
-    const ModelNode* P32 nodeDef2;      // +4c "rot1"
-    ModelInstNode* P32 node2;           // +50
+    const ModelNode* nodeDef2;      // +4c "rot1"
+    ModelInstNode* node2;           // +50
     u8 up2;                         // +54
     u8 unk_55[3];
     f32 time1, time2;               // +58
@@ -58,7 +58,7 @@ typedef struct SearchlightMem {
     u8 emitter[0x48];               // +70 SND_EMITTER
     u8 sounding;                    // +b8
 } SearchlightMem;
-_Static_assert(__builtin_offsetof(SearchlightMem, sounding) == 0xb8, "SearchlightMem");
+RE_CHECK_LAYOUT32(__builtin_offsetof(SearchlightMem, sounding) == 0xb8, "SearchlightMem");
 
 static LevelActor* ActorOf(SearchlightDef* def)
 {
@@ -256,7 +256,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
         if (def->random2)
             m->time1 = (f32)((long double)Random_Float() * m->def->period2);
         m->up2 = 1;
-        ModelNode* P32 nodeDef;
+        ModelNode* nodeDef;
         m->node1 = Model_GetNode(obj->inst, (const char*)RE_ADDR(0x00533258), &nodeDef);    // "rot0"
         m->nodeDef1 = nodeDef;
         ResetNode(m->node1, nodeDef);

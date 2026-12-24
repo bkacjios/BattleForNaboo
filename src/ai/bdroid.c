@@ -30,7 +30,7 @@
 #define g_BdroidSpans           RE_ARRAY(0x00549BC8, AnimSpan)    // [18]
 #define g_BdroidCache           RE_ADDR(0x00549CE8)               // BdroidPose[8]
 #define g_BdroidFrame           RE_GLOBAL(0x00549D28, u32)
-#define g_PlayerCraft           RE_ARRAY(0x0054C700, CraftVars* P32)
+#define g_PlayerCraft           RE_ARRAY(0x0054C700, CraftVars*)
 
 u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags);
 
@@ -45,7 +45,7 @@ enum {
 // A pose of the walk another droid was given this frame.
 typedef struct BdroidPose {
     f32 rate;
-    ModelInst* P32 inst;
+    ModelInst* inst;
 } BdroidPose;
 
 static inline long double Bdroid_Sqrt(long double a)

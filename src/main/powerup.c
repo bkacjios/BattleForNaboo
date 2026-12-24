@@ -11,7 +11,7 @@
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define k_HalfPi            RE_GLOBAL(0x0051B610, double)
 #define k_Pi                RE_GLOBAL(0x0051A968, double)
 #define k_TwoPi             RE_GLOBAL(0x0051A958, double)
@@ -28,12 +28,12 @@ typedef struct PowerUpDef {
 } PowerUpDef;
 
 typedef struct PowerUpMem {
-    ModelInst* P32 inst;
-    PowerUpDef* P32 def;                // +04
+    ModelInst* inst;
+    PowerUpDef* def;                // +04
     ObjFrame frame;                 // +08
     HalVec3 velocity;               // +2c
-    ModelInstNode* P32 node;            // +38 "PwrUp", turns and pulses
-    ModelNode* P32 nodeDef;             // +3c
+    ModelInstNode* node;            // +38 "PwrUp", turns and pulses
+    ModelNode* nodeDef;             // +3c
     f32 radius;                     // +40
     f32 scale;                      // +44
     f32 bobSize;                    // +48

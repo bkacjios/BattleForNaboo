@@ -17,10 +17,10 @@ typedef struct MedalInfo {
     u8  lives;                  // +0x0c
     u8  unk_0d[3];
 } MedalInfo;
-_Static_assert(sizeof(MedalInfo) == 16, "MedalInfo");
+RE_CHECK_LAYOUT32(sizeof(MedalInfo) == 16, "MedalInfo");
 
-RE_VAR(0x005570A0, const MedalInfo* P32, g_MedalInfo);
-RE_VAR_DEF(0x005570A0, 4, const MedalInfo* P32, g_MedalInfo);
+RE_VAR(0x005570A0, const MedalInfo*, g_MedalInfo);
+RE_VAR_DEF(0x005570A0, 4, const MedalInfo*, g_MedalInfo);
 #define g_MedalNeeds        RE_GLOBAL(0x005570A8, MedalNeeds)
 
 enum { MEDAL_KINDS = 4, MEDAL_LEVELS = 20, RANK_TOP = 12 };

@@ -59,7 +59,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 #define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
 #define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
-#define g_Map            RE_GLOBAL(0x00543120, GroundMap* P32)
+#define g_Map            RE_GLOBAL(0x00543120, GroundMap*)
 #define g_MapScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX     RE_GLOBAL(0x00543134, f32)
@@ -513,8 +513,8 @@ RE_HOOK(0x0048E960, Players_Steer);
 // Turns the banking parts (the wings) of a craft to `angle`.
 static void Craft_BankParts(CraftObj* v, u32 type, f32 angle)
 {
-    CraftPart* P32* part = v->partDefs;
-    CraftNodeRef* P32* node = v->parts;
+    CraftPart** part = v->partDefs;
+    CraftNodeRef** node = v->parts;
     CraftPart_Rotate(part[0], node[0], angle, 0);
     if (type == 2) {
         CraftPart_Rotate(part[1], node[1], angle, 0);
@@ -650,7 +650,7 @@ void __thiscall Players_Animate(Players* p, u32 n, f32 dt)
 
     u32 type = c->type;
     if (type == 2 || type == 8 || type == 5 || type == 3 || type == 9) {
-        CraftNodeRef* P32* node = v->parts;
+        CraftNodeRef** node = v->parts;
         for (s32 i = 0; i < 4; i++) {
             if (node[i])
                 CraftPart_Reset(node[i], v->partDefs[i]);

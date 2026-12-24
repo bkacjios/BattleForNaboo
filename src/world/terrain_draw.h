@@ -16,10 +16,10 @@ typedef struct PieceVertex {
     u16 unk_06;
 } PieceVertex;
 
-RE_VAR(0x00549ED4, u8* P32, g_GroundDL);
+RE_VAR(0x00549ED4, u8*, g_GroundDL);
 #define g_WaterChain    RE_GLOBAL(0x00549E70, HalDLChain)       // the water has a list of its own
-#define g_WaterDL       RE_GLOBAL(0x00549E78, u8* P32)              // its end
-RE_VAR(0x0054A164, PieceVertex* P32, g_PieceVertices);   // [27] of each piece
+#define g_WaterDL       RE_GLOBAL(0x00549E78, u8*)              // its end
+RE_VAR(0x0054A164, PieceVertex*, g_PieceVertices);   // [27] of each piece
 #define g_PieceMaterial RE_GLOBAL(0x0054A144, u16)
 #define g_LastMaterial  RE_GLOBAL(0x0054A180, u16)              // 0 = no texture
 #define g_NumPieces     RE_GLOBAL(0x0054A184, u32)
@@ -48,18 +48,18 @@ RE_VAR(0x0054A164, PieceVertex* P32, g_PieceVertices);   // [27] of each piece
 #define g_DrawFarMax    RE_GLOBAL(0x0054A170, u16)
 #define g_DrawFogRgb    RE_ARRAY(0x0054A174, u8)                // [4]
 #define g_DrawFarRgb    RE_ARRAY(0x0054A178, u8)                // [4]
-RE_VAR(0x0054A17C, s8* P32, g_DrawWaves);
+RE_VAR(0x0054A17C, s8*, g_DrawWaves);
 
-void __fastcall Draw_SetGround(u8* P32* dl, const u16* cornerOrder, s32 eyeX, s32 eyeZ, u32 fadeStart, s32 fadeStartHi,
+void __fastcall Draw_SetGround(u8** dl, const u16* cornerOrder, s32 eyeX, s32 eyeZ, u32 fadeStart, s32 fadeStartHi,
                                u32 fadeSlope, s32 fadeSlopeHi, u32 fogStart, s32 fogStartHi, u32 fogSlope,
                                s32 fogSlopeHi, u32 farStart, s32 farStartHi, u32 farSlope, s32 farSlopeHi, u8 fogR,
                                u8 fogG, u8 fogB, u8 farR, u8 farG, u8 farB, s32 fogMax, s32 farMax, u32 sink,
                                s32 sinkHi);
-void __fastcall Draw_SetDetail(u8* P32* dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi, u32 slope,
+void __fastcall Draw_SetDetail(u8** dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi, u32 slope,
                                s32 slopeHi);
-void __fastcall Draw_SetWaterDetail(u8* P32* dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi,
+void __fastcall Draw_SetWaterDetail(u8** dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi,
                                     u32 slope, s32 slopeHi);
-void __fastcall Draw_SetWater(u8* P32* dl, u8 phaseX, u8 phaseZ, s32 level, const u16* cornerOrder, s32 eyeX, s32 eyeZ,
+void __fastcall Draw_SetWater(u8** dl, u8 phaseX, u8 phaseZ, s32 level, const u16* cornerOrder, s32 eyeX, s32 eyeZ,
                               s8* waves, u32 fadeStart, s32 fadeStartHi, u32 fadeSlope, s32 fadeSlopeHi, u32 fogStart,
                               s32 fogStartHi, u32 fogSlope, s32 fogSlopeHi, u32 farStart, s32 farStartHi, u32 farSlope,
                               s32 farSlopeHi, u8 fogR, u8 fogG, u8 fogB, u8 farR, u8 farG, u8 farB, s32 fogMax,
@@ -83,10 +83,10 @@ void __fastcall Terrain_DrawColumns(u8 right, s32 lod, s32 x, s32 firstZ, s32 la
 
 // Draw 8 x 2 squares; the masks say which, highest bit first, from `start` on in direction stepX. `shaped` are the
 // squares near enough for a texture, `buffer` 3 or more means the walk goes towards the camera.
-void __fastcall Ground_DrawPiece(u8* P32* dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
+void __fastcall Ground_DrawPiece(u8** dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
                                  s32 firstB, s32 countB, u8 shapedA, u8 squaresA, u8 shapedB, u8 squaresB, s32 first,
                                  const u32* vertices, s32 last, const u32* unlit);
-void __fastcall Water_DrawPiece(u8* P32* dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
+void __fastcall Water_DrawPiece(u8** dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
                                 s32 firstB, s32 countB, u8 shapedA, u8 squaresA, u8 shapedB, u8 squaresB, s32 first,
                                 const u32* vertices, s32 last, const u32* colours);
 

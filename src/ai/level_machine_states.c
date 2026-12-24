@@ -31,7 +31,7 @@ RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
 
 // What the glowing streaks of a convoy wheel are made from (0x4DA3A0).
 typedef struct MachineSparks {
-    const HalVec3* P32 pos;         // +00
+    const HalVec3* pos;         // +00
     u32 owner;                  // +04
     u32 color;                  // +08
     f32 unk_0c, unk_10, unk_14, unk_18, unk_1c;

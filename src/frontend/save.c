@@ -8,9 +8,9 @@
 #include "main/speech.h"
 #include "musyx/lib.h"
 
-_Static_assert(sizeof(SaveSlot) == 0x1C, "SaveSlot");
-_Static_assert(sizeof(Ranking) == 0xC, "Ranking");
-_Static_assert(sizeof(SaveData) == SAVE_SIZE, "SaveData");
+RE_CHECK_LAYOUT32(sizeof(SaveSlot) == 0x1C, "SaveSlot");
+RE_CHECK_LAYOUT32(sizeof(Ranking) == 0xC, "Ranking");
+RE_CHECK_LAYOUT32(sizeof(SaveData) == SAVE_SIZE, "SaveData");
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
@@ -20,8 +20,8 @@ RE_FUNC(0x004273F0, u32, __cdecl, gsys_GetPhysicalMemory, (void));
 RE_FUNC(0x00427440, u8, __cdecl, gsys_GetMemoryModel, (void));
 RE_FUNC(0x004B92B0, void, __fastcall, Keys_SetDefaults, (void* player));
 
-RE_VAR(0x00557090, SaveData* P32, g_Save);
-RE_VAR_DEF(0x00557090, 4, SaveData* P32, g_Save);
+RE_VAR(0x00557090, SaveData*, g_Save);
+RE_VAR_DEF(0x00557090, 4, SaveData*, g_Save);
 #define g_SaveThread        RE_GLOBAL(0x00557094, u32)          // 0: saves are written right away
 #define g_SaveReset         RE_GLOBAL(0x0055708C, u8)           // the callback asks for an empty saved game
 #define g_SaveFailed        RE_GLOBAL(0x00543081, u8)           // a write failed, or there is no save
@@ -42,7 +42,7 @@ RE_VAR_DEF(0x00557090, 4, SaveData* P32, g_Save);
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
 #define g_SaveSlot          RE_GLOBAL(0x005430A6, u8)
 #define g_PlayerNumber      RE_GLOBAL(0x005430A7, u8)
-#define g_RankingNames      RE_ARRAY(0x005319D8, const char* P32)   // [10] of the ranking before anyone has played
+#define g_RankingNames      RE_ARRAY(0x005319D8, const char*)   // [10] of the ranking before anyone has played
 #define g_CheatCrcs         RE_ARRAY(0x00531A3C, u32)           // [27]
 
 enum { LEVELS = 20, CHEATS = 27, CHEAT_RESERVED = 10, ITEM_GLOBAL = 0x42 };

@@ -28,13 +28,13 @@ typedef struct AiBdroidActor {
     u32 kneeling;               // +b8 a kneeling one
     AiWeaponDef weapon;         // +bc
 } AiBdroidActor;
-RE_LAYOUT(AiBdroidActor, 0xe4);
+RE_LAYOUT32(AiBdroidActor, 0xe4);
 
 // The object's variables (obj->mem).
 typedef struct AiBdroid {
-    ModelInst* P32 inst;            // +00
-    AiBdroidActor* P32 actor;       // +04
-    AiRec* P32 ai;                  // +08
+    ModelInst* inst;            // +00
+    AiBdroidActor* actor;       // +04
+    AiRec* ai;                  // +08
     AnimState anim;             // +0c
     SND_EMITTER em;             // +3c steps
     u8 emitterOn;               // +84
@@ -71,19 +71,19 @@ typedef struct AiBdroid {
     f32 spread;                 // +bc of the shots
     u8 colour[3];               // +c0
     u8 unk_c3;
-    struct GroundShadow* P32 shadow; // +c4
+    struct GroundShadow* shadow; // +c4
     u16 unk_c8;
     u16 unk_ca;
 } AiBdroid;                     // 0xcc
-_Static_assert(__builtin_offsetof(AiBdroid, em) == 0x3c, "AiBdroid");
-_Static_assert(__builtin_offsetof(AiBdroid, turn) == 0xa8, "AiBdroid");
-_Static_assert(sizeof(AiBdroid) == 0xcc, "AiBdroid");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiBdroid, em) == 0x3c, "AiBdroid");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiBdroid, turn) == 0xa8, "AiBdroid");
+RE_CHECK_LAYOUT32(sizeof(AiBdroid) == 0xcc, "AiBdroid");
 
 // Message 0x1000: a droid near by was hit.
 typedef struct BdroidAlarm {
     u32 source;                 // +00 object id of who did it
     u32 sender;                 // +04
-    const ObjBody* P32 body;        // +08 of the sender
+    const ObjBody* body;        // +08 of the sender
     s32 index;                  // +0c
     u8 struck;                  // +10 by a shot: duck when it is near and ahead
     u8 unk_11[3];

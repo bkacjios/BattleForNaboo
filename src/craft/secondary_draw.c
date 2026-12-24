@@ -16,7 +16,7 @@
 #endif
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
 #define g_MarkerCorners   RE_ARRAY(0x00532BB8, u8)            // [5][2] centre of each lock marker picture
 #define g_MarkerOffsets   RE_ARRAY(0x00532BC8, f32)           // [5][2] its place around the target
@@ -75,7 +75,7 @@ static void SightPoints(const ObjBody* body, f32 scale, HalVec3* near, HalVec3* 
 }
 
 // Not in secondary.h: gameloop.c calls it by address.
-void __fastcall Craft_DrawHud(u32 unit, HalView* P32* viewRef, const ObjBody* body)
+void __fastcall Craft_DrawHud(u32 unit, HalView** viewRef, const ObjBody* body)
 {
     u32 options = g_GameConfig->unk_120;
     if ((options & 0x800000) == 0x800000 || (options & 0x2000000) == 0x2000000 || (g_LoopFlags & 0x200))

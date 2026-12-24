@@ -14,7 +14,7 @@ linker can put it anywhere:
 
 It also defines re_fn_0xADDR for each used entry of the EXE's jump table (0x401005 and up) as a jump to our function.
 With "elf" the object is for the native Linux build: plain symbol names. "elf64" is the same for RE_64: each
-pointer is the low half of the address. The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
+pointer is the distance from re_image, in 32 bits (RE_IMAGE_PTR). The bytes are in OUT.bin next to OUT.S; both hold copyrighted game data: do not publish them.
 Requires: python3 -m pip install pefile.
 """
 import glob
@@ -36,7 +36,7 @@ IMPORTS = {
 
 def main():
     elf = sys.argv[4:] in (["elf"], ["elf64"])
-    half = "-0x100000000" if sys.argv[4:] == ["elf64"] else ""   # fits 32 bits then: all addresses are in that window
+    base = "-re_image" if sys.argv[4:] == ["elf64"] else ""
     if len(sys.argv) != (5 if elf else 4):
         sys.exit(__doc__)
     original, src, out = sys.argv[1:4]
@@ -83,15 +83,15 @@ def main():
                 sys.exit("relocation at %#x outside the data" % at)
             to = word(at)
             if START <= to <= END:
-                words[at] = "re_image+%#x%s" % (to - START, half)
+                words[at] = "re_image+%#x%s" % (to - START, base)
                 for start, end, name in moved:
                     if start <= to < end:       # a table of the original's leads to a C variable
                         if to != start:
                             sys.exit("pointer at %#x to %#x, inside the variable %s (RE_VAR_DEF)" % (at, to, name))
-                        words[at] = ("" if elf else "_") + name + half
+                        words[at] = ("" if elf else "_") + name + base
                 count["data"] += 1
             elif to in functions or target(to) in functions:
-                words[at] = "re_fn_0x%08X%s" % (to, half)
+                words[at] = "re_fn_0x%08X%s" % (to, base)
                 used.add(to)
                 count["function"] += 1
             elif BASE + 0x1000 <= to < START:
@@ -125,7 +125,7 @@ def main():
     lines.append('.incbin "%s", %d, %d' % (binary, pos - START, raw_end - pos))
     pos = raw_end
     for at in sorted(slots):
-        lines += [".skip %d" % (at - pos), ".long " + slots[at] + half]
+        lines += [".skip %d" % (at - pos), ".long " + ("0" if base else slots[at])]
         pos = at + 4
     lines += [".skip %d" % (END - pos)]
     if elf:                                     # where moved variables were: nothing may write there (src/linux/testkeys.c)

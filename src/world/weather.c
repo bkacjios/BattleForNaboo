@@ -54,7 +54,7 @@ void __fastcall Sky_BuildDome(Sky* sky)
     const HalMesh* mesh = object->prims;
     const s16* verts = object->verts;
     u16 counts[16];             // the dome's faces by sector, then those with a rim vertex
-    u16* P32 lists[16];
+    u16* lists[16];
     __builtin_memset(counts, 0, sizeof counts);
     for (s32 i = 0; i < 16; i++)
         lists[i] = gsys_malloc(mesh->numPolys << 1, 0);
@@ -508,7 +508,7 @@ static void Sky_Draw(Sky* sky, ModelView* views)
         f.up.z = 0.0f;
         Frame_Orthonormalize(&f);
         Frame_ToMatrix(&data->local, &f, sky->planetScale[i]);
-        HalNode* P32* list = &views->lists[sky->space ? 1 : 0];
+        HalNode** list = &views->lists[sky->space ? 1 : 0];
         node->next = *list;
         *list = node;
     }
@@ -529,7 +529,7 @@ static void Sky_Draw(Sky* sky, ModelView* views)
         c = &views->camera->pos;
         hal_MtxAddTranslation(m, c->x, c->y, c->z);
         w->map.frameTime = dt;
-        HalNode* P32* link = &views->lists[3];
+        HalNode** link = &views->lists[3];
         while (*link)
             link = &(*link)->next;
         *link = &w->node;

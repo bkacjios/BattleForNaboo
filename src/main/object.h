@@ -38,10 +38,10 @@ typedef struct ObjBody {
 } ObjBody;
 
 typedef struct GameObj {
-    void* P32 handler;       // ObjHandlerFn
-    void* P32 mem;           // the handler's variables
-    ObjFrame* P32 frame;     // often an ObjBody
-    void* P32 inst;          // model instance
+    void* handler;       // ObjHandlerFn
+    void* mem;           // the handler's variables
+    ObjFrame* frame;     // often an ObjBody
+    void* inst;          // model instance
     u32 unk_10;
     ObjId id;            // +14
     u16 flags;           // OBJF_
@@ -58,15 +58,15 @@ typedef struct ObjNode {
     u16 next;
     u16 generation;
     u16 unk_06;
-    GameObj* P32 obj;
+    GameObj* obj;
 } ObjNode;
 
 typedef struct ObjMemPage {
     s8 freeCount;        // free blocks - 1
     s8 freeSlots[0x40];
     u8 unk_41[3];
-    struct ObjMemPage* P32 prev;
-    struct ObjMemPage* P32 next;
+    struct ObjMemPage* prev;
+    struct ObjMemPage* next;
     u8 data[0x2000];     // +4c
 } ObjMemPage;
 

@@ -12,21 +12,21 @@
 
 enum { BITS = 50, EMITTERS = 4, NONE = 0xFF };
 
-#define g_Debris            RE_GLOBAL(0x005580EC, struct Debris* P32)
+#define g_Debris            RE_GLOBAL(0x005580EC, struct Debris*)
 #define g_BitTexture        RE_GLOBAL(0x005580F0, u16)
 #define g_BitsFreed         RE_GLOBAL(0x005580F4, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_LoopMode          RE_GLOBAL(0x00543858, u32)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 #define g_GameConfig g_PlayerCraft[0]          // the player's craft variables
 #define g_TileKinds         RE_ARRAY(0x00532258, u8)            // [64] 0: no texture, 1: flag 2
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 
 typedef struct DebrisBit {
-    struct DebrisBit* P32 next;         // of the draw chain
+    struct DebrisBit* next;         // of the draw chain
     s16 pos[3];                     // +04 from its puff, in sixteenths
     u8 unk_0a[2];
     u16 size;                       // +0c
@@ -39,7 +39,7 @@ typedef struct DebrisBit {
     u8 unk_24[4];
     u8 colour[4];                   // +28
 } DebrisBit;                        // 0x2c
-_Static_assert(sizeof(DebrisBit) == 0x2c, "DebrisBit");
+RE_CHECK_LAYOUT32(sizeof(DebrisBit) == 0x2c, "DebrisBit");
 
 typedef struct DebrisPuff {
     HalNode node;                   // the draw list entry
@@ -49,7 +49,7 @@ typedef struct DebrisPuff {
     u8 head;                        // +a0 first bit, 0xff: none
     u8 unk_a1[3];
 } DebrisPuff;                       // 0xa4
-_Static_assert(sizeof(DebrisPuff) == 0xa4, "DebrisPuff");
+RE_CHECK_LAYOUT32(sizeof(DebrisPuff) == 0xa4, "DebrisPuff");
 
 typedef struct Debris {
     DebrisBit bits[BITS];
@@ -70,7 +70,7 @@ typedef struct Debris {
     f32 sheetScale;                 // +18c0
     f32 sheetHeight;                // +18c4
 } Debris;                           // 0x18c8
-_Static_assert(sizeof(Debris) == 0x18c8, "Debris");
+RE_CHECK_LAYOUT32(sizeof(Debris) == 0x18c8, "Debris");
 
 // A tile of the resource; the next starts at a multiple of four after it.
 typedef struct DebrisTile {
@@ -267,7 +267,7 @@ void __fastcall Debris_Update(ModelView* views)
 #endif
     for (int i = 0; i < EMITTERS; i++) {
         puff = &d->puffs[i];
-        DebrisBit* P32* chain = (DebrisBit* P32*)&puff->obj.prims;
+        DebrisBit** chain = (DebrisBit**)&puff->obj.prims;
         *chain = NULL;
         u32 previous = NONE;
         for (u32 index = puff->head; index != NONE; index = d->nextOf[index]) {

@@ -60,9 +60,9 @@ typedef struct VapourParams {
     f32 size;
     f32 grow;                       // of the size, per second
     f32 gravity;
-    const HalVec3* P32 pos;
+    const HalVec3* pos;
     ObjId owner;                    // the puff moves with this object, or 0xffff
-    const HalVec3* P32 velocity;        // or NULL
+    const HalVec3* velocity;        // or NULL
 } VapourParams;                       // 0x1c
 
 void __fastcall Wreck_Sound(const HalVec3* pos);

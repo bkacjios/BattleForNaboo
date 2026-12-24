@@ -6,11 +6,11 @@
 #include "main/object.h"
 
 typedef struct HudSprite {
-    struct HudSprite* P32 next; // +00
+    struct HudSprite* next; // +00
     u16 count;              // +04 quads
     u16 unk_06;
-    u16* P32 indices;           // +08
-    s16 (* P32 verts)[2];        // +0c x, y of each quad
+    u16* indices;           // +08
+    s16 (* verts)[2];        // +0c x, y of each quad
     u32 flags;              // +10
     f32 x;                  // +14
     f32 y;                  // +18
@@ -21,7 +21,7 @@ typedef struct HudSprite {
     u8 alpha;               // +2b
     u8 unk_2c[0x10];
 } HudSprite;                // 0x3c
-_Static_assert(sizeof(HudSprite) == 0x3c, "HudSprite");
+RE_CHECK_LAYOUT32(sizeof(HudSprite) == 0x3c, "HudSprite");
 
 // How a line of the pause menu is printed.
 typedef struct HudLine {
@@ -42,7 +42,7 @@ typedef struct HudLine {
     u16 unk_24;
     u16 unk_26;
 } HudLine;                  // 0x28
-_Static_assert(sizeof(HudLine) == 0x28, "HudLine");
+RE_CHECK_LAYOUT32(sizeof(HudLine) == 0x28, "HudLine");
 
 // An entry of a page of the pause menu; the list ends at flags 0xffff.
 typedef struct HudMenuItem {
@@ -80,7 +80,7 @@ typedef struct Hud {
     u16 ammoDigits[2];      // +012 tens, ones
     u16 pictures[3];        // +016 g_PictureTiles: craft, weapon, weapon 5; 0xffff not made yet
     u8 unk_01c[4];
-    u8* P32 pictureBuffer;      // +020
+    u8* pictureBuffer;      // +020
     u16 digits[10];         // +024 "ovsecfont"
     u16 barIndex;           // +038 "ov_wb"
     u16 wipeIndex;          // +03a "ov_wp"
@@ -92,8 +92,8 @@ typedef struct Hud {
     u8 colors[14][4];       // +3a4 rgba of the sprites
     u16 livesTime;          // +3dc 1/256 s since the lives were shown, 0xffff: hidden
     u8 unk_3de[2];
-    HalNode* P32 radarNode;     // +3e0
-    struct Radar* P32 radar;    // +3e4
+    HalNode* radarNode;     // +3e0
+    struct Radar* radar;    // +3e4
     s32 craftType;          // +3e8 of the craft icon
     u32 player;             // +3ec
     f32 healthPhase;        // +3f0 of the pulse at low health
@@ -102,9 +102,9 @@ typedef struct Hud {
     f32 unk_3fc;
     f32 wipeSpeed;          // +400
     f32 wipe;               // +404 1 to 0, 0: none
-    ModelInst* P32 screen;      // +408 "ps"
-    ModelInst* P32 overlay;     // +40c "ps_over"
-    ModelObjectName* P32 chrome; // +410
+    ModelInst* screen;      // +408 "ps"
+    ModelInst* overlay;     // +40c "ps_over"
+    ModelObjectName* chrome; // +410
     u32 unk_414;
     u8 state;               // +418 0 closed, 1 opening, 2 closing, 3 open
     u8 unk_419[3];
@@ -127,18 +127,18 @@ typedef struct Hud {
     f32 repeat;             // +800
     f32 unk_804;
     f32 unk_808;
-    HudLine* P32 lines;         // +80c [16]
+    HudLine* lines;         // +80c [16]
     f32 radarAlignment;     // +810
     u8 unk_814;             // weapon icon, chosen by the craft
     u8 unk_815;             // and its colour
     u8 unk_816;             // a random bit, never read here
     u8 unk_817;
 } Hud;
-_Static_assert(__builtin_offsetof(Hud, sprites) == 0x44, "Hud");
-_Static_assert(__builtin_offsetof(Hud, player) == 0x3ec, "Hud");
-_Static_assert(sizeof(Hud) == 0x818, "Hud");
-_Static_assert(__builtin_offsetof(Hud, savedButtons) == 0x7e4, "Hud");
-_Static_assert(__builtin_offsetof(Hud, unk_814) == 0x814, "Hud");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, sprites) == 0x44, "Hud");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, player) == 0x3ec, "Hud");
+RE_CHECK_LAYOUT32(sizeof(Hud) == 0x818, "Hud");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, savedButtons) == 0x7e4, "Hud");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hud, unk_814) == 0x814, "Hud");
 
 void __thiscall Hud_ScaleSprite(HudSprite* sprite, f32 scale);
 u8 __fastcall Hud_AddShadow(HudSprite* sprite, HudSprite* shadow, u32 unused);

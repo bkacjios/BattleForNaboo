@@ -23,7 +23,7 @@ RE_FUNC(0x004A6F00, u8, __fastcall, Sphere_SweepSphere,
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 
 enum { NO_OBJECT = 0xffff, LEVEL_COLLIDEMESH = 16 };
 

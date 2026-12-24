@@ -10,36 +10,36 @@
 #include <stdio.h>
 #include <string.h>
 
-RE_VAR(0x00538BD0, HANDLE P32, g_hAppDoneEvent);
-RE_VAR_DEF(0x00538BD0, 4, HANDLE P32, g_hAppDoneEvent);
+RE_VAR(0x00538BD0, HANDLE, g_hAppDoneEvent);
+RE_VAR_DEF(0x00538BD0, 4, HANDLE, g_hAppDoneEvent);
 #define g_AppTimerId         RE_GLOBAL(0x00538BD4, u32)
-RE_VAR(0x00538BD8, HANDLE P32, g_hAppQuitEvent);
-RE_VAR_DEF(0x00538BD8, 4, HANDLE P32, g_hAppQuitEvent);
+RE_VAR(0x00538BD8, HANDLE, g_hAppQuitEvent);
+RE_VAR_DEF(0x00538BD8, 4, HANDLE, g_hAppQuitEvent);
 #define g_LogPrintfBuf       RE_ARRAY(0x00538BDC, char)     // [0x100]
 #define g_FpuControlTraps    RE_GLOBAL(0x00538CDC, u32)
 #define g_SoundInitialized   RE_GLOBAL(0x00538CE0, u8)
-RE_VAR(0x00538CE4, HANDLE P32, g_hAppTimerSem);
-RE_VAR_DEF(0x00538CE4, 4, HANDLE P32, g_hAppTimerSem);
+RE_VAR(0x00538CE4, HANDLE, g_hAppTimerSem);
+RE_VAR_DEF(0x00538CE4, 4, HANDLE, g_hAppTimerSem);
 #define g_FpuControl         RE_GLOBAL(0x00538CE8, u32)
 #define g_CpuCycles          RE_GLOBAL(0x00538CEC, f32)
 #define g_AppThreadId        RE_GLOBAL(0x00538CF0, u32)
 #define g_AppName            RE_ARRAY(0x00538CF8, char)     // [0x100]
-RE_VAR(0x00538DF8, HANDLE P32, g_hCalibrateEvent);
-RE_VAR_DEF(0x00538DF8, 4, HANDLE P32, g_hCalibrateEvent);
+RE_VAR(0x00538DF8, HANDLE, g_hCalibrateEvent);
+RE_VAR_DEF(0x00538DF8, 4, HANDLE, g_hCalibrateEvent);
 #define g_VideoDevices       RE_GLOBAL(0x00538E00, VideoDeviceList)
-RE_VAR(0x00539260, HANDLE P32, g_hAppTimerDoneEvent);
-RE_VAR_DEF(0x00539260, 4, HANDLE P32, g_hAppTimerDoneEvent);
+RE_VAR(0x00539260, HANDLE, g_hAppTimerDoneEvent);
+RE_VAR_DEF(0x00539260, 4, HANDLE, g_hAppTimerDoneEvent);
 #define g_LogFileName        RE_ARRAY(0x00539264, char)     // [0x100]
 #define g_CalibrateTimer     RE_ARRAY(0x00539364, u32)
 #define g_ErrorPrintfBuf     RE_ARRAY(0x0053AFB8, char)     // [0x800]
 #define g_ErrorToLog         RE_GLOBAL(0x0053B7B8, u32)
 #define g_D3DVendorId        RE_GLOBAL(0x00590AC0, u32)
-RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
+RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 #define g_halDriverType      RE_GLOBAL(0x005F5510, u8)
-RE_VAR(0x005FB840, HINSTANCE P32, g_hInstance);
-RE_VAR_DEF(0x005FB840, 4, HINSTANCE P32, g_hInstance);
-RE_VAR(0x005FB848, HWND P32, g_hMainWnd);
-RE_VAR_DEF(0x005FB848, 4, HWND P32, g_hMainWnd);
+RE_VAR(0x005FB840, HINSTANCE, g_hInstance);
+RE_VAR_DEF(0x005FB840, 4, HINSTANCE, g_hInstance);
+RE_VAR(0x005FB848, HWND, g_hMainWnd);
+RE_VAR_DEF(0x005FB848, 4, HWND, g_hMainWnd);
 #define g_LogWindowId        RE_GLOBAL(0x005FB84C, u16)
 #define g_OsMinorVersion     RE_GLOBAL(0x005FB850, u32)
 #define g_OsMajorVersion     RE_GLOBAL(0x005FB854, u32)
@@ -377,7 +377,7 @@ RE_HOOK(0x004057A0, gsys_StartAppThreads);
 // Asks the game thread and the timer to stop and waits for them.
 void __cdecl gsys_StopAppThreads(void)
 {
-    HANDLE P32 done[2];
+    HANDLE done[2];
     if (g_AppDesc->appMain == NULL)
         return;
     u16 count = 1;

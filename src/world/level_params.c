@@ -16,8 +16,8 @@
 #define g_Unk_543078       RE_GLOBAL(0x00543078, u8)
 #define g_ScreenWidth      RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight     RE_GLOBAL(0x00542D2E, u16)
-RE_VAR(0x0054A164, void* P32, g_PieceVertices);
-RE_VAR_DEF(0x0054A164, 4, void* P32, g_PieceVertices);
+RE_VAR(0x0054A164, void*, g_PieceVertices);
+RE_VAR_DEF(0x0054A164, 4, void*, g_PieceVertices);
 #define g_Unk_555f30       RE_GLOBAL(0x00555F30, f32)
 #define g_Unk_555f34       RE_GLOBAL(0x00555F34, f32)
 
@@ -128,7 +128,7 @@ void __cdecl Level_RemoveSomeActors(void)
 {
     if (g_StartLevel != 0x10)
         return;
-    LevelActor* P32* actors = g_Level->byId;
+    LevelActor** actors = g_Level->byId;
     for (s32 i = 0; i < (s32)g_Level->numById; i++) {
         u16 type = actors[i]->type;
         if (type >= 0x29 && (type <= 0x2a || type == 0x2b))

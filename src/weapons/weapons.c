@@ -14,18 +14,18 @@
 #define g_GameThreadId     RE_GLOBAL(0x00543298, u32)
 #define g_PlayerShots      RE_GLOBAL(0x00543810, u32)
 #define g_ObjLists         RE_ARRAY(0x005430A8, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 #define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)    // 2
-#define g_WeaponModels     RE_ARRAY(0x0054CA58, ModelDef* P32)    // 14
+#define g_WeaponModels     RE_ARRAY(0x0054CA58, ModelDef*)    // 14
 #define g_BombSpriteId     RE_GLOBAL(0x0054CA90, u16)
-RE_VAR(0x0054CA94, u8* P32, g_WeaponLightsPal);
-RE_VAR_DEF(0x0054CA94, 4, u8* P32, g_WeaponLightsPal);
-RE_VAR(0x0054CA98, WeaponInfo* P32, g_WeaponInfo);
-RE_VAR_DEF(0x0054CA98, 4, WeaponInfo* P32, g_WeaponInfo);
+RE_VAR(0x0054CA94, u8*, g_WeaponLightsPal);
+RE_VAR_DEF(0x0054CA94, 4, u8*, g_WeaponLightsPal);
+RE_VAR(0x0054CA98, WeaponInfo*, g_WeaponInfo);
+RE_VAR_DEF(0x0054CA98, 4, WeaponInfo*, g_WeaponInfo);
 #define g_LaserSlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_LaserSlots       RE_ARRAY(0x0054CBD8, u8)     // 4
 #define g_Unk_54ccc0       RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing
-#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char* P32)   // 14
+#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)   // 14
 
 RE_FUNC(0x004E4BC0, void, __fastcall, Fx_MuzzleFlashA,
         (const HalVec3* pos, u32 type, f32 length, f32 unk, u32 objId, u32 flags, f32 scale));

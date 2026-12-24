@@ -18,11 +18,11 @@
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_ModelList        RE_GLOBAL(0x005430AC, ObjId)      // g_ObjLists[1]
 #define g_ObjFreeTop       RE_GLOBAL(0x00543C68, s32)
-RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
-RE_VAR(0x00559724, BurstQuads* P32, g_BurstQuads);
-RE_VAR_DEF(0x00559724, 4, BurstQuads* P32, g_BurstQuads);
-RE_VAR(0x0055972C, QupaTable* P32, g_QupaData); // the streams' first state
-RE_VAR_DEF(0x0055972C, 4, QupaTable* P32, g_QupaData);
+RE_VAR(0x00559B84, u16*, g_ParticleTex);
+RE_VAR(0x00559724, BurstQuads*, g_BurstQuads);
+RE_VAR_DEF(0x00559724, 4, BurstQuads*, g_BurstQuads);
+RE_VAR(0x0055972C, QupaTable*, g_QupaData); // the streams' first state
+RE_VAR_DEF(0x0055972C, 4, QupaTable*, g_QupaData);
 #define g_QupaColors       RE_ARRAY(0x00559BC4, u8)
 #define g_LogoId           RE_GLOBAL(0x005598EC, u32)        // the logo being blown up, 0xffff: none
 
@@ -231,7 +231,7 @@ RE_HOOK(0x004D9F00, Sfx_BurstSphereHandler);
 
 static void QupaCreate(GameObj* obj, const void* data)
 {
-    const QupaDef* P32 const* param = data;
+    const QupaDef* const* param = data;
     QupaFx* fx = gsys_malloc(sizeof(QupaFx), 0);
     obj->mem = fx;
     obj->frame = &fx->body.frame;
@@ -507,7 +507,7 @@ static void LogoExplosion(void)
         GameObj* obj = Obj_Get(id);
         if (obj == NULL || obj->inst == NULL)
             continue;
-        if (strcmp(*(const char* P32 const*)obj->inst, (const char*)RE_ADDR(0x00532B00)) != 0)
+        if (strcmp(*(const char* const*)obj->inst, (const char*)RE_ADDR(0x00532B00)) != 0)
             continue;
         g_LogoId = id;
         HalVec3 c, half;

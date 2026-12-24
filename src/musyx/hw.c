@@ -9,7 +9,7 @@
 #include <windows.h>
 
 #define g_hwCritSec      RE_GLOBAL(0x0055F81C, CRITICAL_SECTION)
-RE_VAR(0x0055F000, HANDLE P32, g_dsMixSemaphore);
+RE_VAR(0x0055F000, HANDLE, g_dsMixSemaphore);
 #define g_hwLockDepth    RE_GLOBAL(0x0055F858, u32)
 #define g_hwRate         RE_GLOBAL(0x00628900, u32)
 #define g_hwStereo       RE_GLOBAL(0x00628904, u8)
@@ -260,7 +260,7 @@ void __cdecl hwSyncSampleMemory(void)
 }
 RE_HOOK(0x004F93F0, hwSyncSampleMemory);
 
-void __fastcall hwSaveSample(void* P32* header, void* P32* addr)
+void __fastcall hwSaveSample(void** header, void** addr)
 {
     (void)header;
     (void)addr;

@@ -36,7 +36,7 @@ static int Read(const char* variable, const char* name, char out[32])
 }
 
 // The number of the value among names; other if there is none or it is unknown.
-static u8 Choice(const char* variable, const char* name, const char* P32 const* names, u8 count, u8 other)
+static u8 Choice(const char* variable, const char* name, const char* const* names, u8 count, u8 other)
 {
     char v[32];
     if (!Read(variable, name, v))
@@ -48,9 +48,9 @@ static u8 Choice(const char* variable, const char* name, const char* P32 const* 
     return other;
 }
 
-static const char* P32 const s_filters[] = {"original", "mipmaps", "anisotropic"};
-static const char* P32 const s_lights[] = {"original", "vertex", "pixel", "raytraced", NULL, "dynamic"};
-static const char* P32 const s_aos[] = {"off", "ssao", "hbao", "gtao"};
+static const char* const s_filters[] = {"original", "mipmaps", "anisotropic"};
+static const char* const s_lights[] = {"original", "vertex", "pixel", "raytraced", NULL, "dynamic"};
+static const char* const s_aos[] = {"off", "ssao", "hbao", "gtao"};
 
 void modern_LoadOptions(void)
 {
@@ -127,7 +127,7 @@ void modern_SaveOptions(void)
     PcRegistry_WriteValue("AmbientOcclusion", s_aos[g_modernOptions.ao]);
 }
 
-static const char* P32 const s_displays[] = {"window", "borderless", "fullscreen"};     // DISPLAY_...
+static const char* const s_displays[] = {"window", "borderless", "fullscreen"};     // DISPLAY_...
 
 int modern_SavedDisplay(int other)
 {

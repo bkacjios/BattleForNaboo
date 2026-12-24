@@ -22,7 +22,7 @@ typedef struct FontTable {
 typedef struct Font {
     char name[0x20];            /* +0x00 of the resource */
     u32  flags;                 /* +0x20 */
-    FontTable* P32 table;           /* +0x24 */
+    FontTable* table;           /* +0x24 */
     u32  texelBytes;            /* +0x28 of all glyphs */
     u16  firstMaterial;         /* +0x2c */
     s8   spacing;               /* +0x2e between characters */
@@ -34,8 +34,8 @@ typedef struct TextBitmap {
     HalBitmap bm;               /* bm.cols = characters set */
     u16  maxChars;              /* +0x3c */
     u16  unk_3e;
-    s16* P32 positions;             /* +0x40 */
-    u16* P32 tiles;                 /* +0x44 */
+    s16* positions;             /* +0x40 */
+    u16* tiles;                 /* +0x44 */
 } TextBitmap;                   /* 0x48 */
 
 enum {

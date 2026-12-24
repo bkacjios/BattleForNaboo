@@ -12,7 +12,7 @@
 
 #include <string.h>
 
-RE_VAR_DEF(0x00556048, 4, HalBitmap* P32, g_MenuPictures);
+RE_VAR_DEF(0x00556048, 4, HalBitmap*, g_MenuPictures);
 
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
@@ -24,12 +24,12 @@ RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, .
 typedef struct SaveCard {
     u8  slot;                       /* +0x00 */
     u8  unk_01[3];
-    SaveSlot* P32 save;                 /* +0x04 NULL: empty */
+    SaveSlot* save;                 /* +0x04 NULL: empty */
     char name[4];                   /* +0x08 */
     char picture[16];               /* +0x0c of the last level that is open */
     char counts[4][3];              /* +0x1c medals of each kind */
 } SaveCard;                         /* 0x28 */
-_Static_assert(sizeof(SaveCard) == 0x28, "SaveCard");
+RE_CHECK_LAYOUT32(sizeof(SaveCard) == 0x28, "SaveCard");
 
 enum {
     SELECT_SLIDE_IN, SELECT_CHOOSE, SELECT_SLIDE_UP, SELECT_APPEAR, SELECT_WHEEL_IN, SELECT_WHEEL_OUT, SELECT_NAME,
@@ -43,10 +43,10 @@ enum { ANIM_GLOW = 6, MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY
 #define g_LoadedSlot        RE_GLOBAL(0x005430A4, u8)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Medals            RE_ARRAY(0x00543088, u8)
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
-RE_VAR(0x00556EE0, Wheel* P32, g_Wheel);
+#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+RE_VAR(0x00556EE0, Wheel*, g_Wheel);
 #define WHEEL_SPEED         (g_Wheel->speed)
 #define g_SelectGamePictures RE_ARRAY(0x00530108, Picture)      // [16]
 #define g_SelectGameRects   RE_ARRAY(0x005302A0, MenuRect)      // [10]

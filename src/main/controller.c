@@ -24,15 +24,15 @@ typedef f32 CtrlTimerRow[CTRL_TIMERS];
 #define g_MouseEnabled    RE_GLOBAL(0x00533261, u8)
 #define g_KeyboardEnabled RE_GLOBAL(0x00533262, u8)
 #define g_MouseRange      RE_ARRAY(0x00533264, s32)      // [3] mouse travel for a full deflection, per axis
-#define g_Keyboard        RE_GLOBAL(0x00533270, GsysKeyboardState* P32)
-#define g_PadNames        RE_ARRAY(0x00533404, const char* P32)    // pads with their own default bindings
+#define g_Keyboard        RE_GLOBAL(0x00533270, GsysKeyboardState*)
+#define g_PadNames        RE_ARRAY(0x00533404, const char*)    // pads with their own default bindings
 #define g_PadBinds        RE_ARRAY(0x00533410, CtrlBindRow)
 #define g_KeyState        RE_GLOBAL(0x00542A20, GsysKeyboardState)
 #define g_Mouse           RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_Joysticks       RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_JoyInfo         RE_ARRAY(0x005424FC, GsysJoystickInfo)
 #define g_Unk_543858      RE_GLOBAL(0x00543858, u32)
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Timers          RE_ARRAY(0x0055D840, CtrlTimerRow)
 #define g_Analog          RE_ARRAY(0x0055D888, CtrlAnalogRow)
 #define g_Unk_55d830      RE_ARRAY(0x0055D830, u32)

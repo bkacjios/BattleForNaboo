@@ -60,8 +60,8 @@ enum { LOOPMODE_PAUSED = 5 };
 #define g_BorderTo        RE_ARRAY(0x00543848, u8)              // [3] level 20: the border colour fades
 #define g_NoSky           RE_GLOBAL(0x0054384B, u8)
 #define g_BorderToTime    RE_GLOBAL(0x0054384C, f32)
-RE_VAR(0x00543850, u8* P32, g_LevelScript);
-RE_VAR_DEF(0x00543850, 4, u8* P32, g_LevelScript);
+RE_VAR(0x00543850, u8*, g_LevelScript);
+RE_VAR_DEF(0x00543850, 4, u8*, g_LevelScript);
 #define g_LoopFlags       RE_GLOBAL(0x00543854, u32)            // LOOP_*
 #define g_LoopMode        RE_GLOBAL(0x00543858, u32)
 #define g_FrameTimes      RE_ARRAY(0x0054385C, f32)             // [25]
@@ -117,23 +117,23 @@ typedef struct StartActor {
     u8 actor[0x70];         // LevelActor
     u32 script;             // offset of the level's script from here
 } StartActor;
-RE_VAR(0x00543800, StartActor* P32, g_StartActor);
-RE_VAR_DEF(0x00543800, 4, StartActor* P32, g_StartActor);
+RE_VAR(0x00543800, StartActor*, g_StartActor);
+RE_VAR_DEF(0x00543800, 4, StartActor*, g_StartActor);
 #define g_ModelChromeMaterial RE_GLOBAL(0x00543D34, u16)       // 0xffff = none
 #define g_ModelEnvMaterial RE_GLOBAL(0x00543D3C, u16)
 #define g_PlayersPtr      RE_ADDR(0x0054C558)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)             // [2]
 #define g_PlayerLives     RE_GLOBAL(0x0054C710, s32)
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
-RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
+RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 #define g_LevelFile g_Level
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
-RE_VAR(0x0055B618, struct LightSet* P32, g_LightSet);
+RE_VAR(0x0055B618, struct LightSet*, g_LightSet);
 #define g_Unk_55B6FC      RE_GLOBAL(0x0055B6FC, f32)
 #define g_Unk_55B704      RE_GLOBAL(0x0055B704, f32)
-RE_VAR(0x00555F48, HalBitmap* P32, g_ScreenOverlay);
-RE_VAR(0x005F5288, void* P32, g_BeforeFlipFn);
-RE_VAR_DEF(0x005F5288, 4, void* P32, g_BeforeFlipFn);
+RE_VAR(0x00555F48, HalBitmap*, g_ScreenOverlay);
+RE_VAR(0x005F5288, void*, g_BeforeFlipFn);
+RE_VAR_DEF(0x005F5288, 4, void*, g_BeforeFlipFn);
 #define g_StartCraft      RE_ARRAY(0x005216BC, u8)              // [20] by level
 #define g_LevelCutscenes  RE_ARRAY(0x005216D0, s8)              // [level][4] number + 1, -1 ends
 
@@ -1048,7 +1048,7 @@ void __cdecl GameLoop_Run(void)
         g_Stats.bonusActors = 0;
     g_Stats.time = (s32)((long double)g_Time + 3.45f);
     s32 count = (s32)g_LevelFile->numById;
-    LevelActor* P32* actors = g_LevelFile->byId;
+    LevelActor** actors = g_LevelFile->byId;
     for (s32 i = 0; i < count; i++) {
         const LevelActor* a = actors[i];
         if (a->state == 0 && (a->flags & 0x1000) && a->value >= 1)

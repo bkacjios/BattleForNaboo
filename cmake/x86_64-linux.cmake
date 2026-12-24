@@ -1,10 +1,15 @@
-# Native 64-bit Linux (RE_64), with clang: the game's memory keeps its 32-bit addresses, and a compiler plugin
-# (tools/ptr32) makes full ones of them. Needs clang, lld and LLVM's headers.
+# Native 64-bit Linux (RE_64), with gcc or, with -DRE_COMPILER=clang, clang.
 set(CMAKE_SYSTEM_NAME Linux)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
-set(CMAKE_C_COMPILER clang)
-set(CMAKE_CXX_COMPILER clang++)
-set(CMAKE_ASM_COMPILER clang)
+set(RE_COMPILER gcc CACHE STRING "gcc or clang")
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES RE_COMPILER)
+set(CMAKE_C_COMPILER ${RE_COMPILER})
+if(RE_COMPILER MATCHES "clang")
+    set(CMAKE_CXX_COMPILER clang++)
+else()
+    set(CMAKE_CXX_COMPILER g++)
+endif()
+set(CMAKE_ASM_COMPILER ${RE_COMPILER})
 set(CMAKE_C_FLAGS_INIT -fPIE)
 set(CMAKE_CXX_FLAGS_INIT -fPIE)
 set(RE_64 ON CACHE BOOL "64-bit build")

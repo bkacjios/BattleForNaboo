@@ -42,7 +42,7 @@ enum { MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, 
 #define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
 #define g_Volumes           RE_ARRAY(0x0054307C, u8)            // [3] effects, music, speech
 #define g_SliderMaterial    RE_GLOBAL(0x00555F44, u16)
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_SliderFillColour  RE_GLOBAL(0x0052BD68, u32)
 #define g_BackColour      RE_GLOBAL(0x0052BD5C, u32)
@@ -53,8 +53,8 @@ RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
 #define g_OptionsFramePos   RE_ARRAY(0x0052EA70, s16)           // [6][2]
 #define g_SliderSounds      RE_ARRAY(0x0052EA90, u16)           // [4]
 #define g_SliderSpeech      RE_ARRAY(0x0052EA98, u16)           // [3]
-RE_VAR(0x00555CB8, struct Slider* P32, g_Slider);
-RE_VAR_DEF(0x00555CB8, 4, struct Slider* P32, g_Slider);
+RE_VAR(0x00555CB8, struct Slider*, g_Slider);
+RE_VAR_DEF(0x00555CB8, 4, struct Slider*, g_Slider);
 #define g_HasExtraItem      RE_GLOBAL(0x00555CBC, u8)           // the credits are on the list
 #define g_OptionsPage       RE_GLOBAL(0x00555CC0, u32)
 #define g_OptionsResult     RE_GLOBAL(0x00555CC4, u8)           // nonzero: on to the game
@@ -79,7 +79,7 @@ typedef struct Slider {
     u8  unk_79;
     u16 material;                   /* +0x7a */
 } Slider;                           /* 0x7c */
-_Static_assert(sizeof(Slider) == 0x7c && __builtin_offsetof(Slider, material) == 0x7a, "Slider");
+RE_CHECK_LAYOUT32(sizeof(Slider) == 0x7c && __builtin_offsetof(Slider, material) == 0x7a, "Slider");
 
 u8 __cdecl Options_Run(void);
 void __fastcall Options_UpdateMenu(u32* state);

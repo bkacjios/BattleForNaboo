@@ -3,12 +3,12 @@
 // starts, pauses or stops its voice. Emitters with the same group id compete for voices.
 #include "musyx/lib.h"
 
-RE_VAR(0x00628B24, SND_EMITTER* P32, g_s3dEmitterRoot);
-RE_VAR_DEF(0x00628B24, 4, SND_EMITTER* P32, g_s3dEmitterRoot);
-RE_VAR(0x00628B14, SND_LISTENER* P32, g_s3dListenerRoot);
-RE_VAR_DEF(0x00628B14, 4, SND_LISTENER* P32, g_s3dListenerRoot);
-RE_VAR(0x00628B28, SND_ROOM* P32, g_s3dRoomRoot);
-RE_VAR_DEF(0x00628B28, 4, SND_ROOM* P32, g_s3dRoomRoot);
+RE_VAR(0x00628B24, SND_EMITTER*, g_s3dEmitterRoot);
+RE_VAR_DEF(0x00628B24, 4, SND_EMITTER*, g_s3dEmitterRoot);
+RE_VAR(0x00628B14, SND_LISTENER*, g_s3dListenerRoot);
+RE_VAR_DEF(0x00628B14, 4, SND_LISTENER*, g_s3dListenerRoot);
+RE_VAR(0x00628B28, SND_ROOM*, g_s3dRoomRoot);
+RE_VAR_DEF(0x00628B28, 4, SND_ROOM*, g_s3dRoomRoot);
 #define g_s3dRoomMask      RE_GLOBAL(0x0055FFB8, u32)               // rooms that have a studio
 #define g_s3dStudioBase    RE_GLOBAL(0x00560340, u8)                // first studio of the rooms
 #define g_s3dNumStudios    RE_GLOBAL(0x00560342, u8)

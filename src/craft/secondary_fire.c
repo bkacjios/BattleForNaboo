@@ -10,13 +10,13 @@
 
 #define g_Secondaries     RE_ARRAY(0x0055AEF8, Secondary)     // [2]
 #define g_TargetLists     RE_ARRAY(0x00532C88, u16)           // object lists that can be locked, ended by 0xffff
-#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig      RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Options         RE_GLOBAL(0x00543074, u32)
 #define g_PlayerObjIds    RE_ARRAY(0x0054C708, u32)           // [2]
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain         RE_GLOBAL(0x00543120, const GroundMap* P32)
+#define g_Terrain         RE_GLOBAL(0x00543120, const GroundMap*)
 #define g_GridScaleX      RE_GLOBAL(0x00543128, f32)
 #define g_GridScaleZ      RE_GLOBAL(0x00543130, f32)
 #define g_GridOriginX     RE_GLOBAL(0x00543134, f32)

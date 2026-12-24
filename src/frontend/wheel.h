@@ -16,7 +16,7 @@ typedef struct WheelPoly {
     u16 normal;                 // +0x34
     u16 unk_36;
 } WheelPoly;
-_Static_assert(sizeof(WheelPoly) == 0x38, "WheelPoly");
+RE_CHECK_LAYOUT32(sizeof(WheelPoly) == 0x38, "WheelPoly");
 
 // Everything of the wheel in one block: two nodes with one object each, the front and the back of the letters.
 typedef struct Wheel {
@@ -34,7 +34,7 @@ typedef struct Wheel {
     u8          letter;                 // +0x1310 the one at the front, 0xff: none yet
     u8          unk_1311[3];
 } Wheel;
-_Static_assert(sizeof(Wheel) == 0x1314, "Wheel");
+RE_CHECK_LAYOUT32(sizeof(Wheel) == 0x1314, "Wheel");
 
 void __stdcall Wheel_Create(f32 x, f32 y, f32 tilt, f32 scale);
 void __cdecl Wheel_Free(void);

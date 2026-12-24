@@ -24,12 +24,12 @@ typedef struct AiPathVehicleActor {
     AiDodgeBlock dodge;         // +b0
     AiWeaponDef weapon;         // +c0
 } AiPathVehicleActor;
-RE_LAYOUT(AiPathVehicleActor, 0xe8);
+RE_LAYOUT32(AiPathVehicleActor, 0xe8);
 
 // The object's variables (obj->mem).
 typedef struct AiPathVehicle {
-    const LevelActor* P32 actor;    // +00
-    AiRec* P32 ai;                  // +04
+    const LevelActor* actor;    // +00
+    AiRec* ai;                  // +04
     SND_EMITTER em;             // +08 engine
     u8 emitterOn;               // +50
     u8 unk_51;
@@ -45,7 +45,7 @@ typedef struct AiPathVehicle {
     f32 frameDist;              // +64 above 0: drawn by its frame, with this added to the distance scale
     f32 wreckTime;              // +68
     s32 group[2];               // +6c the locator groups "gn1", "gn2"
-    struct GroundShadow* P32 shadow; // +74
+    struct GroundShadow* shadow; // +74
     u8 colour[3];               // +78
     u8 loopSlot;                // +7b in AiLoopSlots, 0xff none
     f32 nearDist2;              // +7c within it the pass-by sound can play
@@ -57,10 +57,10 @@ typedef struct AiPathVehicle {
     f32 dustTimer;              // +a4
     f32 airTime;                // +a8 going down where there is no ground
 } AiPathVehicle;                // 0xac
-_Static_assert(__builtin_offsetof(AiPathVehicle, emitterOn) == 0x50, "AiPathVehicle");
-_Static_assert(__builtin_offsetof(AiPathVehicle, callout) == 0x84, "AiPathVehicle");
-_Static_assert(__builtin_offsetof(AiPathVehicle, spinAxis) == 0x94, "AiPathVehicle");
-_Static_assert(sizeof(AiPathVehicle) == 0xac, "AiPathVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathVehicle, emitterOn) == 0x50, "AiPathVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathVehicle, callout) == 0x84, "AiPathVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathVehicle, spinAxis) == 0x94, "AiPathVehicle");
+RE_CHECK_LAYOUT32(sizeof(AiPathVehicle) == 0xac, "AiPathVehicle");
 
 // The ground shadow of each kind, at 0x527CE0.
 typedef struct PathVehicleShadow {

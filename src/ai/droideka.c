@@ -128,7 +128,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
             }
             d->shieldDelay = 5.0f;
         } else {
-            ModelNode* P32 defNode;
+            ModelNode* defNode;
             ModelInstNode* node = Model_GetNode(obj->inst, g_DroidekaSpine, &defNode);
             HalVec3 spine;
             Model_GetNodePivot(&spine, node, defNode);

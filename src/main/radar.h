@@ -43,18 +43,18 @@ typedef struct RadarMarker {
     u16 id;                 // +04
     u16 unk_06;
     u32 unk_08;
-    char* P32 name;             // +0c
+    char* name;             // +0c
     HalVec3 pos;            // +10
     u8 unk_1c[0x10];
     u32 follow;             // +2c id of the actor whose place it takes
     RadarCondition show;    // +30 have to hold
     RadarCondition hide;    // +40 hide it
 } RadarMarker;
-_Static_assert(__builtin_offsetof(RadarMarker, show) == 0x30, "RadarMarker");
+RE_CHECK_LAYOUT32(__builtin_offsetof(RadarMarker, show) == 0x30, "RadarMarker");
 
 typedef struct Radar {
     u8 pixels[0x800];       // +000 64 rows of 32, two 4 bit texels a byte
-    u8* P32 texture;            // +800
+    u8* texture;            // +800
     HalMaterial material;   // +804 "radar_disp"
     HalTexInfo tex;         // +828
     u16 mapMaterial;        // +860
@@ -84,14 +84,14 @@ typedef struct Radar {
     f32 originZ;            // +dd4
     s32 row;                // +dd8 cell at the centre of the image, even: along x
     s32 column;             // +ddc along z
-    u8* P32 mapRes;             // +de0 levels with rooms: the map bitmap
-    u8* P32 mapBits;            // +de4
+    u8* mapRes;             // +de0 levels with rooms: the map bitmap
+    u8* mapBits;            // +de4
     u16 mapWidth;           // +de8
     u16 mapHeight;          // +dea
     u8 unk_dec;
     u8 unk_ded[3];
 } Radar;                    // 0xdf0
-_Static_assert(sizeof(Radar) == 0xdf0, "Radar");
+RE_CHECK_LAYOUT32(sizeof(Radar) == 0xdf0, "Radar");
 
 u8 __fastcall Radar_GetFlag(const Radar* radar);
 x87_ret __fastcall Radar_GetAlignment(const Radar* radar);
@@ -101,7 +101,7 @@ void __cdecl Radar_ClearList(void);
 void __fastcall Radar_AddToList(RadarMarker* marker);
 void __fastcall Radar_Alert(const LevelActor* actor);
 void __fastcall Radar_SwizzleTexture(u8* dst, const u8* src);
-Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx);
+Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx);
 void __fastcall Radar_Update(Radar* radar);
 void __fastcall Radar_TerrainRow(Radar* radar, s32 row);
 u32 __fastcall Radar_SampleTerrain(const s8* heights, s32 x0, s32 x1, s32 z);

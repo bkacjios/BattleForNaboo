@@ -21,19 +21,19 @@ enum {
 #define g_Textures          RE_ARRAY(0x00557E28, u16)       // [18] g_ShadowTextures of main/shadows.c
 #define g_Probes            RE_GLOBAL(0x005571B8, u16)      // shared with main/shadows.c: at most 3 looks a frame
 #define g_Unk_5571bc        RE_GLOBAL(0x005571BC, u32)
-RE_VAR(0x005571C0, const ObjFrame* P32, g_ShadowTransform);
-RE_VAR_DEF(0x005571C0, 4, const ObjFrame* P32, g_ShadowTransform);
+RE_VAR(0x005571C0, const ObjFrame*, g_ShadowTransform);
+RE_VAR_DEF(0x005571C0, 4, const ObjFrame*, g_ShadowTransform);
 #define g_ShadowMask        RE_GLOBAL(0x00557E4C, u16)
 #define g_ProbeFrame        RE_GLOBAL(0x00557E50, u32)
-RE_VAR(0x00557E54, struct GroundShadow* P32, g_Pool);
-RE_VAR_DEF(0x00557E54, 4, struct GroundShadow* P32, g_Pool);
+RE_VAR(0x00557E54, struct GroundShadow*, g_Pool);
+RE_VAR_DEF(0x00557E54, 4, struct GroundShadow*, g_Pool);
 #define g_SmallCount        RE_GLOBAL(0x00557E58, u32)
 #define g_LargeCount        RE_GLOBAL(0x00557E5C, u32)
 #define g_FrameCount        RE_GLOBAL(0x00542D28, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap* P32)
+#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap*)
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
@@ -49,7 +49,7 @@ typedef struct ShadowTemplate {
     HalMesh mesh;                   // +50
     HalObject object;               // +60
 } ShadowTemplate;                   // 0xb0
-_Static_assert(sizeof(ShadowTemplate) == 0xb0, "ShadowTemplate");
+RE_CHECK_LAYOUT32(sizeof(ShadowTemplate) == 0xb0, "ShadowTemplate");
 
 #define g_Templates         ((ShadowTemplate*)RE_ADDR(0x005571C8))
 

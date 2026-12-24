@@ -1,4 +1,4 @@
-// RE_64: the C library for the game's code. The original's tables and code call it with addresses in 32 bits.
+// RE_64: the C library for the game's code. 
 #ifdef RE_64
 
 #include <stdarg.h>
@@ -8,8 +8,6 @@
 #include "re/hook.h"
 
 // ---- C library ----
-// The game's scripts and tables call these with addresses as 32-bit numbers. The compiler plugin (tools/ptr32) completes the
-// parameters of functions compiled here, not those of the system's library.
 
 #include <ctype.h>
 #include <string.h>
@@ -84,7 +82,7 @@ static int Format(char* out, size_t size, const char* f, va_list args)
         if (strchr("eEfFgG", c))
             got = snprintf(to, room, spec, va_arg(ap, double));
         else if (c == 's' || c == 'p')
-            got = snprintf(to, room, spec, (void*)va_arg(ap, uintptr_t));   // completed by the plugin
+            got = snprintf(to, room, spec, va_arg(ap, void*));
         else if (wide)
             got = snprintf(to, room, spec, va_arg(ap, long long));
         else if (strchr("diouxXc", c))

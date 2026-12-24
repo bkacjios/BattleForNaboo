@@ -12,12 +12,12 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 
-RE_VAR(0x00556EE0, Wheel* P32, g_Wheel);
-RE_VAR_DEF(0x00556EE0, 4, Wheel* P32, g_Wheel);
+RE_VAR(0x00556EE0, Wheel*, g_Wheel);
+RE_VAR_DEF(0x00556EE0, 4, Wheel*, g_Wheel);
 #define g_WheelLightDir     RE_GLOBAL(0x00531300, HalVec3)
 #define g_WheelLight        RE_GLOBAL(0x00531330, HalLight)
-#define g_Alphabet          RE_GLOBAL(0x00531374, const char* P32)
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+#define g_Alphabet          RE_GLOBAL(0x00531374, const char*)
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_BackColour        RE_GLOBAL(0x0052BD5C, u32)
 #define g_CreditsColour       RE_GLOBAL(0x0052BD7C, u32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)

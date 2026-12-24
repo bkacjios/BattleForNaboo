@@ -70,17 +70,7 @@ static int Run(int argc, char** argv)
     ExitProcess((UINT)code);
 }
 
-#ifdef RE_64
-static struct { int argc; char** argv; } s_args;
-static void* RunThread(void* unused) { (void)unused; ExitProcess((UINT)Run(s_args.argc, s_args.argv)); }
-#endif
-
 int main(int argc, char** argv)
 {
-#ifdef RE_64
-    s_args.argc = argc;
-    s_args.argv = argv;
-    linux_RunMain(RunThread, NULL);   // on a stack within the game's addresses
-#endif
     return Run(argc, argv);
 }

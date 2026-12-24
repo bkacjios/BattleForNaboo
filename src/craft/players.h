@@ -62,12 +62,12 @@ typedef struct Players {
     u16 unk_13c;
     u16 unk_13e;
     f32 unk_140[2][12];         /* +0x140 */
-    const struct CraftPoint* P32 saved[2]; /* +0x1a0 where the players restart, NULL = the level's start */
-    CraftVars* P32 craft[2];        /* +0x1a8 */
+    const struct CraftPoint* saved[2]; /* +0x1a0 where the players restart, NULL = the level's start */
+    CraftVars* craft[2];        /* +0x1a8 */
     u32 objId[2];               /* +0x1b0 0xffff = none */
     u32 unk_1b8[2];             /* the lives left */
 } Players;                      /* 0x1c0 */
-RE_LAYOUT(Players, 0x1c0);
+RE_LAYOUT32(Players, 0x1c0);
 
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
 x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);

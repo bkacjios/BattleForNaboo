@@ -17,14 +17,14 @@ typedef struct WorldHit {
         u8 unk_24[0x10];
         struct {
             f32 volume;         /* +0x24 of the shape hit, as in ModelHit */
-            void* P32 part;     /* +0x28 */
+            void* part;     /* +0x28 */
             u16 room;           /* +0x2c */
             u16 unk_2e;
             ObjId objId;        /* +0x30 the object that was hit, 0xffff = none */
         };
     };
 } WorldHit;                     /* 0x34 */
-_Static_assert(sizeof(WorldHit) == 0x34, "WorldHit");
+RE_CHECK_LAYOUT32(sizeof(WorldHit) == 0x34, "WorldHit");
 
 // Result of Segment_HitSphere.
 typedef struct SphereHit {

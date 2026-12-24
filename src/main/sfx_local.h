@@ -11,8 +11,8 @@ typedef struct SfxTransform {
 } SfxTransform;             // 0x30
 
 typedef struct ShockwaveParams {
-    const SfxTransform* P32 transform;
-    const u8* P32 color;        // NULL: white
+    const SfxTransform* transform;
+    const u8* color;        // NULL: white
     u32 type;               // low byte: model; 0x8000: swells and shrinks
     f32 startSize;
     f32 endSize;
@@ -33,7 +33,7 @@ typedef struct ShockwaveFx {
 } ShockwaveFx;              // 0xf4
 
 typedef struct SpriteParams {
-    const HalVec3* P32 pos;
+    const HalVec3* pos;
     f32 startSize;
     f32 endSize;
     f32 rate;               // 1 / seconds
@@ -85,9 +85,9 @@ typedef struct WreckSmoke {
 
 // Creation data of the water spray handler.
 typedef struct SplashParams {
-    const HalVec3* P32 scale;
-    const HalVec3* P32 pos;
-    const u8* P32 color;        // +08 type 3 only
+    const HalVec3* scale;
+    const HalVec3* pos;
+    const u8* color;        // +08 type 3 only
     f32 grow;               // +0c
     f32 rate;               // +10 1 / seconds
     u32 unk_14;
@@ -105,8 +105,8 @@ typedef struct TrailParams {
 } TrailParams;
 
 typedef struct DebrisParams {
-    const HalVec3* P32 pos;
-    const HalVec3* P32 vel;
+    const HalVec3* pos;
+    const HalVec3* vel;
     f32 smokeLife;          // negative: the other kind of smoke
     f32 smokeRate;
     f32 size;
@@ -115,7 +115,7 @@ typedef struct DebrisParams {
 
 typedef struct DebrisFx {
     ObjBody body;           // frame and velocity
-    ModelInst* P32 inst;        // +30 or NULL: smoke only
+    ModelInst* inst;        // +30 or NULL: smoke only
     HalVec3 axis;           // +34 of the tumbling
     f32 spin;               // +40 degrees per second
     f32 sinceBounce;        // +44
@@ -133,11 +133,11 @@ typedef struct TerrainHit {
     HalVec3 normal;         // +10
     u8 unk_1c[0x18];
 } TerrainHit;               // 0x34, as CollideHit: World_HitRoom fills all of it
-_Static_assert(sizeof(TerrainHit) == 0x34, "TerrainHit");
+RE_CHECK_LAYOUT32(sizeof(TerrainHit) == 0x34, "TerrainHit");
 
 typedef struct WaterSprayFx {
     ObjBody body;
-    ModelInst* P32 inst;        // +30 "wtrspray"
+    ModelInst* inst;        // +30 "wtrspray"
     HalVec3 scale;          // +34
     u8 color[4];            // +40
     f32 radius;             // +44
@@ -155,11 +155,11 @@ typedef struct WaterSprayFx {
 
 // The head of an effect that draws one primitive: FxInst from its link on.
 typedef struct FxLink {
-    void* P32 next;             // link in FxView.instances
-    void* P32 unk_04;
-    void* P32 unk_08;
-    HalObject* P32* P32 unk_0c;     // &object
-    HalObject* P32 object;
+    void* next;             // link in FxView.instances
+    void* unk_04;
+    void* unk_08;
+    HalObject** unk_0c;     // &object
+    HalObject* object;
     HalMatrix matrix;       // +14
     HalObject obj;          // +44
 } FxLink;                   // 0x94
@@ -171,7 +171,7 @@ typedef struct GlowTable {
     u8 colors[4][4];        // +800
     u16 uv[4][2];           // +810
 } GlowTable;                // 0x820
-_Static_assert(sizeof(GlowTable) == 0x820, "GlowTable");
+RE_CHECK_LAYOUT32(sizeof(GlowTable) == 0x820, "GlowTable");
 
 // What the balls of quads are made of.
 typedef struct BurstQuads {
@@ -179,33 +179,33 @@ typedef struct BurstQuads {
     u8 color[4];            // +800
     u16 uv[2];              // +804
 } BurstQuads;               // 0x808
-_Static_assert(sizeof(BurstQuads) == 0x808, "BurstQuads");
+RE_CHECK_LAYOUT32(sizeof(BurstQuads) == 0x808, "BurstQuads");
 
 // The textured primitive of a glow.
 typedef struct GlowPrim {
-    void* P32 next;
+    void* next;
     u16 material;           // +04
     u16 unk_06;             // 0x80
     f32 size0, size1;       // +08
     u8 color[4];            // +10
-    const u8* P32 uv;           // +14
-    const u8* P32 unk_18;
+    const u8* uv;           // +14
+    const u8* unk_18;
     u16 unk_1c, unk_1e;     // 4, 4
     f32 unk_20, unk_24;     // +20
     u8 unk_28[0x38];
 } GlowPrim;                 // 0x60
 
 typedef struct GlowParams {
-    const ObjBody* P32 body;
-    const u8* P32 color;        // +04 or NULL: from the room's light
+    const ObjBody* body;
+    const u8* color;        // +04 or NULL: from the room's light
     HalVec3 scale;          // +08
     f32 seconds;            // +14
     f32 unk_18;             // +18
     f32 size;               // +1c
     u16 room;               // +20 0xffff: none
     u16 flags;              // +22 low four bits: the kind
-    const HalVec3* P32 accel;   // +24
-    const u8* P32 ramp;         // +28 64 RGBA colours, the last first
+    const HalVec3* accel;   // +24
+    const u8* ramp;         // +28 64 RGBA colours, the last first
 } GlowParams;
 
 typedef struct GlowFx {
@@ -218,17 +218,17 @@ typedef struct GlowFx {
     f32 rate;               // +140
     f32 radius;             // +144
     u8 color[4];            // +148
-    const u8* P32 ramp;         // +14c
+    const u8* ramp;         // +14c
     u8 light;               // +150
     u8 flags;               // +151 0x10: add a fading tint, 0x20: no gravity, 0x40: change the material when drawn
 } GlowFx;                   // 0x154
 
 // Creation data of the jet handler (0x4d8e10).
 typedef struct JetParams {
-    const ObjBody* P32 body;
-    const HalVec3* P32 offset;  // +04 added to the body's position, or NULL
-    const u8* P32 color;        // +08 or NULL: white
-    const u8* P32 unk_0c;
+    const ObjBody* body;
+    const HalVec3* offset;  // +04 added to the body's position, or NULL
+    const u8* color;        // +08 or NULL: white
+    const u8* unk_0c;
     f32 spread;             // +10 the two streams' distance from the centre
     f32 length;             // +14
     f32 yaw;                // +18 degrees, one stream each way
@@ -259,7 +259,7 @@ typedef struct JetFx {
 // A ball of quads in random directions that grows and falls.
 typedef struct BurstSphereParams {
     ObjBody body;
-    const u8* P32 color;        // +30 or NULL: the fading ramp at 0x559ec4
+    const u8* color;        // +30 or NULL: the fading ramp at 0x559ec4
     f32 radius;             // +34
     f32 startSize, endSize; // +38
     f32 gravity;            // +40
@@ -284,7 +284,7 @@ typedef struct BurstSphereFx {
 
 // Streams of particles that leave a point and are followed by the object that fired them.
 typedef struct QupaDef {
-    const ObjBody* P32 body;
+    const ObjBody* body;
     u32 owner;              // +04 ObjId, 0xffff: none
     u8 color[4];            // +08
     u32 colorB;             // +0c
@@ -299,10 +299,10 @@ typedef struct QupaDef {
 typedef struct QupaGroup {
     u32 alive;              // bit per particle
     u32 unk_04;
-    struct QupaGroup* P32 next; // +08
-    void* P32 ages;             // +0c
-    void* P32 velocities;       // +10
-    void* P32 extra;            // +14
+    struct QupaGroup* next; // +08
+    void* ages;             // +0c
+    void* velocities;       // +10
+    void* extra;            // +14
     s16 particles[32][4];   // +18
 } QupaGroup;                // 0x118
 
@@ -315,7 +315,7 @@ typedef struct QupaTable {
     u16 uv[2];              // +a60
     u8 unk_a64[0xfc];
 } QupaTable;                // 0xb60
-_Static_assert(sizeof(QupaTable) == 0xb60, "QupaTable");
+RE_CHECK_LAYOUT32(sizeof(QupaTable) == 0xb60, "QupaTable");
 
 typedef struct QupaPrim {
     u32 type;               // 0x10a3
@@ -323,11 +323,11 @@ typedef struct QupaPrim {
     u16 points;             // +06
     u32 colorB, colorC;     // +08
     u8 color[4];            // +10
-    const u8* P32 colors;       // +14
-    const u8* P32 unk_18;
+    const u8* colors;       // +14
+    const u8* unk_18;
     u16 unk_1c, unk_1e;
     f32 width, height;      // +20
-    QupaGroup* P32 groups;      // +28
+    QupaGroup* groups;      // +28
     f32 dt;                 // +2c
     s16 accel[3];           // +30 in 1/256
 } QupaPrim;
@@ -353,8 +353,8 @@ typedef struct QupaFx {
 
 // A piece of debris with a model.
 typedef struct ChunkParams {
-    const HalVec3* P32 pos;
-    const HalVec3* P32 vel;
+    const HalVec3* pos;
+    const HalVec3* vel;
     f32 unk_08;
     u32 unk_0c;
     f32 size;               // +10
@@ -363,7 +363,7 @@ typedef struct ChunkParams {
 
 typedef struct ChunkFx {
     ObjBody body;
-    ModelInst* P32 inst;        // +30
+    ModelInst* inst;        // +30
     HalVec3 axis;           // +34
     f32 spin;               // +40 degrees per second
     f32 unk_44, unk_48;
@@ -377,10 +377,10 @@ typedef struct ChunkFx {
 typedef struct TimedParams {
     f32 delay;
     u32 kind;               // +04
-    const HalVec3* P32 pos;     // +08 each of the rest may be NULL
-    const HalVec3* P32 up;      // +0c
-    const HalVec3* P32 side;    // +10
-    const ObjBody* P32 body;    // +14
+    const HalVec3* pos;     // +08 each of the rest may be NULL
+    const HalVec3* up;      // +0c
+    const HalVec3* side;    // +10
+    const ObjBody* body;    // +14
 } TimedParams;
 
 typedef struct TimedFx {
@@ -394,8 +394,8 @@ typedef struct TimedFx {
     ObjBody body;           // +34
 } TimedFx;
 
-_Static_assert(sizeof(JetParams) == 0x3c && sizeof(JetFx) == 0x1d4, "jet");
-_Static_assert(sizeof(BurstSphereParams) == 0x4c && sizeof(BurstSphereFx) == 0x148, "burst sphere");
-_Static_assert(sizeof(QupaGroup) == 0x118 && __builtin_offsetof(QupaFx, body) == 0xf4, "streams");
-_Static_assert(__builtin_offsetof(QupaFx, groups) == 0x124 && sizeof(QupaFx) == 0x9d0, "streams");
-_Static_assert(sizeof(ChunkFx) == 0x5c && sizeof(TimedFx) == 0x64, "chunk, timed");
+RE_CHECK_LAYOUT32(sizeof(JetParams) == 0x3c && sizeof(JetFx) == 0x1d4, "jet");
+RE_CHECK_LAYOUT32(sizeof(BurstSphereParams) == 0x4c && sizeof(BurstSphereFx) == 0x148, "burst sphere");
+RE_CHECK_LAYOUT32(sizeof(QupaGroup) == 0x118 && __builtin_offsetof(QupaFx, body) == 0xf4, "streams");
+RE_CHECK_LAYOUT32(__builtin_offsetof(QupaFx, groups) == 0x124 && sizeof(QupaFx) == 0x9d0, "streams");
+RE_CHECK_LAYOUT32(sizeof(ChunkFx) == 0x5c && sizeof(TimedFx) == 0x64, "chunk, timed");

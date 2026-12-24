@@ -13,20 +13,20 @@
 #include <math.h>
 #include <string.h>
 
-RE_VAR(0x00557110, Radar* P32, g_Radar);
-RE_VAR_DEF(0x00557110, 4, Radar* P32, g_Radar);
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
+RE_VAR(0x00557110, Radar*, g_Radar);
+RE_VAR_DEF(0x00557110, 4, Radar*, g_Radar);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 #define g_GameConfig g_PlayerCraft[0]
 #define g_AlertTime     RE_GLOBAL(0x005570E0, f32)
 #define g_AlertOn       RE_GLOBAL(0x005570E4, u32)
 #define g_AlertBlink    RE_GLOBAL(0x005570EC, u32)
 #define g_ListCount     RE_GLOBAL(0x005570F4, s16)
-#define g_List          RE_ARRAY(0x00557114, RadarMarker* P32) // [32]
+#define g_List          RE_ARRAY(0x00557114, RadarMarker*) // [32]
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasTerrain    RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain       RE_GLOBAL(0x00543120, const GroundMap* P32)
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
-RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
+#define g_Terrain       RE_GLOBAL(0x00543120, const GroundMap*)
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
+RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 #define g_LevelFile g_Level
 #define g_StartLevel    RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)       // [4]
@@ -156,7 +156,7 @@ RE_HOOK(0x004CE030, Radar_SwizzleTexture);
 // ---- loading and the frame ----
 
 // Creates the radar. node and mtx get its scene node and the matrix that places it on the screen.
-Radar* __fastcall Radar_Load(HalNode* P32* node, HalMatrix* P32* mtx)
+Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx)
 {
     Radar* radar = gsys_malloc(sizeof(Radar), 0);
     memset(radar, 0, sizeof(Radar));

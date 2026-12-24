@@ -19,10 +19,9 @@ void linux_SetFpu(void);                          // a thread's x87 as Windows s
 uint64_t linux_Ms(void);                          // since an arbitrary point in time
 void linux_FilePath(char* out, const char* path); // Windows path -> a path here; out has room for LINUX_PATH
 enum { LINUX_PATH = 1024 };
-extern const char* P32 linux_cdDir;                   // the folder that is D:\, or NULL: the game's own
+extern const char* linux_cdDir;                   // the folder that is D:\, or NULL: the game's own
 void linux_SetCommandLine(const char* line);
 #ifdef RE_64
-void linux_RunMain(void*(*fn)(void*), void* arg) __attribute__((noreturn));   // kernel.c
 #endif
 
 // kernel.c: handles

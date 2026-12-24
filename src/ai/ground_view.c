@@ -10,10 +10,10 @@ typedef struct DrawSpan {
 void __fastcall Terrain_FindSpans(const GroundNode* draw, const s32* outline, const f32 (*points)[2]);
 void __thiscall Terrain_DrawGround(const GroundNode* draw, f32 dt);
 
-#define g_Map                   RE_GLOBAL(0x00543120, GroundMap* P32)
+#define g_Map                   RE_GLOBAL(0x00543120, GroundMap*)
 #define g_WaterChain            RE_GLOBAL(0x00549E70, HalDLChain)  // the water has a list of its own
-RE_VAR(0x00549ED4, u8* P32, g_GroundDL);
-RE_VAR_DEF(0x00549ED4, 4, u8* P32, g_GroundDL);
+RE_VAR(0x00549ED4, u8*, g_GroundDL);
+RE_VAR_DEF(0x00549ED4, 4, u8*, g_GroundDL);
 #define g_Time                  RE_GLOBAL(0x00543040, f32)
 #define g_OptionFlags2          RE_GLOBAL(0x00543078, u32)
 #define g_MapScaleX             RE_GLOBAL(0x00543128, f32)
@@ -40,8 +40,8 @@ RE_VAR_DEF(0x00549ED4, 4, u8* P32, g_GroundDL);
 #define g_ScriptVecTime         RE_GLOBAL(0x00549F00, f32)
 
 RE_FUNC(0x00472E30, void, __cdecl, Ground_Unk_472E30, (void));
-RE_FUNC(0x0047C7D0, void, __fastcall, Ground_BeginDraw, (GroundNode* draw, u8* P32* dl, HalDLChain* chain, u32 pass));
-RE_FUNC(0x0047CB80, void, __fastcall, Ground_EndDraw, (DrawView* view, HalNode* node, u8* P32* dl, HalDLChain* chain));
+RE_FUNC(0x0047C7D0, void, __fastcall, Ground_BeginDraw, (GroundNode* draw, u8** dl, HalDLChain* chain, u32 pass));
+RE_FUNC(0x0047CB80, void, __fastcall, Ground_EndDraw, (DrawView* view, HalNode* node, u8** dl, HalDLChain* chain));
 
 enum { WATER_FRAMES = 12 };
 #define SQUARE_PER_UNIT  0.25f       // a square of the map is four units

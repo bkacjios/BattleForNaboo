@@ -6,7 +6,7 @@
 #include "world/ground.h"
 
 #define g_Unk_543100        RE_GLOBAL(0x00543100, u32)
-RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
+RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_StaticActorTable g_StaticTable
 
 // Sweeps a sphere through the rooms, but not against the object skipId.
@@ -120,7 +120,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
 // The first frame outdoors: at the offset from the object.
 static void Orbit_StartOutdoors(Camera* cam, const ObjFrame* target)
 {
-    f32* P32 offset[3] = { &cam->unk_dc.y, &cam->unk_dc.x, &cam->unk_dc.z };
+    f32* offset[3] = { &cam->unk_dc.y, &cam->unk_dc.x, &cam->unk_dc.z };
     for (int i = 0; i < 3; i++) {
         if (!__builtin_isgreaterequal(__builtin_fabsl((long double)*offset[i]), (long double)0.001f))
             *offset[i] = *offset[i] > 0.0f ? 1.0f : -1.0f;

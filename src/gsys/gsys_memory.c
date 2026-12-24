@@ -36,7 +36,7 @@ u8 __stdcall gsys_InitMemory(u32 budget)
 RE_HOOK(0x00426870, gsys_InitMemory);
 
 // Frees every block still recorded in the page list, then the pages.
-void __fastcall gsys_FreePageList(GsysMemPage* P32* list)
+void __fastcall gsys_FreePageList(GsysMemPage** list)
 {
     GsysMemPage* page = *list;
     while (page != NULL) {
@@ -107,7 +107,7 @@ GsysMemPage* __cdecl gsys_AllocMemPage(void)
 }
 RE_HOOK(0x00426CF0, gsys_AllocMemPage);
 
-void* __fastcall gsys_AllocBlock(GsysMemPage* P32* list, u32 size, u32 flags, void* caller)
+void* __fastcall gsys_AllocBlock(GsysMemPage** list, u32 size, u32 flags, void* caller)
 {
     u32 bytes = ((size + 15) & ~15u) + 0x18;
 
@@ -175,7 +175,7 @@ void* __stdcall gsys_malloc(u32 size, u32 flags)
         flags |= GSYS_MEM_FIXED;
     if (size > 0x100000)
         flags |= GSYS_MEM_VIRTUAL;
-    GsysMemPage* P32* list = (flags & (GSYS_MEM_ALT_LIST | GSYS_MEM_PERM)) ? &g_GsysMem.permList : &g_GsysMem.tempList;
+    GsysMemPage** list = (flags & (GSYS_MEM_ALT_LIST | GSYS_MEM_PERM)) ? &g_GsysMem.permList : &g_GsysMem.tempList;
     void* p = gsys_AllocBlock(list, size, flags, __builtin_return_address(0));
 #ifdef RE_FIXES
     if (p == NULL) {
@@ -198,7 +198,7 @@ void __fastcall gsys_FreeBlock(GsysMemBlockHeader* block)
 {
     GsysMemRecord* rec = block->record;
     GsysMemPage* page = block->page;
-    GsysMemPage* P32* list = (rec->flags & GSYS_MEM_PERM) ? &g_GsysMem.permList : &g_GsysMem.tempList;
+    GsysMemPage** list = (rec->flags & GSYS_MEM_PERM) ? &g_GsysMem.permList : &g_GsysMem.tempList;
 
     if (g_GsysMem.debugFill) {
         u32* p = (u32*)((u8*)rec->block + sizeof(GsysMemBlockHeader));

@@ -7,10 +7,10 @@
 
 #define g_ArenaSize RE_GLOBAL(0x0053B958, u32)
 #define g_ArenaFree RE_GLOBAL(0x0053B95C, u32)
-RE_VAR(0x0053B960, GsysArenaBlock* P32, g_ArenaEnd);
-RE_VAR_DEF(0x0053B960, 4, GsysArenaBlock* P32, g_ArenaEnd);
-RE_VAR(0x0053B964, GsysArenaBlock* P32, g_ArenaHead);
-RE_VAR_DEF(0x0053B964, 4, GsysArenaBlock* P32, g_ArenaHead);
+RE_VAR(0x0053B960, GsysArenaBlock*, g_ArenaEnd);
+RE_VAR_DEF(0x0053B960, 4, GsysArenaBlock*, g_ArenaEnd);
+RE_VAR(0x0053B964, GsysArenaBlock*, g_ArenaHead);
+RE_VAR_DEF(0x0053B964, 4, GsysArenaBlock*, g_ArenaHead);
 
 // size is without the sentinel.
 void __fastcall gsys_ArenaReset(GsysArenaBlock* mem, u32 size)
@@ -103,7 +103,7 @@ void __fastcall gsys_ArenaFreeBlock(void* ptr)
         return;
     GsysArenaBlock* block = (GsysArenaBlock*)ptr - 1;
     g_ArenaFree += block->size;
-    *(void* P32*)block->owner = NULL;
+    *(void**)block->owner = NULL;
     GsysArenaBlock* next = block->next;
     block->owner = NULL;
     if (next->owner == NULL) {

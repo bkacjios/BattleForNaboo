@@ -69,7 +69,7 @@ typedef struct LevelFailures {
 #define g_SaveSlot          RE_GLOBAL(0x005430A6, u8)
 #define g_Stats             RE_GLOBAL(0x00543808, LevelStats)
 #define g_LevelQuit         RE_GLOBAL(0x0054381F, u8)           // no results
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_HudFont g_Fonts[1]
 #define g_ResultsPictures   RE_ARRAY(0x0052DEE0, Picture)       // [1]
 #define g_ResultsRects      RE_ARRAY(0x0052DF10, MenuRect)      // [1]
@@ -81,32 +81,32 @@ RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
 #define g_MedalWobble       RE_GLOBAL(0x0052E200, const HalVec3)
 #define g_MedalEnvSize      RE_GLOBAL(0x0052E210, const HalVec3)
 #define g_Again             RE_GLOBAL(0x00555C60, u8)           // the first item was taken: play g_SelectedLevel
-RE_VAR(0x00555C64, ModelInst* P32, g_Platinum3);
-RE_VAR_DEF(0x00555C64, 4, ModelInst* P32, g_Platinum3);
-RE_VAR(0x00555C68, ModelInst* P32, g_Platinum2);
-RE_VAR_DEF(0x00555C68, 4, ModelInst* P32, g_Platinum2);
-RE_VAR(0x00555C6C, ModelInst* P32, g_Platinum1);
-RE_VAR_DEF(0x00555C6C, 4, ModelInst* P32, g_Platinum1);
-RE_VAR(0x00555C70, ModelInst* P32, g_MedalShadow);
-RE_VAR_DEF(0x00555C70, 4, ModelInst* P32, g_MedalShadow);
+RE_VAR(0x00555C64, ModelInst*, g_Platinum3);
+RE_VAR_DEF(0x00555C64, 4, ModelInst*, g_Platinum3);
+RE_VAR(0x00555C68, ModelInst*, g_Platinum2);
+RE_VAR_DEF(0x00555C68, 4, ModelInst*, g_Platinum2);
+RE_VAR(0x00555C6C, ModelInst*, g_Platinum1);
+RE_VAR_DEF(0x00555C6C, 4, ModelInst*, g_Platinum1);
+RE_VAR(0x00555C70, ModelInst*, g_MedalShadow);
+RE_VAR_DEF(0x00555C70, 4, ModelInst*, g_MedalShadow);
 #define g_GameOver          RE_GLOBAL(0x00555C74, u8)
 #define g_ShowBonus         RE_GLOBAL(0x00555C75, u8)
 #define g_ShownMedal        RE_GLOBAL(0x00555C78, u32)
 #define g_WobbleTime        RE_GLOBAL(0x00555C7C, f32)
-RE_VAR(0x00555C80, ModelInst* P32, g_MedalPlate2);
-RE_VAR_DEF(0x00555C80, 4, ModelInst* P32, g_MedalPlate2);
+RE_VAR(0x00555C80, ModelInst*, g_MedalPlate2);
+RE_VAR_DEF(0x00555C80, 4, ModelInst*, g_MedalPlate2);
 #define g_LevelComplete     RE_GLOBAL(0x00555C84, u8)
-RE_VAR(0x00555C88, HalLight* P32, g_ResultsLights);   // [6]: 3 for the medal, 3 for what is around it
-RE_VAR_DEF(0x00555C88, 4, HalLight* P32, g_ResultsLights);
-RE_VAR(0x00555C8C, ModelInst* P32, g_MedalPlate);
-RE_VAR_DEF(0x00555C8C, 4, ModelInst* P32, g_MedalPlate);
-RE_VAR(0x00555C90, ModelInst* P32, g_Platinum2p);   // never drawn
-RE_VAR_DEF(0x00555C90, 4, ModelInst* P32, g_Platinum2p);
+RE_VAR(0x00555C88, HalLight*, g_ResultsLights);   // [6]: 3 for the medal, 3 for what is around it
+RE_VAR_DEF(0x00555C88, 4, HalLight*, g_ResultsLights);
+RE_VAR(0x00555C8C, ModelInst*, g_MedalPlate);
+RE_VAR_DEF(0x00555C8C, 4, ModelInst*, g_MedalPlate);
+RE_VAR(0x00555C90, ModelInst*, g_Platinum2p);   // never drawn
+RE_VAR_DEF(0x00555C90, 4, ModelInst*, g_Platinum2p);
 #define g_LightLevel        RE_GLOBAL(0x00555C94, f32)
-RE_VAR(0x00555C98, ModelInst* P32, g_MedalEdge);
-RE_VAR_DEF(0x00555C98, 4, ModelInst* P32, g_MedalEdge);
-RE_VAR(0x00555C9C, ModelInst* P32, g_MedalSparkle);
-RE_VAR_DEF(0x00555C9C, 4, ModelInst* P32, g_MedalSparkle);
+RE_VAR(0x00555C98, ModelInst*, g_MedalEdge);
+RE_VAR_DEF(0x00555C98, 4, ModelInst*, g_MedalEdge);
+RE_VAR(0x00555C9C, ModelInst*, g_MedalSparkle);
+RE_VAR_DEF(0x00555C9C, 4, ModelInst*, g_MedalSparkle);
 #define g_HasBack           RE_GLOBAL(0x00555CA0, u8)           // there is a second item
 #define g_ResultsItem       RE_GLOBAL(0x00555CA4, u32)
 
@@ -508,7 +508,7 @@ RE_HOOK(0x004B3C90, Results_InitPicture);
 
 void __cdecl Results_LoadMedals(void)
 {
-    static const char* P32 const packages[] = {
+    static const char* const packages[] = {
         "vrml/medal_edge/medal_edge", "vrml/medal_plate/medal_plate", "vrml/medal_sparkle/medal_sparkle", "vrml/medal2p/medal2p",
         "vrml/mplatinum1/mplatinum1", "vrml/mplatinum2/mplatinum2", "vrml/mplatinum3/mplatinum3", "vrml/mplatinum2p/mplatinum2p"
     };

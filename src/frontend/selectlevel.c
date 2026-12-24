@@ -47,7 +47,7 @@ typedef struct LevelBoard {
     s16         verts[BOARD_VERTS][4];  /* +0x0a4 */
     BoardPoly   polys[BOARD_POLYS];     /* +0x264 */
 } LevelBoard;
-_Static_assert(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, polys) == 0x264, "LevelBoard");
+RE_CHECK_LAYOUT32(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, polys) == 0x264, "LevelBoard");
 
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_Cheats            RE_GLOBAL(0x00543074, u32)
@@ -64,16 +64,16 @@ _Static_assert(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, pol
 #define g_LevelLightRadius  RE_ARRAY(0x00530AF8, f32)           // [3]
 #define g_LevelShown        RE_GLOBAL(0x00555E98, u32)          // 1-18
 #define g_SpeechDelay       RE_GLOBAL(0x00555E9C, f32)          // until the level is described
-RE_VAR(0x00555EA0, ModelInstNode* P32, g_HeadNode);
-RE_VAR_DEF(0x00555EA0, 4, ModelInstNode* P32, g_HeadNode);
+RE_VAR(0x00555EA0, ModelInstNode*, g_HeadNode);
+RE_VAR_DEF(0x00555EA0, 4, ModelInstNode*, g_HeadNode);
 #define g_LevelLightTime    RE_GLOBAL(0x00555EA4, f32)
-RE_VAR(0x00555EA8, ModelInst* P32, g_HeadInst);
-RE_VAR_DEF(0x00555EA8, 4, ModelInst* P32, g_HeadInst);
+RE_VAR(0x00555EA8, ModelInst*, g_HeadInst);
+RE_VAR_DEF(0x00555EA8, 4, ModelInst*, g_HeadInst);
 #define g_LevelVoice        RE_GLOBAL(0x00555EAC, s32)
-RE_VAR(0x00555EB0, LevelBoard* P32, g_Board);
-RE_VAR_DEF(0x00555EB0, 4, LevelBoard* P32, g_Board);
-RE_VAR(0x00555EB4, HalLight* P32, g_HeadLights);   // four of them
-RE_VAR_DEF(0x00555EB4, 4, HalLight* P32, g_HeadLights);
+RE_VAR(0x00555EB0, LevelBoard*, g_Board);
+RE_VAR_DEF(0x00555EB0, 4, LevelBoard*, g_Board);
+RE_VAR(0x00555EB4, HalLight*, g_HeadLights);   // four of them
+RE_VAR_DEF(0x00555EB4, 4, HalLight*, g_HeadLights);
 #define g_SlideTime         RE_GLOBAL(0x00555EBC, f32)
 #define g_StopVoice         RE_GLOBAL(0x00555EC0, u8)
 #define g_LevelCancelled    RE_GLOBAL(0x00555EC4, u32)

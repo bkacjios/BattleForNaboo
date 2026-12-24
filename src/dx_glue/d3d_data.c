@@ -10,14 +10,14 @@
 #include "dx_glue/d3d.h"
 
 RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
-RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
-RE_VAR_DEF(0x0059E840, 4, const s16* P32, g_d3dRespawnBox);
-RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
-RE_VAR_DEF(0x0059E844, 4, const s16* P32, g_d3dWrapBox);
-RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
-RE_VAR_DEF(0x0059E84C, 4, const s16* P32, g_d3dVelocityA);
-RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);           // DL opcode 0x65
-RE_VAR_DEF(0x0059E850, 4, const s16* P32, g_d3dVelocityB);
+RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);           // DL opcode 0x63: x, y, z masks, then offsets
+RE_VAR_DEF(0x0059E840, 4, const s16*, g_d3dRespawnBox);
+RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);           // DL opcode 0x69: x, y, z minima, then sizes
+RE_VAR_DEF(0x0059E844, 4, const s16*, g_d3dWrapBox);
+RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);           // DL opcode 0x64: 4 s16 per entry
+RE_VAR_DEF(0x0059E84C, 4, const s16*, g_d3dVelocityA);
+RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);           // DL opcode 0x65
+RE_VAR_DEF(0x0059E850, 4, const s16*, g_d3dVelocityB);
 
 u8* __fastcall d3dtex_GetPaletteData(u16 palette)
 {

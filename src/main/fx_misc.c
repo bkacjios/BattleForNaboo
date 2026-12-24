@@ -8,19 +8,19 @@
 #include "main/light_set.h"
 #include "main/speech.h"
 
-RE_VAR(0x0055B618, LightSet* P32, g_LightSet);
+RE_VAR(0x0055B618, LightSet*, g_LightSet);
 #define g_Unk55B618 g_LightSet
 #define g_Set              RE_ARRAY(0x0055B628, u32)
 #define g_SetCount         RE_GLOBAL(0x0055B6DC, u32)
 #define g_SetUnk           RE_GLOBAL(0x0055B66C, u32)
 #define g_Unk55B6FC        RE_GLOBAL(0x0055B6FC, u32)
 #define g_Unk55B704        RE_GLOBAL(0x0055B704, f32)
-#define g_GameConfig       RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig       RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_SavedSettings    RE_ARRAY(0x0055B8C8, SavedSettings)   // [12] by craft
-RE_VAR(0x0055D27C, HangarEngines* P32, g_Engines);
+RE_VAR(0x0055D27C, HangarEngines*, g_Engines);
 #define g_Unk55D27C g_Engines
-RE_VAR(0x0055D284, void* P32, g_Unk55D284);
-RE_VAR_DEF(0x0055D284, 4, void* P32, g_Unk55D284);
+RE_VAR(0x0055D284, void*, g_Unk55D284);
+RE_VAR_DEF(0x0055D284, 4, void*, g_Unk55D284);
 
 #define g_AnnounceTimer    RE_GLOBAL(0x0055CDD4, f32)
 #define g_AnnouncePlayer   RE_GLOBAL(0x0055B988, u32)
@@ -129,9 +129,9 @@ void __cdecl Unk_4E8E30_SaveSettings(void)
     CraftVars* config = g_GameConfig;
     SavedSettings* slot = &g_SavedSettings[config->type];
     slot->used = 1;
-    slot->unk_34 = *(u32*)(*(u8* P32*)((u8*)config + 0x6C) + 0x34);
-    slot->unk_150 = *(u32*)(*(u8* P32*)((u8*)config + 0x6C) + 0x150);
-    slot->unk_420 = (*(u8* P32*)((u8*)config + 0x6C))[0x420];
+    slot->unk_34 = *(u32*)(*(u8**)((u8*)config + 0x6C) + 0x34);
+    slot->unk_150 = *(u32*)(*(u8**)((u8*)config + 0x6C) + 0x150);
+    slot->unk_420 = (*(u8**)((u8*)config + 0x6C))[0x420];
 }
 RE_HOOK(0x004E8E30, Unk_4E8E30_SaveSettings);
 

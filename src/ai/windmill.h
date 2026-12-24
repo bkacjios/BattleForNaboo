@@ -9,8 +9,8 @@
 #include "world/l3d.h"
 
 typedef struct LevelWindmill {
-    ModelInst* P32 inst;            // +00
-    LevelActor* P32 actor;          // +04
+    ModelInst* inst;            // +00
+    LevelActor* actor;          // +04
     f32 radius;                 // +08
     f32 scale;                  // +0c
     s32 wheel;                  // +10 in the shared angles, 4: none
@@ -19,8 +19,8 @@ typedef struct LevelWindmill {
     u8 emitterOn;               // +8c
     u8 unk_8d[3];
 } LevelWindmill;                // 0x90
-_Static_assert(__builtin_offsetof(LevelWindmill, body) == 0x14, "LevelWindmill");
-_Static_assert(__builtin_offsetof(LevelWindmill, emitterOn) == 0x8c, "LevelWindmill");
+RE_CHECK_LAYOUT32(__builtin_offsetof(LevelWindmill, body) == 0x14, "LevelWindmill");
+RE_CHECK_LAYOUT32(__builtin_offsetof(LevelWindmill, emitterOn) == 0x8c, "LevelWindmill");
 
 u32 __fastcall LevelWindmill_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall LevelWindmill_Break(const HalVec3* pos, ModelInst* inst, u32 pieces, u32 byPlayer);

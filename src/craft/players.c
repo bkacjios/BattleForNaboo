@@ -7,10 +7,10 @@
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)            // one per player
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)            // one per player
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
-#define g_Unk_543120       RE_GLOBAL(0x00543120, const u16* P32)    // height map: width, depth
+#define g_Unk_543120       RE_GLOBAL(0x00543120, const u16*)    // height map: width, depth
 #define g_Unk_543128       RE_GLOBAL(0x00543128, f32)           // map units in x
 #define g_Unk_543130       RE_GLOBAL(0x00543130, f32)           // and in z
 #define g_Unk_543134       RE_GLOBAL(0x00543134, f32)           // origin in x

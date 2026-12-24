@@ -29,13 +29,13 @@ typedef struct AiDroidekaActor {
     u16 unk_ae;
     AiWeaponDef weapon;         // +b0
 } AiDroidekaActor;
-RE_LAYOUT(AiDroidekaActor, 0xd8);
+RE_LAYOUT32(AiDroidekaActor, 0xd8);
 
 // The object's variables (obj->mem).
 typedef struct AiDroideka {
-    ModelInst* P32 inst;            // +00
-    const AiDroidekaActor* P32 actor; // +04
-    AiRec* P32 ai;                  // +08
+    ModelInst* inst;            // +00
+    const AiDroidekaActor* actor; // +04
+    AiRec* ai;                  // +08
     AnimState anim;             // +0c
     SND_EMITTER em;             // +3c rolling
     u8 emitterOn;               // +84
@@ -71,15 +71,15 @@ typedef struct AiDroideka {
     u8 shot;                    // +cc of the burst
     u8 unfolding;               // +cd
     u8 unk_ce[2];
-    struct GroundShadow* P32 shadow; // +d0
+    struct GroundShadow* shadow; // +d0
     u16 unk_d4;
     u16 unk_d6;
 } AiDroideka;
-_Static_assert(__builtin_offsetof(AiDroideka, em) == 0x3c, "AiDroideka");
-_Static_assert(__builtin_offsetof(AiDroideka, emitterOn) == 0x84, "AiDroideka");
-_Static_assert(__builtin_offsetof(AiDroideka, shots) == 0x92, "AiDroideka");
-_Static_assert(__builtin_offsetof(AiDroideka, turn) == 0xb4, "AiDroideka");
-_Static_assert(__builtin_offsetof(AiDroideka, shadow) == 0xd0, "AiDroideka");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, em) == 0x3c, "AiDroideka");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, emitterOn) == 0x84, "AiDroideka");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, shots) == 0x92, "AiDroideka");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, turn) == 0xb4, "AiDroideka");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiDroideka, shadow) == 0xd0, "AiDroideka");
 
 u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall AiDroideka_DamageEffect(GameObj* obj, const u8* hit);

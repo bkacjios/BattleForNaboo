@@ -10,14 +10,14 @@
 
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
+RE_VAR(0x00559B84, u16*, g_ParticleTex);
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x004684A0, void, __fastcall, Node_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
 
-RE_VAR(0x0055D27C, HangarEngines* P32, g_Engines);
-RE_VAR_DEF(0x0055D27C, 4, HangarEngines* P32, g_Engines);
+RE_VAR(0x0055D27C, HangarEngines*, g_Engines);
+RE_VAR_DEF(0x0055D27C, 4, HangarEngines*, g_Engines);
 
 static void InitEmitters(Engine* e)
 {
@@ -114,7 +114,7 @@ void __fastcall HangarEngines_Create(ModelInst* inst, const ObjFrame* frame, u32
     for (u8 i = 0; i < ENGINES; i++) {
         char name[16];
         crt_sprintf(name, (const char*)RE_ADDR(0x0053253C), 'a' + i);    // "eng_%c"
-        HalObject* P32 own;
+        HalObject* own;
         ModelObjectName* o = Model_GetObject(g_Engines->inst, name, &own);
         if (o == NULL)
             break;
@@ -164,7 +164,7 @@ void __fastcall HangarEngines_Draw(ModelView* views)
         Engine* e = &g_Engines->engines[i];
         e->prim.frameTime = ((const DrawMsg*)views)->dt;
         Frame_ToMatrixScaled(&e->matrix, &g_Engines->frame, &scale);
-        Engine* P32* head = (Engine* P32*)&views->lists[3];
+        Engine** head = (Engine**)&views->lists[3];
         e->next = *head;
         *head = e;
     }

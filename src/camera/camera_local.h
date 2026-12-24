@@ -19,7 +19,7 @@
 #define g_CamBlend          RE_ARRAY(0x00548918, CameraBlend)      // [2]
 #define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
 #define g_CamModeSwitch     RE_ARRAY(0x00523678, u32)              // by mode: 0x45 no switch
-#define g_PlayerCraft        RE_ARRAY(0x0054C700, CraftVars* P32)       // [2]
+#define g_PlayerCraft        RE_ARRAY(0x0054C700, CraftVars*)       // [2]
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)              // [2]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
@@ -27,7 +27,7 @@
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
 #define g_Gravity           RE_GLOBAL(0x005423F0, f32)
 #define g_SkyUnk            RE_GLOBAL(0x005431E8, f32)             // field +0xa8 of the sky node
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_Players           RE_GLOBAL(0x0054C558, u8)
 

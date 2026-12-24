@@ -6,7 +6,7 @@
 #include "world/terrain.h"
 #include "world/terrain_draw.h"
 
-RE_VAR_DEF(0x0054A17C, 4, s8* P32, g_DrawWaves);
+RE_VAR_DEF(0x0054A17C, 4, s8*, g_DrawWaves);
 
 #define g_EyeCellX      RE_GLOBAL(0x00549EF0, s32)
 #define g_EyeCellZ      RE_GLOBAL(0x00549EF4, s32)
@@ -17,7 +17,7 @@ typedef struct Rgba {
 
 // Where the vertices of a piece are, as both functions work it out.
 typedef struct Piece {
-    PieceVertex* P32 out;
+    PieceVertex* out;
     s8 x, z;
     s32 step;
     s32 distance[3];            // squared, of the vertex being made in each row
@@ -27,7 +27,7 @@ typedef struct Piece {
 // Commands that both write.
 enum { DL_VERTICES = 0xb, DL_QUAD = 0x30, DL_TEXTURED_QUAD = 0x31 };
 
-static Piece Piece_Start(u16 buffer, s8 x, s8 z, s32 first, const u32* P32* vertices, const u32* P32* second)
+static Piece Piece_Start(u16 buffer, s8 x, s8 z, s32 first, const u32** vertices, const u32** second)
 {
     Piece p;
     p.out = &g_PieceVertices[g_NumPieces++ * 27];
@@ -98,14 +98,14 @@ static inline void Vertices_Command(u8* p, const PieceVertex* vertices)
     c->numNormals = 0;
 }
 
-static inline u8* Ground_Command(u8* P32* dl, u32 size)
+static inline u8* Ground_Command(u8** dl, u32 size)
 {
     u8* p = DLReserve(*dl, size);
     *dl = p + size;
     return p;
 }
 
-static inline void Ground_Command3(u8* P32* dl, u8 id, u8 a)        // 0xe and 9: blending, and writing depth
+static inline void Ground_Command3(u8** dl, u8 id, u8 a)        // 0xe and 9: blending, and writing depth
 {
     u8* p = Ground_Command(dl, 4);
     p[0] = id;
@@ -114,7 +114,7 @@ static inline void Ground_Command3(u8* P32* dl, u8 id, u8 a)        // 0xe and 9
         p[2] = 0;
 }
 
-static void Ground_DrawSquare(u8* P32* dl, s32 mapX, s32 mapZ, u8 i, u8 shaped, u8 square, const Rgba* fogged,
+static void Ground_DrawSquare(u8** dl, s32 mapX, s32 mapZ, u8 i, u8 shaped, u8 square, const Rgba* fogged,
                               const Rgba* plain)
 {
     static const f32 uv[8] = { 0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f };
@@ -170,9 +170,9 @@ static inline u32 Mix2(u32 sum, u32 own, u32 k)                 // half of a sum
 }
 
 // Near vertices between those of the coarse shape move onto it with distance; far ones fade to fog and sink.
-void __fastcall Ground_DrawPiece(u8* P32* dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
+void __fastcall Ground_DrawPiece(u8** dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
                                  s32 firstB, s32 countB, u8 shapedA, u8 squaresA, u8 shapedB, u8 squaresB, s32 first,
-                                 const u32* P32 vertices, s32 last, const u32* P32 unlit)
+                                 const u32* vertices, s32 last, const u32* unlit)
 {
     (void)unk, (void)firstA, (void)countA, (void)firstB, (void)countB, (void)last;
     if (!squaresA && !squaresB)
@@ -186,7 +186,7 @@ void __fastcall Ground_DrawPiece(u8* P32* dl, u8 start, s32 unk, u16 buffer, s8 
         s32 gain = piece.gain;
         for (s32 c = 0; c < 9; c++) {
             const s32 at = (1 - r) * stride + c;
-            const u8* P32 p[2] = { (const u8*)&vertices[at], (const u8*)&unlit[at] };
+            const u8* p[2] = { (const u8*)&vertices[at], (const u8*)&unlit[at] };
             u32 v[2][4];
             for (s32 i = 0; i < 2; i++) {
                 v[i][0] = p[i][0];
@@ -251,7 +251,7 @@ void __fastcall Ground_DrawPiece(u8* P32* dl, u8 start, s32 unk, u16 buffer, s8 
 }
 RE_HOOK(0x0047AAF0, Ground_DrawPiece);
 
-static u8* Water_Command(u8* P32* dl, u32 size)
+static u8* Water_Command(u8** dl, u32 size)
 {
     u8* p = *dl;
     if (p + size >= g_WaterChain.tail->data + 0x1000) {
@@ -263,7 +263,7 @@ static u8* Water_Command(u8* P32* dl, u32 size)
     return p;
 }
 
-static void Water_DrawSquare(u8* P32* dl, u8 i, const Rgba* colours)
+static void Water_DrawSquare(u8** dl, u8 i, const Rgba* colours)
 {
     static const f32 uv[8] = { 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f };
     u8* p = Water_Command(dl, 0x48);
@@ -273,9 +273,9 @@ static void Water_DrawSquare(u8* P32* dl, u8 i, const Rgba* colours)
     Quad_Texture(p, uv);
 }
 
-void __fastcall Water_DrawPiece(u8* P32* dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
+void __fastcall Water_DrawPiece(u8** dl, u8 start, s32 unk, u16 buffer, s8 x, s8 stepX, s8 z, s32 firstA, s32 countA,
                                 s32 firstB, s32 countB, u8 shapedA, u8 squaresA, u8 shapedB, u8 squaresB, s32 first,
-                                const u32* P32 vertices, s32 last, const u32* P32 colours)
+                                const u32* vertices, s32 last, const u32* colours)
 {
     (void)unk, (void)firstA, (void)countA, (void)firstB, (void)countB, (void)shapedA, (void)shapedB, (void)last;
     if (!squaresA && !squaresB)

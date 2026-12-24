@@ -32,11 +32,11 @@
 #define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
 #define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            RE_GLOBAL(0x00548928, ObjFrame)      // player 0, slot 0
-RE_VAR(0x00555F4C, HudSprite* P32* P32, g_Texts);
+RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define g_CraftClass        RE_ARRAY(0x0052B76C, u8)             // [craft]
 
 #define h_Hangars           ((Hangar*)RE_ADDR(0x0055B9A8))
@@ -70,14 +70,14 @@ RE_VAR(0x00555F4C, HudSprite* P32* P32, g_Texts);
 #define h_ArrowRightX       RE_GLOBAL(0x0055CD74, f32)
 
 // The flight out.
-RE_VAR(0x0055CDEC, ModelInst* P32, h_Craft);
-RE_VAR_DEF(0x0055CDEC, 4, ModelInst* P32, h_Craft);
+RE_VAR(0x0055CDEC, ModelInst*, h_Craft);
+RE_VAR_DEF(0x0055CDEC, 4, ModelInst*, h_Craft);
 #define h_CraftPos          RE_GLOBAL(0x0055B990, HalVec3)
 #define h_CraftScale        RE_GLOBAL(0x0055B9A0, f32)
 #define h_ForwardSpeed      RE_GLOBAL(0x0055B99C, f32)
 #define h_DropSpeed         RE_GLOBAL(0x0055B9A4, f32)
-RE_VAR(0x0055CDF4, struct EngineGlow* P32, h_Trail);
-RE_VAR_DEF(0x0055CDF4, 4, struct EngineGlow* P32, h_Trail);
+RE_VAR(0x0055CDF4, struct EngineGlow*, h_Trail);
+RE_VAR_DEF(0x0055CDF4, 4, struct EngineGlow*, h_Trail);
 #define h_Time              RE_GLOBAL(0x0055CDF0, f32)
 #define h_EndZ              RE_GLOBAL(0x00532F54, f32)          // of the flight, from the hangar
 #define h_ScaleLimit        RE_GLOBAL(0x00532F58, f32)
@@ -88,7 +88,7 @@ RE_VAR_DEF(0x0055CDF4, 4, struct EngineGlow* P32, h_Trail);
 #define h_EyeOffset         RE_GLOBAL(0x0055CD08, HalVec3)
 
 // The models of the other craft standing in the hangar (26 with little memory, else 39) and their shared part settings.
-#define h_Models            ((ModelInst* P32*)RE_ADDR(0x0055B7BC))
+#define h_Models            ((ModelInst**)RE_ADDR(0x0055B7BC))
 #define h_PartSettings      ((u8*)RE_ADDR(0x0055CD18))
 
 #define k_InitialForward    RE_GLOBAL(0x0051C340, f32)
@@ -587,7 +587,7 @@ void __fastcall Hangar_Draw(ModelView* views)
         else
             s->alpha = (u8)(s32)(alpha * 255.0f);
     }
-    HudSprite* P32* list = (HudSprite* P32*)views[0].view;
+    HudSprite** list = (HudSprite**)views[0].view;
     if (h->numCrafts > 1) {
         u8 a = (u8)(s32)(alpha * 255.0f);
         RE_GLOBAL(0x0055B883, u8) = a;
@@ -616,7 +616,7 @@ void __fastcall Hangar_Draw(ModelView* views)
             RE_GLOBAL(0x0055B860, u32) = RE_ADDR(0x0055CCF8);
             RE_GLOBAL(0x0055CD68, u32) = RE_ADDR(0x0055B762);
         }
-        RE_GLOBAL(0x0055CD60, HudSprite* P32) = list[2];
+        RE_GLOBAL(0x0055CD60, HudSprite*) = list[2];
         list[2] = (HudSprite*)RE_ADDR(0x0055B858);
     }
     HudSprite* head = Text_LinkLines();
@@ -659,7 +659,7 @@ static ModelInst* LoadModel(const char* name)
     return inst;
 }
 
-static void Place(ModelInst* P32* slot, const char* name)
+static void Place(ModelInst** slot, const char* name)
 {
     *slot = LoadModel(name);
     Parts_SetShared((*slot)->nodes, h_PartSettings);
@@ -706,7 +706,7 @@ RE_HOOK(0x004EC3D0, Hangar_LoadPreviewFull);
 // Loads the hangar's inside, for leaving it from a level with rooms or ground.
 void __cdecl Hangar_LoadPreview(void)
 {
-    memset(h_Models, 0, 39 * sizeof(ModelInst* P32));
+    memset(h_Models, 0, 39 * sizeof(ModelInst*));
     h_PartSettings[8] = 0;
     h_Shrink[0] = 1.0f;
     h_Shrink[1] = 1.0f;

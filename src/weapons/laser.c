@@ -19,7 +19,7 @@
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)      // 2
 
-#define g_Debris         RE_GLOBAL(0x0054CCB8, DebrisState* P32)
+#define g_Debris         RE_GLOBAL(0x0054CCB8, DebrisState*)
 #define g_PlayerHits     RE_GLOBAL(0x00543814, u32)
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));

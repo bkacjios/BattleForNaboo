@@ -7,16 +7,16 @@
 #include <stddef.h>
 #include <string.h>
 
-_Static_assert(sizeof(Backdrop) == 0x34 && offsetof(Backdrop, shadow) == 0x1c, "Backdrop");
-_Static_assert(sizeof(BackdropLoader) == 0x68 && offsetof(BackdropLoader, jpeg) == 0x60, "BackdropLoader");
+RE_CHECK_LAYOUT32(sizeof(Backdrop) == 0x34 && offsetof(Backdrop, shadow) == 0x1c, "Backdrop");
+RE_CHECK_LAYOUT32(sizeof(BackdropLoader) == 0x68 && offsetof(BackdropLoader, jpeg) == 0x60, "BackdropLoader");
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 x87_ret __stdcall Math_EaseInOut(f32 t);
 
 #define g_ShadowRight       RE_ARRAY(0x005556EC, u16)               // [1] tiles of the strips
-RE_VAR(0x005556F0, const u16* P32, g_BackdropHeights);   // of the next raw picture's tiles, NULL = all the same
-RE_VAR_DEF(0x005556F0, 4, const u16* P32, g_BackdropHeights);
+RE_VAR(0x005556F0, const u16*, g_BackdropHeights);   // of the next raw picture's tiles, NULL = all the same
+RE_VAR_DEF(0x005556F0, 4, const u16*, g_BackdropHeights);
 #define g_ShadowBottom      RE_ARRAY(0x005556F4, u16)               // [1]
 #define g_BackdropLetter    RE_GLOBAL(0x005556F6, u8)
 

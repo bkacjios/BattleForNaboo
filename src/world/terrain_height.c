@@ -5,22 +5,22 @@
 #include <math.h>
 
 #define g_SecondPass    RE_GLOBAL(0x005423EC, u8)           // the level has water to draw
-#define g_Map           RE_GLOBAL(0x00543120, GroundMap* P32)
+#define g_Map           RE_GLOBAL(0x00543120, GroundMap*)
 #define g_MapScaleX     RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ     RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX    RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ    RE_GLOBAL(0x0054313C, f32)
 #define g_LowMemory     RE_GLOBAL(0x00543418, u8)
-RE_VAR(0x00549F30, const s8* P32, g_QueryHeights);   // left by the last query
+RE_VAR(0x00549F30, const s8*, g_QueryHeights);   // left by the last query
 #define g_QueryStride   RE_GLOBAL(0x00549F34, s32)
 #define g_VertexStride  RE_GLOBAL(0x00549F4C, s32)
 #define g_RingRow       RE_GLOBAL(0x00549F5C, s32)
 #define g_NumVertices   RE_GLOBAL(0x0054A030, s32)
 #define g_RingTileX     RE_GLOBAL(0x0054A038, s32)
 #define g_RingTileZ     RE_GLOBAL(0x0054A040, s32)
-RE_VAR(0x0054A060, u32* P32[2], g_RingBase);
-#define g_WaterVertices RE_GLOBAL(0x0054A080, const u32* P32)
-RE_VAR(0x0054A114, const s8* P32, g_WaveTable);   // [256], then 256 more for something else
+RE_VAR(0x0054A060, u32* [2], g_RingBase);
+#define g_WaterVertices RE_GLOBAL(0x0054A080, const u32*)
+RE_VAR(0x0054A114, const s8*, g_WaveTable);   // [256], then 256 more for something else
 #define g_WaveX         RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ         RE_GLOBAL(0x0054A11C, f32)
 

@@ -2,15 +2,6 @@
 // standard C headers every file needs.
 #pragma once
 
-// P32: a pointer that is stored in the game's memory, as in "Craft* P32 owner;". It is 4 bytes in every build, so that
-// structures and the original's data keep their layout; locals, parameters and results are plain pointers. With RE_64
-// (64-bit builds) it is the low half of the address, and the compiler converts at each use (tools/ptr32).
-#ifdef RE_64
-#define P32 __ptr32
-#else
-#define P32
-#endif
-
 #if defined(RE_64) && defined(RE_GAME_CODE)
 // The formats of the game mean 32 bits by %ld: src/re/libs64.c.
 #include <stdarg.h>
@@ -31,12 +22,15 @@ int re_sscanf(const char* text, const char* format, ...);
 #include <stddef.h>
 #include <stdint.h>
 
-// The size of a structure of the original, checked where its layout is the original's.
-// RE_LAYOUT: stored pointers are marked P32, so every build of the game has that layout.
-// RE_LAYOUT32: a portable structure, with ordinary pointers. Only 32-bit builds have the original's layout, and there it
-// matters: the hook DLL shares the structure with the original code. Allocate it with sizeof.
-#define RE_LAYOUT(type, size) _Static_assert(sizeof(void* P32) != 4 || sizeof(type) == (size), #type)
+// The size of a structure of the original.
+// RE_LAYOUT: one without pointers, or in a file: the same in every build.
+// RE_LAYOUT32: one with pointers. Only 32-bit builds have the original's layout, and there it matters: the hook DLL shares the
+// structure with the original code. Allocate it with sizeof.
+// RE_CHECK_LAYOUT, RE_CHECK_LAYOUT32: any other condition on a layout, for example an offset.
+#define RE_LAYOUT(type, size) _Static_assert(sizeof(type) == (size), #type)
 #define RE_LAYOUT32(type, size) _Static_assert(sizeof(void*) != 4 || sizeof(type) == (size), #type)
+#define RE_CHECK_LAYOUT(cond, msg) _Static_assert(cond, msg)
+#define RE_CHECK_LAYOUT32(cond, msg) _Static_assert(sizeof(void*) != 4 || (cond), msg)
 
 #ifdef RE_64
 // long double is double here (-mlong-double-64), but the C library's functions for it take the x87's.

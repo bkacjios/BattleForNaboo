@@ -9,15 +9,15 @@
 #include "main/frame_step.h"
 #include "world/ground.h"
 
-RE_VAR(0x0055B618, LightSet* P32, g_LightSet);
-RE_VAR_DEF(0x0055B618, 4, LightSet* P32, g_LightSet);
+RE_VAR(0x0055B618, LightSet*, g_LightSet);
+RE_VAR_DEF(0x0055B618, 4, LightSet*, g_LightSet);
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
-#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap* P32)
-RE_VAR(0x00544914, const RoomLevel* P32, g_LevelData);
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_Terrain           RE_GLOBAL(0x00543120, const GroundMap*)
+RE_VAR(0x00544914, const RoomLevel*, g_LevelData);
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-RE_VAR(0x0054CA94, const u8* P32, g_WeaponLightsPal);
+RE_VAR(0x0054CA94, const u8*, g_WeaponLightsPal);
 #define g_LevelSun          RE_ARRAY(0x0052BB00, f32)         // [level]
 #define g_FlickerFirst      RE_ARRAY(0x0052BBB0, u8)          // [kind]
 #define g_BlastFirst        RE_ARRAY(0x0052BBC0, u8)          // [kind]
@@ -534,7 +534,7 @@ void __fastcall Model_SetLit(ModelInst* inst, u8 lit)
 }
 RE_HOOK(0x004E5860, Model_SetLit);
 
-static void CopyLights(const HalLight* l, const f32* sphere, HalLight* P32* head, u32* used)
+static void CopyLights(const HalLight* l, const f32* sphere, HalLight** head, u32* used)
 {
     for (; l != NULL; l = l->next) {
         LightSet* set = g_LightSet;
@@ -561,7 +561,7 @@ u8 __fastcall Model_AttachLights(ModelInst* inst)
     const f32* s = Model_GetBoundingSphere(inst);
     f32 sphere[4] = { s[0], s[1], s[2], s[3] };
     LightSet* set = g_LightSet;
-    HalLight* P32 head = &set->ambient;
+    HalLight* head = &set->ambient;
     u32 used = 0;
     if (set->sentinel.next != NULL && set->numCopies < LIGHTSET_COPIES) {
         CopyLights(set->sentinel.next, sphere, &head, &used);

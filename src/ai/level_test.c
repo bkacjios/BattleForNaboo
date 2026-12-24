@@ -12,9 +12,9 @@
 
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_TestAnimFrame     RE_GLOBAL(0x00549390, f32)
 #define g_TestAnimStarted   RE_GLOBAL(0x00549394, u8)
 #define g_TestAnimTimer     RE_GLOBAL(0x00549398, f32)
@@ -25,7 +25,7 @@ RE_FUNC(0x004A3D70, void, __thiscall, Anim_Pose, (void* inst, f32 time, f32 next
 
 typedef struct TestCube {
     ObjBody body;               // +00
-    ModelInst* P32 inst;            // +30
+    ModelInst* inst;            // +30
     u8  unk_34;
     u32 unk_38;                 // +38
     f32 unk_3c;                 // +3c

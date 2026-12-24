@@ -10,21 +10,21 @@
 #define g_halSortStampInit RE_GLOBAL(0x006024C0, u8)
 #define g_halSortKeys      RE_ARRAY(0x0061AD28, u8)                 // [0x1002] stamp per opaque bucket
 #define g_halSortTable     RE_ARRAY(0x006020C0, u8)                 // [0x400] stamp per translucent bucket
-RE_VAR(0x00616D20, HalSortNode* P32[4098], g_halSortKeyHeads);       // [0x1002]
-RE_VAR_DEF(0x00616D20, 0x4008, HalSortNode* P32[4098], g_halSortKeyHeads);
-RE_VAR(0x006010C0, HalSortNode* P32[1024], g_halSortTableHeads);      // [0x400]
-RE_VAR_DEF(0x006010C0, 0x1000, HalSortNode* P32[1024], g_halSortTableHeads);
+RE_VAR(0x00616D20, HalSortNode* [4098], g_halSortKeyHeads);       // [0x1002]
+RE_VAR_DEF(0x00616D20, 0x4008, HalSortNode* [4098], g_halSortKeyHeads);
+RE_VAR(0x006010C0, HalSortNode* [1024], g_halSortTableHeads);      // [0x400]
+RE_VAR_DEF(0x006010C0, 0x1000, HalSortNode* [1024], g_halSortTableHeads);
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
-RE_VAR(0x005F52B8, HalMatrix* P32, g_halMatrixPoolCur);
+RE_VAR(0x005F52B8, HalMatrix*, g_halMatrixPoolCur);
 #define g_halSolidList     RE_ARRAY(0x005FB880, HalSolidEntry)
 #define g_halSolidCount    RE_GLOBAL(0x006024E4, u32)
 #define g_halTransList     RE_ARRAY(0x00602500, HalTransEntry)
 #define g_halTransCount    RE_GLOBAL(0x005FB878, u32)
-#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry* P32)     // [16][0x60]
+#define g_halTransBuckets  RE_ARRAY(0x005FF8A0, HalTransEntry*)     // [16][0x60]
 
 // Appends one triangle or quad command. The colour mode gives four forms: flat (a normal and a colour), face normal
 // with a colour per vertex, normal per vertex with one colour, and both per vertex.
-void __fastcall hal_EmitPolygon(u8* P32* dlp, const u32* poly, const u16* verts, const u16* normals, const u32* colours,
+void __fastcall hal_EmitPolygon(u8** dlp, const u32* poly, const u16* verts, const u16* normals, const u32* colours,
                                 const s16* uvs, const HalObject* geometry, const HalView* view)
 {
     u8* dl = *dlp;
@@ -81,10 +81,10 @@ RE_HOOK(0x00406C90, hal_EmitPolygon);
 
 // Emits a polygon record; a strip is split into quads, with a triangle at the end for an odd count. A change of HALPOLY_ONESIDED since prevFlags emits the culling
 // command first. Returns the record's flags.
-u32 __fastcall hal_EmitPolygonRecord(u8* P32* dlp, const u32* poly, const HalObject* geometry, u32 prevFlags,
+u32 __fastcall hal_EmitPolygonRecord(u8** dlp, const u32* poly, const HalObject* geometry, u32 prevFlags,
                                      const HalView* view)
 {
-    u8* P32 dl = *dlp;
+    u8* dl = *dlp;
     if ((poly[0] ^ prevFlags) & HALPOLY_ONESIDED) {
         dl = DLReserve(dl, 4);
         dl[0] = 0x0D;                                   // culling
@@ -290,7 +290,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
     }
 
     if (hasSolid) {
-        u8* P32 dl = hal_DLAllocBlock()->data;
+        u8* dl = hal_DLAllocBlock()->data;
         g_halDLEnd = dl + 0xfff;
         geometry->solidDL = dl;
         if (queue) {
@@ -329,7 +329,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
     }
 
     if (hasTrans) {
-        u8* P32 dl = hal_DLAllocBlock()->data;
+        u8* dl = hal_DLAllocBlock()->data;
         g_halDLEnd = dl + 0xfff;
         geometry->transDL = dl;
         if (queue) {
@@ -338,7 +338,7 @@ void __fastcall hal_BuildMeshDL(HalMatrix* modelView, HalMatrix* viewToModel, Ha
                 bucket = 0;
             else if (bucket >= 0x40)
                 bucket = 0x3F;
-            HalTransEntry* P32* head = &g_halTransBuckets[g_halViewCount * 0x60 + bucket];
+            HalTransEntry** head = &g_halTransBuckets[g_halViewCount * 0x60 + bucket];
             HalTransEntry* e = &g_halTransList[g_halTransCount];
             HalTransEntry* prev = *head;
             *head = e;

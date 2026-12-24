@@ -29,14 +29,14 @@
 
 // What the display list sets for the whole back end, used by light.c and UpdateParticles too.
 #define g_d3dModulate     RE_ARRAY(0x0059E83B, u8)              // R, G, B, A
-RE_VAR(0x0059E840, const s16* P32, g_d3dRespawnBox);
-RE_VAR(0x0059E844, const s16* P32, g_d3dWrapBox);
-#define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, const void* P32)
-RE_VAR(0x0059E84C, const s16* P32, g_d3dVelocityA);
-RE_VAR(0x0059E850, const s16* P32, g_d3dVelocityB);
+RE_VAR(0x0059E840, const s16*, g_d3dRespawnBox);
+RE_VAR(0x0059E844, const s16*, g_d3dWrapBox);
+#define g_d3dUnk59e848    RE_GLOBAL(0x0059E848, const void*)
+RE_VAR(0x0059E84C, const s16*, g_d3dVelocityA);
+RE_VAR(0x0059E850, const s16*, g_d3dVelocityB);
 #define g_d3dForceUnlit   RE_GLOBAL(0x0059E854, u8)
 #define g_d3dNoViewLights RE_GLOBAL(0x0059E855, u8)
-#define g_d3dEnvCentre    RE_GLOBAL(0x0059E858, const HalVec3* P32)
+#define g_d3dEnvCentre    RE_GLOBAL(0x0059E858, const HalVec3*)
 #define g_d3dEnvScale     RE_GLOBAL(0x0059E85C, f32)
 #define g_d3dBlendAlways  RE_GLOBAL(0x0059E860, u8)
 
@@ -54,9 +54,9 @@ typedef struct Vert {
     u8  code;                 // OUT_*
 } Vert;
 
-static Vert* P32 s_verts;
-static HalMatrix* P32 s_modelView;            // object -> view of the vertices
-static HalMatrix44* P32 s_projection;
+static Vert* s_verts;
+static HalMatrix* s_modelView;            // object -> view of the vertices
+static HalMatrix44* s_projection;
 static HalMatrix44 s_clipMatrix;
 
 static struct {
@@ -79,9 +79,9 @@ static struct {
 } g;
 
 // What this frame draws.
-static ModernVert* P32 s_out;
+static ModernVert* s_out;
 static u32 s_outCount, s_outMax;
-static ModernDraw* P32 s_draws;
+static ModernDraw* s_draws;
 static u32 s_drawCount, s_drawMax;
 
 // ---- output ----
@@ -152,7 +152,7 @@ static void MakeKey(ModernDraw* out)
 typedef struct LitCorner { f32 pos[3], normal[3]; } LitCorner;
 
 static u8  s_lightMode;                   // MODERN_LIGHT_*, for this frame
-static f32* P32 s_lightRows;                  // MODERN_LIGHT_ROWS rows of LIGHT_GPU_TEXELS texels
+static f32* s_lightRows;                  // MODERN_LIGHT_ROWS rows of LIGHT_GPU_TEXELS texels
 static u32 s_lightRowCount, s_lightVersion, s_rowVersion;
 static s32 s_row;
 static LitCorner s_lit[4];                // the corners of the next polygon, if s_polyRow >= 0
@@ -261,7 +261,7 @@ static int GpuLight(const u16* v, const u16* n, const u8* rgba, u32 polyFlags, i
     const s32 row = LightRow();
     if (row < 0)
         return 0;
-    const void * P32 verts, * P32 normals;
+    const void * verts, * normals;
     u8 vertsFloat, normalsFloat;
     light_GpuArrays(&verts, &vertsFloat, &normals, &normalsFloat);
     if (!verts || !normals)
@@ -907,7 +907,7 @@ int modern_AllocVerts(void)
 // The level's ground (main/shadows.c): lightDir is the way to its sun, by which the game moves its own shadow pictures.
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
-#define g_Ground        RE_GLOBAL(0x00543120, const GroundMap* P32)
+#define g_Ground        RE_GLOBAL(0x00543120, const GroundMap*)
 
 void modern_RtNoteCamera(const HalMatrix* camera)
 {
@@ -991,7 +991,7 @@ static void RtStatsFrame(double gather, double build, double submit, u32 tris, u
 u8 modern_RenderFrame(u8* dl)
 {
     const double statsStart = RtStatsOn() ? StatsNow() : 0.0;
-    struct { u8* P32 ret; HalDLBlock* P32 block; } stack[MAX_CALL_DEPTH];
+    struct { u8* ret; HalDLBlock* block; } stack[MAX_CALL_DEPTH];
     u32 depth = 0;
     HalDLBlock* block = hal_DLBlockFromData(dl);
     u8* p = dl;

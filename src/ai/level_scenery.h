@@ -9,14 +9,14 @@
 #include "world/l3d.h"
 
 typedef struct LevelScenery {
-    LevelActor* P32 actor;          // +00
+    LevelActor* actor;          // +00
     ModelSimpleInst inst;       // +04 the model instance, made in place
     f32 scale;                  // +a8
     f32 radius;                 // +ac
     ObjBody body;               // +b0
     HalVec3 centre;             // +e0 of the bounding sphere
 } LevelScenery;                 // 0xec
-_Static_assert(__builtin_offsetof(LevelScenery, body) == 0xb0, "LevelScenery");
+RE_CHECK_LAYOUT32(__builtin_offsetof(LevelScenery, body) == 0xb0, "LevelScenery");
 
 // A part of the core: a static actor that burns once it has been hit.
 typedef struct CorePart {

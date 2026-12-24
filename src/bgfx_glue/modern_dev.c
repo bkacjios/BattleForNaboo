@@ -23,13 +23,13 @@
 #endif
 #include "gsys/gsys.h"
 
-RE_VAR(0x005FB848, HWND P32, g_hMainWnd);
+RE_VAR(0x005FB848, HWND, g_hMainWnd);
 
 // Last in the device list is what the game takes when the registry names none of them.
 static const struct Api {
-    const char * P32 name, * P32 option;
+    const char * name, * option;
     bgfx_renderer_type_t type;
-    const u8 * P32 vs, * P32 fs, * P32 fsScene, * P32 fsPost, * P32 fsDepth, * P32 vsSun, * P32 fsSun;
+    const u8 * vs, * fs, * fsScene, * fsPost, * fsDepth, * vsSun, * fsSun;
     u32 vsSize, fsSize, fsSceneSize, fsPostSize, fsDepthSize, vsSunSize, fsSunSize;
 } s_apis[] = {
 #define API(name, option, type, s) {name, option, type, vs_game_##s, fs_game_##s, fs_scene_##s, fs_post_##s, \
@@ -108,16 +108,16 @@ static f32 s_depthScale, s_depthOffset;
 static int s_bottomUp;                    // OpenGL: pictures start at the bottom row
 
 // the 2D shell's picture
-static u8 * P32 s_soft, * P32 s_backCopy;
+static u8 * s_soft, * s_backCopy;
 static u32 s_softW, s_softH, s_softBpp;   // 16: 565, 32: xRGB
 static int s_stale;                       // the front picture is newer than s_soft
 static int s_lockedBack;
 
 // ---- render thread ----
 
-static HANDLE P32 s_thread, s_mutex, s_go, s_done;
-static void (* P32 s_job)(void*);
-static void* P32 s_jobArg;
+static HANDLE s_thread, s_mutex, s_go, s_done;
+static void (* s_job)(void*);
+static void* s_jobArg;
 static int s_up;
 static int s_busy;                        // a job is under way; guarded by s_mutex
 
@@ -142,7 +142,7 @@ static DWORD WINAPI RenderThread(LPVOID unused)
 }
 
 // The window thread must answer messages that the graphics driver sends it meanwhile.
-static void WaitAnswering(HANDLE P32 h)
+static void WaitAnswering(HANDLE h)
 {
     MSG msg;
     while (MsgWaitForMultipleObjects(1, &h, FALSE, INFINITE, QS_SENDMESSAGE) == WAIT_OBJECT_0 + 1)
@@ -640,14 +640,14 @@ static void FlipJob(void* arg)
 }
 
 typedef struct SubmitJob {
-    const ModernVert* P32 verts;
+    const ModernVert* verts;
     u32 vertCount;
-    const ModernDraw* P32 draws;
+    const ModernDraw* draws;
     u32 drawCount;
-    const f32* P32 lightRows;
+    const f32* lightRows;
     u32 lightRowCount;
     u8 lightMode;
-    const ModernRt* P32 rt;
+    const ModernRt* rt;
 } SubmitJob;
 
 // The depth pre-pass (SubmitJobFn): solid, writing and testing the depth as usual.
@@ -824,7 +824,7 @@ static void SoftToFront(void* arg)        // the shell's picture, as large as th
     Frame(!s_owed);
 }
 
-typedef struct ReadJob { int back; u32 w, h; u32* P32 rgba; int ok; } ReadJob;
+typedef struct ReadJob { int back; u32 w, h; u32* rgba; int ok; } ReadJob;
 
 static void ReadJobFn(void* arg)          // a picture as w x h RGBA8, top row first
 {

@@ -10,11 +10,11 @@
 
 #define g_OptionFlags2  RE_GLOBAL(0x00543078, u32)
 #define g_Gravity       RE_GLOBAL(0x005423F0, f32)
-RE_VAR(0x0054A114, s8* P32, g_WaveTable);
+RE_VAR(0x0054A114, s8*, g_WaveTable);
 #define g_WaveX         RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ         RE_GLOBAL(0x0054A11C, f32)
 #define g_Pulse         RE_GLOBAL(0x00549E84, f32)
-RE_VAR(0x00549E98, u16* P32, g_CornerOrder);
+RE_VAR(0x00549E98, u16*, g_CornerOrder);
 
 #define g_CameraRow     RE_ARRAY(0x00549E28, s32)               // [2] by level of detail: row of the camera in the lists
 #define g_Columns       RE_ARRAY(0x00549E30, DrawSpan)          // [2] columns the view covers in all
@@ -24,12 +24,12 @@ RE_VAR(0x00549E98, u16* P32, g_CornerOrder);
 #define g_LastRow       RE_ARRAY(0x00549EC4, s32)               // [2]
 #define g_EyeCellX      RE_GLOBAL(0x00549EF0, s32)
 #define g_EyeCellZ      RE_GLOBAL(0x00549EF4, s32)
-RE_VAR(0x00549E94, DrawSpan* P32, g_SpansNear);   // by row: squares to draw
-RE_VAR_DEF(0x00549E94, 4, DrawSpan* P32, g_SpansNear);
-RE_VAR(0x00549E64, DrawSpan* P32, g_SpansWater);   // the part of them that is near enough for waves
-RE_VAR_DEF(0x00549E64, 4, DrawSpan* P32, g_SpansWater);
-RE_VAR(0x00549EBC, DrawSpan* P32[2], g_SpansFar);         // [2] double squares, left and right of the near ones
-RE_VAR_DEF(0x00549EBC, 0x8, DrawSpan* P32[2], g_SpansFar);
+RE_VAR(0x00549E94, DrawSpan*, g_SpansNear);   // by row: squares to draw
+RE_VAR_DEF(0x00549E94, 4, DrawSpan*, g_SpansNear);
+RE_VAR(0x00549E64, DrawSpan*, g_SpansWater);   // the part of them that is near enough for waves
+RE_VAR_DEF(0x00549E64, 4, DrawSpan*, g_SpansWater);
+RE_VAR(0x00549EBC, DrawSpan* [2], g_SpansFar);         // [2] double squares, left and right of the near ones
+RE_VAR_DEF(0x00549EBC, 0x8, DrawSpan* [2], g_SpansFar);
 // The circle being walked: distances of the edges of a span from the camera, and their squares.
 #define g_CircleRadius2 RE_GLOBAL(0x00549E80, f32)
 #define g_CircleZ       RE_GLOBAL(0x00549EE0, f32)
@@ -66,7 +66,7 @@ static inline void Clip(DrawSpan* s, DrawSpan to)
     s->last = Min16(s->last, to.last);
 }
 
-void __fastcall Draw_SetGround(u8* P32* dl, const u16* cornerOrder, s32 eyeX, s32 eyeZ, u32 fadeStart, s32 fadeStartHi,
+void __fastcall Draw_SetGround(u8** dl, const u16* cornerOrder, s32 eyeX, s32 eyeZ, u32 fadeStart, s32 fadeStartHi,
                                u32 fadeSlope, s32 fadeSlopeHi, u32 fogStart, s32 fogStartHi, u32 fogSlope,
                                s32 fogSlopeHi, u32 farStart, s32 farStartHi, u32 farSlope, s32 farSlopeHi, u8 fogR,
                                u8 fogG, u8 fogB, u8 farR, u8 farG, u8 farB, s32 fogMax, s32 farMax, u32 sink,
@@ -96,7 +96,7 @@ void __fastcall Draw_SetGround(u8* P32* dl, const u16* cornerOrder, s32 eyeX, s3
 RE_HOOK(0x0047A820, Draw_SetGround);
 
 // For each level of detail.
-void __fastcall Draw_SetDetail(u8* P32* dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi, u32 slope,
+void __fastcall Draw_SetDetail(u8** dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi, u32 slope,
                                s32 slopeHi)
 {
     (void)dl, (void)step2;
@@ -109,7 +109,7 @@ void __fastcall Draw_SetDetail(u8* P32* dl, s16 stride, u8 step, u8 step2, u16 l
 RE_HOOK(0x0047A9B0, Draw_SetDetail);
 
 // The same for water; empty in this version.
-void __fastcall Draw_SetWaterDetail(u8* P32* dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi,
+void __fastcall Draw_SetWaterDetail(u8** dl, s16 stride, u8 step, u8 step2, u16 lift, u32 start, s32 startHi,
                                     u32 slope, s32 slopeHi)
 {
     (void)dl, (void)stride, (void)step, (void)step2, (void)lift, (void)start, (void)startHi, (void)slope, (void)slopeHi;
@@ -117,7 +117,7 @@ void __fastcall Draw_SetWaterDetail(u8* P32* dl, s16 stride, u8 step, u8 step2, 
 RE_HOOK(0x0047AAD0, Draw_SetWaterDetail);
 
 // Most of it was given to Draw_SetGround already.
-void __fastcall Draw_SetWater(u8* P32* dl, u8 phaseX, u8 phaseZ, s32 level, const u16* cornerOrder, s32 eyeX, s32 eyeZ,
+void __fastcall Draw_SetWater(u8** dl, u8 phaseX, u8 phaseZ, s32 level, const u16* cornerOrder, s32 eyeX, s32 eyeZ,
                               s8* waves, u32 fadeStart, s32 fadeStartHi, u32 fadeSlope, s32 fadeSlopeHi, u32 fogStart,
                               s32 fogStartHi, u32 fogSlope, s32 fogSlopeHi, u32 farStart, s32 farStartHi, u32 farSlope,
                               s32 farSlopeHi, u8 fogR, u8 fogG, u8 fogB, u8 farR, u8 farG, u8 farB, s32 fogMax,

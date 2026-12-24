@@ -17,7 +17,7 @@
 
 #define g_InCutscene            RE_GLOBAL(0x005430FC, u8)
 #define g_StartCraft            RE_ARRAY(0x005216BC, u8)            // [level]
-#define g_PathVehicleNames      RE_ARRAY(0x00527CB0, const char* P32)   // by kind
+#define g_PathVehicleNames      RE_ARRAY(0x00527CB0, const char*)   // by kind
 #define g_PathVehicleShadows    RE_ARRAY(0x00527CE0, PathVehicleShadow)
 #define g_PathVehicleLoop       RE_ARRAY(0x0051AFD8, u32)           // engine sound by kind
 #define g_PathVehicleShot       RE_ARRAY(0x0051B004, u32)           // fire sound by kind

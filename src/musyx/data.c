@@ -28,18 +28,18 @@ enum { MAX_REFS = 0x800, MAX_LAYERS = 0x100, MAX_SDIRS = 8, MAX_FX_GROUPS = 0x80
 #define g_dataFxKey       RE_GLOBAL(0x005733B8, FX_TAB)
 #define g_dataMacroBucket RE_GLOBAL(0x005733B0, u32)
 #define g_dataMacroStart  RE_GLOBAL(0x0056E760, u32)
-RE_VAR(0x0056A750, DATA_REF* P32, g_dataMacroFound);
-RE_VAR_DEF(0x0056A750, 4, DATA_REF* P32, g_dataMacroFound);
-RE_VAR(0x005733C4, DATA_REF* P32, g_dataKeymapFound);
-RE_VAR_DEF(0x005733C4, 4, DATA_REF* P32, g_dataKeymapFound);
-RE_VAR(0x005733B4, DATA_REF* P32, g_dataCurveFound);
-RE_VAR_DEF(0x005733B4, 4, DATA_REF* P32, g_dataCurveFound);
-RE_VAR(0x0056EF70, DATA_LAYER_REF* P32, g_dataLayerFound);
-RE_VAR_DEF(0x0056EF70, 4, DATA_LAYER_REF* P32, g_dataLayerFound);
-RE_VAR(0x005733D4, SDIR_ENTRY* P32, g_dataSampleFound);
-RE_VAR_DEF(0x005733D4, 4, SDIR_ENTRY* P32, g_dataSampleFound);
-RE_VAR(0x005733D0, u32* P32, g_dataSampleData);
-RE_VAR_DEF(0x005733D0, 4, u32* P32, g_dataSampleData);
+RE_VAR(0x0056A750, DATA_REF*, g_dataMacroFound);
+RE_VAR_DEF(0x0056A750, 4, DATA_REF*, g_dataMacroFound);
+RE_VAR(0x005733C4, DATA_REF*, g_dataKeymapFound);
+RE_VAR_DEF(0x005733C4, 4, DATA_REF*, g_dataKeymapFound);
+RE_VAR(0x005733B4, DATA_REF*, g_dataCurveFound);
+RE_VAR_DEF(0x005733B4, 4, DATA_REF*, g_dataCurveFound);
+RE_VAR(0x0056EF70, DATA_LAYER_REF*, g_dataLayerFound);
+RE_VAR_DEF(0x0056EF70, 4, DATA_LAYER_REF*, g_dataLayerFound);
+RE_VAR(0x005733D4, SDIR_ENTRY*, g_dataSampleFound);
+RE_VAR_DEF(0x005733D4, 4, SDIR_ENTRY*, g_dataSampleFound);
+RE_VAR(0x005733D0, u32*, g_dataSampleData);
+RE_VAR_DEF(0x005733D0, 4, u32*, g_dataSampleData);
 
 // ---------------------------------------------------------------- reference tables
 
@@ -202,7 +202,7 @@ u8 __fastcall dataAddSampleReference(u16 id, SDIR_ENTRY* sdir)
     for (SDIR_ENTRY* e = sdir; e->id != 0xffff; e++) {
         if (e->id != id) continue;
         if (e->refCount == 0) {
-            void* P32 header = &e->info;
+            void* header = &e->info;
             e->addr = g_dataSDirs[i].samples + e->offset;
             hwSaveSample(&header, &e->addr);
         }

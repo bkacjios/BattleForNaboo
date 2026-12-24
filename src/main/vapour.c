@@ -10,7 +10,7 @@
 #define g_PuffFrame         RE_GLOBAL(0x0054CE14, u16)
 
 typedef struct VapourMem {
-    struct VapourMem* P32 next;           // +00 in FxView.sprites
+    struct VapourMem* next;           // +00 in FxView.sprites
     s16 x, y, z;                    // +04 from the camera, sixteenths
     u16 unk_0a;
     u16 flags;                      // +0c
@@ -29,7 +29,7 @@ typedef struct VapourMem {
     HalVec3 local;                  // +60 in the owner's frame
     ObjId owner;                    // +6c
 } VapourMem;
-_Static_assert(__builtin_offsetof(VapourMem, owner) == 0x6c, "VapourMem");
+RE_CHECK_LAYOUT32(__builtin_offsetof(VapourMem, owner) == 0x6c, "VapourMem");
 
 ObjId __fastcall Vapour_Spawn(const HalVec3* pos, const u32* color, f32 size, f32 gravity, f32 grow, ObjId owner,
                             const HalVec3* velocity)
@@ -109,7 +109,7 @@ s32 __fastcall Vapour_Handler(GameObj* obj, s32 msg, void* data)
             m->x = (s16)(s32)(((long double)m->pos.x - camera->x) * 16.0f);
             m->y = (s16)(s32)(((long double)m->pos.y - camera->y) * 16.0f);
             m->z = (s16)(s32)(((long double)m->pos.z - camera->z) * 16.0f);
-            VapourMem* P32* head = (VapourMem* P32*)&((FxView*)views)->sprites;
+            VapourMem** head = (VapourMem**)&((FxView*)views)->sprites;
             m->next = *head;
             *head = m;
         }

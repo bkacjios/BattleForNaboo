@@ -15,8 +15,8 @@ typedef struct GSM_DEC {
     u16 voicedRun;       /* 0x018a frames left in the current voiced run */
     u16 silentRun;       /* 0x018c frames left in the current silent run */
     u8  unk_18e[2];
-    u8 * P32 src;             /* 0x0190 MORT stream (header included) */
-    s16 * P32 outRing;        /* 0x0194 */
+    u8 * src;             /* 0x0190 MORT stream (header included) */
+    s16 * outRing;        /* 0x0194 */
     u32 outRingLen;      /* 0x0198 samples, a multiple of 160 */
     u32 inRing[1024];    /* 0x019c 4 KB input ring (the bit reader masks the word index with 0x3ff) */
     u8  unk_119c[0x3000];
@@ -53,7 +53,7 @@ typedef struct SPEECH_SLOT {
     u8  unk_41c5[3];
     u32 rate;             /* 0x41c8 */
     s32 streamId;         /* 0x41cc -1 none */
-    s16 * P32 buffer;          /* 0x41d0 */
+    s16 * buffer;          /* 0x41d0 */
     u32 bufferSamples;    /* 0x41d4 */
     u32 samplesPlayed;    /* 0x41d8 */
     f32 durationSec;      /* 0x41dc frames*160/rate */
@@ -68,8 +68,8 @@ typedef struct SPEECH_SLOT {
 
 typedef struct SND_SAMPLE_INFO {
     u32 info;            /* 0x00 rate (24 bit) | base key << 24 */
-    void * P32 addr;          /* 0x04 PCM16 data */
-    void * P32 extraData;     /* 0x08 the mixer takes it as the start position; 0 */
+    void * addr;          /* 0x04 PCM16 data */
+    void * extraData;     /* 0x08 the mixer takes it as the start position; 0 */
     u32 length;          /* 0x0c samples */
     u32 loop;            /* 0x10 */
     u32 loopLength;      /* 0x14 0 = one shot */
@@ -85,7 +85,7 @@ typedef struct SAL_VOICE {
     u8  unk_01;
     u8  keyOn;           /* 0x02 */
     u8  snapGains;       /* 0x03 set by salStart: the first tick takes the gains without a ramp */
-    s16 * P32 base;           /* 0x04 */
+    s16 * base;           /* 0x04 */
     u32 posInt;          /* 0x08 sample index */
     u32 posFrac;         /* 0x0c 32-bit fraction */
     u32 loopStart;       /* 0x10 */
@@ -129,11 +129,11 @@ typedef struct SalMixParams {
         struct { s32 gain[4][4]; s32 step[4][4]; } i;           /* MMX: [bus][lane], staggered, 1.31 */
     };
     // ghidra: on
-    s16 * P32 sample;         /* 0x80 */
-    void * P32 busLeft;       /* 0x84 the bus pointers advance as samples are written */
-    void * P32 busRight;      /* 0x88 */
-    void * P32 busSurround;   /* 0x8c */
-    void * P32 busAux;        /* 0x90 */
+    s16 * sample;         /* 0x80 */
+    void * busLeft;       /* 0x84 the bus pointers advance as samples are written */
+    void * busRight;      /* 0x88 */
+    void * busSurround;   /* 0x8c */
+    void * busAux;        /* 0x90 */
     u32 wrapAt;          /* 0x94 loopStart+loopLength, or end+8 when not looping */
     u32 wrapTo;          /* 0x98 loopStart, or end */
     u32 stepInt;         /* 0x9c pitch >> 16 */
@@ -155,8 +155,8 @@ typedef struct SalMixParams {
 typedef struct SND_STREAM {
     u8  active;          /* 0x00 */
     u8  unk_01[3];
-    u8 (__fastcall * P32 callback)(s16 *buf1, u32 len1, s16 *buf2, u32 len2, u32 user);  /* 0x04 */
-    s16 * P32 buffer;         /* 0x08 */
+    u8 (__fastcall * callback)(s16 *buf1, u32 len1, s16 *buf2, u32 len2, u32 user);  /* 0x04 */
+    s16 * buffer;         /* 0x08 */
     u32 numSamples;      /* 0x0c */
     u32 lastPos;         /* 0x10 */
     u32 user;            /* 0x14 */
@@ -187,8 +187,8 @@ typedef struct MUSYX_GROUP_HEADER {
 } MUSYX_GROUP_HEADER;
 
 typedef struct GROUP_STACK_ENTRY {
-    MUSYX_GROUP_HEADER * P32 group;
-    u8  * P32 base;            /* the page and setup offsets count from here */
+    MUSYX_GROUP_HEADER * group;
+    u8  * base;            /* the page and setup offsets count from here */
 } GROUP_STACK_ENTRY;
 
 // A page lists the instruments of a song group and ends at program 0xFF.
@@ -266,10 +266,10 @@ typedef struct SND_PLAYPARA {
     u8  unk_11;
     u8  numTrackGroups;   /* 0x12 */
     u8  unk_13;
-    u8  * P32 trackGroups;     /* 0x14 pairs of track and group */
+    u8  * trackGroups;     /* 0x14 pairs of track and group */
     u8  numVolGroups;     /* 0x18 */
     u8  unk_19[3];
-    u8  * P32 volGroups;       /* 0x1c */
+    u8  * volGroups;       /* 0x1c */
 } SND_PLAYPARA;           /* 0x20 */
 
 typedef struct SND_CROSSFADE {
@@ -279,7 +279,7 @@ typedef struct SND_CROSSFADE {
     u32 seqId2;           /* 0x08 the paused sequence to continue (flag 2) */
     u16 time2;            /* 0x0c */
     u16 unk_0e;
-    void * P32 songData2;      /* 0x10 */
+    void * songData2;      /* 0x10 */
     u16 groupId2;         /* 0x14 */
     u16 songId2;          /* 0x16 */
     u8  volume2;          /* 0x18 */
@@ -294,8 +294,8 @@ typedef struct SND_CROSSFADE {
 } SND_CROSSFADE;          /* 0x28 */
 
 typedef struct SEQ_NOTE {
-    struct SEQ_NOTE * P32 next;
-    struct SEQ_NOTE * P32 prev;
+    struct SEQ_NOTE * next;
+    struct SEQ_NOTE * prev;
     u32 vid;
     u32 endTick;
     u32 frac;
@@ -303,8 +303,8 @@ typedef struct SEQ_NOTE {
 } SEQ_NOTE;               /* 0x18 */
 
 typedef struct SEQ_TRACK_STATE {
-    SNG_TRACK_ENTRY * P32 base;
-    SNG_TRACK_ENTRY * P32 cur; /* NULL = track finished */
+    SNG_TRACK_ENTRY * base;
+    SNG_TRACK_ENTRY * cur; /* NULL = track finished */
     u32 frac;
     u32 tick;
 } SEQ_TRACK_STATE;
@@ -313,9 +313,9 @@ typedef struct SEQ_PATTERN_STATE {
     u32 frac;             /* 0x00 */
     u32 tick;             /* 0x04 */
     u32 eventTick;        /* 0x08 time of the last event played */
-    u8  * P32 event;           /* 0x0c next SNG_EVENT, NULL = idle */
-    u8  * P32 pitchStream;     /* 0x10 */
-    u8  * P32 modStream;       /* 0x14 */
+    u8  * event;           /* 0x0c next SNG_EVENT, NULL = idle */
+    u8  * pitchStream;     /* 0x10 */
+    u8  * modStream;       /* 0x14 */
     u16 pitchValue;       /* 0x18 starts at 0x2000 */
     u16 modValue;         /* 0x1a */
     u32 pitchTick;        /* 0x1c */
@@ -328,11 +328,11 @@ typedef struct SEQ_PATTERN_STATE {
 
 typedef struct SEQ_INSTANCE {
     u32 seqId;                   /* 0x000 */
-    MUSYX_PAGE_ENTRY * P32 normPage;  /* 0x004 */
+    MUSYX_PAGE_ENTRY * normPage;  /* 0x004 */
     u8  normMap[128];            /* 0x008 program -> page entry, 0xFF = none */
-    MUSYX_PAGE_ENTRY * P32 drumPage;  /* 0x088 */
+    MUSYX_PAGE_ENTRY * drumPage;  /* 0x088 */
     u8  drumMap[128];            /* 0x08c */
-    SNG_HEADER * P32 song;            /* 0x10c */
+    SNG_HEADER * song;            /* 0x10c */
     u32 trackEnable[2];          /* 0x110 */
     u32 tickStepFrac;            /* 0x118 ticks per mixed block, 16.16 */
     u32 tickStepInt;             /* 0x11c */
@@ -341,12 +341,12 @@ typedef struct SEQ_INSTANCE {
     SEQ_TRACK_STATE track[64];   /* 0x128 */
     u8  trackVolGroup[64];       /* 0x528 */
     SEQ_PATTERN_STATE pattern[64]; /* 0x568 */
-    SNG_TEMPO_ENTRY * P32 tempoTable; /* 0xf68 */
-    SNG_TEMPO_ENTRY * P32 tempoCur;   /* 0xf6c */
+    SNG_TEMPO_ENTRY * tempoTable; /* 0xf68 */
+    SNG_TEMPO_ENTRY * tempoCur;   /* 0xf6c */
     u32 tempoFrac;               /* 0xf70 */
     u32 tempoTick;               /* 0xf74 */
-    SEQ_NOTE * P32 activeNotes;       /* 0xf78 */
-    SEQ_NOTE * P32 releasedNotes;     /* 0xf7c */
+    SEQ_NOTE * activeNotes;       /* 0xf78 */
+    SEQ_NOTE * releasedNotes;     /* 0xf7c */
     u32 chanProgram[16];         /* 0xf80 object id << 16 | priority << 8 | max voices, -1 none */
     u8  playing;                 /* 0xfc0 */
     u8  isFree;                  /* 0xfc1 */
@@ -355,7 +355,7 @@ typedef struct SEQ_INSTANCE {
     u8  noLoop;                  /* 0xfc5 */
     u16 loopCount;               /* 0xfc6 */
     SND_CROSSFADE pendingFade;   /* 0xfc8 */
-    u32 * P32 pendingFadeResult;      /* 0xff0 */
+    u32 * pendingFadeResult;      /* 0xff0 */
     u8  pendingFadeActive;       /* 0xff4 */
     u8  studio;                  /* 0xff5 */
     u8  unk_ff6[2];
@@ -419,17 +419,17 @@ typedef enum SynthVoiceFlags {
 typedef struct VID_LIST VID_LIST;
 
 typedef struct SYNTH_VOICE {
-    MAC_CMD * P32 macStart;    /* 0x000 running macro, NULL = idle */
-    MAC_CMD * P32 macPC;       /* 0x004 */
-    MAC_CMD * P32 retMacStart; /* 0x008 return address of the last GOTO */
-    MAC_CMD * P32 retMacPC;    /* 0x00c */
-    MAC_CMD * P32 trapMacStart;/* 0x010 TRAP_KEYOFF target */
-    MAC_CMD * P32 trapMacPC;   /* 0x014 */
+    MAC_CMD * macStart;    /* 0x000 running macro, NULL = idle */
+    MAC_CMD * macPC;       /* 0x004 */
+    MAC_CMD * retMacStart; /* 0x008 return address of the last GOTO */
+    MAC_CMD * retMacPC;    /* 0x00c */
+    MAC_CMD * trapMacStart;/* 0x010 TRAP_KEYOFF target */
+    MAC_CMD * trapMacPC;   /* 0x014 */
     u32 flags;            /* 0x018 SynthVoiceFlags */
     u32 childVid;         /* 0x01c next voice of the chain, -1 none */
     u32 parentVid;        /* 0x020 */
     u32 vid;              /* 0x024 internal id: macro << 16 | key << 8 | voice index; -1 none */
-    VID_LIST * P32 vidList;    /* 0x028 public id node of the root voice */
+    VID_LIST * vidList;    /* 0x028 public id node of the root voice */
     u8  blocked;          /* 0x02c reserved by voiceBlock */
     u8  vGroup;           /* 0x02d volume group */
     u8  studio;           /* 0x02e */
@@ -441,7 +441,7 @@ typedef struct SYNTH_VOICE {
     u16 ageSpeed;         /* 0x034 */
     u16 unk_36;
     u32 age;              /* 0x038 17.15, the lowest is stolen first */
-    void * P32 sampleAddr;     /* 0x03c */
+    void * sampleAddr;     /* 0x03c */
     u32 sampleInfo;       /* 0x040 rate | base key << 24 */
     u16 allocId;          /* 0x044 sound id for the maxVoices limit */
     u16 macroId;          /* 0x046 */
@@ -499,8 +499,8 @@ typedef struct SYNTH_VOICE {
 } SYNTH_VOICE;            /* 0x1b0 */
 
 struct VID_LIST {
-    VID_LIST * P32 next;
-    VID_LIST * P32 prev;
+    VID_LIST * next;
+    VID_LIST * prev;
     u32 vid;              /* public id */
     u32 root;             /* internal id of the first voice of the chain */
 };                        /* 0x10 */
@@ -544,13 +544,13 @@ typedef struct SYNTH_VOLGROUP {
 
 /* Macro, keymap and curve tables, sorted by id. */
 typedef struct DATA_REF {
-    void * P32 ptr;
+    void * ptr;
     u16 id;
     u16 refCount;
 } DATA_REF;               /* 8 */
 
 typedef struct DATA_LAYER_REF {
-    void * P32 ptr;
+    void * ptr;
     u16 id;
     u16 count;            /* layer entries */
     u16 refCount;
@@ -567,7 +567,7 @@ typedef struct SDIR_ENTRY {
     u16 id;
     u16 refCount;
     u32 offset;           /* into the sample data */
-    void * P32 addr;           /* set while loaded */
+    void * addr;           /* set while loaded */
     u32 info;             /* 0x0c rate | base key << 24 */
     u32 length;           /* 0x10 samples | compression type << 24 */
     u32 loop;             /* 0x14 */
@@ -575,8 +575,8 @@ typedef struct SDIR_ENTRY {
 } SDIR_ENTRY;             /* 0x1c */
 
 typedef struct DATA_SDIR {
-    SDIR_ENTRY * P32 entries;
-    u8  * P32 samples;
+    SDIR_ENTRY * entries;
+    u8  * samples;
     u16 count;
     u16 unk_0a;
 } DATA_SDIR;              /* 12 */
@@ -603,7 +603,7 @@ typedef struct LAYER_ENTRY {
 typedef struct FX_GROUP {
     u16 id;
     u16 count;
-    struct FX_TAB * P32 table;
+    struct FX_TAB * table;
 } FX_GROUP;               /* 8 */
 
 // ---------------------------------------------------------------- effect table (data.c, fx.c)
@@ -641,15 +641,15 @@ typedef struct SND_STUDIO_INPUT {
 } SND_STUDIO_INPUT;       /* 0x0c */
 
 typedef struct SND_ROOM {
-    struct SND_ROOM * P32 next;    /* 0x00 */
-    struct SND_ROOM * P32 prev;    /* 0x04 */
+    struct SND_ROOM * next;    /* 0x00 */
+    struct SND_ROOM * prev;    /* 0x04 */
     u32 flags;                /* 0x08 0x80000000 fading in, 0x40000000 fading out */
-    const SAL_REVERB * P32 reverb; /* 0x0c may be NULL */
+    const SAL_REVERB * reverb; /* 0x0c may be NULL */
     u8  studio;               /* 0x10 0xff none */
     u8  inputStudio;          /* 0x11 studio fed into this one, 0xff none */
     u8  inputVol;             /* 0x12 full volumes of the input */
     u8  inputVolAux;          /* 0x13 */
-    SND_STUDIO_INPUT * P32 input;  /* 0x14 */
+    SND_STUDIO_INPUT * input;  /* 0x14 */
     u32 fade;                 /* 0x18 16.16 */
 } SND_ROOM;                   /* 0x1c */
 
@@ -666,9 +666,9 @@ typedef struct SND_DOOR {
 } SND_DOOR;               /* 0x20 */
 
 typedef struct SND_EMITTER {
-    struct SND_EMITTER * P32 next;  /* 0x00 */
-    struct SND_EMITTER * P32 prev;  /* 0x04 */
-    SND_ROOM * P32 room;            /* 0x08 may be NULL */
+    struct SND_EMITTER * next;  /* 0x00 */
+    struct SND_EMITTER * prev;  /* 0x04 */
+    SND_ROOM * room;            /* 0x08 may be NULL */
     u32 flags;                 /* 0x0c low word from the caller, high word state */
     SND_FVECTOR pos;           /* 0x10 */
     SND_FVECTOR dir;           /* 0x1c velocity per second */
@@ -684,8 +684,8 @@ typedef struct SND_EMITTER {
 } SND_EMITTER;                 /* 0x48 */
 
 typedef struct SND_LISTENER {
-    struct SND_LISTENER * P32 next; /* 0x00 */
-    struct SND_LISTENER * P32 prev; /* 0x04 */
+    struct SND_LISTENER * next; /* 0x00 */
+    struct SND_LISTENER * prev; /* 0x04 */
     u32 flags;                 /* 0x08 1 = doppler for all emitters */
     SND_FVECTOR pos;           /* 0x0c */
     SND_FVECTOR dir;           /* 0x18 */
@@ -700,25 +700,25 @@ typedef struct SND_LISTENER {
 } SND_LISTENER;                /* 0x88 */
 
 typedef struct S3D_START_NODE {
-    struct S3D_START_NODE * P32 next;
+    struct S3D_START_NODE * next;
     f32 vol;
     f32 pan;
     f32 unused;
     f32 span;
     f32 doppler;
-    SND_EMITTER * P32 em;
+    SND_EMITTER * em;
 } S3D_START_NODE;              /* 0x1c */
 
 typedef struct S3D_RUN_NODE {
-    struct S3D_RUN_NODE * P32 next;
+    struct S3D_RUN_NODE * next;
     f32 vol;
-    SND_EMITTER * P32 em;
+    SND_EMITTER * em;
 } S3D_RUN_NODE;                /* 0x0c */
 
 typedef struct S3D_EMITTER_GROUP {
     u32 groupId;
-    S3D_START_NODE * P32 startList;
-    S3D_RUN_NODE * P32 runList;
+    S3D_START_NODE * startList;
+    S3D_RUN_NODE * runList;
 } S3D_EMITTER_GROUP;           /* 0x0c */
 
 // ---------------------------------------------------------------- pools (group.c, util.c)

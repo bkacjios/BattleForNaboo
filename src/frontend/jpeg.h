@@ -37,11 +37,11 @@ typedef struct JpegConfig {
 } JpegConfig;                       /* 0x20 */
 
 typedef struct JpegHuff {
-    const u8* P32 counts;               /* +0x00 of codes by length - 1, in the file */
-    u8* P32  sizes;                     /* +0x04 length by symbol, 0 behind the last */
-    s32* P32 codes;                     /* +0x08 by symbol */
+    const u8* counts;               /* +0x00 of codes by length - 1, in the file */
+    u8* sizes;                     /* +0x04 length by symbol, 0 behind the last */
+    s32* codes;                     /* +0x08 by symbol */
     s16  numValues;                 /* +0x0c */
-    const u8* P32 values;               /* +0x10 in the file */
+    const u8* values;               /* +0x10 in the file */
     s32  maxCode[18];               /* +0x14 by length, -1 = none */
     s32  offset[18];                /* +0x5c by length: from a code to its symbol */
     s32  count;                     /* +0xa4 */
@@ -54,7 +54,7 @@ typedef struct JpegComp {
     u8   dcTable, acTable;          /* +0x04 */
     s16  dc;                        /* +0x06 the last block's */
     s32  width, height;             /* +0x08 pixels */
-    u8* P32  pixels;                    /* +0x10 the rows of the current tiles */
+    u8* pixels;                    /* +0x10 the rows of the current tiles */
     s32  blocksH, blocksV;          /* +0x14 per MCU */
     s32  blocks;                    /* +0x1c */
     s32  mcuWidth;                  /* +0x20 pixels */
@@ -63,9 +63,9 @@ typedef struct JpegComp {
 
 typedef struct JpegDec {
     JpegConfig cfg;
-    u8* P32  file;                      /* +0x20 */
-    const u8* P32 cursor;               /* +0x24 */
-    const u8* P32 scan;                 /* +0x28 start of the image data */
+    u8* file;                      /* +0x20 */
+    const u8* cursor;               /* +0x24 */
+    const u8* scan;                 /* +0x28 start of the image data */
     u16  width, height;             /* +0x2c */
     u16  stepX, stepY;              /* +0x30 pixels of the image per tile */
     u16  bits;                      /* +0x34 */
@@ -75,22 +75,22 @@ typedef struct JpegDec {
     u8   sampH, sampV;              /* +0x3a the largest */
     u8   numComps;                  /* +0x3c */
     u8   atEnd;                     /* +0x3d */
-    u8* P32  clamp;                     /* +0x40 -0x100..0x47f to 0..255 */
-    u8* P32  clamp5;                    /* +0x44 the same / 8, not used */
+    u8* clamp;                     /* +0x40 -0x100..0x47f to 0..255 */
+    u8* clamp5;                    /* +0x44 the same / 8, not used */
     JpegHuff huff[4];               /* +0x48 DC 0, AC 0, DC 1, AC 1 */
     f32  quant[4][64];              /* +0x2e8 */
     JpegComp comps[3];              /* +0x6e8 */
-    s16* P32 blocks[16];                /* +0x76c the coefficients of an MCU */
+    s16* blocks[16];                /* +0x76c the coefficients of an MCU */
     u8   blockComp[16];             /* +0x7ac */
     u16  mcuCols;                   /* +0x7bc */
     u16  blocksPerMcu;              /* +0x7be */
     u16  mcuRows;                   /* +0x7c0 */
     u16  rowsDone;                  /* +0x7c2 MCU rows */
     u16  mcuHeight;                 /* +0x7c4 pixels */
-    s32* P32 crToR;                     /* +0x7c8 [256], also below */
-    s32* P32 cbToB;                     /* +0x7cc */
-    s32* P32 crToG;                     /* +0x7d0 16.16 */
-    s32* P32 cbToG;                     /* +0x7d4 16.16 */
+    s32* crToR;                     /* +0x7c8 [256], also below */
+    s32* cbToB;                     /* +0x7cc */
+    s32* crToG;                     /* +0x7d0 16.16 */
+    s32* cbToG;                     /* +0x7d4 16.16 */
     u16  x, y;                      /* +0x7d8 of the next tile */
     u16  writeRow;                  /* +0x7dc in the components' pixels */
     u16  decodedRows;               /* +0x7de */

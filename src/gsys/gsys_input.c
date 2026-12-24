@@ -18,9 +18,9 @@ typedef struct GsysInputTableEntry {
 #define g_KeyCharQueue        RE_ARRAY(0x0053C930, GsysKeyChar)    // 64 entries
 #define g_KeyCharCount        RE_GLOBAL(0x0053CB38, u8)
 #define g_KeyCharQueueEnabled RE_GLOBAL(0x0053CB40, u8)
-RE_VAR(0x0053CB30, GsysJoystickState* P32, g_JoystickStateBuf);
-RE_VAR(0x0053CB3C, GsysKeyboardState* P32, g_KeyboardStateBuf);
-RE_VAR(0x0053CB34, GsysMouseState* P32, g_MouseStateBuf);
+RE_VAR(0x0053CB30, GsysJoystickState*, g_JoystickStateBuf);
+RE_VAR(0x0053CB3C, GsysKeyboardState*, g_KeyboardStateBuf);
+RE_VAR(0x0053CB34, GsysMouseState*, g_MouseStateBuf);
 #define g_FFDisabled          RE_GLOBAL(0x0057E428, u8)
 #define g_JoystickCount       RE_GLOBAL(0x0057E429, u8)
 #define g_Joysticks           RE_ARRAY(0x0057E42C, GsysJoystick)

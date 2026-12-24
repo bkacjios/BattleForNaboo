@@ -168,7 +168,7 @@ u32  __fastcall synthFXSetPitchBend(u32 vid, u16 pitchBend);
 #define g_synthVoice       RE_ARRAY(0x006217E0, SYNTH_VOICE)    // [64]
 
 // hw.c: sample memory hooks, empty on PC
-void __fastcall hwSaveSample(void* P32* header, void* P32* addr);
+void __fastcall hwSaveSample(void** header, void** addr);
 void __fastcall hwRemoveSample(void* header, void* addr);
 void __cdecl    hwSyncSampleMemory(void);
 void __cdecl    hwFrameDone(void);

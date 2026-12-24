@@ -18,12 +18,12 @@ typedef struct CraftKnock {
     u8 spins;                   /* +0x11 */
     u8 unk_12[2];
 } CraftKnock;                   /* 0x14 */
-RE_LAYOUT(CraftKnock, 0x14);
+RE_LAYOUT32(CraftKnock, 0x14);
 
 // The variables of the craft's object.
 typedef struct CraftObj {
     ObjBody body;               /* +0x000 */
-    ModelInst* P32 inst;        /* +0x030 */
+    ModelInst* inst;        /* +0x030 */
     f32 shield;                 /* +0x034 */
     f32 unk_38, unk_3c, unk_40;
     HalVec3 right;              /* +0x044 */
@@ -32,8 +32,8 @@ typedef struct CraftObj {
     HalQuat quat;               /* +0x068 the attitude */
     f32 speed;                  /* +0x078 */
     f32 rawSpeed;               /* +0x07c before the grip is taken off */
-    struct Shadow* P32 shadow;  /* +0x080 */
-    struct EngineGlow* P32 glow; /* +0x084 */
+    struct Shadow* shadow;  /* +0x080 */
+    struct EngineGlow* glow; /* +0x084 */
     SND_EMITTER emitter;        /* +0x088 */
     SND_EMITTER emitter2;       /* +0x0d0 */
     u8 emitterOn;               /* +0x118 */
@@ -59,8 +59,8 @@ typedef struct CraftObj {
     f32 bank;                   /* +0x2cc of the parts, degrees */
     f32 turret;                 /* +0x2d0 degrees */
     u8 guns[4];                 /* +0x2d4 locator groups, 0xff none */
-    ModelNode* P32 partDefs[4]; /* +0x2d8 the moving parts in the model */
-    ModelInstNode* P32 parts[4]; /* +0x2e8 and in the instance */
+    ModelNode* partDefs[4]; /* +0x2d8 the moving parts in the model */
+    ModelInstNode* parts[4]; /* +0x2e8 and in the instance */
     ObjId id;                   /* +0x2f8 */
     ObjId target;               /* +0x2fc 0xffff none */
     HalVec3 aimPos;             /* +0x300 */
@@ -69,7 +69,7 @@ typedef struct CraftObj {
     HalVec3 zoneNormal;         /* +0x314 of the zone the craft is leaving */
     HalVec3 zonePoint;          /* +0x320 the nearest place of its edge */
     f32 zoneLimit;              /* +0x32c */
-    struct LevelActor* P32 zoneActor; /* +0x330 where the craft turns to */
+    struct LevelActor* zoneActor; /* +0x330 where the craft turns to */
     f32 maxPitch;               /* +0x334 */
     f32 minPitch;               /* +0x338 */
     f32 fade;                   /* +0x33c */
@@ -104,13 +104,13 @@ typedef struct CraftObj {
     u32 scenery;                /* +0x430 the static object hit last, 0xffff none */
     f32 effects[8];             /* +0x434 of the craft type (ai/craft_types.c) */
 } CraftObj;                     /* 0x454 */
-RE_LAYOUT(CraftObj, 0x454);
-_Static_assert(offsetof(CraftObj, floorNormal) == 0x120, "CraftObj");
-_Static_assert(offsetof(CraftObj, lights) == 0x178, "CraftObj");
-_Static_assert(offsetof(CraftObj, id) == 0x2f8, "CraftObj");
-_Static_assert(offsetof(CraftObj, zoneActor) == 0x330, "CraftObj");
-_Static_assert(offsetof(CraftObj, grip) == 0x380, "CraftObj");
-_Static_assert(offsetof(CraftObj, scenery) == 0x430, "CraftObj");
+RE_LAYOUT32(CraftObj, 0x454);
+RE_CHECK_LAYOUT32(offsetof(CraftObj, floorNormal) == 0x120, "CraftObj");
+RE_CHECK_LAYOUT32(offsetof(CraftObj, lights) == 0x178, "CraftObj");
+RE_CHECK_LAYOUT32(offsetof(CraftObj, id) == 0x2f8, "CraftObj");
+RE_CHECK_LAYOUT32(offsetof(CraftObj, zoneActor) == 0x330, "CraftObj");
+RE_CHECK_LAYOUT32(offsetof(CraftObj, grip) == 0x380, "CraftObj");
+RE_CHECK_LAYOUT32(offsetof(CraftObj, scenery) == 0x430, "CraftObj");
 
 typedef struct CraftVars {
     HalVec3 move;               /* +0x00 of this frame, like the next three */
@@ -120,7 +120,7 @@ typedef struct CraftVars {
     HalVec3 mount[4];           /* +0x28 */
     f32 mountWeight[4];         /* +0x58 */
     s32 numMounts;              /* +0x68 */
-    CraftObj* P32 obj;          /* +0x6c */
+    CraftObj* obj;          /* +0x6c */
     f32 unk_70;                 /* the lowest speed */
     f32 unk_74;                 /* the highest */
     f32 unk_78;                 /* without throttle */
@@ -165,11 +165,11 @@ typedef struct CraftVars {
     s32 unk_110;                /* the secondary weapon */
     s32 unk_114;
     s32 type;                   /* +0x118 */
-    void* P32 tune;                 /* +0x11c the CraftTuning_ function */
+    void* tune;                 /* +0x11c the CraftTuning_ function */
     u32 unk_120;                /* +0x120 */
 } CraftVars;                    /* 0x124 */
-RE_LAYOUT(CraftVars, 0x124);
-_Static_assert(offsetof(CraftVars, unk_120) == 0x120, "CraftVars");
+RE_LAYOUT32(CraftVars, 0x124);
+RE_CHECK_LAYOUT32(offsetof(CraftVars, unk_120) == 0x120, "CraftVars");
 
 void __fastcall CraftTuning_Unused(CraftVars* cv);
 void __fastcall CraftTuning_Type1(CraftVars* cv);

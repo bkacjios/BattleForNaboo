@@ -51,9 +51,9 @@
 
 typedef struct re_HookReg {
     uintptr_t original;          // original function address in the game EXE
-    void* P32 replacement;           // our function
-    const char* P32 name;            // for logs and RE_DISABLE
-    struct re_HookReg* P32 next;
+    void* replacement;           // our function
+    const char* name;            // for logs and RE_DISABLE
+    struct re_HookReg* next;
 } re_HookReg;
 
 // Adds `h` to the hook list (RE_HOOK does this from a constructor at DLL load).
@@ -133,8 +133,8 @@ extern unsigned char re_image[] __asm__("re_image");
 // one before those pointers can have the machine's own size. RE_VAR declares it, in a header or in the file that uses it;
 // RE_VAR_DEF makes it, in one file, with the size it has in the original:
 //
-//     RE_VAR(0x00558594, void* P32, g_GlowFrames);
-//     RE_VAR_DEF(0x00558594, 4, void* P32, g_GlowFrames);
+//     RE_VAR(0x00558594, void*, g_GlowFrames);
+//     RE_VAR_DEF(0x00558594, 4, void*, g_GlowFrames);
 //
 // In the hook build the name is the original's address. A standalone build's variable starts as zeros; what the EXE has there
 // is read with RE_IMAGE. The macros above must not reach into it: tools/make_image.py checks that.
@@ -151,7 +151,7 @@ extern unsigned char re_image[] __asm__("re_image");
 // The original's bytes at `addr`, for the code that fills a RE_VAR from them. Pointers in it are 32 bits, the low half of the
 // address: RE_IMAGE_PTR makes a pointer of one.
 #define RE_IMAGE(addr, type) ((const type*)RE_ADDR(addr))
-#define RE_IMAGE_PTR(word) ((void*)(re_image + (uint32_t)((word) - (uint32_t)(uintptr_t)re_image)))
+#define RE_IMAGE_PTR(word) ((void*)(re_image + (int32_t)(word)))
 #else
 #define RE_IMAGE(addr, type) ((const type*)(addr))
 #define RE_IMAGE_PTR(word) ((void*)(uintptr_t)(word))

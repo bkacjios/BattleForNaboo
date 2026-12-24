@@ -15,22 +15,22 @@ typedef struct AiPage {
     u8 freeCount;               /* +0x00 */
     u8 slotFree[AI_PAGE_SLOTS]; /* +0x01 */
     u8 unk_05[3];
-    struct AiPage* P32 prev;        /* +0x08 */
-    struct AiPage* P32 next;        /* +0x0c */
+    struct AiPage* prev;        /* +0x08 */
+    struct AiPage* next;        /* +0x0c */
     u8 slots[AI_PAGE_SLOTS][sizeof(AiRec)];
 } AiPage;
-_Static_assert(sizeof(AiPage) == 0x9f0, "AiPage");
+RE_CHECK_LAYOUT32(sizeof(AiPage) == 0x9f0, "AiPage");
 
-RE_VAR(0x005485FC, AiPage* P32, g_AiFreePages);   // pages with a free slot
-RE_VAR_DEF(0x005485FC, 4, AiPage* P32, g_AiFreePages);
-RE_VAR(0x00548600, AiPage* P32, g_AiFullPages);
-RE_VAR_DEF(0x00548600, 4, AiPage* P32, g_AiFullPages);
-RE_VAR(0x005485F4, AiPathUser* P32, g_AiPathUsers);
-RE_VAR_DEF(0x005485F4, 4, AiPathUser* P32, g_AiPathUsers);
+RE_VAR(0x005485FC, AiPage*, g_AiFreePages);   // pages with a free slot
+RE_VAR_DEF(0x005485FC, 4, AiPage*, g_AiFreePages);
+RE_VAR(0x00548600, AiPage*, g_AiFullPages);
+RE_VAR_DEF(0x00548600, 4, AiPage*, g_AiFullPages);
+RE_VAR(0x005485F4, AiPathUser*, g_AiPathUsers);
+RE_VAR_DEF(0x005485F4, 4, AiPathUser*, g_AiPathUsers);
 #define g_AiPathFreeUser    RE_GLOBAL(0x005485F8, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_AiSidePairs       RE_ARRAY(0x00523638, u8)            // pairs of g_ObjLists indices, ended by 0xff
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 
 RE_FUNC(0x004E63E0, void, __fastcall, Unk_4E63E0, (const void* actor));
 RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
@@ -90,7 +90,7 @@ void __cdecl Ai_UpdateThreat(void)
 RE_HOOK(0x00448EF0, Ai_UpdateThreat);
 
 // The AI record of a new object, with varsSize bytes after it for the object's own variables, which init fills.
-u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param)
+u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param)
 {
     AiRec* ai = AiSys_AllocRec(varsSize + (s32)sizeof(AiRec));
     if (ai == NULL)
@@ -241,7 +241,7 @@ RE_HOOK(0x004492A0, AiSys_AllocRec);
 
 // Removes the object's record: its path entry, the spawner's counter. A record to requeue leaves its actor where the
 // object was, with the path progress. Returns 1.
-u8 __fastcall AiSys_Remove(AiRec* P32* rec)
+u8 __fastcall AiSys_Remove(AiRec** rec)
 {
     AiRec* ai = *rec;
     Ai_ClearTarget(ai);
@@ -289,7 +289,7 @@ void __fastcall AiSys_FreeRec(AiRec* ai)
     AiPage* p = (AiPage*)ai->page;
     u32 n = ai->slotCount;
     if (p->freeCount + n == AI_PAGE_SLOTS) {
-        AiPage* P32* head = p->freeCount != 0 ? &g_AiFreePages : &g_AiFullPages;
+        AiPage** head = p->freeCount != 0 ? &g_AiFreePages : &g_AiFullPages;
         if (p->prev != NULL)
             p->prev->next = p->next;
         if (p->next != NULL)
@@ -405,7 +405,7 @@ RE_HOOK(0x00449970, AiSpawner_Destroy);
 // Spawns the spawner's actor `which` (counted over all 5 entries; negative: a random one). Returns 0 if it cannot.
 u8 __fastcall AiSpawner_Spawn(AiSpawner* s, s32 which)
 {
-    LevelActor* P32 actors[5];
+    LevelActor* actors[5];
     s32 n = 0;
     s32 i;
     bool found = false;

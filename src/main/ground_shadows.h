@@ -27,7 +27,7 @@ typedef struct GroundShadow {
     HalNode node;                   // +74 the draw list entry
     HalObject obj;                  // +84
 } GroundShadow;                     // 0xd4
-_Static_assert(sizeof(GroundShadow) == 0xd4, "GroundShadow");
+RE_CHECK_LAYOUT32(sizeof(GroundShadow) == 0xd4, "GroundShadow");
 
 void __cdecl GroundShadows_Init(void);
 void __cdecl GroundShadows_ClearPool(void);

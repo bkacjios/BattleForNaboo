@@ -12,8 +12,8 @@
 #include "linux/native_window.h"
 #include "linux/sdl_window.h"
 
-static SDL_Window* P32 s_window;
-static WNDPROC P32 s_proc;
+static SDL_Window* s_window;
+static WNDPROC s_proc;
 static volatile int s_width = 640, s_height = 480;   // of the window, in pixels
 static volatile int s_focus, s_minimized, s_fullscreen = -1;
 static int s_wasDeactivated;
@@ -23,7 +23,7 @@ static int s_modeCount;
 // ---- messages ----
 
 typedef struct Sent { pthread_cond_t done; int finished; LRESULT result; } Sent;
-typedef struct Message { MSG msg; Sent* P32 sent; } Message;
+typedef struct Message { MSG msg; Sent* sent; } Message;
 static Message s_queue[512];
 static u32 s_head, s_count;
 static int s_quit, s_quitCode;
@@ -537,7 +537,7 @@ BOOL WINAPI PeekMessageA(MSG* msg, HWND w, UINT first, UINT last, UINT how)
     return FALSE;
 }
 
-DWORD WINAPI MsgWaitForMultipleObjects(DWORD count, const HANDLE P32* handles, BOOL all, DWORD ms, DWORD mask)
+DWORD WINAPI MsgWaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD ms, DWORD mask)
 {
     (void)mask;
     return WaitForMultipleObjects(count, handles, all, ms);
@@ -589,7 +589,7 @@ int linux_NativeWindow(void** display, void** window)
     }
     *display = SDL_GetPointerProperty(p, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL);
     const uintptr_t number = (uintptr_t)SDL_GetNumberProperty(p, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0);
-    memcpy(window, &number, sizeof number);   // not an address: tools/ptr32 leaves it alone this way
+    memcpy(window, &number, sizeof number);
     return 0;
 }
 

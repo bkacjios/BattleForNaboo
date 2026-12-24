@@ -24,13 +24,13 @@ typedef struct AiPathDef {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char* P32 name;                 /* +0x0c */
+    char* name;                 /* +0x0c */
     HalVec3 pos;                /* +0x10 origin of the spline points */
     s32 numPoints;              /* +0x1c */
     u32 unk_20;
-    f32* P32 lengths;               /* +0x24 as many floats; [n - 2] the speed, [n - 3] the length */
+    f32* lengths;               /* +0x24 as many floats; [n - 2] the speed, [n - 3] the length */
     s32 numEvents;              /* +0x28 */
-    AiPathEvent* P32 events;        /* +0x2c */
+    AiPathEvent* events;        /* +0x2c */
     u32 users;                  /* +0x30 head of the list in g_AiPathUsers, 0xffff none */
     u8  unk_34[0x10];
     u32 endCounterRef;          /* +0x44 counter added to at the end */
@@ -55,7 +55,7 @@ typedef struct AiPathBlock {
     f32 height;                 /* +0x20 above the ground, 0 = none */
     u32 unk_24;
 } AiPathBlock;
-RE_LAYOUT(AiPathBlock, 0x28);
+RE_LAYOUT32(AiPathBlock, 0x28);
 
 // The level actor's block of the moves away from a hit (Actor_GetBlock4823A0).
 typedef struct AiDodgeBlock {
@@ -104,13 +104,13 @@ typedef struct AiPathState {
     f32 weaveScale;             /* +0x008 */
     HalVec3 groundUp;           /* +0x00c smoothed ground normal */
     s32 numPoints;              /* +0x018 the spline: points and lengths */
-    f32* P32 lengths;               /* +0x01c */
+    f32* lengths;               /* +0x01c */
     f32 pathSpeed;              /* +0x020 */
     AiSplinePoint point;        /* +0x024 */
     u32 unk_64;
     s32 unk_68;                 /* -1 */
-    AiPathDef* P32 path;            /* +0x06c */
-    AiPathDef* P32 next;            /* +0x070 */
+    AiPathDef* path;            /* +0x06c */
+    AiPathDef* next;            /* +0x070 */
     f32 speed;                  /* +0x074 */
     f32 dist;                   /* +0x078 along the path */
     f32 speedFrom;              /* +0x07c */
@@ -184,9 +184,9 @@ typedef struct AiPathState {
     u32 unk_198;
     u32 unk_19c;
 } AiPathState;                  /* 0x1a0 */
-_Static_assert(sizeof(AiPathState) == 0x1a0, "AiPathState");
-_Static_assert(__builtin_offsetof(AiPathState, path) == 0x6c, "AiPathState.path");
-_Static_assert(__builtin_offsetof(AiPathState, turn) == 0x140, "AiPathState.turn");
+RE_CHECK_LAYOUT32(sizeof(AiPathState) == 0x1a0, "AiPathState");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathState, path) == 0x6c, "AiPathState.path");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiPathState, turn) == 0x140, "AiPathState.turn");
 
 // The level record of the area of modes 2 and 3.
 typedef struct AiRoamArea {
@@ -209,7 +209,7 @@ typedef struct AiRoamState {
     f32 period;                 /* +0x24 0 = no random turns */
     f32 periodVar;              /* +0x28 */
     f32 randomRate;             /* +0x2c turn rate of a random turn */
-    AiRoamArea* P32 area;           /* +0x30 */
+    AiRoamArea* area;           /* +0x30 */
     u8  turning;                /* +0x34 */
     u8  turned;                 /* +0x35 */
 } AiRoamState;
@@ -238,9 +238,9 @@ typedef struct AiPathUser {
 void __cdecl AiSys_Init(void);
 void __cdecl AiSys_Shutdown(void);
 void __cdecl Ai_UpdateThreat(void);
-u8 __fastcall AiSys_Create(AiRec* P32* out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param);
+u8 __fastcall AiSys_Create(AiRec** out, GameObj* obj, LevelActor* actor, s32 varsSize, void* init, void* param);
 AiRec* __fastcall AiSys_AllocRec(s32 size);
-u8 __fastcall AiSys_Remove(AiRec* P32* rec);
+u8 __fastcall AiSys_Remove(AiRec** rec);
 void __fastcall AiSys_FreeRec(AiRec* ai);
 void __fastcall Ai_Destroyed(AiRec* ai);
 void __fastcall Ai_UpdateRoom(AiRec* ai);

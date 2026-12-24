@@ -34,8 +34,8 @@ typedef struct TrailCreate {
     u8 unk_07;
     s32 group;                  // +08
     f32 width;                  // +0c
-    const HalVec3* P32 offset;      // +10 may be NULL with a locator
-    const u32* P32 color;           // +14 may be NULL
+    const HalVec3* offset;      // +10 may be NULL with a locator
+    const u32* color;           // +14 may be NULL
     u8 unk_18;
     u8 perSegment;              // +19 color is a list, one per cross line
 } TrailCreate;
@@ -67,7 +67,7 @@ typedef struct TrailFx {
     HalVec3 last;               // +28 the trail's point then, from pos
     HalVec3 offset;             // +34
     u32 color;                  // +40
-    const u8* P32 colors;           // +44
+    const u8* colors;           // +44
     HalNode node;               // +48 the copy of the shared strip from here
     HalNodeData data;           // +58
     HalObject object;           // +8c
@@ -76,10 +76,10 @@ typedef struct TrailFx {
     TrailVertex vertex[TRAIL_POINTS][2]; // +258
 } TrailFx;                      // 0x2d8
 
-_Static_assert(offsetof(TrailFx, data.local) == 0x5c, "TrailFx.data");
-_Static_assert(offsetof(TrailFx, prim) == 0xec, "TrailFx.prim");
-_Static_assert(offsetof(TrailFx, vertex) == 0x258, "TrailFx.vertex");
-_Static_assert(sizeof(TrailFx) == 0x2d8, "TrailFx");
+RE_CHECK_LAYOUT32(offsetof(TrailFx, data.local) == 0x5c, "TrailFx.data");
+RE_CHECK_LAYOUT32(offsetof(TrailFx, prim) == 0xec, "TrailFx.prim");
+RE_CHECK_LAYOUT32(offsetof(TrailFx, vertex) == 0x258, "TrailFx.vertex");
+RE_CHECK_LAYOUT32(sizeof(TrailFx) == 0x2d8, "TrailFx");
 
 static s16 Fix(long double v)
 {

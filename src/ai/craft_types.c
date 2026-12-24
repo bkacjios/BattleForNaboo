@@ -9,7 +9,7 @@
 #include "world/move.h"
 
 #define g_Players           RE_ADDR(0x0054C558)
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Analog            RE_ARRAY(0x0055D888, f32)      // [9]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
@@ -35,7 +35,7 @@ RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height_473270, (void* hit, f32 
 
 // The parameters of the exhaust at type 5's third locator.
 typedef struct ExhaustParams {
-    const HalVec3* P32 pos;         // +00
+    const HalVec3* pos;         // +00
     ObjId owner;
     u32 colour;                 // +08
     f32 unk_0c;

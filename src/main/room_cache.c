@@ -9,7 +9,7 @@
 
 #define g_LevelResGroup RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId  RE_GLOBAL(0x00543298, u32)
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 
 enum { POINT_SLOTS = 0x80, SLOT_NONE = 0xff };
 
@@ -118,14 +118,14 @@ RE_HOOK(0x0043D300, Rle_Unpack);
 typedef struct LruList {
     s16 count;
     s16 max;
-    u8* P32 items;                  // +04 behind this
+    u8* items;                  // +04 behind this
 } LruList;
 
 // Runs of free blocks: the first block in the bits of the mask, the length - 1 above.
 typedef struct BlockList {
     s16  count;                 // +00
     s16  max;                   // +02
-    u32* P32 items;                 // +04 behind this
+    u32* items;                 // +04 behind this
     s32  total;                 // +08
     s32  free;                  // +0c
     u32  shift;                 // +10
@@ -136,16 +136,16 @@ typedef struct PointCache {
     u32 used[4];                // +000 a bit for each slot
     u16 slotRoom[POINT_SLOTS];  // +010
     u8  roomSlot[MAX_ROOMS];    // +110
-    BlockList* P32 blocks;          // +a10 of 16 bytes
+    BlockList* blocks;          // +a10 of 16 bytes
     u16 slotStart[POINT_SLOTS]; // +a14
     u16 slotSize[POINT_SLOTS];  // +b14
-    u8* P32 data;                   // +c14
-    LruList* P32 lru;               // +c18
+    u8* data;                   // +c14
+    LruList* lru;               // +c18
 } PointCache;
 
-RE_VAR(0x00545F88, PointCache* P32, g_PointCache);
-RE_VAR_DEF(0x00545F88, 4, PointCache* P32, g_PointCache);
-_Static_assert(__builtin_offsetof(PointCache, lru) == 0xc18, "PointCache");
+RE_VAR(0x00545F88, PointCache*, g_PointCache);
+RE_VAR_DEF(0x00545F88, 4, PointCache*, g_PointCache);
+RE_CHECK_LAYOUT32(__builtin_offsetof(PointCache, lru) == 0xc18, "PointCache");
 
 LruList* __fastcall LruList_Create(u16 max)
 {

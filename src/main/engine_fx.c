@@ -12,7 +12,7 @@
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_543074        RE_GLOBAL(0x00543074, u32)         // cheats
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)         // the craft variables of each player
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)         // the craft variables of each player
 #define g_Analog            RE_ARRAY(0x0055D888, f32)
 #define k_ForwardAxis       ((const HalVec3*)RE_ADDR(0x00532498))
 
@@ -23,10 +23,10 @@ RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 enum { NOZZLES_PER_GLOW = 5 };
 
 typedef struct EngineTrail {
-    CraftVars* P32 craft;               // the player's craft variables
-    const EngineSet* P32 set;           // +04
-    u32* P32 always;                    // +08 the objects of the trails, 0xffff: none
-    u32* P32 boost;                     // +0c
+    CraftVars* craft;               // the player's craft variables
+    const EngineSet* set;           // +04
+    u32* always;                    // +08 the objects of the trails, 0xffff: none
+    u32* boost;                     // +0c
     u8 state;                       // +10 0 off, 1 running, 2 fading
     u8 boosting;                    // +11
     u8 extra;                       // +12 those of level 3 exist
@@ -37,7 +37,7 @@ typedef struct EngineTrail {
     f32 timeLeft;                   // +18
     f32 minSpeed, maxSpeed;         // +1c
 } EngineTrail;                      // 0x24
-_Static_assert(sizeof(EngineTrail) == 0x24, "EngineTrail");
+RE_CHECK_LAYOUT32(sizeof(EngineTrail) == 0x24, "EngineTrail");
 
 #define g_Trails            ((EngineTrail*)RE_ADDR(0x00558100))
 
@@ -50,7 +50,7 @@ typedef struct FlameParams {
 } FlameParams;                      // 0x1c
 
 typedef struct EngineFlame {
-    s16 (* P32 verts)[4];                // the four of the model's object
+    s16 (* verts)[4];                // the four of the model's object
     s16 original[4][4];             // +04
     s16 centre[3];                  // +24
     u8 unk_2a[2];
@@ -60,31 +60,31 @@ typedef struct EngineFlame {
 
 typedef struct EngineGlow {
     u8 unk_00[4];
-    ModelInst* P32 inst;                // +04
-    ModelObjectName* P32 engines[NOZZLES_PER_GLOW];    // +08 "eng_a" .. "eng_e"
+    ModelInst* inst;                // +04
+    ModelObjectName* engines[NOZZLES_PER_GLOW];    // +08 "eng_a" .. "eng_e"
     u8 original[NOZZLES_PER_GLOW][0x80];           // +1c their vertices
     u16 table;                      // +29c of the craft's model
     u16 next;                       // +29e engine to flicker
     struct {
-        ModelObjectName* P32 object;    // "glw_a" .. "glw_e"
+        ModelObjectName* object;    // "glw_a" .. "glw_e"
         EngineFlame flame;
     } glows[NOZZLES_PER_GLOW];      // +2a0
     f32 speed;                      // +3a4 of the last frame
     f32 length;                     // +3a8
-    CraftVars* P32 craft;               // +3ac
+    CraftVars* craft;               // +3ac
     f32 cruise, top;                // +3b0
     f32 quiet;                      // +3b8 seconds since the boost
     u8 boosting;                    // +3bc
     u8 unk_3bd[3];
 } EngineGlow;                       // 0x3c0
-_Static_assert(sizeof(EngineGlow) == 0x3c0, "EngineGlow");
-_Static_assert(__builtin_offsetof(EngineGlow, speed) == 0x3a4, "EngineGlow");
+RE_CHECK_LAYOUT32(sizeof(EngineGlow) == 0x3c0, "EngineGlow");
+RE_CHECK_LAYOUT32(__builtin_offsetof(EngineGlow, speed) == 0x3a4, "EngineGlow");
 
 static void DeleteTrails(EngineTrail* t)
 {
     for (int j = 0; j < 2; j++) {
         for (u8 i = 0; i < t->set->count; i++) {
-            u32* P32* ids = j == 0 ? &t->always : &t->boost;
+            u32** ids = j == 0 ? &t->always : &t->boost;
             if ((*ids)[i] != 0xFFFF) {
                 Obj_Delete((*ids)[i]);
                 (*ids)[i] = 0xFFFF;
@@ -291,7 +291,7 @@ RE_HOOK(0x004D0890, EngineGlow_Jitter);
 
 // The flicker of each craft model.
 typedef struct EngineFlicker {
-    const char* P32 model;              // the list ends at NULL
+    const char* model;              // the list ends at NULL
     u16 sizes[2];                   // +04 idle, fast
 } EngineFlicker;
 
@@ -313,7 +313,7 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     while (k_Flickers[table].model != NULL && strcmp((const char*)inst->def, k_Flickers[table].model) != 0)
         table++;
     g->table = (u16)table;
-    HalObject* P32 own;
+    HalObject* own;
     ModelObjectName* o = Model_GetObject(inst, (const char*)RE_ADDR(0x00532014), NULL);      // "chrome"
     if (o != NULL)
         o->object->flags |= HALOBJ_CACHE;

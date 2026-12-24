@@ -18,8 +18,8 @@ enum { RUMBLES = 13, RUMBLE_STEPS = 20 };
 typedef struct Rumble {
     u16 type;
     u16 count;                      // steps of the envelope
-    u16* P32 length;                    // grows from step to step
-    u16* P32 strength;                  // and this one falls
+    u16* length;                    // grows from step to step
+    u16* strength;                  // and this one falls
 } Rumble;                           // 0x0c
 
 #define g_Rumbles           ((Rumble*)RE_ADDR(0x0055D6A0))

@@ -30,7 +30,7 @@ typedef struct BombVars {
     u8 type;                    /* +0xce */
     u8 exploded;                /* +0xcf */
 } BombVars;                     /* 0xd0 */
-_Static_assert(sizeof(BombVars) == 0xd0, "BombVars");
+RE_CHECK_LAYOUT32(sizeof(BombVars) == 0xd0, "BombVars");
 
 // Data of the message 8, as far as a bomb reads it.
 typedef struct BombModifyMsg {
@@ -56,7 +56,7 @@ static inline void Sprite_Place(HalSprite* s, const HalVec3* pos, const ModelVie
 
 static inline void Sprite_Link(HalSprite* s, ModelView* view)
 {
-    HalSprite* P32* head = (HalSprite* P32*)&view->lists[48];
+    HalSprite** head = (HalSprite**)&view->lists[48];
     s->next = *head;
     *head = s;
 }

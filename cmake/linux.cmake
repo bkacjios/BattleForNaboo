@@ -6,7 +6,7 @@
 target_include_directories(bfn_re PRIVATE src/linux/include)
 target_compile_options(bfn_re PRIVATE -fstack-protector-all)   # stops where a local array is overrun
 if(RE_64)
-    include(cmake/ptr32.cmake)
+    include(cmake/options64.cmake)
     set(host_options "")
     set(game_options "-mms-bitfields;-DRE_GAME_CODE")
 else()
@@ -26,8 +26,7 @@ foreach(source ${RE_SOURCES})
 endforeach()
 set_target_properties(bfn_re PROPERTIES OUTPUT_NAME battle_for_naboo_re POSITION_INDEPENDENT_CODE OFF)
 if(RE_64)
-    # Start files for any address (-pie), but a fixed one. The heap grows behind the program: linux/kernel.c.
-    target_link_options(bfn_re PRIVATE -fuse-ld=lld -pie -Wl,-no-pie,-z,now,--image-base=0x100400000)
+    target_link_options(bfn_re PRIVATE -pie -Wl,-z,now)
 else()
     target_link_options(bfn_re PRIVATE -no-pie -static-libgcc -static-libstdc++)
 endif()

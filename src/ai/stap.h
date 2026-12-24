@@ -14,11 +14,11 @@ typedef struct AiStapActor {
     AiDodgeBlock dodge;         // +a8
     AiWeaponDef weapon;         // +b8
 } AiStapActor;
-RE_LAYOUT(AiStapActor, 0xe0);
+RE_LAYOUT32(AiStapActor, 0xe0);
 
 // The object's variables (obj->mem).
 typedef struct AiStap {
-    AiRec* P32 ai;                  // +00
+    AiRec* ai;                  // +00
     SND_EMITTER em;             // +04 engine
     u8 emitterOn;               // +4c
     u8 unk_4d[3];
@@ -30,13 +30,13 @@ typedef struct AiStap {
     f32 scale;                  // +60
     f32 unk_64;                 // +64 1.0
     u8 unk_68[0xc];
-    struct GroundShadow* P32 shadow; // +74
+    struct GroundShadow* shadow; // +74
     u8 colour[3];               // +78
     u8 unk_7b;
 } AiStap;
-_Static_assert(__builtin_offsetof(AiStap, emitterOn) == 0x4c, "AiStap");
-_Static_assert(__builtin_offsetof(AiStap, state) == 0x58, "AiStap");
-_Static_assert(__builtin_offsetof(AiStap, shadow) == 0x74, "AiStap");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiStap, emitterOn) == 0x4c, "AiStap");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiStap, state) == 0x58, "AiStap");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiStap, shadow) == 0x74, "AiStap");
 
 u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data);
 void __fastcall AiStap_Init(GameObj* obj, u32 unused, void* param);

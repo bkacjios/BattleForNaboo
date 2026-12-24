@@ -10,13 +10,13 @@
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
-#define g_Unk_543120      RE_GLOBAL(0x00543120, const u16* P32)   // the map, its second word the size
+#define g_Unk_543120      RE_GLOBAL(0x00543120, const u16*)   // the map, its second word the size
 #define g_Unk_543128      RE_GLOBAL(0x00543128, f32)
 #define g_Unk_543130      RE_GLOBAL(0x00543130, f32)
 #define g_Unk_543134      RE_GLOBAL(0x00543134, f32)
 #define g_Unk_54313c      RE_GLOBAL(0x0054313C, f32)
 #define g_BlastList       RE_GLOBAL(0x005430EC, ObjId)
-RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
+RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_Obstacles g_StaticTable
 #define g_Players         RE_GLOBAL(0x0054C558, Players)
 

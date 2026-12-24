@@ -16,8 +16,8 @@
 #include "weapons/shot.h"
 #include "world/l3d.h"
 
-RE_VAR(0x00559958, ModelDef* P32, g_DsphereModel);
-RE_VAR_DEF(0x00559958, 4, ModelDef* P32, g_DsphereModel);
+RE_VAR(0x00559958, ModelDef*, g_DsphereModel);
+RE_VAR_DEF(0x00559958, 4, ModelDef*, g_DsphereModel);
 #define g_SlotTimes        RE_ARRAY(0x005597D0, DsphereHit)
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
@@ -49,7 +49,7 @@ typedef struct DsphereFx {
     u32 target;             // ObjId it surrounds, 0xffff for an actor's
     FxInst inst;            // +04
     ObjBody body;           // +a8
-    LevelActor* P32 actor;      // +d8
+    LevelActor* actor;      // +d8
     HalVec3 offset;         // +dc from the linked object
     u8 state;               // +e8 DS_
     u8 flags;               // +e9 DSF_
@@ -66,7 +66,7 @@ typedef struct DsphereFx {
     f32 fade;               // +108
 } DsphereFx;                // 0x10c
 
-_Static_assert(__builtin_offsetof(DsphereFx, body) == 0xa8 && sizeof(DsphereFx) == 0x10c, "dsphere");
+RE_CHECK_LAYOUT32(__builtin_offsetof(DsphereFx, body) == 0xa8 && sizeof(DsphereFx) == 0x10c, "dsphere");
 
 typedef struct Ripple {
     FxLink link;
@@ -76,10 +76,10 @@ typedef struct Ripple {
     HalVec3 offset;         // +9c from the sphere's centre
 } Ripple;                   // 0xa8
 
-RE_VAR(0x00559954, Ripple* P32, g_DspherePool);     // [4]
-RE_VAR_DEF(0x00559954, 4, Ripple* P32, g_DspherePool);
+RE_VAR(0x00559954, Ripple*, g_DspherePool);     // [4]
+RE_VAR_DEF(0x00559954, 4, Ripple*, g_DspherePool);
 
-_Static_assert(sizeof(Ripple) == 0xa8, "ripple");
+RE_CHECK_LAYOUT32(sizeof(Ripple) == 0xa8, "ripple");
 
 // The level actor of a sphere, type 0x27.
 typedef struct DsphereActor {

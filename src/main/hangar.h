@@ -14,27 +14,27 @@ enum {
 // A craft on the carousel.
 typedef struct HangarCraft {
     u32 craft;              // +00
-    ModelInst* P32 inst;        // +04
+    ModelInst* inst;        // +04
     HalVec3 pos;            // +08
     f32 angle;              // +14 place on the carousel, degrees
     f32 height;             // +18
     f32 scale;              // +1c
     u32 unk_20;             // +20
 } HangarCraft;              // 0x24
-_Static_assert(sizeof(HangarCraft) == 0x24, "HangarCraft");
+RE_CHECK_LAYOUT32(sizeof(HangarCraft) == 0x24, "HangarCraft");
 
 typedef struct Hangar {
     ObjFrame frame;                  // +000
     HalVec3 velocity;                // +024
-    ModelInst* P32 inst;                 // +030 while its locators are read
-    LevelActor* P32 actor;               // +034
+    ModelInst* inst;                 // +030 while its locators are read
+    LevelActor* actor;               // +034
     u32 flags;                       // +038
     u32 numCrafts;                   // +03c
     HangarCraft crafts[HANGAR_CRAFTS]; // +040
     f32 spin;                        // +1f0 of the craft on show, degrees
     u32 current;                     // +1f4 the craft in front
     u32 next;                        // +1f8 and the one the carousel turns to
-    HalLight* P32 lights;                // +1fc
+    HalLight* lights;                // +1fc
     u8 unk_200[4];
     u8 unk_204;
     u8 unk_205[0x220 - 0x205];
@@ -59,14 +59,14 @@ typedef struct Hangar {
     u8 unk_4cd[3];
     f32 pulse;                       // +4d0 0..1
 } Hangar;                            // 0x4d4
-_Static_assert(sizeof(Hangar) == 0x4d4, "Hangar");
-_Static_assert(__builtin_offsetof(Hangar, light) == 0x240, "Hangar");
-_Static_assert(__builtin_offsetof(Hangar, doorGroup) == 0x3a0, "Hangar");
-_Static_assert(__builtin_offsetof(Hangar, ready) == 0x4cc, "Hangar");
+RE_CHECK_LAYOUT32(sizeof(Hangar) == 0x4d4, "Hangar");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hangar, light) == 0x240, "Hangar");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hangar, doorGroup) == 0x3a0, "Hangar");
+RE_CHECK_LAYOUT32(__builtin_offsetof(Hangar, ready) == 0x4cc, "Hangar");
 
 u8 __fastcall Hangar_CraftFits(const void* craftVars, u32 wingman);
 u32 __cdecl Hangar_Count(void);
-void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void* P32* first, void* P32* second);
+void __fastcall Hangar_GetLocators(u32 hangar, u32 kind, void** first, void** second);
 u8 __cdecl Hangar_GetChoice(void);
 u8 __fastcall Hangar_IsOpen(u32 hangar);
 void __cdecl Hangar_AllowAll(void);

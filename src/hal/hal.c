@@ -20,7 +20,7 @@ u8 __fastcall hal_SetUnk5394F8(u32 value);
 u8 __fastcall hal_SetViewRect(u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b);
 u8 __cdecl hal_ClearViewRect(void);
 
-RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
+RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 #define g_VideoDevices     RE_GLOBAL(0x00538E00, VideoDeviceList)
 #define g_halDriverType    RE_GLOBAL(0x005F5510, u8)     // 1 Direct3D
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
@@ -43,7 +43,7 @@ RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
 #define g_halRenderModeDefaults  RE_ARRAY(0x0051DF58, u32)
 #define g_halRenderModeByQuality RE_ARRAY(0x0051DF54, u32)   // index 1..7
 #define g_halFrameStamp     RE_GLOBAL(0x005F54F4, u32)
-RE_VAR(0x005394F8, HalRectList* P32, g_halClearRects);
+RE_VAR(0x005394F8, HalRectList*, g_halClearRects);
 
 // View rectangle override (hal_SetViewRect).
 #define g_halViewRectX     RE_GLOBAL(0x005F5502, s16)
@@ -56,25 +56,25 @@ RE_VAR(0x005394F8, HalRectList* P32, g_halClearRects);
 #define g_halViewRectOn    RE_GLOBAL(0x005F550E, u8)
 
 #define g_halMaterials     RE_ARRAY(0x00604D00, HalMaterial)        // [0x800]
-#define g_halTexRecords    RE_ARRAY(0x00594920, u32* P32)               // by texture handle; word 0 = flags
-RE_VAR(0x006024D8, HalDLBlock* P32[2], g_halFrameChain);        // [2], by frame parity
-RE_VAR_DEF(0x006024D8, 0x8, HalDLBlock* P32[2], g_halFrameChain);
-RE_VAR(0x005FB2E0, HalDLBlock* P32, g_halFrameTail);
-RE_VAR_DEF(0x005FB2E0, 4, HalDLBlock* P32, g_halFrameTail);
-#define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock* P32* P32)      // of the chain being built
-#define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock* P32* P32)
+#define g_halTexRecords    RE_ARRAY(0x00594920, u32*)               // by texture handle; word 0 = flags
+RE_VAR(0x006024D8, HalDLBlock* [2], g_halFrameChain);        // [2], by frame parity
+RE_VAR_DEF(0x006024D8, 0x8, HalDLBlock* [2], g_halFrameChain);
+RE_VAR(0x005FB2E0, HalDLBlock*, g_halFrameTail);
+RE_VAR_DEF(0x005FB2E0, 4, HalDLBlock*, g_halFrameTail);
+#define g_halDLHeadPtr     RE_GLOBAL(0x006010A0, HalDLBlock**)      // of the chain being built
+#define g_halDLTailPtr     RE_GLOBAL(0x006024CC, HalDLBlock**)
 #define g_halRenderModeFog RE_GLOBAL(0x006024D0, f32)               // fog start in DLOP_RENDER_MODE
 #define g_halRenderModeNear RE_GLOBAL(0x0061BE80, f32)
 #define g_halUncacheCount  RE_GLOBAL(0x005F52A8, u32)
-RE_VAR(0x005FB300, HalDLBlock* P32[256], g_halUncacheList);
-RE_VAR_DEF(0x005FB300, 0x400, HalDLBlock* P32[256], g_halUncacheList);
-RE_VAR(0x005F5518, u8* P32[2], g_halMatrixPool);                // [2], 0xc000 bytes
-RE_VAR_DEF(0x005F5518, 0x8, u8* P32[2], g_halMatrixPool);
-RE_VAR(0x005F52B8, u8* P32, g_halMatrixPoolCur);
-RE_VAR(0x005F52B0, u8* P32[2], g_halSpritePool);                // [2], 0xc0000 bytes
+RE_VAR(0x005FB300, HalDLBlock* [256], g_halUncacheList);
+RE_VAR_DEF(0x005FB300, 0x400, HalDLBlock* [256], g_halUncacheList);
+RE_VAR(0x005F5518, u8* [2], g_halMatrixPool);                // [2], 0xc000 bytes
+RE_VAR_DEF(0x005F5518, 0x8, u8* [2], g_halMatrixPool);
+RE_VAR(0x005F52B8, u8*, g_halMatrixPoolCur);
+RE_VAR(0x005F52B0, u8* [2], g_halSpritePool);                // [2], 0xc0000 bytes
 #define g_halViewCount     RE_GLOBAL(0x005F52A0, u32)
 #define g_halBitmapNodeCount     RE_GLOBAL(0x005F52BC, u32)
-RE_VAR(0x005FB700, u8* P32, g_halFrameDLTail);
+RE_VAR(0x005FB700, u8*, g_halFrameDLTail);
 #define g_halBitmapCount     RE_GLOBAL(0x005FB874, u32)
 #define g_halTransCount     RE_GLOBAL(0x005FB878, u32)
 #define g_halSpriteVertCount     RE_GLOBAL(0x006024C8, u32)
@@ -87,9 +87,9 @@ RE_VAR(0x005FB700, u8* P32, g_halFrameDLTail);
 #define g_halSortCount     RE_GLOBAL(0x006024C4, u32)
 #define g_halSortNext      RE_GLOBAL(0x005FB820, u32)
 
-RE_VAR(0x00539540, HANDLE P32, g_halRenderSemaphore);
-RE_VAR(0x00539544, HANDLE P32, g_halFBSemaphore);
-RE_VAR_DEF(0x00539544, 4, HANDLE P32, g_halFBSemaphore);
+RE_VAR(0x00539540, HANDLE, g_halRenderSemaphore);
+RE_VAR(0x00539544, HANDLE, g_halFBSemaphore);
+RE_VAR_DEF(0x00539544, 4, HANDLE, g_halFBSemaphore);
 
 #define g_CpuMHz           RE_GLOBAL(0x005FB86E, u16)
 #define g_gsysUnk53CCC0    RE_GLOBAL(0x0053CCC0, u32)

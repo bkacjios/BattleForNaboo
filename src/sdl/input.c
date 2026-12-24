@@ -24,15 +24,15 @@ const u8 c_dfDIMouse[1], c_dfDIKeyboard[1], c_dfDIJoystick[1];
 enum { DI_OK_ = 0, DI_FAIL = (s32)0x80004005 };
 
 typedef struct Device {
-    void* P32* P32 vtbl;
+    void** vtbl;
     LONG refs;
     enum { JOYSTICK, MOUSE, KEYBOARD } kind;
-    SDL_Joystick* P32 joystick;
-    SDL_Gamepad* P32 pad;              // or NULL: `joystick` as it is
+    SDL_Joystick* joystick;
+    SDL_Gamepad* pad;              // or NULL: `joystick` as it is
     s32 min[6], max[6], dead[6];   // of each axis; dead zone in 1/10000
 } Device;
 
-static s32 __stdcall QueryInterface(Device* d, const void* iid, void* P32* out)   // IDirectInputDevice2
+static s32 __stdcall QueryInterface(Device* d, const void* iid, void** out)   // IDirectInputDevice2
 {
     (void)iid;
     InterlockedIncrement(&d->refs);
@@ -43,7 +43,7 @@ static s32 __stdcall QueryInterface(Device* d, const void* iid, void* P32* out) 
 static s32 __stdcall AddRef(Device* d) { return InterlockedIncrement(&d->refs); }
 
 enum { RUMBLE_DEVICES = 8 };
-static Device* P32 s_sticks[RUMBLE_DEVICES];   // the joysticks and pads open
+static Device* s_sticks[RUMBLE_DEVICES];   // the joysticks and pads open
 
 void sdl_RumbleAll(unsigned short low, unsigned short high, unsigned ms)
 {
@@ -242,16 +242,16 @@ static s32 __stdcall GetDeviceState(Device* d, u32 size, void* out)
     return DI_OK_;
 }
 
-static void* P32 s_deviceVtbl[27] = {
+static void* s_deviceVtbl[27] = {
     [0] = QueryInterface, [1] = AddRef, [2] = Release, [3] = GetCapabilities, [6] = SetProperty, [7] = Ok0, [8] = Ok0,
     [9] = GetDeviceState, [11] = Ok1, [13] = Ok2, [15] = GetDeviceInfo, [19] = DevEnumObjects, [25] = Poll,
 };
 
 // ---- IDirectInput ----
 
-typedef struct Input { void* P32* P32 vtbl; } Input;
+typedef struct Input { void** vtbl; } Input;
 
-static s32 __stdcall CreateDevice(Input* di, const u32* guid, Device* P32* out, void* outer)
+static s32 __stdcall CreateDevice(Input* di, const u32* guid, Device** out, void* outer)
 {
     (void)di, (void)outer;
     Device* d = calloc(1, sizeof *d);
@@ -320,7 +320,7 @@ static s32 __stdcall ReleaseInput(Input* di) { (void)di; return 0; }
 
 void* sdl_JoystickInput(void)
 {
-    static void* P32 vtbl[8] = {[2] = ReleaseInput, [3] = CreateDevice, [4] = EnumDevices};
+    static void* vtbl[8] = {[2] = ReleaseInput, [3] = CreateDevice, [4] = EnumDevices};
     static Input input = {vtbl};
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");   // SDL has no window here; the game reads the focus itself
     if (!SDL_InitSubSystem(SDL_INIT_JOYSTICK | SDL_INIT_GAMEPAD))
@@ -330,7 +330,7 @@ void* sdl_JoystickInput(void)
 }
 
 #ifndef _WIN32
-s32 WINAPI DirectInputCreateA(void* instance, u32 version, void* P32* out, void* outer)
+s32 WINAPI DirectInputCreateA(void* instance, u32 version, void** out, void* outer)
 {
     (void)instance, (void)version, (void)outer;
     *out = sdl_JoystickInput();

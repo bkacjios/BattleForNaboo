@@ -12,10 +12,10 @@
 RE_FUNC(0x004F2C94, HRESULT, __stdcall, DirectDrawEnumerateExA_, (void* callback, void* context, u32 flags));
 RE_FUNC(0x004F2C9A, HRESULT, __stdcall, DirectDrawCreate_, (GUID* guid, IDirectDraw** dd, void* outer));
 
-RE_VAR(0x0053A4F8, const DDCAPS* P32, g_d3dEnumCaps);   // of the device whose modes are being listed
-RE_VAR_DEF(0x0053A4F8, 4, const DDCAPS* P32, g_d3dEnumCaps);
-RE_VAR(0x0053A580, D3DDisplayMode* P32, g_d3dEnumModes);   // and its list
-RE_VAR_DEF(0x0053A580, 4, D3DDisplayMode* P32, g_d3dEnumModes);
+RE_VAR(0x0053A4F8, const DDCAPS*, g_d3dEnumCaps);   // of the device whose modes are being listed
+RE_VAR_DEF(0x0053A4F8, 4, const DDCAPS*, g_d3dEnumCaps);
+RE_VAR(0x0053A580, D3DDisplayMode*, g_d3dEnumModes);   // and its list
+RE_VAR_DEF(0x0053A580, 4, D3DDisplayMode*, g_d3dEnumModes);
 #define g_d3dModeLists      RE_ARRAY(0x0053A588, D3DDisplayMode)        // [4][D3D_MAX_MODES]
 #define g_d3dEnumDevices    RE_GLOBAL(0x0053AAB8, u8)                   // devices listed
 #define IID_DDRAW4       ((const GUID*)RE_ADDR(0x0051A530))

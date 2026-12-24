@@ -12,10 +12,10 @@ typedef struct TexRecord {
     u32 unk_10[5];
     u32 unk_24;
 } TexRecord;                // 0x28
-_Static_assert(sizeof(TexRecord) == 0x28, "TexRecord");
+RE_CHECK_LAYOUT32(sizeof(TexRecord) == 0x28, "TexRecord");
 
 typedef struct FxScrollSet {
-    ModelInst* P32 items[16]; // +00
+    ModelInst* items[16]; // +00
     u16 count;              // +40
     u16 material;           // +42
     s32 u;                  // +44 scroll, 1024 = 1.0

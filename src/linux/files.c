@@ -15,7 +15,7 @@
 #include <time.h>
 #include <unistd.h>
 
-const char* P32 linux_cdDir;
+const char* linux_cdDir;
 static int s_drive = 3;   // current drive: A is 1
 
 // Appends the component `name` (n characters) to out as it is written on disk. Returns whether it exists.
@@ -172,7 +172,7 @@ BOOL WINAPI FileTimeToDosDateTime(const FILETIME* t, WORD* date, WORD* time)
 
 // ---- finding files ----
 
-typedef struct Find { DIR* P32 dir; char path[LINUX_PATH], pattern[256]; } Find;
+typedef struct Find { DIR* dir; char path[LINUX_PATH], pattern[256]; } Find;
 
 BOOL WINAPI FindNextFileA(HANDLE h, WIN32_FIND_DATAA* fd)
 {
@@ -263,7 +263,7 @@ BOOL WINAPI CreateDirectoryA(const char* path, void* security)
 }
 
 // A Windows path still (linux_FilePath takes it): one relative to the current directory gets its drive.
-DWORD WINAPI GetFullPathNameA(const char* path, DWORD size, char* buf, char* P32* part)
+DWORD WINAPI GetFullPathNameA(const char* path, DWORD size, char* buf, char** part)
 {
     const char* prefix = path[0] && path[1] == ':' ? "" : path[0] == '\\' || path[0] == '/' ? (s_drive == 4 ? "D:" : "C:")
                                                       : (s_drive == 4 ? "D:\\" : "C:\\");
@@ -275,7 +275,7 @@ DWORD WINAPI GetFullPathNameA(const char* path, DWORD size, char* buf, char* P32
     return n < 0 || (DWORD)n >= size ? (DWORD)(n < 0 ? 0 : n + 1) : (DWORD)n;
 }
 
-DWORD WINAPI SearchPathA(const char* path, const char* file, const char* ext, DWORD size, char* buf, char* P32* part)
+DWORD WINAPI SearchPathA(const char* path, const char* file, const char* ext, DWORD size, char* buf, char** part)
 {
     (void)path, (void)file, (void)ext, (void)size, (void)buf, (void)part;
     return 0;   // nothing is

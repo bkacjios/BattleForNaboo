@@ -9,7 +9,7 @@
 
 #define g_halWidth      RE_GLOBAL(0x005F54C0, s16)
 #define g_halViewHeight RE_GLOBAL(0x005F54C2, s16)
-RE_VAR(0x005FB848, HWND P32, g_hMainWnd);
+RE_VAR(0x005FB848, HWND, g_hMainWnd);
 #define g_d3dBackLocked RE_GLOBAL(0x0053AAB9, u8)
 
 enum { D3D_FLAG_VSYNC = 2 };

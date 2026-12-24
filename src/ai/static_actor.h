@@ -37,24 +37,24 @@ typedef struct SceneryActor {
     u32 explosion;              /* +0x84 0..3 */
     u32 keepSolid;              /* +0x88 the wreck stays solid */
 } SceneryActor;
-RE_LAYOUT(SceneryActor, 0x8c);
+RE_LAYOUT32(SceneryActor, 0x8c);
 
 typedef struct StaticActor {
     HalVec3 pos;                /* +0x00 centre of the bounding sphere */
     f32 radius2;                /* +0x0c */
-    ModelDef* P32 model;            /* +0x10 */
+    ModelDef* model;            /* +0x10 */
     u16 room;                   /* +0x14 0xffff none */
     u8 flags;                   /* +0x16 STATICF_ */
     u8 condition;               /* +0x17 0 = always: a level flag or, from 0x80, a player count; set = gone */
     u32 shapes;                 /* +0x18 boxes in the cache: slot, count << 8, stamp << 16 */
 } StaticActor;                  /* 0x1c */
-_Static_assert(sizeof(StaticActor) == 0x1c, "StaticActor");
+RE_CHECK_LAYOUT32(sizeof(StaticActor) == 0x1c, "StaticActor");
 
 // A model instance lent to a static actor.
 typedef struct StaticSlot {
     u16 actor;                  /* +0x00 0xffff free */
     u16 unk_02;
-    ModelInst* P32 inst;            /* +0x04 */
+    ModelInst* inst;            /* +0x04 */
     f32 timer;                   /* +0x08 wreck: seconds until the model goes */
     u8 unk_0c[0xc];
 } StaticSlot;                   /* 0x18 */
@@ -63,20 +63,20 @@ typedef struct StaticPool {
     StaticSlot slots[STATIC_NUM_SLOTS];
     u32 lru[STATIC_NUM_SLOTS + 2]; // +0xc00 next, prev << 8; [128] the head (most recently drawn), [129] the tail
 } StaticPool;                   /* 0xe08 */
-_Static_assert(sizeof(StaticPool) == 0xe08, "StaticPool");
+RE_CHECK_LAYOUT32(sizeof(StaticPool) == 0xe08, "StaticPool");
 
 // The boxes of models in the world, for the sweeps against the ground's obstacles.
 typedef struct StaticShapeCache {
     u16 capacity;               /* +0x00 */
     u16 used;                   /* +0x02 */
-    u16* P32 stamps;                /* +0x04 */
-    ObstacleBox* P32 boxes;         /* +0x08 */
+    u16* stamps;                /* +0x04 */
+    ObstacleBox* boxes;         /* +0x08 */
 } StaticShapeCache;             /* 0x0c */
 
 // The open levels without ground: which actors are drawn is sorted by distance into lists, a few each frame.
 typedef struct StaticBuckets {
     u16 slot[4];                /* +0x00 lists: near (checked every frame), middle, far, spare */
-    u16* P32 list[4];               /* +0x08 the count, then the indices */
+    u16* list[4];               /* +0x08 the count, then the indices */
     u16 phase;                  /* +0x18 */
 } StaticBuckets;
 
@@ -99,7 +99,7 @@ LevelActor* __fastcall StaticActor_Get(u32 id);
 void __fastcall StaticActor_GetPos(u32 id, ObjFrame* out);
 u32 __fastcall StaticActor_First(u32* next);
 u32 __fastcall StaticActor_Next(u32* next);
-u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox* P32* out);
+u32 __fastcall StaticActor_GetBoxes(u32 index, const ObstacleBox** out);
 void __fastcall StaticActor_Shade(LevelActor* actor, const HalVec3* pos, u16 room);
 void __cdecl ScenerySound_InitAll(void);
 void __cdecl ScenerySound_FreeAll(void);

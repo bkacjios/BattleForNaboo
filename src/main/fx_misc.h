@@ -12,7 +12,7 @@ typedef struct SavedSettings {
     u8 unk_420;                 // +0c
     u8 unk_0d[3];
 } SavedSettings;
-_Static_assert(sizeof(SavedSettings) == 0x10, "SavedSettings");
+RE_CHECK_LAYOUT32(sizeof(SavedSettings) == 0x10, "SavedSettings");
 
 struct LightEntry;
 struct LightSet;

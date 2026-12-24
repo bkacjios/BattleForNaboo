@@ -9,8 +9,8 @@
 #define g_Unk_5599ac     RE_GLOBAL(0x005599AC, u32)
 #define g_Unk_5599b0     RE_GLOBAL(0x005599B0, u32)
 #define g_halMaterials   RE_ARRAY(0x00604D00, HalMaterial)
-RE_VAR(0x005448EC, TexRecord* P32, g_Unk_5448ec);
-RE_VAR_DEF(0x005448EC, 4, TexRecord* P32, g_Unk_5448ec);
+RE_VAR(0x005448EC, TexRecord*, g_Unk_5448ec);
+RE_VAR_DEF(0x005448EC, 4, TexRecord*, g_Unk_5448ec);
 
 // The alpha of the objects' colours.
 static void SetObjectsByte17(HalObject* objects, u8 value)
@@ -70,7 +70,7 @@ RE_HOOK(0x004DEEB0, FxScroll_Shutdown);
 // Creates the material of set 1-4 and resets the set's animation. 0xffff for another number.
 u16 __fastcall FxScroll_CreateMaterial(const HalMaterial* desc, HalTexInfo* tex, u16 set)
 {
-    static void(__fastcall* P32 const init[4])(FxScrollSet*) = {
+    static void(__fastcall* const init[4])(FxScrollSet*) = {
         FxScroll_InitSet1, FxScroll_InitSet2, FxScroll_InitSet3, FxScroll_InitSet4,
     };
     u32 i = set - 1u;

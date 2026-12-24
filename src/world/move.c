@@ -8,7 +8,7 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
-RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
+RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_Obstacles g_StaticTable
 #define g_PlayersObj      ((void*)RE_ADDR(0x0054C558))
 

@@ -14,17 +14,17 @@
 
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
-RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
-RE_VAR(0x00559B88, u32* P32, g_ParticlePal);
+RE_VAR(0x00559B84, u16*, g_ParticleTex);
+RE_VAR(0x00559B88, u32*, g_ParticlePal);
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
 #define g_WaterLoaded      RE_GLOBAL(0x00559728, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
-RE_VAR(0x0055986C, ModelDef* P32, g_WakeModel);
-RE_VAR_DEF(0x0055986C, 4, ModelDef* P32, g_WakeModel);
-RE_VAR(0x005598D4, HalObject* P32[6], g_WakeCopies);  // [6]
-RE_VAR_DEF(0x005598D4, 0x18, HalObject* P32[6], g_WakeCopies);
+RE_VAR(0x0055986C, ModelDef*, g_WakeModel);
+RE_VAR_DEF(0x0055986C, 4, ModelDef*, g_WakeModel);
+RE_VAR(0x005598D4, HalObject* [6], g_WakeCopies);  // [6]
+RE_VAR_DEF(0x005598D4, 0x18, HalObject* [6], g_WakeCopies);
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (void* hit, f32 x, f32 z));

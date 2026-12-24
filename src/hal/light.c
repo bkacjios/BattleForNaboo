@@ -4,19 +4,19 @@
 #include "hal/hal.h"
 
 #define g_lightPool          RE_ARRAY(0x005395C8, HalLight)     // [32]
-RE_VAR(0x0053958C, HalLight* P32, g_lightFreeList);
-RE_VAR_DEF(0x0053958C, 4, HalLight* P32, g_lightFreeList);
-RE_VAR(0x005395C0, HalLight* P32, g_lightViewLights);
-RE_VAR_DEF(0x005395C0, 4, HalLight* P32, g_lightViewLights);
-RE_VAR(0x00539E50, HalLight* P32, g_lightObjLights);
-RE_VAR_DEF(0x00539E50, 4, HalLight* P32, g_lightObjLights);
+RE_VAR(0x0053958C, HalLight*, g_lightFreeList);
+RE_VAR_DEF(0x0053958C, 4, HalLight*, g_lightFreeList);
+RE_VAR(0x005395C0, HalLight*, g_lightViewLights);
+RE_VAR_DEF(0x005395C0, 4, HalLight*, g_lightViewLights);
+RE_VAR(0x00539E50, HalLight*, g_lightObjLights);
+RE_VAR_DEF(0x00539E50, 4, HalLight*, g_lightObjLights);
 #define g_lightMatrix        RE_GLOBAL(0x00539590, HalMatrix)   // object -> view
-RE_VAR(0x00539584, const u8* P32, g_lightVerts);
-RE_VAR_DEF(0x00539584, 4, const u8* P32, g_lightVerts);
+RE_VAR(0x00539584, const u8*, g_lightVerts);
+RE_VAR_DEF(0x00539584, 4, const u8*, g_lightVerts);
 #define g_lightNumVerts      RE_GLOBAL(0x00539E4C, u32)
 #define g_lightVertsFloat    RE_GLOBAL(0x00539E48, u8)
-RE_VAR(0x00539580, const u8* P32, g_lightNormals);
-RE_VAR_DEF(0x00539580, 4, const u8* P32, g_lightNormals);
+RE_VAR(0x00539580, const u8*, g_lightNormals);
+RE_VAR_DEF(0x00539580, 4, const u8*, g_lightNormals);
 #define g_lightNormalsFloat  RE_GLOBAL(0x00539588, u8)
 
 #define g_d3dModulateR       RE_GLOBAL(0x0059E83B, u8)
@@ -80,7 +80,7 @@ RE_HOOK(0x004112F0, light_FreeObjectLights);
 // Copies src into a pool entry at the head of the view or object list; dropped when the pool is empty.
 void __fastcall light_Add(const HalLight* src, u8 viewLight)
 {
-    HalLight* P32* list = viewLight ? &g_lightViewLights : &g_lightObjLights;
+    HalLight** list = viewLight ? &g_lightViewLights : &g_lightObjLights;
     HalLight* l = g_lightFreeList;
     if (l == NULL)
         return;
@@ -298,7 +298,7 @@ int light_PackForGpu(f32* out)
     return 1;
 }
 
-void light_GpuArrays(const void* P32* verts, u8* vertsFloat, const void* P32* normals, u8* normalsFloat)
+void light_GpuArrays(const void** verts, u8* vertsFloat, const void** normals, u8* normalsFloat)
 {
     *verts = g_lightVerts;
     *vertsFloat = g_lightVertsFloat;

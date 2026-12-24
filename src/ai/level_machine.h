@@ -23,7 +23,7 @@ typedef struct AiMachineActor {
     f32 shotCone;               // +ec degrees in which a shot follows the target, below 1: it does not
     f32 shotTurn;               // +f0 and how fast it turns
 } AiMachineActor;
-RE_LAYOUT(AiMachineActor, 0xf4);
+RE_LAYOUT32(AiMachineActor, 0xf4);
 
 // The level actor of type 0x1b, a machine with an animation.
 typedef struct AiAnimMachineActor {
@@ -40,7 +40,7 @@ typedef struct AiAnimMachineActor {
     AiDodgeBlock dodge;         // +c0
     AiWeaponDef weapon;         // +d0
 } AiAnimMachineActor;
-RE_LAYOUT(AiAnimMachineActor, 0xf8);
+RE_LAYOUT32(AiAnimMachineActor, 0xf8);
 
 // What the lightning sphere has caught, from gsys_malloc.
 typedef struct AiMachineSphere {
@@ -50,12 +50,12 @@ typedef struct AiMachineSphere {
     f32 wait;                   // +8c until the next one
     f32 spin;                   // +90 degrees
 } AiMachineSphere;
-RE_LAYOUT(AiMachineSphere, 0x94);
+RE_LAYOUT32(AiMachineSphere, 0x94);
 
 // The object's variables (obj->mem), from gsys_malloc.
 typedef struct AiMachine {
-    LevelActor* P32 actor;          // +00
-    AiRec* P32 ai;                  // +04
+    LevelActor* actor;          // +00
+    AiRec* ai;                  // +04
     SND_EMITTER em;             // +08
     u8 emitterOn;               // +50
     u8 unk_51;
@@ -74,19 +74,19 @@ typedef struct AiMachine {
     AnimState anim;             // +70
     AnimSpan spans[5];          // +a0 four of the model's and one from the level actor
     u8 colour[4];               // +f0
-    struct GroundShadow* P32 shadow; // +f4
+    struct GroundShadow* shadow; // +f4
     AiCallout callout;          // +f8
     union {                     // +104 by the way it goes
         f32 seconds;            // to the next effect
-        AiMachineSphere* P32 sphere;
+        AiMachineSphere* sphere;
         struct {
             f32 seconds;
             u32 id;             // +04 of the fireworks, 0xffff none
         } fireworks;
         struct {
             f32 seconds;
-            ModelInstNode* P32 wheel; // +04
-            ModelNode* P32 wheelDef;  // +08 in the model
+            ModelInstNode* wheel; // +04
+            ModelNode* wheelDef;  // +08 in the model
             f32 turned;         // +0c degrees
         } convoy;
         struct {
@@ -118,10 +118,10 @@ typedef struct AiMachine {
     } u;
     u32 effect;                 // +128 handle of an effect of 0x4DEAA0, 0 none
 } AiMachine;                    // 0x12c
-_Static_assert(__builtin_offsetof(AiMachine, radius) == 0x60, "AiMachine");
-_Static_assert(__builtin_offsetof(AiMachine, spans) == 0xa0, "AiMachine");
-_Static_assert(__builtin_offsetof(AiMachine, callout) == 0xf8, "AiMachine");
-_Static_assert(sizeof(AiMachine) == 0x12c, "AiMachine");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiMachine, radius) == 0x60, "AiMachine");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiMachine, spans) == 0xa0, "AiMachine");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiMachine, callout) == 0xf8, "AiMachine");
+RE_CHECK_LAYOUT32(sizeof(AiMachine) == 0x12c, "AiMachine");
 
 // AiMachine.special, by the model
 enum {

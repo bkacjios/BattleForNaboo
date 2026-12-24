@@ -42,25 +42,25 @@
 #define g_PlayerLives       RE_GLOBAL(0x0054C710, s32)
 #define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
-RE_VAR(0x0054C4B8, LevelFile* P32, g_Level);
-RE_VAR_DEF(0x0054C4B8, 4, LevelFile* P32, g_Level);
+RE_VAR(0x0054C4B8, LevelFile*, g_Level);
+RE_VAR_DEF(0x0054C4B8, 4, LevelFile*, g_Level);
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
-RE_VAR(0x005499AC, StaticActor* P32, g_StaticTable);
+RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
 #define g_StaticStates g_StaticTable
-#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig        RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_Players           ((void*)RE_ADDR(0x0054C558))
 #define g_Camera            ((Camera*)RE_ADDR(0x00548928))            // player 0, slot 0
-#define g_CraftModel        RE_ARRAY(0x0052B7C0, char* P32)        // [craft]
-#define g_CraftModel2       RE_GLOBAL(0x0052B7D8, char* P32)
-#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, char* P32)
-#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, char* P32)
+#define g_CraftModel        RE_ARRAY(0x0052B7C0, char*)        // [craft]
+#define g_CraftModel2       RE_GLOBAL(0x0052B7D8, char*)
+#define g_CraftModelAlt     RE_GLOBAL(0x0052B7F0, char*)
+#define g_CraftModelAlt5    RE_GLOBAL(0x0052B7F4, char*)
 #define g_LineCutscenes     RE_ARRAY(0x0051B6ED, s8)         // [level][7], -1 ends
 #define g_LineSounds        RE_ARRAY(0x0051B775, u8)         // [level][7]
 #define g_IntroDeath        RE_GLOBAL(0x0051B75D, s8)
 
 #define c_Intro             RE_GLOBAL(0x0055B66C, f32)       // seconds left of the level intro
-RE_VAR(0x0055B708, Cutscene* P32, c_Current);
-RE_VAR_DEF(0x0055B708, 4, Cutscene* P32, c_Current);
+RE_VAR(0x0055B708, Cutscene*, c_Current);
+RE_VAR_DEF(0x0055B708, 4, Cutscene*, c_Current);
 #define c_Time              RE_GLOBAL(0x0055B70C, f32)
 #define c_Left              RE_GLOBAL(0x0055B710, f32)
 #define c_SavedTime         RE_GLOBAL(0x0055B714, f32)
@@ -84,16 +84,16 @@ RE_VAR_DEF(0x0055B708, 4, Cutscene* P32, c_Current);
 #define c_BarHeight         RE_GLOBAL(0x0055B6C8, s32)
 #define c_PathAt            RE_GLOBAL(0x0055B658, f32)
 #define c_PathId            RE_GLOBAL(0x0055B6E0, u16)
-RE_VAR(0x0055B674, AiPathDef* P32, c_PathActor);
-RE_VAR_DEF(0x0055B674, 4, AiPathDef* P32, c_PathActor);
-RE_VAR(0x0055B668, AiPathDef* P32, c_NextActor);
-RE_VAR_DEF(0x0055B668, 4, AiPathDef* P32, c_NextActor);
+RE_VAR(0x0055B674, AiPathDef*, c_PathActor);
+RE_VAR_DEF(0x0055B674, 4, AiPathDef*, c_PathActor);
+RE_VAR(0x0055B668, AiPathDef*, c_NextActor);
+RE_VAR_DEF(0x0055B668, 4, AiPathDef*, c_NextActor);
 #define c_Spline            RE_GLOBAL(0x0055B6D0, SplineSet)
 #define c_SplineLength      RE_GLOBAL(0x0055B6D8, f32)
 #define c_Point             RE_GLOBAL(0x0055B678, SplinePoint)
 #define c_TargetId          RE_GLOBAL(0x0055B6F4, u16)
-RE_VAR(0x0055B65C, LevelActor* P32, c_TargetActor);
-RE_VAR_DEF(0x0055B65C, 4, LevelActor* P32, c_TargetActor);
+RE_VAR(0x0055B65C, LevelActor*, c_TargetActor);
+RE_VAR_DEF(0x0055B65C, 4, LevelActor*, c_TargetActor);
 #define c_TargetObj         RE_GLOBAL(0x0055B6F8, u32)
 #define c_Zooming           RE_GLOBAL(0x0055B724, u8)
 #define c_FovFrom           RE_GLOBAL(0x0055B664, f32)

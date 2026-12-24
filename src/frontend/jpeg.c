@@ -8,9 +8,9 @@
 #include <stddef.h>
 #include <string.h>
 
-_Static_assert(sizeof(JpegConfig) == 0x20 && sizeof(JpegHuff) == 0xa8 && sizeof(JpegComp) == 0x2c, "jpeg");
-_Static_assert(offsetof(JpegDec, quant) == 0x2e8 && offsetof(JpegDec, blocks) == 0x76c, "JpegDec");
-_Static_assert(offsetof(JpegDec, carry) == 0x7e0 && sizeof(JpegDec) == 0x1fe0, "JpegDec");
+RE_CHECK_LAYOUT32(sizeof(JpegConfig) == 0x20 && sizeof(JpegHuff) == 0xa8 && sizeof(JpegComp) == 0x2c, "jpeg");
+RE_CHECK_LAYOUT32(offsetof(JpegDec, quant) == 0x2e8 && offsetof(JpegDec, blocks) == 0x76c, "JpegDec");
+RE_CHECK_LAYOUT32(offsetof(JpegDec, carry) == 0x7e0 && sizeof(JpegDec) == 0x1fe0, "JpegDec");
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 
@@ -94,7 +94,7 @@ static void FreeTable(void* table)
         gsys_free(table);
 }
 
-static void FreeClamp(u8* P32* table)
+static void FreeClamp(u8** table)
 {
     if (*table != NULL) {
         *table -= 0x100;
@@ -481,7 +481,7 @@ static void AddCarry(u8* carry, const s32 error[3], s32 factor, s32 shift)
 
 static void ConvertColour(JpegDec* d, u16* out, u8 swapped)
 {
-    const u8* P32 limits[3];
+    const u8* limits[3];
     for (s32 i = 0; i < 3; i++)
         limits[i] = d->cfg.flags & (1 << i) ? d->clamp + d->cfg.bias[i] : d->clamp;
     const s32 pitch = d->comps[0].width, chromaPitch = d->comps[1].width;

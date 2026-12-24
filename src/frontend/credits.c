@@ -10,7 +10,7 @@
 #include <stddef.h>
 #include <string.h>
 
-_Static_assert(sizeof(Credits) == 0x60 && offsetof(Credits, scroll) == 0x58, "Credits");
+RE_CHECK_LAYOUT32(sizeof(Credits) == 0x60 && offsetof(Credits, scroll) == 0x58, "Credits");
 
 x87_ret __cdecl Frontend_GetFrameDelta(void);
 x87_ret __stdcall Math_EaseInOut(f32 t);
@@ -25,22 +25,22 @@ RE_FUNC(0x0040CFA0, u8, __fastcall, hal_Stub_40cfa0, (u8 mode));
 RE_FUNC(0x00406990, void, __cdecl, hal_Nop_406990, (void));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
 
-RE_VAR(0x00555F20, BitmapList* P32, g_MenuBitmaps);
-RE_VAR_DEF(0x00555F20, 4, BitmapList* P32, g_MenuBitmaps);
+RE_VAR(0x00555F20, BitmapList*, g_MenuBitmaps);
+RE_VAR_DEF(0x00555F20, 4, BitmapList*, g_MenuBitmaps);
 #define g_MenuScaleX        RE_GLOBAL(0x00555F30, f32)          // screen pixels per pixel of the 640 x 480 layout
 #define g_MenuScaleY        RE_GLOBAL(0x00555F34, f32)
 #define g_MenuView          RE_GLOBAL(0x00555F58, HalView)
 #define g_MenuDelta         RE_GLOBAL(0x0055604C, f32)
-RE_VAR(0x00555C28, BitmapList* P32, g_CreditsOverlays);
-RE_VAR_DEF(0x00555C28, 4, BitmapList* P32, g_CreditsOverlays);
-RE_VAR(0x00555C2C, HalBitmap* P32, g_CreditsShade);
-RE_VAR_DEF(0x00555C2C, 4, HalBitmap* P32, g_CreditsShade);
+RE_VAR(0x00555C28, BitmapList*, g_CreditsOverlays);
+RE_VAR_DEF(0x00555C28, 4, BitmapList*, g_CreditsOverlays);
+RE_VAR(0x00555C2C, HalBitmap*, g_CreditsShade);
+RE_VAR_DEF(0x00555C2C, 4, HalBitmap*, g_CreditsShade);
 #define g_CreditsDone       RE_GLOBAL(0x00555C30, u8)
-RE_VAR(0x00555C34, Backdrop* P32, g_CreditsBackdrop);
-RE_VAR_DEF(0x00555C34, 4, Backdrop* P32, g_CreditsBackdrop);
+RE_VAR(0x00555C34, Backdrop*, g_CreditsBackdrop);
+RE_VAR_DEF(0x00555C34, 4, Backdrop*, g_CreditsBackdrop);
 #define g_CreditsColour     RE_ARRAY(0x0052BD7C, u8)
-#define g_CreditsScript     RE_GLOBAL(0x0052BE24, char* P32)
-#define g_TextSets          RE_ARRAY(0x005233D8, TextSet* P32)
+#define g_CreditsScript     RE_GLOBAL(0x0052BE24, char*)
+#define g_TextSets          RE_ARRAY(0x005233D8, TextSet*)
 
 enum { SET = 3, NUM_TEXTS = 18, PAGE_TEXTS = 16, SEEN_CREDITS = 0x42 };
 
@@ -369,7 +369,7 @@ static void ScaleColumn(HalBitmap* text)
 // A tab begins the right column, '#' or '!' a centred line, "qq" makes that one smaller.
 u8 __thiscall Credits_Scroll(Credits* c, f32 dt)
 {
-    char* P32 lines[16];
+    char* lines[16];
     u16 len[16] = { 0 };
     f32 lineY[16];
     u8 line = 0, nextCentred = 2, numLines = 2;

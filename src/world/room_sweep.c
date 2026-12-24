@@ -4,15 +4,15 @@
 #include "main/collide.h"
 #include "world/room_sweep.h"
 
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 
 typedef s16 RoomVert[4];
 
 // The polygon that is being tested.
 #define g_PolyFirstPoint        RE_GLOBAL(0x0054CE68, u32)          // the low half is its first vertex
-#define g_PolyVerts             RE_GLOBAL(0x0054CE74, RoomVert* P32)
-RE_VAR(0x0054CE80, const u16* P32, g_PolyPoints);   // the last one has 0x8000
-RE_VAR_DEF(0x0054CE80, 4, const u16* P32, g_PolyPoints);
+#define g_PolyVerts             RE_GLOBAL(0x0054CE74, RoomVert*)
+RE_VAR(0x0054CE80, const u16*, g_PolyPoints);   // the last one has 0x8000
+RE_VAR_DEF(0x0054CE80, 4, const u16*, g_PolyPoints);
 #define g_PolyNormal            RE_GLOBAL(0x0054CE84, HalVec3)
 #define g_PolyFlip              RE_GLOBAL(0x0054CE90, u8)           // a portal seen from its other side
 #define g_PolyScale         RE_GLOBAL(0x0054CE94, f32)
@@ -23,7 +23,7 @@ typedef struct RoomHitList {
     RoomHit hit[MAX_HITS];
 } RoomHitList;
 typedef struct VisitedList {
-    const RoomDef* P32 room[MAX_VISITED];
+    const RoomDef* room[MAX_VISITED];
 } VisitedList;
 
 // Queries may be nested: each depth has its own lists. Depth 0 is not used.

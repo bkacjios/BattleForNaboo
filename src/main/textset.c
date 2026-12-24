@@ -6,11 +6,11 @@
 #include <string.h>
 
 #define NUM_TEXT_SETS 9
-#define g_TextSets        RE_ARRAY(0x005233D8, TextSet* P32)       // [9]
+#define g_TextSets        RE_ARRAY(0x005233D8, TextSet*)       // [9]
 #define g_TextWrapWidth   RE_GLOBAL(0x00543C50, s16)
 #define g_TextLayoutFlags RE_GLOBAL(0x00543C52, u16)           // TEXTSET_*
-RE_VAR(0x00543C54, TextLeftEdgeFn P32, g_TextLeftEdgeFn);
-RE_VAR_DEF(0x00543C54, 4, TextLeftEdgeFn P32, g_TextLeftEdgeFn);
+RE_VAR(0x00543C54, TextLeftEdgeFn, g_TextLeftEdgeFn);
+RE_VAR_DEF(0x00543C54, 4, TextLeftEdgeFn, g_TextLeftEdgeFn);
 #define g_TextAlignWidth  RE_GLOBAL(0x00543C58, s16)
 #define g_AppUnk_543418   RE_GLOBAL(0x00543418, u8)
 
@@ -437,7 +437,7 @@ RE_HOOK(0x0042F2A0, BitmapList_SetPriority);
 // Chains the visible bitmaps for HalView.overlays; alpha -1 leaves theirs as it is.
 HalBitmap* __fastcall BitmapList_Link(BitmapList* list, s32 alpha)
 {
-    HalBitmap* P32* drawn = gsys_malloc(256 * sizeof(HalBitmap* P32), 0);
+    HalBitmap** drawn = gsys_malloc(256 * sizeof(HalBitmap*), 0);
     u8 n = 0;
     drawn[0] = NULL;
     for (u8 i = 0; i < list->count; i++) {

@@ -6,10 +6,6 @@
 #include <execinfo.h>
 #endif
 #include <pthread.h>
-#ifdef RE_64
-#include <malloc.h>
-#include <sys/mman.h>
-#endif
 #include <semaphore.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -34,8 +30,8 @@ typedef struct Object {
     int fd;                  // file
     // thread
     pthread_t thread;
-    LPTHREAD_START_ROUTINE P32 fn;
-    void* P32 param;
+    LPTHREAD_START_ROUTINE fn;
+    void* param;
     DWORD id;
     volatile int suspended;
     int started;             // runs the game's function, so a signal has to stop it
@@ -43,17 +39,17 @@ typedef struct Object {
 } Object;
 
 typedef struct Waiter {
-    struct Waiter* P32 next;
-    Object* P32* P32 objects;
+    struct Waiter* next;
+    Object** objects;
     DWORD count;
     pthread_cond_t wake;
 } Waiter;
 
 enum { MAX_HANDLES = 4096, MAX_WAIT = 256 };
-static Object* P32 s_handles[MAX_HANDLES];
-static Waiter* P32 s_waiters;
+static Object* s_handles[MAX_HANDLES];
+static Waiter* s_waiters;
 static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
-static __thread Object* P32 t_self;
+static __thread Object* t_self;
 static __thread DWORD t_lastError;
 
 DWORD WINAPI GetLastError(void) { return t_lastError; }
@@ -123,7 +119,7 @@ BOOL WINAPI CloseHandle(HANDLE h)
 }
 
 // Another handle to the same object; to the calling thread too, whose own handle is a stand-in.
-BOOL WINAPI DuplicateHandle(HANDLE fromProcess, HANDLE h, HANDLE toProcess, HANDLE P32* out, DWORD access, BOOL inherit, DWORD options)
+BOOL WINAPI DuplicateHandle(HANDLE fromProcess, HANDLE h, HANDLE toProcess, HANDLE* out, DWORD access, BOOL inherit, DWORD options)
 {
     (void)fromProcess, (void)toProcess, (void)access, (void)inherit, (void)options;
     pthread_mutex_lock(&s_lock);
@@ -255,7 +251,7 @@ static void Take(Object* o)
 static void EndWait(void* arg)   // s_lock held; also when the thread is terminated while it waits
 {
     Waiter* w = arg;
-    for (Waiter* P32* p = &s_waiters; *p; p = &(*p)->next)
+    for (Waiter** p = &s_waiters; *p; p = &(*p)->next)
         if (*p == w) {
             *p = w->next;
             break;
@@ -292,12 +288,12 @@ static struct timespec Deadline(DWORD ms)
     return t;
 }
 
-DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE P32* handles, BOOL all, DWORD ms)
+DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD ms)
 {
     if (count == 0 || count > 64)   // the limit of Windows
         return WAIT_FAILED;
     pthread_testcancel();           // TerminateThread: also when nothing has to be waited for
-    Object* P32 objects[64];
+    Object* objects[64];
     Waiter w = {NULL, objects, 0, {{0}}};
     volatile DWORD result = WAIT_FAILED;
     pthread_mutex_lock(&s_lock);
@@ -345,14 +341,14 @@ DWORD WINAPI WaitForMultipleObjects(DWORD count, const HANDLE P32* handles, BOOL
     return result;
 }
 
-DWORD WINAPI WaitForSingleObject(HANDLE P32 h, DWORD ms) { return WaitForMultipleObjects(1, &h, FALSE, ms); }
+DWORD WINAPI WaitForSingleObject(HANDLE h, DWORD ms) { return WaitForMultipleObjects(1, &h, FALSE, ms); }
 
 // ---- critical sections ----
 
 #ifdef RE_64
 // A mutex is larger than the game's critical section, which holds its address instead: from the first use, since some are
 // used without InitializeCriticalSection.
-typedef struct Section { pthread_mutex_t*P32 mutex; } Section;
+typedef struct Section { pthread_mutex_t* mutex; } Section;
 
 static pthread_mutex_t* Mutex(CRITICAL_SECTION* cs)
 {
@@ -469,74 +465,6 @@ __attribute__((constructor)) static void InitSuspend(void)
     sigaction(SIGRTMIN + 3, &a, NULL);
 }
 
-#ifdef RE_64
-// The game keeps addresses of variables on its stacks in 32 bits, so the stacks lie in the window of its addresses
-// (tools/ptr32), from the top down. The heap is there too: the program ends in it, and the heap follows the program as long as
-// malloc extends just that one.
-__attribute__((constructor(101))) static void InitHeap(void)
-{
-    mallopt(M_ARENA_MAX, 1);
-    mallopt(M_MMAP_MAX, 0);
-    mallopt(M_TOP_PAD, 16 << 20);
-}
-
-typedef struct Stack { char* memory; size_t size; pthread_t thread; int used; } Stack;
-
-static int StartThread(pthread_t* thread, size_t size, void*(*fn)(void*), void* arg)
-{
-    static Stack stacks[64];
-    static uintptr_t top = 0x1f0000000;
-    static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
-    int failed = EAGAIN;
-    size = (size + 0xffff) & ~(size_t)0xffff;
-    pthread_mutex_lock(&lock);
-    Stack* s = NULL;
-    for (int i = 0; i < 64; i++) {
-        if (stacks[i].used && pthread_tryjoin_np(stacks[i].thread, NULL) == 0)
-            stacks[i].used = 0;
-        if (!stacks[i].used && (!stacks[i].memory || stacks[i].size >= size) && (!s || (!s->memory && stacks[i].memory)))
-            s = &stacks[i];
-    }
-    if (s && !s->memory) {
-        void* p = mmap((void*)(top - size), size, PROT_READ | PROT_WRITE,
-            MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
-        if ((uintptr_t)p == top - size) {
-            top -= size;
-            mprotect(p, 4096, PROT_NONE);
-            s->memory = p;
-            s->size = size;
-        } else {
-            s = NULL;
-        }
-    }
-    if (s) {
-        pthread_attr_t a;
-        pthread_attr_init(&a);
-        pthread_attr_setstack(&a, s->memory, s->size);
-        failed = pthread_create(&s->thread, &a, fn, arg);
-        pthread_attr_destroy(&a);
-        s->used = !failed;
-        *thread = s->thread;
-    }
-    pthread_mutex_unlock(&lock);
-    return failed;
-}
-
-// The program's main thread does nothing but wait for this one.
-void linux_RunMain(void*(*fn)(void*), void* arg)
-{
-    pthread_t t;
-    char* p = malloc(1);
-    if ((uintptr_t)p >> 32 != 1 || StartThread(&t, 16 << 20, fn, arg) != 0) {
-        fprintf(stderr, "No memory below 0x200000000 (heap at %p)\n", (void*)p);
-        _exit(1);
-    }
-    free(p);
-    for (;;)
-        pause();             // the game ends in ExitProcess
-}
-#endif
-
 HANDLE WINAPI CreateThread(void* security, size_t stack, LPTHREAD_START_ROUTINE fn, void* param, DWORD flags, DWORD* id)
 {
     (void)security;
@@ -551,16 +479,12 @@ HANDLE WINAPI CreateThread(void* security, size_t stack, LPTHREAD_START_ROUTINE 
     if (id)
         *id = o->id;
     HANDLE h = NewHandle(o);
-#ifdef RE_64
-    const int failed = StartThread(&o->thread, stack > 0x400000 ? stack : 0x400000, ThreadMain, o);
-#else
     pthread_attr_t a;
     pthread_attr_init(&a);
     pthread_attr_setdetachstate(&a, PTHREAD_CREATE_DETACHED);
     pthread_attr_setstacksize(&a, stack > 0x400000 ? stack : 0x400000);   // 1 MB on Windows; the libraries here need more
     const int failed = pthread_create(&o->thread, &a, ThreadMain, o);
     pthread_attr_destroy(&a);
-#endif
     if (failed) {
         CloseHandle(h);
         free(o);
@@ -640,7 +564,7 @@ void WINAPI Sleep(DWORD ms)
 // All callbacks run on one thread, one after another, as winmm does it.
 
 typedef void(__stdcall* TimerFn)(UINT id, UINT msg, DWORD_PTR user, DWORD_PTR a, DWORD_PTR b);
-typedef struct Timer { UINT id, period; TimerFn P32 fn; DWORD_PTR user; uint64_t due; } Timer;
+typedef struct Timer { UINT id, period; TimerFn fn; DWORD_PTR user; uint64_t due; } Timer;
 static Timer s_timers[16];
 static pthread_mutex_t s_timerLock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t s_timerWake;
@@ -839,7 +763,7 @@ BOOL WINAPI GetVersionExA(OSVERSIONINFOA* vi)
 HANDLE WINAPI GetCurrentProcess(void) { return (HANDLE)-1; }
 DWORD WINAPI GetCurrentProcessId(void) { return (DWORD)getpid(); }
 
-static const char* P32 s_commandLine = "";
+static const char* s_commandLine = "";
 void linux_SetCommandLine(const char* line) { s_commandLine = line; }
 const char* WINAPI GetCommandLineA(void) { return s_commandLine; }
 
@@ -872,7 +796,7 @@ void WINAPI ExitProcess(UINT code)
     _exit((int)code);   // without the libraries' clean-up: other threads are still using them
 }
 
-USHORT WINAPI RtlCaptureStackBackTrace(ULONG skip, ULONG count, void* P32* frames, ULONG* hash)
+USHORT WINAPI RtlCaptureStackBackTrace(ULONG skip, ULONG count, void** frames, ULONG* hash)
 {
     (void)hash;
     void* all[64];
@@ -896,7 +820,7 @@ BOOL WINAPI FreeLibrary(HMODULE module) { (void)module; return TRUE; }
 
 FARPROC WINAPI GetProcAddress(HMODULE module, const char* name)
 {
-    static const struct { const char* P32 name; void* P32 fn; } table[] = {
+    static const struct { const char* name; void* fn; } table[] = {
         {"timeBeginPeriod", (void*)timeBeginPeriod}, {"timeEndPeriod", (void*)timeEndPeriod},
         {"timeSetEvent", (void*)timeSetEvent}, {"timeKillEvent", (void*)timeKillEvent},
         {"timeGetTime", (void*)timeGetTime},

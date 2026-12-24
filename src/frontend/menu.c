@@ -45,9 +45,9 @@ typedef struct MenuMode {
     u8  borderFlagB;                // +13
     u32 unk_14;
     u32 halUnk;                     // +18
-    const Picture* P32 const* P32 pictures; // +1c NULL-ended list of the groups of the mode, or NULL
+    const Picture* const* pictures; // +1c NULL-ended list of the groups of the mode, or NULL
 } MenuMode;
-_Static_assert(sizeof(MenuMode) == 0x20, "MenuMode");
+RE_CHECK_LAYOUT32(sizeof(MenuMode) == 0x20, "MenuMode");
 
 #define g_MenuModes         RE_ARRAY(0x00530F40, MenuMode)
 #define g_MenuMode          RE_GLOBAL(0x00531040, u32)          // ~0: no menu is open
@@ -55,27 +55,27 @@ _Static_assert(sizeof(MenuMode) == 0x20, "MenuMode");
 #define g_AppDescriptor     RE_GLOBAL(0x00521590, AppDescriptor)
 #define g_SavedDescriptor   RE_GLOBAL(0x00555FF0, AppDescriptor)
 #define g_AnimCount         RE_GLOBAL(0x00555F24, u32)
-RE_VAR(0x00555F28, MenuAnim* P32, g_Anims);
-RE_VAR_DEF(0x00555F28, 4, MenuAnim* P32, g_Anims);
+RE_VAR(0x00555F28, MenuAnim*, g_Anims);
+RE_VAR_DEF(0x00555F28, 4, MenuAnim*, g_Anims);
 #define g_LineCount         RE_GLOBAL(0x00555F38, u32)
-RE_VAR(0x00555F40, const MenuLine* P32, g_Lines);
+RE_VAR(0x00555F40, const MenuLine*, g_Lines);
 #define g_SliderMaterial    RE_GLOBAL(0x00555F44, u16)
-RE_VAR(0x00555F3C, u8* P32, g_PictureBuffer);   // colours of a tile, at 0x800 its alpha
-RE_VAR(0x00555F48, HalBitmap* P32, g_ScreenOverlay);
-RE_VAR_DEF(0x00555F48, 4, HalBitmap* P32, g_ScreenOverlay);
+RE_VAR(0x00555F3C, u8*, g_PictureBuffer);   // colours of a tile, at 0x800 its alpha
+RE_VAR(0x00555F48, HalBitmap*, g_ScreenOverlay);
+RE_VAR_DEF(0x00555F48, 4, HalBitmap*, g_ScreenOverlay);
 #define g_PictureCount      RE_GLOBAL(0x00555FDC, u32)
 #define g_RectCount         RE_GLOBAL(0x00555F50, u32)
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);         // small, big, big above 0x80
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);         // small, big, big above 0x80
 #define g_SmallFont         g_Fonts[0]
 #define g_HudFont           g_Fonts[1]
 #define g_HudFontHigh       g_Fonts[2]
-RE_VAR(0x0055603C, TextBitmap* P32, g_ExitText);
-RE_VAR_DEF(0x0055603C, 4, TextBitmap* P32, g_ExitText);
-RE_VAR(0x00556040, const MenuRect* P32, g_Rects);
-RE_VAR_DEF(0x00556040, 4, const MenuRect* P32, g_Rects);
+RE_VAR(0x0055603C, TextBitmap*, g_ExitText);
+RE_VAR_DEF(0x0055603C, 4, TextBitmap*, g_ExitText);
+RE_VAR(0x00556040, const MenuRect*, g_Rects);
+RE_VAR_DEF(0x00556040, 4, const MenuRect*, g_Rects);
 #define g_Song              RE_GLOBAL(0x00556050, s32)
-RE_VAR(0x00556058, const Picture* P32, g_Pictures);
-RE_VAR_DEF(0x00556058, 4, const Picture* P32, g_Pictures);
+RE_VAR(0x00556058, const Picture*, g_Pictures);
+RE_VAR_DEF(0x00556058, 4, const Picture*, g_Pictures);
 #define g_ScreenWidth       RE_GLOBAL(0x00542D2C, u16)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -83,7 +83,7 @@ RE_VAR_DEF(0x00556058, 4, const Picture* P32, g_Pictures);
 #define g_InputLocked       RE_GLOBAL(0x00543080, u8)
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
-RE_VAR(0x005F5288, void* P32, g_BeforeFlipFn);
+RE_VAR(0x005F5288, void*, g_BeforeFlipFn);
 #define g_BorderTop         RE_GLOBAL(0x005215C4, u16)          // in g_AppDescriptor
 #define g_BorderBottom      RE_GLOBAL(0x005215C6, u16)
 #define g_Unk5F529C         RE_GLOBAL(0x005F529C, u32)
@@ -128,11 +128,11 @@ RE_HOOK(0x004C0C80, Menu_LoadTextureSet);
 // Makes the materials of all pictures of the mode, and loads those of the page.
 void __cdecl Menu_LoadPictures(void)
 {
-    const Picture* P32 const* groups = g_MenuModes[g_MenuMode].pictures;
+    const Picture* const* groups = g_MenuModes[g_MenuMode].pictures;
     if (groups == NULL)
         return;
     u32 largest = 0, total = 0;
-    for (const Picture* P32 const* g = groups; *g != NULL; g++) {
+    for (const Picture* const* g = groups; *g != NULL; g++) {
         u32 tiles = 0;
         for (const Picture* p = *g; p->numTiles != 0; p++) {
             tiles += p->numTiles;
@@ -185,7 +185,7 @@ RE_HOOK(0x004C08E0, Menu_LoadPictures);
 // The same mode again: the materials are there, only the page's pictures are loaded.
 void __cdecl Menu_ReloadPictures(void)
 {
-    const Picture* P32 const* g = g_MenuModes[g_MenuMode].pictures;
+    const Picture* const* g = g_MenuModes[g_MenuMode].pictures;
     if (g == NULL)
         return;
     u32 tile = 0;

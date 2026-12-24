@@ -19,7 +19,7 @@
 #include <math.h>
 #include <string.h>
 
-#define g_GameConfigs    RE_ARRAY(0x0054C700, CraftVars* P32)       // [2] players
+#define g_GameConfigs    RE_ARRAY(0x0054C700, CraftVars*)       // [2] players
 #define g_ConfigFlags    RE_GLOBAL(0x0054C694, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_LevelFlags     RE_ARRAY(0x00531B94, u8)          // [level][4]
@@ -28,7 +28,7 @@
 #define g_HudValue       RE_GLOBAL(0x005570D0, u32)
 #define g_HudIconKeys    RE_ARRAY(0x00532058, u8)          // pairs (key, ?), ended by 0xff
 #define g_HudIcons       RE_ARRAY(0x00557100, u16)         // one per pair
-#define g_GameConfig     RE_GLOBAL(0x0054C700, CraftVars* P32)
+#define g_GameConfig     RE_GLOBAL(0x0054C700, CraftVars*)
 #define g_ConfigWord     RE_GLOBAL(0x0054C694, u16)
 #define g_ConfigByte1    RE_GLOBAL(0x0054C695, u8)
 #define g_HealthRampLow  RE_ARRAY(0x00531B74, u8)          // two colours, 8 bytes apart
@@ -53,8 +53,8 @@
 #define g_VirtualButtons RE_ARRAY(0x0055DBB8, u16)         // [3]
 #define g_LowMemory      RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
-RE_VAR(0x00555F4C, HudSprite* P32* P32, g_Texts);   // the printed lines
-RE_VAR_DEF(0x00555F4C, 4, HudSprite* P32* P32, g_Texts);
+RE_VAR(0x00555F4C, HudSprite**, g_Texts);   // the printed lines
+RE_VAR_DEF(0x00555F4C, 4, HudSprite**, g_Texts);
 #define g_Players        RE_ARRAY(0x0054C558, u8)
 #define g_ChromePhase    RE_GLOBAL(0x005570B8, f32)
 #define g_MenuLight      RE_ARRAY(0x00531D28, u8)
@@ -931,7 +931,7 @@ static void DrawScreen(ModelView* views, Hud* hud)
     g_MenuLightDir[1] = (f32)__builtin_cosl(hud->spin);
     hal_VecNormalize((HalVec3*)g_MenuLightDir);
 
-    ModelInst* P32 models[2] = { hud->screen, hud->overlay };
+    ModelInst* models[2] = { hud->screen, hud->overlay };
     ObjFrame frame;
     HalQuat turn;
     for (s32 i = 0; i < 2; i++) {

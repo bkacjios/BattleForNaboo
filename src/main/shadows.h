@@ -29,7 +29,7 @@ typedef struct Shadow {
     HalQuad quads[4];       // +0c4
     HalVec3 verts[9];       // +164 a 3 by 3 grid
 } Shadow;                   // 0x1d0
-_Static_assert(sizeof(Shadow) == 0x1d0, "Shadow");
+RE_CHECK_LAYOUT32(sizeof(Shadow) == 0x1d0, "Shadow");
 
 void __fastcall Shadow_LoadTexture(u32 kind);
 Shadow* __thiscall Shadow_Create(u8 kind, u32 width, u32 length);

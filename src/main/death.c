@@ -77,7 +77,7 @@ RE_HOOK(0x004EE4B0, Wreck_Cluster);
 void __fastcall Wreck_Explode(GameObj* obj, void* mem)
 {
     (void)obj;
-    const WreckDef* def = *(const WreckDef* P32 const*)mem;
+    const WreckDef* def = *(const WreckDef* const*)mem;
     const LevelActor* rec = (const LevelActor*)def;
     const HalVec3* pos = &rec->pos;
     const HalVec3* scale = &rec->scale;
@@ -91,7 +91,7 @@ void __fastcall Wreck_Explode(GameObj* obj, void* mem)
         Explosion_SpawnKind1(pos, 1, size, 0, 0xFFFFFFFF);
         Wreck_Sound(pos);
     }
-    def = *(const WreckDef* P32 const*)mem;
+    def = *(const WreckDef* const*)mem;
     if (def->pair) {
         Explosion_SpawnPair(pos, 0, def->pairSize, def->pairSize2);
         Sfx_PlayAt(pos, 0x1F);
@@ -146,7 +146,7 @@ static void TakeDamage(GameObj* obj)
 s32 __fastcall Wreck_Handler(GameObj* obj, s32 msg, void* data)
 {
     struct {
-        const WreckDef* P32 def;
+        const WreckDef* def;
         u32 unk_04;
         f32 delay;
     }* m = obj->mem;
@@ -179,7 +179,7 @@ RE_HOOK(0x004EDE50, Wreck_Handler);
 
 typedef struct RuinMem {
     u32 unk_00;
-    const RuinDef* P32 def;
+    const RuinDef* def;
     f32 delay;
     ObjFrame frame;                 // +0c
     HalVec3 scale;                  // +30

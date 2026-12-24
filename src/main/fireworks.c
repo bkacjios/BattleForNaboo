@@ -14,8 +14,8 @@
 
 #include <string.h>
 
-RE_VAR(0x005598F0, FireworkSparks* P32, g_Sparks);
-RE_VAR_DEF(0x005598F0, 4, FireworkSparks* P32, g_Sparks);
+RE_VAR(0x005598F0, FireworkSparks*, g_Sparks);
+RE_VAR_DEF(0x005598F0, 4, FireworkSparks*, g_Sparks);
 #define g_AppUnk_543418 RE_GLOBAL(0x00543418, u8)
 #define g_Fireworks     RE_GLOBAL(0x00559740, FireworkState)
 #define g_Unk_559718    RE_GLOBAL(0x00559718, u32)
@@ -27,8 +27,8 @@ RE_VAR_DEF(0x005598F0, 4, FireworkSparks* P32, g_Sparks);
 #define g_SparkGroups   RE_GLOBAL(0x00532AB0, u32)      // groups of 32 sparks, by the detail level
 #define g_DetailLevel   RE_GLOBAL(0x00542FB4, u8)
 #define g_FadingList    RE_GLOBAL(0x005430D0, ObjId)
-RE_VAR(0x00559B84, u16* P32, g_ParticleTex);
-RE_VAR(0x00559724, BurstQuads* P32, g_BurstQuads);
+RE_VAR(0x00559B84, u16*, g_ParticleTex);
+RE_VAR(0x00559724, BurstQuads*, g_BurstQuads);
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
@@ -175,11 +175,11 @@ typedef struct SparkPrim {
     u16 points;
     f32 unk_08, unk_0c;
     u8 color[4];            // +10
-    const u8* P32 colors;       // +14
-    const FireworkSparks* P32 sparks;
+    const u8* colors;       // +14
+    const FireworkSparks* sparks;
     u16 unk_1c, unk_1e;
     f32 width, height;      // +20
-    QupaGroup* P32 groups;      // +28
+    QupaGroup* groups;      // +28
     f32 dt;                 // +2c
     u8 unk_30[0x18];
     u16 unk_48, unk_4a, unk_4c, unk_4e;
@@ -191,14 +191,14 @@ typedef struct SparkFx {
     SparkPrim prim;         // +94
     u8 unk_ec[8];
     ObjBody body;           // +f4
-    QupaGroup* P32 groups;      // +124
-    s16 (*P32 ages)[32][4];     // +128 of each group
+    QupaGroup* groups;      // +124
+    s16 (* ages)[32][4];     // +128 of each group
     f32 width, height;      // +12c
     u32 owner;              // +134
     u8 age;                 // +138 0 while the sparks keep coming, then counts up
 } SparkFx;                  // 0x13c
 
-_Static_assert(__builtin_offsetof(SparkFx, body) == 0xf4 && sizeof(SparkFx) == 0x13c, "sparks");
+RE_CHECK_LAYOUT32(__builtin_offsetof(SparkFx, body) == 0xf4 && sizeof(SparkFx) == 0x13c, "sparks");
 
 static void SparkCreate(GameObj* obj, const FireworkParams* p)
 {
@@ -319,10 +319,10 @@ typedef struct BurstFx {
     f32 time;               // +13c 0 to 1
     f32 rate;               // +140
     f32 cull;               // +144
-    const u32* P32 colors;      // +148
+    const u32* colors;      // +148
 } BurstFx;                  // 0x14c
 
-_Static_assert(__builtin_offsetof(BurstFx, body) == 0xf4 && sizeof(BurstFx) == 0x14c, "burst");
+RE_CHECK_LAYOUT32(__builtin_offsetof(BurstFx, body) == 0xf4 && sizeof(BurstFx) == 0x14c, "burst");
 
 static void BurstCreate(GameObj* obj, const FireworkBurstParams* p)
 {

@@ -36,7 +36,7 @@ typedef struct TitleLogo {
     } poly;
     s16         verts[4][4];        /* +0xcc */
 } TitleLogo;
-_Static_assert(sizeof(TitleLogo) == 0xec && __builtin_offsetof(TitleLogo, verts) == 0xcc, "TitleLogo");
+RE_CHECK_LAYOUT32(sizeof(TitleLogo) == 0xec && __builtin_offsetof(TitleLogo, verts) == 0xcc, "TitleLogo");
 
 typedef enum TitleState {
     TITLE_BACKGROUND, TITLE_BARS, TITLE_FRAME, TITLE_CORNERS, TITLE_FADE, TITLE_ARROW, TITLE_BUTTONS, TITLE_TEXTS,
@@ -56,7 +56,7 @@ enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_SelectedLevel     RE_GLOBAL(0x005430A5, u8)
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
-RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
+RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_SmallFont g_Fonts[0]
 #define g_HudFont g_Fonts[1]
 #define g_TitlePictures     RE_ARRAY(0x0052D8D8, Picture)       // [10]
@@ -67,8 +67,8 @@ RE_VAR(0x00555FE0, Font* P32[3], g_Fonts);
 #define g_TitlePos7         RE_ARRAY(0x0052DCF8, s16)           // [6][2]
 #define g_TitlePos8         RE_ARRAY(0x0052DD10, s16)           // [14][2]
 #define g_DemoLevels        RE_ARRAY(0x0052DD48, u8)            // [NUM_DEMOS]
-RE_VAR(0x00555C3C, TitleLogo* P32, g_TitleLogo);
-RE_VAR_DEF(0x00555C3C, 4, TitleLogo* P32, g_TitleLogo);
+RE_VAR(0x00555C3C, TitleLogo*, g_TitleLogo);
+RE_VAR_DEF(0x00555C3C, 4, TitleLogo*, g_TitleLogo);
 #define g_TitleAnswer       RE_GLOBAL(0x00555C40, u32)          // 0 yes, 1 no
 #define g_TitleIdle         RE_GLOBAL(0x00555C44, f32)          // only cleared
 #define g_TitleDemo         RE_GLOBAL(0x00555C48, u8)           // Quirk: never set, so no demo ever starts

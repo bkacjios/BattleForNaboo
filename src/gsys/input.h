@@ -98,7 +98,7 @@ typedef struct GsysDiInstance {
     char instanceName[0x104]; /* +0x028 */
     char productName[0x104];  /* +0x12c */
 } GsysDiInstance;       /* 0x230 */
-_Static_assert(sizeof(GsysDiInstance) == 0x230, "GsysDiInstance");
+RE_CHECK_LAYOUT32(sizeof(GsysDiInstance) == 0x230, "GsysDiInstance");
 
 /* DIDEVCAPS. */
 typedef struct GsysDiCaps {
@@ -110,7 +110,7 @@ typedef struct GsysDiCaps {
     u32  povs;           /* +0x14 */
     u32  unk_18[5];
 } GsysDiCaps;           /* 0x2c */
-_Static_assert(sizeof(GsysDiCaps) == 0x2c, "GsysDiCaps");
+RE_CHECK_LAYOUT32(sizeof(GsysDiCaps) == 0x2c, "GsysDiCaps");
 
 /* DIDEVICEOBJECTINSTANCEA, what EnumObjects gives. */
 typedef struct GsysDiObjectInstance {
@@ -138,13 +138,13 @@ typedef struct GsysJoystickObjects {
     GsysJoystickObject list[64]; /* +0x0004 */
     u8   ffAvailable;    /* +0x4504 */
     u8   unk_4505[3];
-    void * P32 ffEffect; /* +0x4508 IDirectInputEffect* (default effect) */
+    void * ffEffect; /* +0x4508 IDirectInputEffect* (default effect) */
 } GsysJoystickObjects;  /* 0x450c */
 
 /* Per-joystick DirectInput record, 4 (count g_JoystickCount). */
 typedef struct GsysJoystick {
-    void * P32 device;       /* +0x0000 IDirectInputDevice* */
-    void * P32 device2;      /* +0x0004 IDirectInputDevice2* (Poll, CreateEffect) */
+    void * device;       /* +0x0000 IDirectInputDevice* */
+    void * device2;      /* +0x0004 IDirectInputDevice2* (Poll, CreateEffect) */
     GsysDiInstance instance; /* +0x0008 */
     GsysDiCaps caps;    /* +0x0238 */
     GsysJoystickObjects objects; /* +0x0264 */
@@ -155,8 +155,8 @@ typedef struct GsysJoystick {
 
 /* Force-feedback effect handle table, 16 (ids are increasing serials). */
 typedef struct GsysFFEffectData {
-    u16  * P32 params;       /* +0x00 params[0] = duration in ms */
-    void * P32 device2;      /* +0x04 */
+    u16  * params;       /* +0x00 params[0] = duration in ms */
+    void * device2;      /* +0x04 */
     u8    joystick;     /* +0x08 */
     u8    unk_09[3];
 } GsysFFEffectData;
@@ -165,7 +165,7 @@ typedef struct GsysFFEffectSlot {
     u8                persistent; /* +0x00 nonzero: not stopped by gsys_FFStopAll */
     u8                unk_01[3];
     s32               id;         /* +0x04 -1 = free */
-    GsysFFEffectData * P32 data;       /* +0x08 */
+    GsysFFEffectData * data;       /* +0x08 */
 } GsysFFEffectSlot;
 
 /* Filled by gsys_GetInputDeviceInfo. */
@@ -213,7 +213,7 @@ u8 __cdecl gsys_AcquireKeyboard(void);
 // gsys_ff.c
 int __cdecl gsys_FFAllocEffectSlot(void);
 void __fastcall gsys_FFFreeEffectSlot(int id);
-u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void* P32* outEffect);
+u8 __fastcall gsys_FFCreateDefaultEffect(void* device2, void** outEffect);
 int __fastcall gsys_FFPlayEffect(u8 joystick, u16* params);
 u8 __fastcall gsys_FFStopEffect(int id);
 u8 __fastcall gsys_FFIsEffectValid(int id);

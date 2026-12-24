@@ -4,17 +4,17 @@
 #include "ai/ai.h"
 #include "world/ground.h"
 
-RE_VAR(0x005499AC, const Obstacle* P32, g_StaticTable);
-#define g_Map             RE_GLOBAL(0x00543120, const GroundMap* P32)
-RE_VAR(0x00543124, const u16* P32, g_CellLists);   // at a cell's index: the count, then the entries
-RE_VAR_DEF(0x00543124, 4, const u16* P32, g_CellLists);
+RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+#define g_Map             RE_GLOBAL(0x00543120, const GroundMap*)
+RE_VAR(0x00543124, const u16*, g_CellLists);   // at a cell's index: the count, then the entries
+RE_VAR_DEF(0x00543124, 4, const u16*, g_CellLists);
 #define g_MapScaleX       RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ       RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX      RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ      RE_GLOBAL(0x0054313C, f32)
 #define g_LevelFlags      RE_ARRAY(0x00543110, u32)            // [4]
 
-RE_FUNC(0x0045A570, s32, __fastcall, Obstacle_GetBoxes, (u32 index, const ObstacleBox* P32* out));
+RE_FUNC(0x0045A570, s32, __fastcall, Obstacle_GetBoxes, (u32 index, const ObstacleBox** out));
 
 // Which way the map walk left a cell; a list entry with that bit was already tested in the cell before.
 enum { WALK_XNEG = 0x2000, WALK_ZNEG = 0x4000, WALK_XPOS = 0x8000, WALK_ZPOS = 0x1000 };
@@ -318,7 +318,7 @@ u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step
 
     f32 best = maxT;
     u8 found = 0;
-    const ObstacleBox* P32 boxes;
+    const ObstacleBox* boxes;
     s32 count = Obstacle_GetBoxes(index, &boxes);
     s32 bestBox = 0, bestFace = 0;
     f32 out[3];
@@ -361,7 +361,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
                 continue;
             if (!Obstacle_Present(ob))
                 continue;
-            const ObstacleBox* P32 boxes;
+            const ObstacleBox* boxes;
             s32 numBoxes = Obstacle_GetBoxes(index, &boxes);
             for (s32 k = 0; k < numBoxes; k++) {
                 s32 face;
@@ -379,7 +379,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
         hit->unk_00 = 0;
         return 0;
     }
-    const ObstacleBox* P32 boxes;
+    const ObstacleBox* boxes;
     Obstacle_GetBoxes(bestIndex & 0xFFFF, &boxes);
     SetHit(&boxes[bestBox], from, step, bestIndex, best, out, bestFace, hit, mask);
     if (mask & 2)

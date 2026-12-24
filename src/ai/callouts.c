@@ -9,7 +9,7 @@
 #define g_CalloutTime       RE_GLOBAL(0x00549E20, f32)         // since the last line
 #define g_CalloutGap        RE_GLOBAL(0x0051AFD4, f32)         // 15
 #define g_CalloutCounts     RE_ARRAY(0x00527E14, u32)          // [6]
-#define g_CalloutLines      RE_ARRAY(0x00527E84, const u32* P32)   // [6] speech ids + 1
+#define g_CalloutLines      RE_ARRAY(0x00527E84, const u32*)   // [6] speech ids + 1
 
 void __cdecl AiCallouts_Reset(void)
 {

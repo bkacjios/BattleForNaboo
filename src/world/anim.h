@@ -17,9 +17,9 @@ typedef struct AnimTrack {
     char     name[8];           // +04 of the node
     u32      unk_0c;
     u32      numPos;            // +10
-    AnimKey* P32 pos;               // +14
+    AnimKey* pos;               // +14
     u32      numRot;            // +18
-    AnimKey* P32 rot;               // +1c radians
+    AnimKey* rot;               // +1c radians
 } AnimTrack;                    // 0x20
 
 // A frame that something is said about.
@@ -32,17 +32,17 @@ typedef struct AnimEntry {
 
 // What ModelDef.unk_40 points at: a "_ANM" file.
 typedef struct AnimData {
-    ModelDef* P32  def;             // +00
+    ModelDef* def;             // +00
     char       name[0x10];      // +04
     f32        scale[3];        // +14 of the positions
     f32        start;           // +20
     f32        end;             // +24
     u32        numTracks;       // +28
-    AnimTrack* P32 tracks;          // +2c
+    AnimTrack* tracks;          // +2c
     u32        numEntries;      // +30
-    AnimEntry* P32 entries;         // +34 by frame
+    AnimEntry* entries;         // +34 by frame
 } AnimData;
-RE_LAYOUT(AnimData, 0x38);
+RE_LAYOUT32(AnimData, 0x38);
 
 // A stretch of the animation that is played as one, with the frames in it that are told of.
 typedef struct AnimSpan {
@@ -64,7 +64,7 @@ enum {
 
 typedef struct AnimState {
     u32       flags;            // +00
-    AnimSpan* P32 spans;            // +04
+    AnimSpan* spans;            // +04
     u16       span, nextSpan;   // +08
     u16       mark, nextMark;   // +0c
     f32       time, nextTime;   // +10 frames
@@ -74,7 +74,7 @@ typedef struct AnimState {
     u32       frame;            // +28 the times in 1/64, the next one in the high half
     u32       unk_2c;
 } AnimState;                    // 0x30
-RE_LAYOUT(AnimState, 0x30);
+RE_LAYOUT32(AnimState, 0x30);
 
 void __fastcall Anim_Relocate(AnimData* block);
 void __fastcall Anim_InitState(AnimState* state, AnimSpan* spans);

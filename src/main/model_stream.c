@@ -14,9 +14,9 @@
 enum { STREAM_LOADED = 1, STREAM_WANTED = 2, STREAM_LOADING = 4 };
 
 typedef struct StreamModel {
-    const char* P32 resName;    // +00
-    const u16* P32 materials;   // +04 material ids, ends with 0xffff
-    ModelDef* P32 def;          // +08
+    const char* resName;    // +00
+    const u16* materials;   // +04 material ids, ends with 0xffff
+    ModelDef* def;          // +08
     u16 firstPart;          // +0c
     u16 numParts;           // +0e
     u16 flags;              // +10
@@ -29,7 +29,7 @@ typedef struct StreamPart {
     u8  skip;               // +01 bytes before the piece
     u16 size;               // +02
     u32 offset;             // +04
-    void* P32* P32 dest;            // +08 receives the address
+    void** dest;            // +08 receives the address
 } StreamPart;
 
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -38,27 +38,27 @@ typedef struct StreamPart {
 #define g_Unk_54310c        RE_GLOBAL(0x0054310C, u8)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_StreamBufferSize  RE_GLOBAL(0x00543D68, u32)
-RE_VAR(0x00543D70, u8* P32[16], g_StreamPages);               // [16] of 0x400 bytes: names and material ids
-RE_VAR_DEF(0x00543D70, 0x40, u8* P32[16], g_StreamPages);
-RE_VAR(0x00543DB0, StreamPart* P32[16], g_StreamParts);       // [16] of 64
-RE_VAR_DEF(0x00543DB0, 0x40, StreamPart* P32[16], g_StreamParts);
-RE_VAR(0x00543DF0, StreamModel* P32[4], g_StreamModels);      // [4] of 64
-RE_VAR_DEF(0x00543DF0, 0x10, StreamModel* P32[4], g_StreamModels);
-RE_VAR(0x00543E00, const char* P32, g_StreamLastName);
-RE_VAR_DEF(0x00543E00, 4, const char* P32, g_StreamLastName);
-RE_VAR(0x00543E04, const u16* P32, g_StreamLastIds);
-RE_VAR_DEF(0x00543E04, 4, const u16* P32, g_StreamLastIds);
+RE_VAR(0x00543D70, u8* [16], g_StreamPages);               // [16] of 0x400 bytes: names and material ids
+RE_VAR_DEF(0x00543D70, 0x40, u8* [16], g_StreamPages);
+RE_VAR(0x00543DB0, StreamPart* [16], g_StreamParts);       // [16] of 64
+RE_VAR_DEF(0x00543DB0, 0x40, StreamPart* [16], g_StreamParts);
+RE_VAR(0x00543DF0, StreamModel* [4], g_StreamModels);      // [4] of 64
+RE_VAR_DEF(0x00543DF0, 0x10, StreamModel* [4], g_StreamModels);
+RE_VAR(0x00543E00, const char*, g_StreamLastName);
+RE_VAR_DEF(0x00543E00, 4, const char*, g_StreamLastName);
+RE_VAR(0x00543E04, const u16*, g_StreamLastIds);
+RE_VAR_DEF(0x00543E04, 4, const u16*, g_StreamLastIds);
 #define g_StreamPage        RE_GLOBAL(0x00543E08, u16)
 #define g_StreamPagePos     RE_GLOBAL(0x00543E0A, u16)
 #define g_StreamNumParts    RE_GLOBAL(0x00543E0C, u16)
 #define g_StreamNumModels   RE_GLOBAL(0x00543E0E, u16)
 #define g_StreamThread      RE_GLOBAL(0x00543E10, u32)
 #define g_StreamModelSize   RE_GLOBAL(0x00543E14, u32)              // bytes of the model added last
-RE_VAR(0x00543E18, StreamModel* P32, g_StreamRequest);   // to be loaded next
-RE_VAR_DEF(0x00543E18, 4, StreamModel* P32, g_StreamRequest);
+RE_VAR(0x00543E18, StreamModel*, g_StreamRequest);   // to be loaded next
+RE_VAR_DEF(0x00543E18, 4, StreamModel*, g_StreamRequest);
 #define g_StreamRestart     RE_GLOBAL(0x00543E1C, u8)
-RE_VAR(0x00543E20, u8* P32, g_StreamBuffer);
-RE_VAR_DEF(0x00543E20, 4, u8* P32, g_StreamBuffer);
+RE_VAR(0x00543E20, u8*, g_StreamBuffer);
+RE_VAR_DEF(0x00543E20, 4, u8*, g_StreamBuffer);
 #define g_StreamState       RE_GLOBAL(0x005448F0, u16)              // what the thread is doing, for debugging
 
 RE_FUNC(0x00401BE0, void, __fastcall, Game_Sleep401BE0, (u32 ms));
@@ -122,7 +122,7 @@ static void __fastcall Stream_Unload(StreamModel* s)
         ModelLod* lod = s->def->lods[l];
         if (lod == NULL)
             continue;
-        HalObject* P32* p = lod->objects;
+        HalObject** p = lod->objects;
         for (s32 group = 0; group < lod->numNodes; group++, p++) {
             for (; *p != NULL; p++) {
                 if (!IsNamedObject(s->def->objectNames, *p))
@@ -251,7 +251,7 @@ static const u16* __fastcall Stream_StoreIds(const u16* ids)
 }
 RE_HOOK(0x00434F80, Stream_StoreIds);
 
-static void __fastcall Stream_AddPart(u8 kind, u32 size, u32 offset, void* P32* dest)
+static void __fastcall Stream_AddPart(u8 kind, u32 size, u32 offset, void** dest)
 {
     if (g_StreamParts[g_StreamNumParts / 64] == NULL)
         g_StreamParts[g_StreamNumParts / 64] = gsys_malloc(64 * sizeof(StreamPart), 0);
@@ -289,7 +289,7 @@ void __fastcall Stream_AddModel(ModelDef* def, const char* resName, u32 base, u3
         ModelLod* lod = def->lods[l];
         if (lod == NULL)
             continue;
-        HalObject* P32* p = lod->objects;
+        HalObject** p = lod->objects;
         for (s32 group = 0; group < lod->numNodes; group++, p++) {
             for (; *p != NULL; p++) {
                 HalObject* o = *p;
@@ -373,7 +373,7 @@ static void __fastcall Stream_Load(StreamModel* s)
         ModelLod* lod = s->def->lods[l];
         if (lod == NULL)
             continue;
-        HalObject* P32* p = lod->objects;
+        HalObject** p = lod->objects;
         for (s32 group = 0; group < lod->numNodes; group++, p++) {
             for (; *p != NULL; p++) {
                 HalObject* o = *p;

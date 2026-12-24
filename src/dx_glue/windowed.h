@@ -33,7 +33,7 @@ static inline void windowed_SetDisplay(int display) { (void)display; }
 static inline int windowed_CanSwitchMode(void) { return 0; }
 #endif
 u32 windowed_Setup(void* hwnd);                 // restyle and subclass the main window; returns the cooperative level
-long windowed_CreateSurfaces(struct IDirectDraw7* dd, u32 width, u32 height, u32 bpp, struct IDirectDrawSurface7* P32* front);
+long windowed_CreateSurfaces(struct IDirectDraw7* dd, u32 width, u32 height, u32 bpp, struct IDirectDrawSurface7** front);
 void windowed_SetPictureSize(u32 width, u32 height); // the full screen's resolution, if not that of the surfaces
 void windowed_ReleaseDevice(void);              // before d3d_ReleaseDevice frees the flip chain
 void windowed_PresentFlip(u32 vsync);           // after the (offscreen) Flip: pace, then show the front buffer

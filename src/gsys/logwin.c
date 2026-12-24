@@ -20,7 +20,7 @@ typedef struct LogWindow {
     u16 rows;                   // +0x8046 used rows
     u8 autoScroll;              // +0x8048
     u8 unk_8049[3];
-    HWND P32 hwnd;                  // +0x804c
+    HWND hwnd;                  // +0x804c
 } LogWindow;                    // 0x8050
 
 #define g_LogWindows   RE_ARRAY(0x0059E880, LogWindow)
@@ -142,7 +142,7 @@ RE_HOOK(0x00411AA0, LogWin_Print);
 
 // ---------------------------------------------------------------- window class, window procedure, creation
 
-RE_VAR(0x005FB840, HINSTANCE P32, g_hInstance);
+RE_VAR(0x005FB840, HINSTANCE, g_hInstance);
 #define g_LogWndClass RE_GLOBAL(0x005F5260, WNDCLASSA)
 #define LOGWIN_COUNT  9                                  // window 0 is the placeholder for "no window", 1..8 are real
 #define LOGWIN_CLASS  "ShellClass"

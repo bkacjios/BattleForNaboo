@@ -15,7 +15,7 @@
 #include <windows.h>
 
 // ---- COM helpers (all stdcall, 32 bit arguments) -------------------------
-#define VT(o) (*(void* P32* P32*)(o))
+#define VT(o) (*(void***)(o))
 static inline s32 com0(void* o, int slot) { return ((s32(__stdcall*)(void*))VT(o)[slot])(o); }
 static inline s32 com1(void* o, int slot, u32 a) { return ((s32(__stdcall*)(void*, u32))VT(o)[slot])(o, a); }
 static inline s32 com2(void* o, int slot, u32 a, u32 b)
@@ -31,7 +31,7 @@ static inline s32 com4(void* o, int slot, u32 a, u32 b, u32 c, u32 d)
     return ((s32(__stdcall*)(void*, u32, u32, u32, u32))VT(o)[slot])(o, a, b, c, d);
 }
 // The import stub.
-RE_FUNC(0x004F3FE0, s32, __stdcall, DirectInputCreateA_, (void* hinst, u32 version, void* P32* out, void* outer));
+RE_FUNC(0x004F3FE0, s32, __stdcall, DirectInputCreateA_, (void* hinst, u32 version, void** out, void* outer));
 #define ADDR(a) ((u32)(a))
 // Vtable slots (offset / 4). IDirectInput: 2 Release, 3 CreateDevice, 4 EnumDevices.
 // IDirectInputDevice: 0 QueryInterface, 2 Release, 3 GetCapabilities, 6 SetProperty, 7 Acquire,
@@ -42,37 +42,37 @@ enum { DEV_QI = 0, DEV_RELEASE = 2, DEV_GETCAPS = 3, DEV_SETPROP = 6, DEV_ACQUIR
        DEV_SETFORMAT = 11, DEV_SETCOOP = 13, DEV_GETINFO = 15, DEV_ENUMOBJECTS = 0x4c / 4, DEV2_POLL = 0x64 / 4 };
 
 // ---- globals --------------------------------------------------------------
-RE_VAR(0x005FB848, void* P32, g_hMainWnd);
-RE_VAR(0x005FB840, void* P32, g_hInstance);
+RE_VAR(0x005FB848, void*, g_hMainWnd);
+RE_VAR(0x005FB840, void*, g_hInstance);
 #define g_OsType            RE_GLOBAL(0x005FB86C, u8)
-RE_VAR(0x005F52A4, AppDescriptor* P32, g_AppDesc);
-RE_VAR(0x0057E420, void* P32, g_DirectInput);
-RE_VAR_DEF(0x0057E420, 4, void* P32, g_DirectInput);
+RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
+RE_VAR(0x0057E420, void*, g_DirectInput);
+RE_VAR_DEF(0x0057E420, 4, void*, g_DirectInput);
 #define g_DirectInputVersion RE_GLOBAL(0x0057E424, u32)
 #define g_FFDisabled        RE_GLOBAL(0x0057E428, u8)
 #define g_JoystickCount     RE_GLOBAL(0x0057E429, u8)
 #define g_Joysticks         RE_ARRAY(0x0057E42C, GsysJoystick)
-RE_VAR(0x0053C928, GsysJoystickObjects* P32, g_EnumJoystickObjects);
-RE_VAR_DEF(0x0053C928, 4, GsysJoystickObjects* P32, g_EnumJoystickObjects);
-RE_VAR(0x0053CB30, GsysJoystickState* P32, g_JoystickStateBuf);
-RE_VAR_DEF(0x0053CB30, 4, GsysJoystickState* P32, g_JoystickStateBuf);
-RE_VAR(0x0053CB34, GsysMouseState* P32, g_MouseStateBuf);
-RE_VAR_DEF(0x0053CB34, 4, GsysMouseState* P32, g_MouseStateBuf);
-RE_VAR(0x0053CB3C, GsysKeyboardState* P32, g_KeyboardStateBuf);
-RE_VAR_DEF(0x0053CB3C, 4, GsysKeyboardState* P32, g_KeyboardStateBuf);
+RE_VAR(0x0053C928, GsysJoystickObjects*, g_EnumJoystickObjects);
+RE_VAR_DEF(0x0053C928, 4, GsysJoystickObjects*, g_EnumJoystickObjects);
+RE_VAR(0x0053CB30, GsysJoystickState*, g_JoystickStateBuf);
+RE_VAR_DEF(0x0053CB30, 4, GsysJoystickState*, g_JoystickStateBuf);
+RE_VAR(0x0053CB34, GsysMouseState*, g_MouseStateBuf);
+RE_VAR_DEF(0x0053CB34, 4, GsysMouseState*, g_MouseStateBuf);
+RE_VAR(0x0053CB3C, GsysKeyboardState*, g_KeyboardStateBuf);
+RE_VAR_DEF(0x0053CB3C, 4, GsysKeyboardState*, g_KeyboardStateBuf);
 #define g_KeyCharCS         RE_GLOBAL(0x0053C508, CRITICAL_SECTION)
 #define g_KeyCharQueue      RE_ARRAY(0x0053C930, GsysKeyChar)
 #define g_KeyCharCount      RE_GLOBAL(0x0053CB38, u8)
 #define g_KeyCharQueueEnabled RE_GLOBAL(0x0053CB40, u8)
 
-RE_VAR(0x00590434, void* P32, g_MouseDevice);
-RE_VAR_DEF(0x00590434, 4, void* P32, g_MouseDevice);
+RE_VAR(0x00590434, void*, g_MouseDevice);
+RE_VAR_DEF(0x00590434, 4, void*, g_MouseDevice);
 #define g_MouseInstance     RE_GLOBAL(0x00590438, GsysDiInstance)
 #define g_MouseAcquired     RE_GLOBAL(0x00590668, u8)
 #define g_MouseLost         RE_GLOBAL(0x00590669, u8)
 #define g_MouseCaps         RE_GLOBAL(0x0059066C, GsysDiCaps)
-RE_VAR(0x005901FC, void* P32, g_KeyboardDevice);
-RE_VAR_DEF(0x005901FC, 4, void* P32, g_KeyboardDevice);
+RE_VAR(0x005901FC, void*, g_KeyboardDevice);
+RE_VAR_DEF(0x005901FC, 4, void*, g_KeyboardDevice);
 #define g_KeyboardInstance  RE_GLOBAL(0x00590200, GsysDiInstance)
 #define g_KeyboardAcquired  RE_GLOBAL(0x00590430, u8)
 #define g_KeyboardLost      RE_GLOBAL(0x00590431, u8)
@@ -515,8 +515,8 @@ s32 __stdcall gsys_EnumJoysticksCb(const GsysDiInstance* devInst, void* ref)
     (void)ref;
     if (g_JoystickCount >= 4)
         return 1;
-    void* P32 dev = 0;
-    void* P32 dev2 = 0;
+    void* dev = 0;
+    void* dev2 = 0;
     if (com3(g_DirectInput, DI_CREATEDEVICE, ADDR(devInst->guid), ADDR(&dev), 0) != 0)
         return 1;
     if (com2(dev, DEV_QI, IID_DEVICE2, ADDR(&dev2)) != 0)

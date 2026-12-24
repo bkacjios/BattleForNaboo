@@ -30,11 +30,11 @@ typedef struct BoltRecord {
     HalNode node;
     HalNodeData data;           /* +0x10 */
     HalObject object;           /* +0x44 */
-    struct { u8 unk_00[8]; BoltQuad* P32 quads; u32 count; } mesh;  /* +0x94 */
+    struct { u8 unk_00[8]; BoltQuad* quads; u32 count; } mesh;  /* +0x94 */
     BoltQuad quad[2];           /* +0xa4 */
     s16 vertex[6][4];           /* +0xf4 front, middle and tail pairs, in 1/256 from the front */
 } BoltRecord;                   /* 0x124 */
-_Static_assert(sizeof(BoltRecord) == 0x124, "BoltRecord");
+RE_CHECK_LAYOUT32(sizeof(BoltRecord) == 0x124, "BoltRecord");
 
 // The state at *0x54CCB8.
 typedef struct DebrisState {
@@ -43,14 +43,14 @@ typedef struct DebrisState {
     u8 aRead, aWrite;           /* +0x2490 */
     u8 ringB[16];               /* +0x2492 free slots 16 and up */
     u8 bRead, bWrite;           /* +0x24a2 */
-    void* P32 pending[32];          /* +0x24a4 to draw at the end of the frame */
+    void* pending[32];          /* +0x24a4 to draw at the end of the frame */
     u8 numPending;              /* +0x2524 */
 } DebrisState;
-_Static_assert(sizeof(DebrisState) == 0x2528, "DebrisState");
+RE_CHECK_LAYOUT32(sizeof(DebrisState) == 0x2528, "DebrisState");
 
 // Creation record of an explosion object.
 typedef struct ExplosionParams {
-    const HalVec3* P32 pos;         /* +0x00 */
+    const HalVec3* pos;         /* +0x00 */
     u32 unk_04;
     f32 size;                   /* +0x08 */
     f32 size2;                  /* +0x0c */

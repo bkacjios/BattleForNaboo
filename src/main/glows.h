@@ -10,7 +10,7 @@ typedef struct GlowSet {
     u8 type[8];             // +01 in g_GlowTypes
     u8 locator[8];          // +09 group of the model
 } GlowSet;                  // 0x11
-_Static_assert(sizeof(GlowSet) == 0x11, "GlowSet");
+RE_CHECK_LAYOUT32(sizeof(GlowSet) == 0x11, "GlowSet");
 
 // An instance's glows: the cached frames of the locators.
 typedef struct GlowSlot {
@@ -28,7 +28,7 @@ typedef struct GlowType {
     f32 facing;             // +0c
     u8 rgba[4];             // +10
 } GlowType;                 // 0x14
-_Static_assert(sizeof(GlowType) == 0x14, "GlowType");
+RE_CHECK_LAYOUT32(sizeof(GlowType) == 0x14, "GlowType");
 
 // A blinking pattern.
 typedef struct GlowPulse {
@@ -39,7 +39,7 @@ typedef struct GlowPulse {
     f32 phase;              // +10 0 to 2, up and down
     f32 value;              // +14
 } GlowPulse;                // 0x18
-_Static_assert(sizeof(GlowPulse) == 0x18, "GlowPulse");
+RE_CHECK_LAYOUT32(sizeof(GlowPulse) == 0x18, "GlowPulse");
 
 u8 __fastcall ModelGlow_Alloc(ModelInst* inst);
 void __fastcall ModelGlow_Free(ModelInst* inst);

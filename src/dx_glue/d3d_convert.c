@@ -8,10 +8,10 @@
 // A DDSURFACEDESC2, without ddraw.h.
 typedef struct SurfaceDesc {
     u8 unk_00[0x24];
-    u8* P32 surface;            // +0x24
+    u8* surface;            // +0x24
     u8 unk_28[0x54];
 } SurfaceDesc;
-RE_LAYOUT(SurfaceDesc, 0x7c);
+RE_LAYOUT32(SurfaceDesc, 0x7c);
 
 #define FMT(e) (e)->rShift, (e)->rBits, (e)->gShift, (e)->gBits, (e)->bShift, (e)->bBits, (e)->aShift, (e)->aBits
 // The 16 bit routine for a format of kind RGB16, else the 32 bit one.
@@ -29,7 +29,7 @@ static inline const D3DTexFormat* Format(u32 use)
 // Returns 0 when a 4 or 8 bit paletted source was converted to another format.
 // Quirk: the sizes are halved at each level without a lower bound.
 // Quirk: a pixel buffer passed as `levels` (hal_TexAnimConvertFrame) is read as surface descriptions.
-u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8* P32* mip, const u8* palette, u32 alphaShift,
+u8 __fastcall d3dtex_ConvertImage(const void* levels, u16 texture, u8** mip, const u8* palette, u32 alphaShift,
                                   const u8* colourKey)
 {
     D3DTexRecord* t = g_d3dTextures[texture];

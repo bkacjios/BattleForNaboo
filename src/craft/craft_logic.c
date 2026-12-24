@@ -30,16 +30,16 @@
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
 #define g_Unk_543100     RE_GLOBAL(0x00543100, f32)    // seconds since the craft appeared
 #define g_Unk_54381c     RE_GLOBAL(0x0054381C, u8)
-RE_VAR(0x00544914, RoomLevel* P32, g_LevelData);
+RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_ObjLists       RE_ARRAY(0x005430A8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_Unk_54c9c0     RE_GLOBAL(0x0054C9C0, u8)     // the falling craft has exploded
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 #define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)
 #define g_Players        RE_GLOBAL(0x0054C558, Players)
-#define g_CraftModelName RE_ARRAY(0x0052B7C0, const char* P32)     // by craft type
-#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, const char* P32)     // [2] with the cheat: any level, level 5
+#define g_CraftModelName RE_ARRAY(0x0052B7C0, const char*)     // by craft type
+#define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, const char*)     // [2] with the cheat: any level, level 5
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 RE_FUNC(0x00455610, void, __cdecl, Sfx_UpdateListener, (void));
@@ -84,7 +84,7 @@ static inline u32 FloatBits(f32 x)
 // Takes a node of the craft's model into `slot` and puts it back to its resting matrix.
 static void Craft_TakePart(CraftObj* v, const char* name, u32 slot)
 {
-    ModelNode* P32 def;
+    ModelNode* def;
     ModelInstNode* node = Model_GetNode(v->inst, name, &def);
     v->parts[slot] = node;
     v->partDefs[slot] = def;
@@ -104,7 +104,7 @@ void __thiscall Players_SetUpModel(Players* p, u32 n)
         s16 room = Room_Find(&pos, 0xffff);
         v->inst->unk_0e = room;
     }
-    static const char* P32 const names[4] = { "gn1", "gn2", "gn3", "gn4" };
+    static const char* const names[4] = { "gn1", "gn2", "gn3", "gn4" };
     for (s32 i = 0; i < 4; i++) {
         s32 group;
         if (Model_CountLocators(v->inst, names[i], &group))

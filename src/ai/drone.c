@@ -13,9 +13,9 @@
 #include "weapons/shot.h"
 #include "main/frame_step.h"
 
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars* P32)
-RE_VAR(0x005499AC, StaticActor* P32, g_StaticTable);
-RE_VAR_DEF(0x005499AC, 4, StaticActor* P32, g_StaticTable);
+#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
+RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
+RE_VAR_DEF(0x005499AC, 4, StaticActor*, g_StaticTable);
 #define g_DroneDiveSound    RE_ARRAY(0x0051AF68, u32)          // by AiDrone.kind
 #define g_DroneDeathSound   RE_ARRAY(0x0051AF74, u32)
 

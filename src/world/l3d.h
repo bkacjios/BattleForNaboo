@@ -24,18 +24,18 @@ typedef struct LevelActor {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char * P32 name;                 /* +0x0c */
+    char * name;                 /* +0x0c */
     HalVec3 pos;                /* +0x10 */
     HalVec3 euler;              /* +0x1c degrees */
     HalVec3 scale;              /* +0x28 */
-    char * P32 data_34;              /* +0x34 the zones that watch it (Zone_UpdateList) */
+    char * data_34;              /* +0x34 the zones that watch it (Zone_UpdateList) */
     u32 objId;                  /* +0x38 0xffff: none */
     u32 flags;                  /* +0x3c ACTOR_ */
     s32 value;                  /* +0x40 */
     u8 colour[4];               /* +0x44 */
     u8 unk_48;                  /* +0x48 */
     u8 unk_49[3];
-    char * P32 model;                /* +0x4c */
+    char * model;                /* +0x4c */
     f32 range[5];               /* +0x50 distances, squared when loaded */
     ActorCondition condition;   /* +0x64 for the types Actor_GetCondition lists */
 } LevelActor;
@@ -43,7 +43,7 @@ typedef struct LevelActor {
 // The points of a path (L3d_GetList).
 typedef struct LevelPathList {
     s32 count;
-    f32 * P32 lengths;
+    f32 * lengths;
     f32 speed;                  /* the last entry but one */
 } LevelPathList;
 
@@ -73,14 +73,14 @@ typedef struct LevelZone {
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
-    char * P32 name;                 /* +0x0c */
+    char * name;                 /* +0x0c */
     HalVec3 pos;                /* +0x10 centre of a sphere, lowest corner of a box */
     union {
         f32 radius;             /* +0x1c */
-        f32 (* P32 planes)[4];       /* normal and distance */
+        f32 (* planes)[4];       /* normal and distance */
     };
     u32 unk_20;
-    u16 * P32 nodes;                 /* +0x24 the tree of planes; type 0xf: then the outline */
+    u16 * nodes;                 /* +0x24 the tree of planes; type 0xf: then the outline */
     union {                     /* +0x28 */
         ZoneBlock blockC;       /* type 0xc */
         struct {
@@ -100,7 +100,7 @@ typedef struct LevelZone {
         } e;                    /* types 0xe and 0xf */
     };
 } LevelZone;
-RE_LAYOUT(LevelZone, 0x78);
+RE_LAYOUT32(LevelZone, 0x78);
 
 enum {
     ACTOR_DATA_4C = 0x002,          // +0x4c is not an offset to a model name
@@ -115,31 +115,31 @@ enum {
 // The head of the file. Tables are arrays of offsets (from the table) until L3d_Load makes them pointers.
 typedef struct LevelFile {
     u32 numActors;              /* +0x00 without the static ones once loaded */
-    LevelActor * P32* P32 actors;        /* +0x04 */
+    LevelActor ** actors;        /* +0x04 */
     u32 unk_08[2];
     u32 numPoints;              /* +0x10 */
-    LevelActor * P32* P32 points;        /* +0x14 */
+    LevelActor ** points;        /* +0x14 */
     u32 numPaths;               /* +0x18 */
-    struct AiPathDef * P32* P32 paths;                 /* +0x1c */
+    struct AiPathDef ** paths;                 /* +0x1c */
     u32 unk_20[4];
     u32 numAreas;               /* +0x30 */
-    LevelActor * P32* P32 areas;         /* +0x34 */
+    LevelActor ** areas;         /* +0x34 */
     u32 numZones;               /* +0x38 */
-    LevelActor * P32* P32 zones;         /* +0x3c */
+    LevelActor ** zones;         /* +0x3c */
     u32 num_40;                 /* +0x40 */
-    LevelZone * P32* P32 table_44;              /* +0x44 */
+    LevelZone ** table_44;              /* +0x44 */
     u32 unk_48[2];
     u32 numById;                /* +0x50 */
-    LevelActor * P32* P32 byId;          /* +0x54 every record by id - 1; offsets from the file */
+    LevelActor ** byId;          /* +0x54 every record by id - 1; offsets from the file */
     u32 numCutscenes;           /* +0x58 */
-    struct Cutscene * P32 cutscenes; /* +0x5c */
+    struct Cutscene * cutscenes; /* +0x5c */
     u32 songs;                  /* +0x60 offset of the songs to load, u16 each, 0xffff ends them */
 } LevelFile;
 
 // Lists of the records waiting to be spawned.
 typedef struct SpawnNode {
     u16 prev, next;             /* 0xffff: none */
-    LevelActor * P32 actor;
+    LevelActor * actor;
 } SpawnNode;
 
 typedef struct SpawnGrid {

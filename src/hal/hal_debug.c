@@ -13,7 +13,7 @@
 #define g_halDebugCursorY      RE_GLOBAL(0x0059490C, u16)
 #define g_halDebugFontW        RE_GLOBAL(0x0059490E, u16)           // font texture size
 #define g_halDebugFontH        RE_GLOBAL(0x00594910, u16)
-#define g_halDebugCharset      RE_GLOBAL(0x0051FA90, const char* P32)   // 21 characters per row of the font image
+#define g_halDebugCharset      RE_GLOBAL(0x0051FA90, const char*)   // 21 characters per row of the font image
 #define g_halRenderModeFog     RE_GLOBAL(0x006024D0, f32)
 #define g_halWidth             RE_GLOBAL(0x005F54C0, s16)
 #define g_halModeHeight        RE_GLOBAL(0x005F54C6, s16)
@@ -184,7 +184,7 @@ static u8 ExpandChannel(u32 px, u8 shift, u8 bits)
 // 0040D920: grab the back buffer as a tightly packed RGB24 image (mallocs *outPixels, g_halWidth * modeHeight * 3
 // bytes) for screenshots. Handles 15/16/24/32 bit buffers using the pixel format reported by the lock. Returns 0 when
 // the app is inactive, the lock fails or the allocation fails.
-u8 __fastcall hal_CaptureScreen(u8* P32* outPixels, u16* outW, u16* outH, u8* outBpp)
+u8 __fastcall hal_CaptureScreen(u8** outPixels, u16* outW, u16* outH, u8* outBpp)
 {
     if (!g_AppActive)
         return 0;

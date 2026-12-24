@@ -20,11 +20,11 @@ typedef struct AiVehicleActor {
     f32 shotCone;               // +e0 degrees in which a shot follows the target, 0: it does not
     f32 shotTurn;               // +e4 and how fast it turns
 } AiVehicleActor;
-RE_LAYOUT(AiVehicleActor, 0xe8);
+RE_LAYOUT32(AiVehicleActor, 0xe8);
 
 // The object's variables (obj->mem).
 typedef struct AiVehicle {
-    AiRec* P32 ai;                  // +00
+    AiRec* ai;                  // +00
     SND_EMITTER em;             // +04 engine
     u8 emitterOn;               // +4c
     u8 unk_4d;
@@ -33,9 +33,9 @@ typedef struct AiVehicle {
     u8 unk_50[4];
     f32 radius;                 // +54
     f32 scale;                  // +58
-    AiVehicleActor* P32 actor;      // +5c
+    AiVehicleActor* actor;      // +5c
     f32 dying;                  // +60 seconds, at most 1
-    struct GroundShadow* P32 shadow; // +64
+    struct GroundShadow* shadow; // +64
     u8 colour[4];               // +68
     u8 unk_6c[4];
     HalVec3 spinAxis;           // +70
@@ -46,10 +46,10 @@ typedef struct AiVehicle {
     f32 farSound;               // +88 the eye's speed from which it starts
     AiCallout callout;          // +8c
 } AiVehicle;                    // 0x98
-_Static_assert(__builtin_offsetof(AiVehicle, state) == 0x4e, "AiVehicle");
-_Static_assert(__builtin_offsetof(AiVehicle, radius) == 0x54, "AiVehicle");
-_Static_assert(__builtin_offsetof(AiVehicle, spinAxis) == 0x70, "AiVehicle");
-_Static_assert(__builtin_offsetof(AiVehicle, callout) == 0x8c, "AiVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiVehicle, state) == 0x4e, "AiVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiVehicle, radius) == 0x54, "AiVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiVehicle, spinAxis) == 0x70, "AiVehicle");
+RE_CHECK_LAYOUT32(__builtin_offsetof(AiVehicle, callout) == 0x8c, "AiVehicle");
 
 enum { AIVEHICLE_DSF = 0, AIVEHICLE_DBMBR = 1, AIVEHICLE_SMG2A = 2 };
 
