@@ -2,7 +2,7 @@
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
 
-#define PATH(ai) ((AiPathState*)(ai)->move)
+#define PATH(ai) (&(ai)->move.path)
 
 // Starts the path of the level actor's path block.
 u8 __fastcall AiMove_StartFromActor(AiRec* ai, LevelActor* actor)
@@ -48,12 +48,12 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
     ai->moveMode = 1;
     m->path = path;
     m->next = NULL;
-    m->numPoints = path->numPoints;
-    m->lengths = path->lengths;
-    m->pathSpeed = path->lengths[path->numPoints - 2];
+    m->spline.numPoints = path->numPoints;
+    m->spline.knots = Path_Lengths(path);
+    m->spline.offset = RE_AT(&Path_Lengths(path)[path->numPoints - 2], u32);
     m->point.bank = bankArg;
-    m->unk_64 = 0;
-    m->unk_68 = -1;
+    m->point.segment = 0;
+    m->point.cacheHandle = 0xffffffff;
     m->weaveScale = 0.0f;
     m->unk_04 = 0.0f;
     m->unk_00 = 0.0f;
@@ -70,13 +70,13 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
     m->unk_19c = 0;
     m->unk_194 = 0;
     m->unk_196 = 0;
-    m->dist = start > 1.0f ? 0.0f : hal_Rounded((long double)m->lengths[m->numPoints - 3] * start);
-    m->eventDist = path->numEvents != 0 ? path->events[0].at : 1e7f;
+    m->dist = start > 1.0f ? 0.0f : hal_Rounded((long double)m->spline.knots[m->spline.numPoints - 3] * start);
+    m->eventDist = path->numEvents != 0 ? Path_Events(path)[0].at : 1e7f;
     m->bankArg = bankArg;
     m->event = 0;
     m->height = 0.0f;
     ObjFrame* frame = Obj_GetFrame(ai->objId);
-    Spline_Eval(&m->numPoints, &m->point, m->dist);
+    Spline_Eval(&m->spline, &m->point, m->dist);
     frame->pos.x = hal_Rounded((long double)m->point.pos.x + m->path->pos.x);
     frame->pos.y = hal_Rounded((long double)m->point.pos.y + m->path->pos.y);
     frame->pos.z = hal_Rounded((long double)m->point.pos.z + m->path->pos.z);
@@ -121,11 +121,11 @@ u8 __fastcall AiMove_StartPath(AiRec* ai, AiPathDef* path, f32 speed, f32 start,
     AiPath_AddUser(m->path, ai);
     // Events before the start run at once; only the orientation ones (type 0x13) do.
     while (!(m->dist < m->eventDist)) {
-        LevelActor* a = L3d_GetById((u16)m->path->events[m->event].actorId);
-        if (a != NULL && *(const u16*)a == 0x13)
-            AiPath_RunEvent(ai, (u16)m->path->events[m->event].actorId);
+        LevelActor* a = L3d_GetById((u16)Path_Events(m->path)[m->event].actorId);
+        if (a != NULL && a->type == 0x13)
+            AiPath_RunEvent(ai, (u16)Path_Events(m->path)[m->event].actorId);
         s32 i = ++m->event;
-        m->eventDist = i < m->path->numEvents ? m->path->events[i].at : 1e6f;
+        m->eventDist = i < m->path->numEvents ? Path_Events(m->path)[i].at : 1e6f;
     }
     return 1;
 }
@@ -183,12 +183,12 @@ void __fastcall AiMove_RandomOffset(AiRec* ai, const HalVec3* offset)
 RE_HOOK(0x00445070, AiMove_RandomOffset);
 
 // Evasion of a hit: a spurt (forward or back) and a jink to the side, by the actor's dodge block.
-void __fastcall AiMove_Hit(AiRec* ai, const AiHitMsg* msg)
+void __fastcall AiMove_Hit(AiRec* ai, const DamageMsg* msg)
 {
     AiPathState* m = PATH(ai);
-    if (msg->sourceId == 0xffff)
+    if (msg->ownerId == 0xffff)
         return;
-    ObjFrame* src = Obj_GetFrame(msg->sourceId);
+    ObjFrame* src = Obj_GetFrame(msg->ownerId);
     if (src == NULL)
         return;
     const AiDodgeBlock* b = Actor_GetBlock4823A0(ai->actor);
@@ -239,8 +239,8 @@ void __thiscall AiMove_Update(AiRec* ai, f32 dt)
         Ai_TrackRoom(ai, &before.frame.pos);
         if (ai->threat > 0.9f && PATH(ai)->boostFlags == 0) {
             // a made-up hit by the first player
-            u32 msg[8] = { 0xffff, g_PlayerObjIds[0], 0xe };
-            AiMove_Hit(ai, (const AiHitMsg*)msg);
+            DamageMsg msg = { .sourceId = 0xffff, .ownerId = g_PlayerObjIds[0], .kind = 0xe };
+            AiMove_Hit(ai, &msg);
         }
         break;
     }
@@ -253,7 +253,7 @@ void __thiscall AiMove_Update(AiRec* ai, f32 dt)
     case 4: {
         GameObj* obj = Obj_Get(ai->objId);
         if (obj != NULL && obj->inst != NULL)
-            (void)Body_Move_49A2A0((void*)obj->id, obj->inst, &ai->body, dt, 1.8f);
+            (void)Body_MoveColliding(obj->id, obj->inst, &ai->body, dt, 1.8f);
         break;
     }
     case 6: {

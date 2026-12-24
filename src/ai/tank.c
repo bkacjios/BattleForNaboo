@@ -35,7 +35,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
         Model_CountLocators(obj->inst, "gn1", &t->group[0]);
         Model_CountLocators(obj->inst, "gn2", &t->group[1]);
         Model_CountLocators(obj->inst, "gn3", &t->group[2]);
-        AiSys_Create(&t->ai, obj, data, 0, (void*)AiTank_Init, NULL);
+        AiSys_Create(&t->ai, obj, data, 0, AiTank_Init, NULL);
         AiMove_StartFromActor(t->ai, data);
         f32 phase = (f32)Random_Float();
         f32 period = (f32)((long double)Random_Float() + 2.0f);
@@ -48,7 +48,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, t->scale);
-        Unk_4E62F0_Query(obj->inst, t->colour, (u32)(uintptr_t)&t->ai->body, 0);
+        Unk_4E62F0_Query(obj->inst, t->colour, &t->ai->body, NULL);
         break;
     }
     case 2:
@@ -123,7 +123,7 @@ u32 __fastcall AiTank_Handler(GameObj* obj, u16 msg, void* data)
 }
 RE_HOOK(0x0046B680, AiTank_Handler);
 
-void __fastcall AiTank_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiTank_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
@@ -131,7 +131,7 @@ void __fastcall AiTank_Init(GameObj* obj, u32 unused, void* param)
     t->pitch = 0.0f;
     t->yaw = 0.0f;
     t->step = 10.0f;
-    Ai_InitFromActor((AiRec*)(uintptr_t)obj->unk_10, (AiGunCallback)AiTank_Fire, 0, 100.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(obj->unk_10, AiTank_Fire, 0, 100.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
     t->state = 1;
 }

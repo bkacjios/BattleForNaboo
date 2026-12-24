@@ -86,13 +86,13 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
             g->def[1] = NULL;
             g->def[0] = NULL;
         }
-        AiSys_Create(&g->ai, obj, data, 0, (void*)AiGunMount_Init, NULL);
+        AiSys_Create(&g->ai, obj, data, 0, AiGunMount_Init, NULL);
         Ai_UpdateRoom(g->ai);
         if (g_StartLevel == 0xa)
             g->ai->flags &= ~(u32)AIF_UNK_20;
         ModelInst* placed = obj->inst;
         Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, g->scale);
-        Unk_4E62F0_Query(obj->inst, g->colour, (u32)(uintptr_t)obj->frame, (u32)(uintptr_t)g->ai->actor);
+        Unk_4E62F0_Query(obj->inst, g->colour, obj->frame, g->ai->actor);
         break;
     }
     case 2:
@@ -147,7 +147,7 @@ u32 __fastcall AiGunMount_Handler(GameObj* obj, u16 msg, void* data)
 }
 RE_HOOK(0x004685A0, AiGunMount_Handler);
 
-void __fastcall AiGunMount_DamageEffect(const u8* hit)
+void __fastcall AiGunMount_DamageEffect(const DamageMsg* hit)
 {
     Sfx_DamageEffect(hit, 0);
 }
@@ -162,7 +162,7 @@ void __fastcall AiGunMount_Smoke(const GameObj* obj, const AiMountedGun* g)
 RE_HOOK(0x00468C50, AiGunMount_Smoke);
 
 // Set up by AiSys_Create: a destroyed gun starts as a wreck.
-void __fastcall AiGunMount_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiGunMount_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
@@ -174,7 +174,7 @@ void __fastcall AiGunMount_Init(GameObj* obj, u32 unused, void* param)
     g->lastYaw = 0.0f;
     g->still = 0.0f;
     g->emitterOn = 0;
-    AiRec* ai = (AiRec*)(uintptr_t)obj->unk_10;
+    AiRec* ai = obj->unk_10;
     if (Ai_GetHealth(ai) <= 0) {
         g->state = 4;
         Model_ShowShadow(obj->inst);
@@ -182,7 +182,7 @@ void __fastcall AiGunMount_Init(GameObj* obj, u32 unused, void* param)
         Obj_SetFlag40(obj);
         return;
     }
-    Ai_InitFromActor(ai, (AiGunCallback)AiGunMount_Fire, 0, 350.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(ai, AiGunMount_Fire, 0, 350.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
     g->state = 1;
     g->barrel = 0;
@@ -204,7 +204,7 @@ u32 __fastcall AiGunMount_Fire(GameObj* obj, s32 burst)
         u32 shot = Ai_FireWeapon(g->ai, 0xa, &muzzle, &g_GunMissileSize, 1, 60.0f);
         GunShotMsg msg;
         memset(&msg, 0, sizeof msg);
-        msg.target = Ai_GetTargetId((AiRec*)(uintptr_t)obj->unk_10);
+        msg.target = Ai_GetTargetId((AiRec*)obj->unk_10);
         msg.unk_08 = 1.0f / 15.0f;
         msg.unk_14 = -1.0f;
         msg.unk_18 = 2;
@@ -342,7 +342,7 @@ void __fastcall AiGunMount_Aim(AiMountedGun* g, GameObj* obj)
 {
     ObjBody gun;
     if (g->kind == AIGUN_QUAD)
-        hal_MemCopy(&gun, obj->frame, 0x30);
+        hal_MemCopy(&gun, obj->frame, sizeof(ObjBody));
     else
         Model_GetLocatorFrameEx(obj->inst, NULL, 0, &g->group[0], &gun.frame, NULL, 0);
     if (!Ai_TargetInRange(g->ai, &gun.frame))

@@ -4,6 +4,7 @@
 #include "hal/hal.h"
 #include "main/object.h"
 #include "craft/craft_vars.h"
+#include "weapons/shot.h"
 #include "world/move.h"
 
 // Handling of a craft. Which fields are which is not known yet, only their types.
@@ -65,10 +66,20 @@ typedef struct Players {
     const struct CraftPoint* saved[2]; /* +0x1a0 where the players restart, NULL = the level's start */
     CraftVars* craft[2];        /* +0x1a8 */
     u32 objId[2];               /* +0x1b0 0xffff = none */
-    u32 unk_1b8[2];             /* the lives left */
+    s32 unk_1b8[2];             /* the lives left */
 } Players;                      /* 0x1c0 */
 RE_LAYOUT32(Players, 0x1c0);
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerCraft       g_Players.craft         // [2]
+#define g_GameConfig        g_Players.craft[0]
+#define g_PlayerObjIds      g_Players.objId         // [2]
+#define g_PlayerLives       g_Players.unk_1b8[0]
 
+void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
+void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj);
+void __thiscall Players_Draw(Players* p, u32 n, ModelView* view);
+void __thiscall Players_Damage(Players* p, u32 n, DamageMsg* msg);
+void __fastcall Craft_FreeVars(u32 unused, u32 unused2, CraftObj* v);
 void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half);
 x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, WorldHit* out);
 x87_ret __fastcall Players_GetExtent(u32 n);

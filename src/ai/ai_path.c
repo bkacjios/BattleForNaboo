@@ -37,14 +37,14 @@ static void Ai_AddToCounter(u32 ref, u32 add)
 static s32 AiPath_FindEvent(const AiPathState* m, u32 actorId)
 {
     s32 i = m->event;
-    while (i < m->path->numEvents && m->path->events[i].actorId != actorId)
+    while (i < m->path->numEvents && Path_Events(m->path)[i].actorId != actorId)
         i++;
     return i;
 }
 
 void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
 {
-    AiPathState* m = (AiPathState*)ai->move;
+    AiPathState* m = &ai->move.path;
     AiEventActor* a = (AiEventActor*)L3d_GetById(actorId);
     if (a == NULL)
         return;
@@ -75,7 +75,7 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
         } else {
             s32 i = AiPath_FindEvent(m, a->d.u);
             if (i < m->path->numEvents)
-                AiMove_SetSpeed(ai, 1, speed, m->path->events[i].at);
+                AiMove_SetSpeed(ai, 1, speed, Path_Events(m->path)[i].at);
         }
         break;
     }
@@ -105,10 +105,10 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
             s32 i = AiPath_FindEvent(m, a->d.u);
             if (i >= m->path->numEvents)
                 return;
-            long double span = (long double)m->path->events[i].at - m->dist;
+            long double span = (long double)Path_Events(m->path)[i].at - m->dist;
             if (span > 0.0f) {
                 m->rotRate = hal_Rounded(span);
-                m->rotT = m->path->events[i].at;
+                m->rotT = Path_Events(m->path)[i].at;
                 flags |= 2;
             } else {
                 m->rotRate = 1e9f;
@@ -133,7 +133,7 @@ static void AiPath_RotateBy(const HalQuat* q, HalVec3* v)
 // One frame along the path. Always returns 0.
 u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
 {
-    AiPathState* m = (AiPathState*)ai->move;
+    AiPathState* m = &ai->move.path;
     ObjBody* body = (ObjBody*)Obj_GetFrame(ai->objId);
     ObjFrame* frame = &body->frame;
     HalVec3 prev = m->pos;
@@ -174,14 +174,14 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
             step = hal_Rounded(((long double)AiMove_EaseCurve(stored, m->boostWidth) * m->boostAmount + 1.0f) * step);
     }
     while (!((long double)step + m->dist < m->eventDist)) {
-        AiPath_RunEvent(ai, (u16)m->path->events[m->event].actorId);
+        AiPath_RunEvent(ai, (u16)Path_Events(m->path)[m->event].actorId);
         s32 i = ++m->event;
-        m->eventDist = i < m->path->numEvents ? m->path->events[i].at : 1e6f;
+        m->eventDist = i < m->path->numEvents ? Path_Events(m->path)[i].at : 1e6f;
     }
     long double dist = (long double)step + m->dist;
     m->dist = hal_Rounded(dist);
 
-    if (dist > m->lengths[m->numPoints - 3]) {
+    if (dist > m->spline.knots[m->spline.numPoints - 3]) {
         m->ends++;
         AiPathDef* def = m->path;
         Ai_AddToCounter(def->endCounterRef, def->endCounterAdd);
@@ -194,13 +194,13 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
             return 0;
         }
         AiPathDef* next = m->next;
-        m->dist = hal_Rounded((long double)m->dist - m->lengths[m->numPoints - 3]);
+        m->dist = hal_Rounded((long double)m->dist - m->spline.knots[m->spline.numPoints - 3]);
         m->path = next;
         m->next = NULL;
-        m->numPoints = next->numPoints;
-        m->lengths = next->lengths;
-        m->unk_64 = 0;
-        m->pathSpeed = next->lengths[m->numPoints - 2];
+        m->spline.numPoints = next->numPoints;
+        m->spline.knots = Path_Lengths(next);
+        m->point.segment = 0;
+        m->spline.offset = RE_AT(&Path_Lengths(next)[m->spline.numPoints - 2], u32);
         if (Obj_Get(ai->objId) != NULL) {
             ModelInst* inst = Obj_Get(ai->objId)->inst;
             if (inst != NULL)
@@ -208,10 +208,10 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
         }
         AiPath_AddUser(m->path, ai);
         m->event = 0;
-        m->eventDist = m->path->numEvents != 0 ? m->path->events[0].at : 1e7f;
+        m->eventDist = m->path->numEvents != 0 ? Path_Events(m->path)[0].at : 1e7f;
     }
 
-    Spline_Eval(&m->numPoints, &m->point, m->dist);
+    Spline_Eval(&m->spline, &m->point, m->dist);
     m->pos.x = hal_Rounded((long double)m->point.pos.x + m->path->pos.x);
     m->pos.y = hal_Rounded((long double)m->point.pos.y + m->path->pos.y);
     m->pos.z = hal_Rounded((long double)m->point.pos.z + m->path->pos.z);

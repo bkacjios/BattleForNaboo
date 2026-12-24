@@ -37,7 +37,7 @@ typedef struct SceneryActor {
     u32 explosion;              /* +0x84 0..3 */
     u32 keepSolid;              /* +0x88 the wreck stays solid */
 } SceneryActor;
-RE_LAYOUT32(SceneryActor, 0x8c);
+RE_LAYOUT(SceneryActor, 0x8c);
 
 typedef struct StaticActor {
     HalVec3 pos;                /* +0x00 centre of the bounding sphere */

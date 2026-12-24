@@ -18,7 +18,7 @@ typedef struct CraftKnock {
     u8 spins;                   /* +0x11 */
     u8 unk_12[2];
 } CraftKnock;                   /* 0x14 */
-RE_LAYOUT32(CraftKnock, 0x14);
+RE_LAYOUT(CraftKnock, 0x14);
 
 // The variables of the craft's object.
 typedef struct CraftObj {
@@ -165,7 +165,7 @@ typedef struct CraftVars {
     s32 unk_110;                /* the secondary weapon */
     s32 unk_114;
     s32 type;                   /* +0x118 */
-    void* tune;                 /* +0x11c the CraftTuning_ function */
+    void (__fastcall* tune)(struct CraftVars* cv); /* +0x11c a CraftTuning_ function */
     u32 unk_120;                /* +0x120 */
 } CraftVars;                    /* 0x124 */
 RE_LAYOUT32(CraftVars, 0x124);

@@ -3,6 +3,7 @@
 #include "main/particle.h"
 #include "sound/sound.h"
 
+RE_VAR_DEF(0x00549AF8, 0x9c, AiLoopSlots, g_VehicleLoops);
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
 RE_VAR(0x00559B84, u16*, g_ParticleTex);

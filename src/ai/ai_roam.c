@@ -2,7 +2,7 @@
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
 
-#define ROAM(ai) ((AiRoamState*)(ai)->move)
+#define ROAM(ai) (&(ai)->move.roam)
 
 static void AiRoam_Init(AiRec* ai, AiRoamArea* area, f32 speed, f32 turnRate)
 {

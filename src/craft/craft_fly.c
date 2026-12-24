@@ -52,7 +52,6 @@ RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 
 void __fastcall Vec_Add(HalVec3* v, const HalVec3* add);
-void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt);
 
 #define g_Analog         RE_ARRAY(0x0055D888, f32)            // [9]
 #define g_Joysticks      RE_ARRAY(0x005433A8, GsysJoystickState)

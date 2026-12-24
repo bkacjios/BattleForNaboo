@@ -20,7 +20,7 @@ typedef struct AiVehicleActor {
     f32 shotCone;               // +e0 degrees in which a shot follows the target, 0: it does not
     f32 shotTurn;               // +e4 and how fast it turns
 } AiVehicleActor;
-RE_LAYOUT32(AiVehicleActor, 0xe8);
+RE_LAYOUT(AiVehicleActor, 0xe8);
 
 // The object's variables (obj->mem).
 typedef struct AiVehicle {
@@ -54,8 +54,8 @@ RE_CHECK_LAYOUT32(__builtin_offsetof(AiVehicle, callout) == 0x8c, "AiVehicle");
 enum { AIVEHICLE_DSF = 0, AIVEHICLE_DBMBR = 1, AIVEHICLE_SMG2A = 2 };
 
 s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data);
-void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const u32* hit);
-void __fastcall AiVehicle_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit);
+void __fastcall AiVehicle_Init(GameObj* obj, void* unused, void* param);
 u32 __fastcall AiVehicle_FireGun(GameObj* obj, s32 burst);
 u32 __fastcall AiVehicle_FireBomb(GameObj* obj, s32 burst);
 u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u);

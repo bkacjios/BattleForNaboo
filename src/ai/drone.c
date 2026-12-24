@@ -13,7 +13,6 @@
 #include "weapons/shot.h"
 #include "main/frame_step.h"
 
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
 RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
 RE_VAR_DEF(0x005499AC, 4, StaticActor*, g_StaticTable);
 #define g_DroneDiveSound    RE_ARRAY(0x0051AF68, u32)          // by AiDrone.kind
@@ -24,7 +23,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
     AiDrone* d = obj->mem;
     switch (msg) {
     case 6:
-        Actor_LoadCraftModel(((const LevelActor*)data)->model);
+        Actor_LoadCraftModel(Actor_Model(data));
         return 0;
     case 1: {
         const AiDroneActor* actor = data;
@@ -33,7 +32,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
             obj->inst = NULL;
         } else {
             d->kind = 0;
-            obj->inst = Model_CreateInst(actor->head.model, NULL);
+            obj->inst = Model_CreateInst(Actor_Model(&actor->head), NULL);
         }
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
@@ -43,7 +42,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
         d->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)actor->head.range;
         Model_CountLocators(obj->inst, "gn1", &d->group);
-        AiSys_Create(&d->ai, obj, data, 0, (void*)AiDrone_Init, NULL);
+        AiSys_Create(&d->ai, obj, data, 0, AiDrone_Init, NULL);
         AiMove_StartFromActor(d->ai, data);
         if (actor->turnStep > 0.0f)
             d->ai->moveFlags |= 0x100;
@@ -57,7 +56,7 @@ u32 __fastcall AiDrone_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, d->scale);
-        Unk_4E62F0_Query(obj->inst, d->colour, (u32)(uintptr_t)obj->frame, (u32)(uintptr_t)d->ai->actor);
+        Unk_4E62F0_Query(obj->inst, d->colour, obj->frame, d->ai->actor);
         break;
     }
     case 2:
@@ -192,7 +191,7 @@ void __fastcall AiDrone_Explode(AiDrone* d, GameObj* obj)
 }
 RE_HOOK(0x0046A250, AiDrone_Explode);
 
-void __fastcall AiDrone_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiDrone_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
@@ -200,7 +199,7 @@ void __fastcall AiDrone_Init(GameObj* obj, u32 unused, void* param)
     d->pitch = 0.0f;
     d->yaw = 0.0f;
     d->step = 10.0f;
-    Ai_InitFromActor((AiRec*)(uintptr_t)obj->unk_10, (AiGunCallback)AiDrone_Fire, 0, 200.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(obj->unk_10, AiDrone_Fire, 0, 200.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
     d->quiet = 1.0f;
     d->diving = 0;
@@ -227,7 +226,7 @@ u32 __fastcall AiDrone_Fire(GameObj* obj, s32 burst)
     if (d->group >= 0)
         Model_GetLocatorFrameEx(obj->inst, NULL, 0, &d->group, &muzzle.frame, NULL, 0);
     else
-        hal_MemCopy(&muzzle, obj->frame, 0x30);
+        hal_MemCopy(&muzzle, obj->frame, sizeof(ObjBody));
     f32 rate = ((const AiDroneActor*)d->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(d->ai, &muzzle.frame, 200.0f, rate);

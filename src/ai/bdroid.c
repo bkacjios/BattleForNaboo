@@ -28,9 +28,7 @@
 #define g_BdroidCacheFrame      RE_GLOBAL(0x00549BBC, u32)
 #define g_BdroidFidgets         RE_GLOBAL(0x00549BC0, u8)         // the count of the frame before
 #define g_BdroidSpans           RE_ARRAY(0x00549BC8, AnimSpan)    // [18]
-#define g_BdroidCache           RE_ADDR(0x00549CE8)               // BdroidPose[8]
 #define g_BdroidFrame           RE_GLOBAL(0x00549D28, u32)
-#define g_PlayerCraft           RE_ARRAY(0x0054C700, CraftVars*)
 
 u8 __fastcall World_HitRoom(u16 room, const HalVec3* pos, const HalVec3* delta, CollideHit* out, u32 flags);
 
@@ -47,6 +45,8 @@ typedef struct BdroidPose {
     f32 rate;
     ModelInst* inst;
 } BdroidPose;
+RE_VAR(0x00549CE8, BdroidPose [8], g_BdroidCache);
+RE_VAR_DEF(0x00549CE8, 0x40, BdroidPose [8], g_BdroidCache);
 
 static inline long double Bdroid_Sqrt(long double a)
 {
@@ -137,7 +137,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
         List_Insert(g_ObjLists[1], obj);
         List_Insert(g_HitList[0], obj);
         Ai_UpdateRoom(b->ai);
-        Unk_4E62F0_Query(obj->inst, b->colour, (u32)(uintptr_t)obj->frame, (u32)(uintptr_t)b->ai->actor);
+        Unk_4E62F0_Query(obj->inst, b->colour, obj->frame, b->ai->actor);
         const u32 behaviour = actor->behaviour;
         AiBdroid_SetState(b, behaviour == 1 ? BDROID_WALK : behaviour == 2 ? BDROID_AIM : BDROID_IDLE);
         GroundShadow* shadow = GroundShadow_Create(1, 1, Handler_Bits(1.0f), Handler_Bits(1.0f), 0);
@@ -204,7 +204,7 @@ u32 __fastcall AiBdroid_Handler(GameObj* obj, u16 msg, void* data)
                         g_BdroidCacheFrame = g_FrameCount;
                         g_BdroidCacheCount = 0;
                     }
-                    BdroidPose* cache = (BdroidPose*)g_BdroidCache;
+                    BdroidPose* cache = g_BdroidCache;
                     const s32 count = g_BdroidCacheCount;
                     s32 i = 0;
                     while (i < count && (cache[i].rate < b->anim.rate || cache[i].rate > b->anim.rate))

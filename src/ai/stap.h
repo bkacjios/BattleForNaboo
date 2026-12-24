@@ -14,7 +14,7 @@ typedef struct AiStapActor {
     AiDodgeBlock dodge;         // +a8
     AiWeaponDef weapon;         // +b8
 } AiStapActor;
-RE_LAYOUT32(AiStapActor, 0xe0);
+RE_LAYOUT(AiStapActor, 0xe0);
 
 // The object's variables (obj->mem).
 typedef struct AiStap {
@@ -39,7 +39,7 @@ RE_CHECK_LAYOUT32(__builtin_offsetof(AiStap, state) == 0x58, "AiStap");
 RE_CHECK_LAYOUT32(__builtin_offsetof(AiStap, shadow) == 0x74, "AiStap");
 
 u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data);
-void __fastcall AiStap_Init(GameObj* obj, u32 unused, void* param);
+void __fastcall AiStap_Init(GameObj* obj, void* unused, void* param);
 void __fastcall AiStap_AlarmNear(AiStap* s);
 u8 __fastcall AiStap_Update(AiStap* s, const f32* dt);
 u32 __fastcall AiStap_Fire(GameObj* obj, s32 burst);

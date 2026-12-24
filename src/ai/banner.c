@@ -27,7 +27,7 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
     case 1: {
         LevelActor* actor = data;
         b->actor = actor;
-        ModelInst* inst = Model_CreateInst(actor->model, NULL);
+        ModelInst* inst = Model_CreateInst(Actor_Model(actor), NULL);
         b->inst = inst;
         obj->inst = inst;
         obj->frame = &b->body.frame;
@@ -56,7 +56,7 @@ u32 __fastcall LevelBanner_Handler(GameObj* obj, u16 msg, void* data)
         b->cloth->flags &= ~(u32)0x10;
         hal_ClearObjectViewFlags(b->cloth);
 
-        b->kind = strcmp(b->actor->model, "banner_new03") == 0 ? 1 : 2;
+        b->kind = strcmp(Actor_Model(b->actor), "banner_new03") == 0 ? 1 : 2;
         b->wave = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         b->unk_4c = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);
         b->sway = (f32)((long double)(s16)(Random_Next() & 0xfff) * 0.0030679617f);

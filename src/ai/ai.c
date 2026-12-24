@@ -5,6 +5,8 @@
 #include "ai/ai_move.h"
 #include "main/frame_step.h"
 
+RE_VAR_DEF(0x005483D0, 0x180, AiScriptCall [32], g_AiScripts);
+
 // Queues a script call for Ai_RunScripts. 0 when the queue is full.
 u8 __fastcall Ai_QueueScript(const void* script, u8 flag, void* zone)
 {
@@ -97,11 +99,11 @@ x87_ret __fastcall Ai_GetHealthPercent(AiRec* ai)
 RE_HOOK(0x004419B0, Ai_GetHealthPercent);
 
 // A hit on the object. Returns 1 when it is destroyed.
-u8 __fastcall Ai_Damage(AiRec* ai, const AiHitMsg* msg)
+u8 __fastcall Ai_Damage(AiRec* ai, const DamageMsg* msg)
 {
     if (Ai_SubHealth(ai, msg->damage) <= 0) {
         Ai_Destroyed(ai);
-        if (msg->sourceId == g_PlayerObjIds[0] && Ai_GetMode(ai) == 1)
+        if (msg->ownerId == g_PlayerObjIds[0] && Ai_GetMode(ai) == 1)
             *(u16*)&g_PlayerShots[2] += 1;
         return 1;
     }
@@ -624,7 +626,7 @@ void __fastcall AiGun_Setup(AiGun* gun, AiGunCallback callback, f32 period, f32 
     gun->shots = (s16)(s32)shots;
     if (gun->shots == 0)
         gun->shots = 1;
-    gun->callback = (void*)callback;
+    gun->callback = callback;
     gun->variance = variance;
     gun->timer = 0.0f;
     gun->armed = 1;
@@ -667,7 +669,7 @@ void __fastcall AiGun_Update(AiRec* ai, AiGun* gun, f32 dt, u32 unused)
         gun->delay = 0.0f;
         gun->burst++;
         s32 burst = gun->burst;
-        if (((AiGunCallback)gun->callback)(Obj_Get(ai->objId), burst) != 0)
+        if (gun->callback(Obj_Get(ai->objId), burst) != 0)
             gun->callback = NULL;
         return;
     }
@@ -682,7 +684,7 @@ void __fastcall AiGun_Update(AiRec* ai, AiGun* gun, f32 dt, u32 unused)
     }
     gun->delay = 0.0f;
     gun->burst = 0;
-    if (((AiGunCallback)gun->callback)(Obj_Get(ai->objId), 0) != 0)
+    if (gun->callback(Obj_Get(ai->objId), 0) != 0)
         gun->callback = NULL;
     gun->shot++;
     if (gun->shot >= gun->shots) {
@@ -941,7 +943,7 @@ RE_HOOK(0x004438C0, Ai_FindBestTarget);
 s32 __fastcall Obj_GetAiMode(ObjId id)
 {
     GameObj* obj = Obj_Get(id);
-    const AiRec* ai = (const AiRec*)(uintptr_t)obj->unk_10;
+    const AiRec* ai = obj->unk_10;
     if (ai != NULL)
         return (s16)ai->mode;
     return 3 - ((obj->flags >> 9) & 3);
@@ -950,7 +952,7 @@ RE_HOOK(0x00443B40, Obj_GetAiMode);
 
 // May gun `which` (0, 1 or an AiGun*) fire along the ray? Stores the range in the gun. Looks at the objects of list 17:
 // the first one that is not this object decides by its AI mode.
-u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32* out)
+u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, uintptr_t which, f32* out)
 {
     f32 range;
     if (which == 0)
@@ -958,7 +960,7 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32*
     else if (which == 1)
         range = ai->guns[1].range;
     else
-        range = ((const AiGun*)(uintptr_t)which)->range;
+        range = ((const AiGun*)which)->range;
 
     AiRayQuery q;
     q.range = range;
@@ -971,7 +973,7 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32*
     } else if (out != NULL) {
         *out = 0.0f;
     }
-    AiGun* gun = which == 0 ? &ai->guns[0] : which == 1 ? &ai->guns[1] : (AiGun*)(uintptr_t)which;
+    AiGun* gun = which == 0 ? &ai->guns[0] : which == 1 ? &ai->guns[1] : (AiGun*)which;
     gun->fireRange = q.range;
     gun->blocked = blocked;
     if (n == 0)
@@ -991,7 +993,7 @@ u8 __fastcall Ai_CheckLineOfFire(AiRec* ai, const ObjFrame* ray, s32 which, f32*
 }
 RE_HOOK(0x00443B80, Ai_CheckLineOfFire);
 
-u8 __fastcall Ai_CheckLineOfFireAhead(AiRec* ai, const ObjBody* from, f32 dist, s32 which, f32* out)
+u8 __fastcall Ai_CheckLineOfFireAhead(AiRec* ai, const ObjBody* from, f32 dist, uintptr_t which, f32* out)
 {
     ObjBody b;
     hal_MemCopy(&b, from, sizeof(ObjBody));

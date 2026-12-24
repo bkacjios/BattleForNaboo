@@ -5,7 +5,7 @@
 #include "main/sfx.h"
 #include "main/frame_step.h"
 
-#define CRASH(ai) ((AiCrashState*)(ai)->move)
+#define CRASH(ai) (&(ai)->move.crash)
 
 // Keeps the room of the model instance up to date after a move from prevPos.
 void __fastcall Ai_TrackRoom(AiRec* ai, const HalVec3* prevPos)

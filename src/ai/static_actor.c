@@ -26,7 +26,6 @@ typedef struct ScenerySound {
 #define g_ScenerySounds     RE_ARRAY(0x005493D8, ScenerySound)     // [16]
 #define g_ScenerySoundDir   RE_ADDR(0x0051AB90)
 #define g_WreckSoundDir     RE_ADDR(0x0051ABA0)
-#define g_PlayerObjIds      RE_ARRAY(0x0054C708, u32)
 
 // The instance slot of an actor that has one, else NULL.
 StaticSlot* __fastcall StaticActor_GetSlot(u32 index)

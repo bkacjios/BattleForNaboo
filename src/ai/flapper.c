@@ -4,18 +4,24 @@
 #include "main/gameloop.h"
 #include "main/model.h"
 
-#define g_FlapperNames      RE_ARRAY(0x00527C2C, const char*)  // by kind
+#define g_FlapperNames      RE_ARRAY(0x00527C2C, u32)          // by kind: const char*
 #define g_FlapperSize       RE_GLOBAL(0x00527C20, HalVec3)     // of the shots
 #define g_FlapperFormat     ((const char*)RE_ADDR(0x00527C54))          // "%s_%d"
-#define g_FlapperObjects    RE_ARRAY(0x00549DB4, HalObject*)   // two per kind
+RE_VAR(0x00549DB4, HalObject* [6], g_FlapperObjects);          // two per kind
+RE_VAR_DEF(0x00549DB4, 0x18, HalObject* [6], g_FlapperObjects);
 
 RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
+
+static inline const char* Flapper_Name(u32 kind)
+{
+    return (const char*)RE_IMAGE_PTR(g_FlapperNames[kind]);
+}
 
 // Message 6: both models of the kind and the objects they are drawn with.
 u32 __fastcall AiFlapper_Load(const AiFlapperActor* actor)
 {
     u32 kind = actor->kind;
-    const char* name = g_FlapperNames[kind];
+    const char* name = Flapper_Name(kind);
     if ((s32)Actor_LoadCraftModel(name) <= 0)
         return 0;
     for (s32 i = 0; i < 2; i++) {
@@ -41,7 +47,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         const AiFlapperActor* actor = data;
         f->actor = actor;
         f->kind = (u8)actor->kind;
-        obj->inst = Model_CreateInst(g_FlapperNames[f->kind], NULL);
+        obj->inst = Model_CreateInst(Flapper_Name(f->kind), NULL);
         ModelInst* inst = obj->inst;
         inst->flags |= INSTF_FADE;
         long double scale = (long double)*(const f32*)&inst->def->unk_3c * actor->head.scale.x;
@@ -49,7 +55,7 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
         f->radius = (f32)(scale * inst->def->drawScale);
         inst->lodDist = (f32*)actor->head.range;
         Model_CountLocators(obj->inst, "gn1", &f->group);
-        AiSys_Create(&f->ai, obj, data, 0, (void*)AiFlapper_Init, NULL);
+        AiSys_Create(&f->ai, obj, data, 0, AiFlapper_Init, NULL);
         AiMove_StartFromActor(f->ai, data);
         Ai_UpdateRoom(f->ai);
         if (g_HasGround) {
@@ -108,12 +114,12 @@ u32 __fastcall AiFlapper_Handler(GameObj* obj, u16 msg, void* data)
 }
 RE_HOOK(0x0046B140, AiFlapper_Handler);
 
-void __fastcall AiFlapper_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiFlapper_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
     AiFlapper* f = obj->mem;
-    Ai_InitFromActor((AiRec*)(uintptr_t)obj->unk_10, (AiGunCallback)AiFlapper_Fire, 0, 100.0f, 450.0f, 0.0f);
+    Ai_InitFromActor(obj->unk_10, AiFlapper_Fire, 0, 100.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 4);
     f->state = 1;
     f->phase = 0.0f;
@@ -130,7 +136,7 @@ u32 __fastcall AiFlapper_Fire(GameObj* obj, s32 burst)
     if (f->group >= 0)
         Model_GetLocatorFrameEx(obj->inst, NULL, 0, &f->group, &muzzle.frame, NULL, 0);
     else
-        hal_MemCopy(&muzzle, obj->frame, 0x30);
+        hal_MemCopy(&muzzle, obj->frame, sizeof(ObjBody));
     f32 rate = ((const AiFlapperActor*)f->ai->actor)->weapon.turnRate;
     if (rate > 0.0f)
         Ai_TurnToTarget(f->ai, &muzzle.frame, 100.0f, rate);

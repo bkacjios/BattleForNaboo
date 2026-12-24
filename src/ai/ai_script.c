@@ -11,8 +11,6 @@
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_PlayerLives       RE_GLOBAL(0x0054C710, s32)
-#define g_Players           RE_GLOBAL(0x0054C558, u8)
 #define g_ScriptRadius      RE_GLOBAL(0x00548550, f32)         // of the commands naming an actor, 0: its group
 #define g_StatsByte15       RE_GLOBAL(0x0054381D, u8)
 #define g_Unk_5438C9        RE_GLOBAL(0x005438C9, u8)
@@ -33,10 +31,9 @@
 #define g_DrawBorder1       RE_GLOBAL(0x0054382C, u8)
 #define g_Unk_55B654        RE_GLOBAL(0x0055B654, u8)
 #define g_NoSky             RE_GLOBAL(0x0054384B, u8)
-#define g_Unk_54C6F8        RE_GLOBAL(0x0054C6F8, LevelActor*)
 #define g_Unk_54A1A0        RE_GLOBAL(0x0054A1A0, u8)
 
-RE_FUNC(0x0045A270, void, __fastcall, Obstacle_Damage, (u32 id, AiHitMsg* msg));
+RE_FUNC(0x0045A270, void, __fastcall, Obstacle_Damage, (u32 id, DamageMsg* msg));
 RE_FUNC(0x00478010, void, __fastcall, Unk_478010, (const u8* cmd));
 RE_FUNC(0x004E7C30, void, __fastcall, Cutscene_Start, (u32 number));
 RE_FUNC(0x004E7C00, void, __thiscall, Cutscene_StartDelayed, (u32 number, f32 delay));
@@ -45,7 +42,7 @@ RE_FUNC(0x004E6F50, void, __fastcall, Unk_4E6F50, (u32 id, u8 value));
 RE_FUNC(0x004DAD10, void, __fastcall, Fx_Explosion_4DAD10, (u32 which, const HalVec3* pos));
 RE_FUNC(0x004A2CF0, void, __fastcall, Fx_Explosion_4A2CF0,
         (const HalVec3* pos, u8 type, f32 size, u16 room, u32 a, u32 b));
-RE_FUNC(0x0048D9C0, void, __thiscall, Unk_48D9C0, (void* players, u32 index, LevelActor* actor));
+RE_FUNC(0x0048D9C0, void, __thiscall, Unk_48D9C0, (Players* players, u32 index, LevelActor* actor));
 RE_FUNC(0x00455DD0, void, __fastcall, Unk_455DD0, (u32 value));
 RE_FUNC(0x00455E60, void, __cdecl, Unk_455E60, (void));
 
@@ -78,16 +75,16 @@ static inline LevelActor* Script_Actor(const u8* cmd, LevelActor* actor)
 }
 
 // The compass sector of the actor's object: 4 sectors for b4 < 4, else 8 (numbered from 4).
-u8 __fastcall Script_If_Heading(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_If_Heading(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     actor = Script_Actor(cmd, actor);
     if (actor == NULL || actor->objId == 0xffff)
         return 0;
-    const u8* frame = (const u8*)Obj_GetFrame(actor->objId);
+    const ObjFrame* frame = Obj_GetFrame(actor->objId);
     if (frame == NULL)
         return 0;
-    f32 x = Cmd_F32(frame, 0xc), z = Cmd_F32(frame, 0x14);
+    f32 x = frame->fwd.x, z = frame->fwd.z;
     long double len;
     __asm__("fsqrt" : "=t"(len) : "0"((long double)x * x + (long double)z * z));
     long double v = z / len;
@@ -106,7 +103,7 @@ u8 __fastcall Script_If_Heading(const u8* cmd, u32 unused, LevelActor* actor)
 RE_HOOK(0x004400F0, Script_If_Heading);
 
 // The actor's health in percent of its full value (Actor_GetValue) against b5: below if b4, else not below.
-u8 __fastcall Script_If_Health(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_If_Health(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     actor = Script_Actor(cmd, actor);
@@ -137,7 +134,7 @@ u8 __fastcall Script_If_Config118(const u8* cmd)
 RE_HOOK(0x004402D0, Script_If_Config118);
 
 // True if the actor is one of those the command names.
-u8 __fastcall Script_If_InGroup(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_If_InGroup(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -198,7 +195,7 @@ s32 __fastcall Script_CollectActors(LevelActor** out, s32 max, u32 id, LevelActo
 }
 RE_HOOK(0x00440450, Script_CollectActors);
 
-u8 __fastcall Script_SetMode48(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_SetMode48(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -233,21 +230,14 @@ RE_HOOK(0x004406D0, Script_SetRadius);
 
 // Damage (b6 = 0) or healing of the actors: w4 points, percent of the full value if b8; with b7 it is
 // the value to end at.
-u8 __fastcall Script_Damage(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_Damage(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
     s32 n = Script_CollectActors(found, 20, Cmd_U16(cmd, 2), actor);
     if (n <= 0)
         return 0;
-    struct {
-        AiHitMsg hit;
-        u32 rest[4];
-    } msg;
-    memset(&msg, 0, sizeof(msg));
-    msg.hit.unk_00 = 0xffff;
-    msg.hit.sourceId = 0xffff;
-    msg.hit.unk_08 = 6;
+    DamageMsg msg = { .sourceId = 0xffff, .ownerId = 0xffff, .kind = 6 };
     s32 amount = Cmd_U16(cmd, 4);
     // Quirk: without b8 the amount worked out for one actor is the input for the next.
     for (s32 i = n - 1; i >= 0; i--) {
@@ -264,11 +254,11 @@ u8 __fastcall Script_Damage(const u8* cmd, u32 unused, LevelActor* actor)
             if (amount <= 0)
                 continue;
             if (a->objId != 0xffff && Obj_Get(a->objId) != NULL) {
-                msg.hit.damage = (u16)amount;
+                msg.damage = (u16)amount;
                 msg_SendToList(a->objId, 5, &msg);
             } else if ((a->flags & ACTOR_STATIC) && a->objId != 0xffff) {
-                msg.hit.damage = (u16)amount;
-                Obstacle_Damage(a->objId, &msg.hit);
+                msg.damage = (u16)amount;
+                Obstacle_Damage(a->objId, &msg);
             } else {
                 a->value = (s32)((u32)a->value - (u32)amount);
             }
@@ -284,7 +274,7 @@ u8 __fastcall Script_Damage(const u8* cmd, u32 unused, LevelActor* actor)
 RE_HOOK(0x004406F0, Script_Damage);
 
 // Spawner b4 - 1 of the named record, or of the script's own one if that is a spawner (type 0x1c).
-u8 __fastcall Script_Spawn(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_Spawn(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     u16 id = Cmd_U16(cmd, 2);
@@ -297,13 +287,13 @@ u8 __fastcall Script_Spawn(const u8* cmd, u32 unused, LevelActor* actor)
 RE_HOOK(0x004408A0, Script_Spawn);
 
 // The commands below hand the whole record to the objects (Ai_HandleMessage). The same code six times.
-u8 __fastcall Script_Send_440920(const u8* cmd, u32 a, LevelActor* actor)
+u8 __fastcall Script_Send_440920(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
 RE_HOOK(0x00440920, Script_Send_440920);
 
-u8 __fastcall Script_SendToObjects(const u8* cmd, u16 id, u32 unused, LevelActor* actor)
+u8 __fastcall Script_SendToObjects(const u8* cmd, u16 id, const void* unused, LevelActor* actor)
 {
     (void)unused;
     ObjId found[20];
@@ -360,7 +350,7 @@ s32 __fastcall Script_CollectObjects(ObjId* out, s32 max, u32 id, LevelActor* ac
 RE_HOOK(0x004409C0, Script_CollectObjects);
 
 // Level 16 with a record of type 0x29 first: every record of types 0x29-0x2b instead of the named ones.
-u8 __fastcall Script_Despawn(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_Despawn(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -381,7 +371,7 @@ u8 __fastcall Script_Despawn(const u8* cmd, u32 unused, LevelActor* actor)
 }
 RE_HOOK(0x00440B70, Script_Despawn);
 
-u8 __fastcall Script_Requeue(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_Requeue(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -402,7 +392,7 @@ u8 __fastcall Script_Requeue(const u8* cmd, u32 unused, LevelActor* actor)
 }
 RE_HOOK(0x00440C40, Script_Requeue);
 
-u8 __fastcall Script_SetCondition18(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_SetCondition18(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -420,7 +410,7 @@ u8 __fastcall Script_SetCondition18(const u8* cmd, u32 unused, LevelActor* actor
 }
 RE_HOOK(0x00440D10, Script_SetCondition18);
 
-u8 __fastcall Script_SetByte48(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_SetByte48(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -435,31 +425,31 @@ u8 __fastcall Script_SetByte48(const u8* cmd, u32 unused, LevelActor* actor)
 }
 RE_HOOK(0x00440DB0, Script_SetByte48);
 
-u8 __fastcall Script_Send_440E40(const u8* cmd, u32 a, LevelActor* actor)
+u8 __fastcall Script_Send_440E40(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
 RE_HOOK(0x00440E40, Script_Send_440E40);
 
-u8 __fastcall Script_Send_440E70(const u8* cmd, u32 a, LevelActor* actor)
+u8 __fastcall Script_Send_440E70(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
 RE_HOOK(0x00440E70, Script_Send_440E70);
 
-u8 __fastcall Script_Send_440EA0(const u8* cmd, u32 a, LevelActor* actor)
+u8 __fastcall Script_Send_440EA0(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
 RE_HOOK(0x00440EA0, Script_Send_440EA0);
 
-u8 __fastcall Script_Send_440ED0(const u8* cmd, u32 a, LevelActor* actor)
+u8 __fastcall Script_Send_440ED0(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
 RE_HOOK(0x00440ED0, Script_Send_440ED0);
 
-u8 __fastcall Script_Send_440F00(const u8* cmd, u32 a, LevelActor* actor)
+u8 __fastcall Script_Send_440F00(const u8* cmd, const void* a, LevelActor* actor)
 {
     return Script_SendToObjects(cmd, Cmd_U16(cmd, 2), a, actor);
 }
@@ -481,7 +471,7 @@ u8 __fastcall Script_SetStats15(const u8* cmd)
 }
 RE_HOOK(0x00440F60, Script_SetStats15);
 
-u8 __fastcall Script_RadarAlert(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_RadarAlert(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -492,7 +482,7 @@ u8 __fastcall Script_RadarAlert(const u8* cmd, u32 unused, LevelActor* actor)
 }
 RE_HOOK(0x00440F90, Script_RadarAlert);
 
-u8 __fastcall Script_SetActorFlag1000(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_SetActorFlag1000(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     LevelActor* found[20];
@@ -675,7 +665,7 @@ u8 __fastcall Script_HideBorder(const u8* cmd)
 }
 RE_HOOK(0x004414E0, Script_HideBorder);
 
-u8 __fastcall Script_Call_48D9C0(const u8* cmd, u32 unused, LevelActor* actor)
+u8 __fastcall Script_Call_48D9C0(const u8* cmd, const void* unused, LevelActor* actor)
 {
     (void)unused;
     (void)actor;
@@ -708,7 +698,7 @@ RE_HOOK(0x00441550, Script_SetMode120);
 
 u8 __fastcall Script_Set_54C6F8(const u8* cmd)
 {
-    g_Unk_54C6F8 = L3d_GetById(Cmd_U16(cmd, 2));
+    g_Players.saved[0] = (const CraftPoint*)L3d_GetById(Cmd_U16(cmd, 2));
     return 0;
 }
 RE_HOOK(0x004415E0, Script_Set_54C6F8);
@@ -741,7 +731,7 @@ RE_HOOK(0x00441660, Script_SetBits5438C9);
 u8 __fastcall Script_AddToSet(const u8* cmd)
 {
     if (!(g_LoopFlags & 0x10000) && !(g_LoopFlags & 0x8000))
-        Unk_4E6370_AddToSet((u32)L3d_GetById(Cmd_U16(cmd, 2)));
+        Unk_4E6370_AddToSet(L3d_GetById(Cmd_U16(cmd, 2)));
     return 0;
 }
 RE_HOOK(0x004416F0, Script_AddToSet);

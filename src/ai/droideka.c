@@ -223,7 +223,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
 }
 RE_HOOK(0x004663E0, AiDroideka_Handler);
 
-void __fastcall AiDroideka_DamageEffect(GameObj* obj, const u8* hit)
+void __fastcall AiDroideka_DamageEffect(GameObj* obj, const DamageMsg* hit)
 {
     (void)obj;
     Sfx_DamageEffect(hit, 0);

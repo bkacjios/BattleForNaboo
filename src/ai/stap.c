@@ -34,7 +34,7 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
         Model_CountLocators(obj->inst, "gn1", &s->group[0]);
         Model_CountLocators(obj->inst, "gn2", &s->group[1]);
         s->emitterOn = 0;
-        AiSys_Create(&s->ai, obj, actor, 0, (void*)AiStap_Init, NULL);
+        AiSys_Create(&s->ai, obj, actor, 0, AiStap_Init, NULL);
         AiMove_StartFromActor(s->ai, actor);
         Ai_UpdateRoom(s->ai);
         s->emitterOn = 0;
@@ -46,7 +46,7 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
         ModelInst* placed = obj->inst;
         if (placed != NULL)
             Frame_ToMatrix(&placed->nodes[0].node.data->local, obj->frame, s->scale);
-        Unk_4E62F0_Query(obj->inst, s->colour, (u32)(uintptr_t)obj->frame, (u32)(uintptr_t)s->ai->actor);
+        Unk_4E62F0_Query(obj->inst, s->colour, obj->frame, s->ai->actor);
         break;
     }
     case 2:
@@ -118,13 +118,13 @@ u32 __fastcall AiStap_Handler(GameObj* obj, u16 msg, void* data)
 RE_HOOK(0x00465B80, AiStap_Handler);
 
 // Set up by AiSys_Create.
-void __fastcall AiStap_Init(GameObj* obj, u32 unused, void* param)
+void __fastcall AiStap_Init(GameObj* obj, void* unused, void* param)
 {
     (void)unused;
     (void)param;
     AiStap* s = obj->mem;
-    ((AiRec*)(uintptr_t)obj->unk_10)->flags |= AIF_UNK_10;
-    Ai_InitFromActor((AiRec*)(uintptr_t)obj->unk_10, (AiGunCallback)AiStap_Fire, 0, 200.0f, 450.0f, 0.0f);
+    ((AiRec*)obj->unk_10)->flags |= AIF_UNK_10;
+    Ai_InitFromActor(obj->unk_10, AiStap_Fire, 0, 200.0f, 450.0f, 0.0f);
     Handler_Enlist(obj, 7);
     s->state = 1;
     s->unk_64 = 1.0f;
@@ -140,7 +140,7 @@ void __fastcall AiStap_AlarmNear(AiStap* s)
         const GameObj* o = Obj_Get(near[i]);
         if (o == NULL)
             continue;
-        AiRec* ai = (AiRec*)(uintptr_t)o->unk_10;
+        AiRec* ai = o->unk_10;
         if (ai == NULL)
             continue;
         ai->threat = hal_Rounded((long double)ai->threat + 0.5f);

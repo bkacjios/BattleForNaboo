@@ -30,14 +30,14 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
     switch (msg) {
     case 6: {
         char name[0x10];
-        crt_sprintf(name, "cg%s", ((const LevelActor*)data)->model);
+        crt_sprintf(name, "cg%s", Actor_Model(data));
         Actor_LoadCraftModel(name);
         return 0;
     }
     case 1: {
         LevelActor* actor = data;
         s->actor = actor;
-        ModelDef* def = Model_FindSimple(actor->model);
+        ModelDef* def = Model_FindSimple(Actor_Model(actor));
         obj->inst = Model_InitSimpleInst(def, &s->inst.inst);
         ModelInst* inst = obj->inst;
         s->scale = (f32)((long double)*(const f32*)&inst->def->unk_3c * actor->scale.x);
@@ -55,14 +55,14 @@ u32 __fastcall LevelScenery_Handler(GameObj* obj, u16 msg, void* data)
         if (g_InCutscene)
             break;
         char name[0x10];
-        crt_sprintf(name, "cg%s", actor->model);
+        crt_sprintf(name, "cg%s", Actor_Model(actor));
         ModelInst* shape = Model_CreateInst(name, NULL);
         if (shape != NULL) {
             shape->nodes[0].draw.local = ((ModelInst*)obj->inst)->nodes[0].draw.local;
             CollideMesh_Add(obj->id, shape);
             Model_FreeInst(shape);
         }
-        if (strcmp(actor->model, "core") != 0)
+        if (strcmp(Actor_Model(actor), "core") != 0)
             break;
         for (s32 i = 0; i < 5; i++) {
             if (i == 2)
@@ -137,7 +137,7 @@ u32 __fastcall CoreFire_Handler(GameObj* obj, u16 msg, void* data)
             HalVec3 at;
             Scenery_Box(slot->inst, &box);
             Scenery_RandomFacePoint(slot->inst, &box, &at, NULL, 0.98f);
-            Explosion_SpawnPair(&at, 0, 0.03f, 0.055f);
+            Explosion_SpawnPair(&at, NULL, 0.03f, 0.055f);
         }
         break;
     }
@@ -280,7 +280,7 @@ u32 __fastcall StaticActor_Handler2A(u32 index, u32 msg, void* data)
     LevelActor* actor = g_StaticActors[index];      // condition.flagRef: the wreck stays solid
     switch ((u16)msg) {
     case 6:
-        Actor_LoadCraftModel(((const LevelActor*)data)->model);
+        Actor_LoadCraftModel(Actor_Model(data));
         break;
     case 1: {
         st->flags |= 0x10;
@@ -415,7 +415,7 @@ void __fastcall Scenery_HitSparks(const DamageMsg* damage)
 {
     u8 colour[4] = { 0, 0xff, 0, 0xff };
     const ShotHit* hit = damage->hit;
-    Explosion_SpawnDouble(&hit->pos, (u32)(uintptr_t)colour, 0.01f);
+    Explosion_SpawnDouble(&hit->pos, colour, 0.01f);
     long double distance = Sfx_DistanceToView(&hit->pos);
     f32 size = 1.0f;
     if (!(distance < 16.0f)) {
@@ -434,6 +434,6 @@ void __fastcall Scenery_HitSparks(const DamageMsg* damage)
     body.vel = (HalVec3){ 0.0f, 0.0f, 0.0f };
     Frame_Orthonormalize(&body.frame);
     HalVec3 scale = { 8.0f, 8.0f, 8.0f };
-    Sfx_SpawnGlow(&body, &scale, 1.0f, size, (const u8*)(uintptr_t)RE_ADDR(0x0055A1C4), 0xffff);
+    Sfx_SpawnGlow(&body, &scale, 1.0f, size, &RE_GLOBAL(0x0055A1C4, u8), 0xffff);
 }
 RE_HOOK(0x0046D670, Scenery_HitSparks);

@@ -14,7 +14,9 @@ typedef struct AiLoopSlot {
 typedef struct AiLoopSlots {
     AiLoopSlot slots[2];
     u8 used;                    // +98 a bit per slot
-} AiLoopSlots;                  // at 0x549AF8
+} AiLoopSlots;                  // 0x9c
+RE_LAYOUT32(AiLoopSlots, 0x9c);
+RE_VAR(0x00549AF8, AiLoopSlots, g_VehicleLoops);
 
 void __fastcall AiLoopSlots_Reset(AiLoopSlots* s);
 u8 __thiscall AiLoopSlots_Start(AiLoopSlots* s, const HalVec3* pos, u32 sound);
