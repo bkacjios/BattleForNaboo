@@ -1,5 +1,6 @@
 // Force feedback for the players' craft. An effect with a higher number takes precedence over a lower one.
 #include "re/hook.h"
+#include "main/game_flags.h"
 #include "gsys/input.h"
 #include "main/rumble.h"
 #ifdef RE_SDL

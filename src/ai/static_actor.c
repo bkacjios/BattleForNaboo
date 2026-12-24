@@ -1,6 +1,7 @@
 // The static actor table: setting it up from the level, lending model instances, drawing, damage, and the scenery
 // sounds.
 #include "ai/static_local.h"
+#include "craft/players.h"
 #include "main/cutscene.h"
 #include "main/frame.h"
 #include "main/fx_misc.h"

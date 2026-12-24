@@ -1,5 +1,6 @@
 // The options menu: records, codes, sound, display, controls, credits and back, with the sound volumes and the toggles on it.
 #include "re/hook.h"
+#include "main/game_flags.h"
 #include "gsys/gsys.h"
 #include "frontend/menu.h"
 #include "frontend/queue.h"
