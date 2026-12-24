@@ -36,11 +36,11 @@
 #define g_CutsceneDelay     RE_GLOBAL(0x00543038, f32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_NoSky             RE_GLOBAL(0x0054384B, u8)
-#define g_Unk542A1F         RE_GLOBAL(0x00542A1F, u8)
-#define g_Unk543074         RE_GLOBAL(0x00543074, u32)
-#define g_Unk543858         RE_GLOBAL(0x00543858, u32)
+#define g_Unk_542A1F        RE_GLOBAL(0x00542A1F, u8)
+#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)       // OPT_
+#define g_LoopMode          RE_GLOBAL(0x00543858, u32)
 #define g_Unk_548F48        RE_GLOBAL(0x00548F48, u8)
-#define g_Unk54381C         RE_GLOBAL(0x0054381C, u8)
+#define g_Unk_54381c        RE_GLOBAL(0x0054381C, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 RE_VAR_DEF(0x0054C4B8, 4, LevelFile*, g_Level);
@@ -74,7 +74,7 @@ RE_VAR_DEF(0x0055B708, 4, Cutscene*, c_Current);
 #define c_Unk670            RE_GLOBAL(0x0055B670, u8)
 #define c_Unk6E8            RE_GLOBAL(0x0055B6E8, u8)
 #define c_Unk660            RE_GLOBAL(0x0055B660, f32)
-#define c_Unk654            RE_GLOBAL(0x0055B654, u8)
+#define c_KeepBar           RE_GLOBAL(0x0055B654, u8)
 #define c_BarHeight         RE_GLOBAL(0x0055B6C8, s32)
 #define c_PathAt            RE_GLOBAL(0x0055B658, f32)
 #define c_PathId            RE_GLOBAL(0x0055B6E0, u16)
@@ -146,10 +146,10 @@ static void ShowStatic(u8* state)
 // The level intro: looks from the player's craft for four seconds, under a bar.
 void __fastcall Cutscene_StartIntro(LevelActor* actor)
 {
-    if (g_Unk542A1F || g_InCutscene || (g_LoopFlags & 0x5000))
+    if (g_Unk_542A1F || g_InCutscene || (g_LoopFlags & (LOOP_HANGAR | LOOP_CUTDELAY)))
         return;
     Obj_Get(actor->objId);              // the original does not use the result
-    g_Unk542A1F = 1;
+    g_Unk_542A1F = 1;
     Camera_StartWatch(0, actor->objId, 0, NULL);
     c_Intro = 4.0f;
     s32 h = Screen_GetHeight();
@@ -160,11 +160,11 @@ void __fastcall Cutscene_StartIntro(LevelActor* actor)
         u32 u;
     } bar = { (f32)off };
     Unk_4E6630_Set(bar.f);
-    g_LoopFlags |= 0x200;
+    g_LoopFlags |= LOOP_NO_HUD;
     g_StartDelay = g_LevelHasRooms ? 0.5f : 0.3f;
     Input_ClearQueue();
     Input_Poll();
-    if ((Input_Buttons(0) & 0x8000) || Ctrl_IsActionPressed(0, 0)) {
+    if ((Input_Buttons(0) & MENU_CONFIRM) || Ctrl_IsActionPressed(0, ACT_PAUSE)) {
         c_Held = 1;
     } else {
         c_Held = 0;
@@ -178,7 +178,7 @@ void __stdcall Cutscene_UpdateIntro(f32 dt)
     c_Intro = (f32)left;
     if (left < 3.0f) {
         Input_Poll();
-        if ((Input_Buttons(0) & 0x8000) || Ctrl_IsActionPressed(0, 0)) {
+        if ((Input_Buttons(0) & MENU_CONFIRM) || Ctrl_IsActionPressed(0, ACT_PAUSE)) {
             if (!c_Held)
                 GameLoop_RequestEnd(0);
             else
@@ -209,18 +209,18 @@ RE_HOOK(0x004E6650, Cutscene_UpdateBar);
 // marked as seen (then 0).
 u8 __fastcall Cutscene_WasSeen(u32 cutscene, u8 done)
 {
-    if (g_LoopFlags & 0x40000)
+    if (g_LoopFlags & LOOP_NO_SKIP)
         return 0;
     u8 level = g_StartLevel;
-    if (level == 0x15) {
+    if (level == LEVEL_ENDING) {
         if (!done)
             return Save_IsSeen(0x43) ? 1 : 0;
         Save_SetSeen(0x43);
         return 0;
     }
-    if (g_LoopFlags & 0x10000)
+    if (g_LoopFlags & LOOP_CUTSCENES)
         return 1;
-    if (level == 0x14) {
+    if (level == LEVEL_INTRO) {
         if (!done)
             return Save_IsSeen(0) ? 1 : 0;
         Save_SetSeen(0);
@@ -513,7 +513,7 @@ u8 __cdecl Cutscene_Relocate(void)
     LevelFile* level = g_Level;
     if (level->numCutscenes == 0)
         return 0;
-    c_Unk654 = 0;
+    c_KeepBar = 0;
     if (RECORD_POINTERS)
         level->cutscenes = (Cutscene*)((uintptr_t)level->cutscenes + (uintptr_t)level);
     for (u32 i = 0; i < Cutscene_Count(); i++) {
@@ -626,8 +626,8 @@ static void Dress(LevelActor* a)
     u32 craft = g_GameConfig->type;
     if (a->type == 0x2c) {
         ((CraftActor*)a)->craft = craft - 1;
-    } else if ((g_Unk543074 & 0x80000) && craft == 2) {
-        Actor_SetModel(a, g_StartLevel == 5 ? g_CraftModelAlt[1] : g_CraftModelAlt[0]);
+    } else if ((g_Unk_543074 & OPT_CAR) && craft == 2 /* CRAFT_GIAN */) {
+        Actor_SetModel(a, g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0]);
     } else {
         Actor_SetModel(a, g_CraftModelName[craft]);
     }
@@ -662,7 +662,7 @@ void __cdecl Cutscene_Setup(void)
     }
     for (u32 i = 0; i < c->numC; i++, c = c_Current) {
         LevelActor* a = L3d_GetById(c->wingmen[i]);
-        if (g_StartLevel == 3 && g_GameConfig->type == 9) {
+        if (g_StartLevel == LEVEL_NABOO_BAYOU && g_GameConfig->type == 9 /* CRAFT_SWAMP */) {
             if (a->type == 0x2c)
                 ((CraftActor*)a)->craft = 5;
             else
@@ -735,7 +735,7 @@ RE_HOOK(0x004E7BE0, Cutscene_Nop7BE0);
 void __fastcall Cutscene_StartLater(u8 cutscene, f32 delay)
 {
     g_DelayedCutscene = cutscene;
-    g_LoopFlags |= 0xC000;
+    g_LoopFlags |= LOOP_CUTDELAY | LOOP_SCRIPTS_WAIT;
     g_CutsceneDelay = delay;
 }
 RE_HOOK(0x004E7C00, Cutscene_StartLater);
@@ -743,10 +743,10 @@ RE_HOOK(0x004E7C00, Cutscene_StartLater);
 // Puts the player's craft back after the cutscene that shows its death in the first mission.
 static void Respawn(void)
 {
-    if (!(g_Unk543074 & 0x4000))
+    if (!(g_Unk_543074 & OPT_ENDLESS_LIVES))
         g_PlayerLives--;
-    u8 n = g_Unk54381C - 1;
-    g_Unk54381C = n;
+    u8 n = g_Unk_54381c - 1;
+    g_Unk_54381c = n;
     if (g_PlayerLives == 0)
         GameLoop_RequestEnd(0);
     CraftVars* cfg = g_GameConfig;
@@ -805,10 +805,10 @@ void __fastcall Cutscene_Start(u32 n)
 {
     if (n >= Cutscene_Count())
         return;
-    g_LoopRequests |= 0x40;
+    g_LoopRequests |= LOOPEV_CUTSCENE;
     g_InCutscene = (u8)n + 1;
     g_NoSky = 0;
-    g_Unk543858 = 7;
+    g_LoopMode = LOOPMODE_CUTSCENE;
     Cutscene* c = g_Level->cutscenes + n;
     c_Time = 0.0f;
     c_Current = c;
@@ -843,7 +843,7 @@ void __fastcall Cutscene_Start(u32 n)
     s32 v = Screen_GetHeight() * 170 / 224;
     c_BarHeight = v;
     u32 off = (u32)(Screen_GetHeight() - c_BarHeight) >> 1;
-    if (!c_Unk654) {
+    if (!c_KeepBar) {
         union {
             f32 f;
             u32 u;
@@ -853,7 +853,7 @@ void __fastcall Cutscene_Start(u32 n)
     c_Unk6E8 = 0;
     Input_ClearQueue();
     Input_Poll();
-    if ((Input_Buttons(0) & 0x8000) || Ctrl_IsActionPressed(0, 0))
+    if ((Input_Buttons(0) & MENU_CONFIRM) || Ctrl_IsActionPressed(0, ACT_PAUSE))
         c_Held = 1;
     else
         c_Held = 0;
@@ -864,7 +864,7 @@ void __fastcall Cutscene_Start(u32 n)
     }
     c_Delay = 2;
     g_StartDelay = 0.2f;
-    if (g_StartLevel == 0x10 && g_InCutscene == (s32)g_IntroDeath)
+    if (g_StartLevel == LEVEL_BATTLE_FOR_NABOO && g_InCutscene == (s32)g_IntroDeath)
         Respawn();
 }
 RE_HOOK(0x004E7C30, Cutscene_Start);
@@ -885,7 +885,7 @@ void __cdecl Cutscene_End(void)
     if (c == NULL)
         return;
     g_NoSky = 0;
-    if (!c_Skippable && (g_StartLevel == 0x14 || g_StartLevel == 0x15)) {
+    if (!c_Skippable && (g_StartLevel == LEVEL_INTRO || g_StartLevel == LEVEL_ENDING)) {
         Cutscene_WasSeen(g_InCutscene, 1);
         c = c_Current;
     }
@@ -935,7 +935,7 @@ void __cdecl Cutscene_End(void)
             c_Skipping = 0;
         }
     }
-    g_LoopRequests |= 0x80;
+    g_LoopRequests |= LOOPEV_CUTSCENE_END;
     c_Current = NULL;
     c_Zooming = 0;
     c_PathId = 0;
@@ -943,13 +943,13 @@ void __cdecl Cutscene_End(void)
     c_TargetId = 0;
     c_TargetActor = NULL;
     g_InCutscene = 0;
-    g_Unk543858 = 0;
+    g_LoopMode = LOOPMODE_PLAY;
     Unk_4E6630_Set(0.0f);
     g_StartDelay = g_LevelHasRooms ? 1.0f : 0.3f;
     Speech_FadeOut();
     Sound_SnapListener();
     Ctrl_LatchInputs();
-    if (!GameLoop_IsEnding() && !(g_LoopFlags & 0x10000)) {
+    if (!GameLoop_IsEnding() && !(g_LoopFlags & LOOP_CUTSCENES)) {
         Players_Resume(&g_Players, 0);
         Speech_Enable();
         Camera_EndBehind(0);
@@ -962,7 +962,7 @@ RE_HOOK(0x004E8180, Cutscene_End);
 
 static u8 SkipPressed(void)
 {
-    return (Input_Buttons(0) & 0x8000) || Ctrl_IsActionPressed(0, 0);
+    return (Input_Buttons(0) & MENU_CONFIRM) || Ctrl_IsActionPressed(0, ACT_PAUSE);
 }
 
 void __stdcall Cutscene_Update(f32 dt)
@@ -998,9 +998,9 @@ void __stdcall Cutscene_Update(f32 dt)
         if (!SkipPressed()) {
             c_Held = 0;
         } else if (!c_Held && c_FadeOut == 0.0f) {
-            if (g_LoopFlags & 0x10000)
-                g_LoopFlags |= 0x20000;
-            if (!c_Ending && !GameLoop_IsEnding() && !(g_LoopFlags & 0x10000)) {
+            if (g_LoopFlags & LOOP_CUTSCENES)
+                g_LoopFlags |= LOOP_CUTSCENE_ABORT;
+            if (!c_Ending && !GameLoop_IsEnding() && !(g_LoopFlags & LOOP_CUTSCENES)) {
                 Cutscene_End();
                 return;
             }

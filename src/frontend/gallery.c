@@ -14,6 +14,7 @@
 #include "musyx/lib.h"
 #include "sound/sound.h"
 #include "dx_glue/screen_size.h"
+#include "main/game_flags.h"
 
 RE_FUNC(0x0040CF70, u8, __fastcall, hal_SetDefaultRenderMode, (u8 mode));
 RE_FUNC(0x0040CFA0, u8, __cdecl, hal_Stub_40cfa0, (void));
@@ -55,7 +56,7 @@ RE_VAR_DATA(0x005313B8, 0x118, const char* [70], g_SongNames,
 #define g_GalleryTitle      RE_ARRAY(0x00555ED4, char)
 #define g_TextColour        RE_ARRAY(0x0052BD74, u8)
 #define g_BackColour    RE_GLOBAL(0x0052BD5C, u32)
-#define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
+#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
 RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 
 void __cdecl Gallery_CreateTexts(void)
@@ -535,7 +536,7 @@ void __fastcall Gallery_Run(u32 kind)
                     switch (menu->ids[menu->selected]) {
                     case GALLERY_ITEM_PAGE:
                         nextKind = menu->next[menu->selected];
-                        if (nextKind == GALLERY_CONCEPT && !(g_OptionFlags & 0x80))
+                        if (nextKind == GALLERY_CONCEPT && !(g_Unk_543074 & OPT_SHOWROOM_ART))
                             Select(0x5B);       // not yet unlocked
                         else {
                             Select(0x59);
@@ -570,7 +571,7 @@ void __fastcall Gallery_Run(u32 kind)
                         }
                         break;
                     case GALLERY_ITEM_SHOW:
-                        if (g_OptionFlags & 0x40) {
+                        if (g_Unk_543074 & OPT_SHOWROOM) {
                             Select(0x59);
                             held = 30.0f;
                             show = 0;

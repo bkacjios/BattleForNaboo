@@ -12,6 +12,7 @@
 #include "main/hangar_local.h"
 #include "main/score.h"
 #include "world/l3d.h"
+#include "main/game_flags.h"
 
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
@@ -19,8 +20,8 @@
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
-#define g_Unk543074         RE_GLOBAL(0x00543074, u32)
-#define g_Unk54309C         RE_GLOBAL(0x0054309C, u8)
+#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
+#define g_LastLevel         RE_GLOBAL(0x0054309C, u8)
 #define g_Medals            ((const u8*)RE_ADDR(0x00543088))
 #define g_NumStaticActors   RE_GLOBAL(0x0054C500, u32)
 RE_VAR(0x0054C52C, LevelActor**, g_StaticActors);
@@ -66,14 +67,14 @@ RE_CHECK_LAYOUT(__builtin_offsetof(HangarActor, flagRef) == 0x80, "HangarActor")
 u8 __fastcall Hangar_CraftFits(const void* craftVars, u32 wingman)
 {
     u8 level = g_StartLevel;
-    if (level == 0x0E)
+    if (level == LEVEL_QUEENS_GAMBIT)
         return wingman == 1;
-    if (level == 0x0D)
+    if (level == LEVEL_CAMP_4_PART2)
         return wingman == 0;
     u32 flags = ((const CraftVars*)craftVars)->unk_120;
     if ((flags & 4) == 4)
         return 1;
-    if (level != 7 && level != 9 && level != 0x11)
+    if (level != LEVEL_GLACIAL_GRAVE && level != LEVEL_SANCTUARY && level != LEVEL_BONUS1)
         return 1;
     if (wingman == 1)
         return (flags & 0x100) == 0x100;
@@ -146,36 +147,36 @@ u8 __fastcall Hangar_CraftUnlocked(u32 craft)
 {
     if (h_AllCrafts)
         return 1;
-    u32 flags = g_Unk543074;
-    if ((flags & 0x2000) && craft != 8 && craft != 0xB && craft != 9)
+    u32 flags = g_Unk_543074;
+    if ((flags & OPT_ALL_CRAFT) && craft != 8 /* CRAFT_AAT */ && craft != 11 /* CRAFT_INFILTRATOR */ && craft != 9 /* CRAFT_SWAMP */)
         return 1;
-    u8 done = g_Unk54309C;
+    u8 done = g_LastLevel;
     if (g_StartLevel >= done)
         return 0;
     switch (craft) {
-    case 1:
-    case 6:
+    case 1 /* CRAFT_STAP */:
+    case 6 /* CRAFT_CRUISER */:
         return done > 2;
-    case 2:
+    case 2 /* CRAFT_GIAN */:
         return done > 0xE;
-    case 3:
+    case 3 /* CRAFT_FLASH */:
         return 1;
-    case 4:
+    case 4 /* CRAFT_NABOO */:
         return done > 6;
-    case 5:
+    case 5 /* CRAFT_GUNBOAT */:
         return done > 8;
-    case 7:
+    case 7 /* CRAFT_BOMBER */:
         return done > 0xD;
-    case 8:
-        if (flags & 0x8000000)
+    case 8 /* CRAFT_AAT */:
+        if (flags & OPT_AAT)
             return 1;
         return Medals_AtLeast(4, 0x13, g_Medals) != 0;
-    case 9:
-        if (flags & 0x20000000)
+    case 9 /* CRAFT_SWAMP */:
+        if (flags & OPT_SWAMP)
             return 1;
         return Medals_AtLeast(4, 0x13, g_Medals) != 0;
-    case 11:
-        if (flags & 0x10000000)
+    case 11 /* CRAFT_INFILTRATOR */:
+        if (flags & OPT_INFILTRATOR)
             return 1;
         return Medals_AtLeast(3, 0x12, g_Medals) != 0;
     }
@@ -189,10 +190,10 @@ u8 __fastcall Hangar_CraftOffered(u32 craft)
     u8 level = g_StartLevel;
     u32 loop = g_LoopFlags;
     u32 bit = 1u << (craft & 31);
-    if (level != 7 || (loop & 0x2000)) {
+    if (level != LEVEL_GLACIAL_GRAVE || (loop & LOOP_HANGAR_START)) {
         if (craft == (u32)g_GameConfig->type)
             return 1;
-        if (loop & 0x2000) {
+        if (loop & LOOP_HANGAR_START) {
             if (bit & g_HangarCraftsC[level]) {
                 if (Hangar_CraftUnlocked(craft))
                     return 1;
@@ -209,7 +210,7 @@ u8 __fastcall Hangar_CraftOffered(u32 craft)
     if (bit & g_HangarCraftsB[level])
         return 1;
 start:
-    if (level == 7 && !(g_LoopFlags & 0x2000))
+    if (level == LEVEL_GLACIAL_GRAVE && !(g_LoopFlags & LOOP_HANGAR_START))
         return 0;
     return g_StartCraft[level] == craft;
 }
@@ -220,14 +221,14 @@ void __fastcall Hangar_LoadCraft(Hangar* h, HangarCraft* c)
 {
     const char* name;
     u32 craft = c->craft;
-    if ((g_Unk543074 & 0x80000) && craft == 2)
-        name = g_StartLevel == 5 ? g_CraftModelAlt[1] : g_CraftModelAlt[0];
+    if ((g_Unk_543074 & OPT_CAR) && craft == 2 /* CRAFT_GIAN */)
+        name = g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0];
     else
         name = g_CraftModelName[craft];
     Actor_LoadCraftModel(name);
     craft = c->craft;
-    if ((g_Unk543074 & 0x80000) && craft == 2)
-        name = g_StartLevel == 5 ? g_CraftModelAlt[1] : g_CraftModelAlt[0];
+    if ((g_Unk_543074 & OPT_CAR) && craft == 2 /* CRAFT_GIAN */)
+        name = g_StartLevel == LEVEL_HUTTS_RETREAT ? g_CraftModelAlt[1] : g_CraftModelAlt[0];
     else
         name = g_CraftModelName[craft];
     ModelInst* inst = Model_CreateInst(name, NULL);
@@ -278,7 +279,7 @@ void __fastcall Hangar_SetUpCarousel(Hangar* h)
     *(u32*)&light->color.z = g_Const51C334;
     h->ambient.next = light;
     light->next = NULL;
-    if (!(g_LoopFlags & 0x2000)) {
+    if (!(g_LoopFlags & LOOP_HANGAR_START)) {
         HalMatrix m;
         HalVec3 dir;
         Frame_ToMatrix(&m, &h->frame, 1.0f);
@@ -286,7 +287,7 @@ void __fastcall Hangar_SetUpCarousel(Hangar* h)
         dir.y = dir.y * -1.0f;
         light->dir = dir;
     }
-    u8 chosen = (g_LoopFlags & 0x2000) ? (u8)g_GameConfig->type : g_HangarStartCraft[g_StartLevel];
+    u8 chosen = (g_LoopFlags & LOOP_HANGAR_START) ? (u8)g_GameConfig->type : g_HangarStartCraft[g_StartLevel];
     for (u32 craft = 1; craft < HANGAR_CRAFTS; craft++) {
         if (!Hangar_CraftOffered(craft))
             continue;
@@ -401,15 +402,15 @@ void __cdecl Hangar_LoadArrows(void)
     long double a = (long double)s * 124.0f;
     long double b = (long double)s * 4.0f;
     for (s32 i = 0; i < 3; i++) {
-        HudLine* line = &((HudLine*)RE_ADDR(0x00532E70))[2 + i];
-        line->unk_00 = 0.0f;
+        MenuLine* line = &((MenuLine*)RE_ADDR(0x00532E70))[2 + i];
+        line->font = 0;
         long double f = low ? 1.7f : 1.0f;
         line->scaleX = (f32)(f * s * 0.8f);
         long double g = (long double)(low ? 1.2f : 1.0f) * s * 0.8f;
         line->scaleY = (f32)g;
         line->y = (f32)((g * 16.0f + b) * i + a + b);
-        line->unk_1a = 4;
-        line->unk_1c = 8;
+        line->shadowDx = 4;
+        line->shadowDy = 8;
     }
     h_ArrowRightTile = Texture_LoadResource("theeds/arrowf", "arrowf", 0);
     h_ArrowLeftLitTile = Texture_LoadResource("theeds/arrowhif", "arrowhif", 0);

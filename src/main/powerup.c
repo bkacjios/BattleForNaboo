@@ -10,7 +10,7 @@
 #include "main/frame_step.h"
 
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
-#define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
+#define g_StatsBonus        RE_GLOBAL(0x0054381B, u8)       // the weapon picked up
 #define k_HalfPi            RE_GLOBAL(0x0051B610, double)
 #define k_Pi                RE_GLOBAL(0x0051A968, double)
 #define k_TwoPi             RE_GLOBAL(0x0051A958, double)
@@ -54,9 +54,9 @@ static void Take(PowerUpMem* m)
     static const u8 weapons[9] = { 1, 3, 5, 6, 8, 2, 4, 7, 9 };
     Sfx_PlayAt(&m->frame.pos, 0x6F);
     Song_Play(0xD, 1, 0x7F);
-    g_Unk54381B = 0;
+    g_StatsBonus = 0;
     if (m->def->kind <= 8)
-        g_Unk54381B = weapons[m->def->kind];
+        g_StatsBonus = weapons[m->def->kind];
     m->shrink = (f32)((long double)m->scale * 0.5f);
     m->taken = 1;
 }
@@ -148,10 +148,10 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
 {
     PowerUpMem* m = obj->mem;
     switch ((u16)msg) {
-    case 6:
+    case 6 /* MSG_LOAD */:
         Actor_LoadCraftModel((const char*)RE_ADDR(0x0052B094));      // "powup"
         return 1;
-    case 1: {
+    case MSG_CREATE: {
         obj->flags |= 0x840;
         obj->frame = &m->frame;
         const LevelActor* rec = data;
@@ -185,16 +185,16 @@ s32 __fastcall PowerUp_Handler(GameObj* obj, s32 msg, void* data)
         Audio_LoadSong(0xD);
         return 1;
     }
-    case 2:
+    case MSG_DESTROY:
         ((LevelActor*)m->def)->unk_06 = 0xFFFF;
         if (!m->taken)
             Spawn_AddToGrid((LevelActor*)m->def);
         Model_FreeInst(m->inst);
         return 1;
-    case 3:
+    case MSG_UPDATE:
         Update(obj, m, *(const f32*)data);
         return 1;
-    case 4:
+    case MSG_4:
         Draw(m, data);
         return 1;
     }

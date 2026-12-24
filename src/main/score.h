@@ -23,26 +23,22 @@ typedef struct HudSprite {
 } HudSprite;                // 0x3c
 RE_CHECK_LAYOUT32(sizeof(HudSprite) == 0x3c, "HudSprite");
 
-// How a line of the pause menu is printed.
-typedef struct HudLine {
-    f32 unk_00;
-    f32 unk_04;
-    f32 y;                  // +08
-    f32 scaleX;             // +0c
-    f32 scaleY;             // +10
+// How a line of a menu, of the pause menu or of the hangar is printed (Text_CreateLines).
+typedef struct MenuLine {
+    u32 font;               // +00 from g_SmallFont on
+    f32 x, y;               // +04
+    f32 scaleX, scaleY;     // +0c
     u8 rgba[4];             // +14
-    u8 unk_18;
+    u8 shadow;              // +18
     u8 unk_19;
-    u16 unk_1a;
-    u16 unk_1c;
-    u8 unk_1e[3];
-    u8 unk_21;
-    u8 unk_22;
-    s8 unk_23;              // height of the line
-    u16 unk_24;
+    s16 shadowDx, shadowDy; // +1a
+    u8 shadowRgba[4];       // +1e
+    u8 spacing;             // +22
+    s8 lineSpacing;         // +23 added to the height of a line
+    u16 flags;              // +24 TEXT_
     u16 unk_26;
-} HudLine;                  // 0x28
-RE_CHECK_LAYOUT(sizeof(HudLine) == 0x28, "HudLine");
+} MenuLine;                 // 0x28
+RE_CHECK_LAYOUT(sizeof(MenuLine) == 0x28, "MenuLine");
 
 // An entry of a page of the pause menu; the list ends at flags 0xffff.
 typedef struct HudMenuItem {
@@ -54,7 +50,7 @@ typedef struct HudMenuItem {
 enum {
     HUDITEM_SELECTABLE = 0x0001,
     HUDITEM_LOOPFLAG   = 0x0002,    // on / off, a bit of g_LoopFlags
-    HUDITEM_CHEAT      = 0x0004,    // on / off, a cheat
+    HUDITEM_OPTION     = 0x0004,    // on / off, a bit of g_OptionFlags
     HUDITEM_OBJECTIVE  = 0x0010,
     HUDITEM_SUBMENU    = 0x0020,
     HUDITEM_RESUME     = 0x0040,
@@ -67,6 +63,18 @@ enum {
     HUDITEM_DIM        = 0x4000,
     HUDITEM_WHITE      = 0x8000
 };
+
+// Messages to the display object besides those of all objects.
+enum {
+    HUDMSG_WIPE       = 5,      // data: f32* speed
+    HUDMSG_SHOW_LIVES = 9
+};
+
+// Hud.state: the pause menu
+enum { HUD_CLOSED, HUD_OPENING, HUD_CLOSING, HUD_OPEN };
+
+// Hud_Button
+enum { HUDKEY_UP, HUDKEY_DOWN, HUDKEY_LEFT, HUDKEY_RIGHT, HUDKEY_CANCEL, HUDKEY_START, HUDKEY_CONFIRM, HUDKEYS };
 
 // The variables of the display object. The in-game part is filled by the object's handler (hud.c).
 typedef struct Hud {
@@ -106,7 +114,7 @@ typedef struct Hud {
     ModelInst* overlay;     // +40c "ps_over"
     ModelObjectName* chrome; // +410
     u32 unk_414;
-    u8 state;               // +418 0 closed, 1 opening, 2 closing, 3 open
+    u8 state;               // +418 HUD_
     u8 unk_419[3];
     f32 open;               // +41c
     f32 spin;               // +420
@@ -127,7 +135,7 @@ typedef struct Hud {
     f32 repeat;             // +800
     f32 unk_804;
     f32 unk_808;
-    HudLine* lines;         // +80c [16]
+    MenuLine* lines;         // +80c [16]
     f32 radarAlignment;     // +810
     u8 unk_814;             // weapon icon, chosen by the craft
     u8 unk_815;             // and its colour

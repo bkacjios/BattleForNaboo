@@ -4,6 +4,7 @@
 #include "gsys/gsys.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
+#include "main/game_flags.h"
 
 typedef struct SpeechEntry {
     f32 delay;              // +00 before it starts
@@ -271,7 +272,7 @@ void __stdcall Speech_Update(f32 dt)
             g_SpeechDelay = hal_Rounded(left);
             if (left < 0.5f) {
                 sndVolume2(0x46, 600, 0xfd);
-                if ((g_LoopFlags & 0x1000) == 0)
+                if ((g_LoopFlags & LOOP_HANGAR) == 0)
                     sndVolume2(0x5a, 600, 0xfe);
                 g_MusicDucked = 1;
             }

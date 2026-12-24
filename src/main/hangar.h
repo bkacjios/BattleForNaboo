@@ -11,6 +11,14 @@ enum {
     HANGAR_CRAFTS = 12
 };
 
+// The state of the hangar's screen (h_State)
+enum {
+    HANGAR_CLOSED = 1,
+    HANGAR_ENTER  = 2,      // flying in
+    HANGAR_CHOOSE = 3,
+    HANGAR_LEAVE  = 4
+};
+
 // A craft on the carousel.
 typedef struct HangarCraft {
     u32 craft;              // +00

@@ -208,7 +208,7 @@ Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx)
         g_MarkerNear = 50.0f;
         g_MarkerFar = 150.0f;
     }
-    if (g_StartLevel == 0x10)
+    if (g_StartLevel == LEVEL_BATTLE_FOR_NABOO)
         g_MarkerFar = (f32)((double)g_MarkerFar + g_MarkerFar);
 
     radar->material.flags = 1;

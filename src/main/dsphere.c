@@ -474,7 +474,7 @@ s32 __fastcall Dsphere_Handler(GameObj* obj, s32 msg, void* data)
     case MSG_4:
         SphereDraw(obj, fx, data);
         break;
-    case 5:       // damaged
+    case 5 /* MSG_HIT */:
         if (fx->hp > 0) {
             const DamageMsg* damage = data;
             if (Dsphere_AddRipple(fx->ripples, &fx->body.frame.pos, fx->radius, damage))

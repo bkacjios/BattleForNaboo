@@ -9,6 +9,7 @@
 #include "main/model.h"
 #include "main/speech.h"
 #include "musyx/lib.h"
+#include "main/game_flags.h"
 
 #include <math.h>
 #include <string.h>
@@ -25,7 +26,6 @@ enum {
     LEVEL_SLIDE_IN, LEVEL_CHOOSE, LEVEL_NEXT, LEVEL_PREVIOUS
 };
 enum { NUM_SHOWN = 18, PIC_HOLDERS = 3, LINE_NAME = 0, LINE_DESCRIPTION = 1 };
-enum { CHEAT_OPEN_15 = 0x100, CHEAT_OPEN_16 = 0x200, CHEAT_OPEN_17 = 0x400, CHEAT_OPEN_18 = 0x800 };
 enum { BOARD_COLS = 6, BOARD_ROWS = 7, BOARD_POLYS = BOARD_COLS * BOARD_ROWS, BOARD_VERTS = 7 * 8 };
 enum { MENU_START = 0x1000, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
 
@@ -50,7 +50,7 @@ typedef struct LevelBoard {
 RE_CHECK_LAYOUT32(sizeof(LevelBoard) == 0x8f4 && __builtin_offsetof(LevelBoard, polys) == 0x264, "LevelBoard");
 
 #define g_Time              RE_GLOBAL(0x00543040, f32)
-#define g_Cheats            RE_GLOBAL(0x00543074, u32)
+#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
 #define g_SpeechVolume      RE_GLOBAL(0x0054307E, u8)
 #define g_Medals            RE_ARRAY(0x00543088, u8)
 #define g_LastLevel         RE_GLOBAL(0x0054309C, u8)           // the last one that is open
@@ -221,20 +221,20 @@ static void LoadLevelPicture(u32 slot, u32 level)
 // Left and right through the levels, choosing one or going back.
 void __fastcall SelectLevel_UpdateChoose(u32* state)
 {
-    const u32 cheats = g_Cheats;
+    const u32 cheats = g_Unk_543074;
     u16 last;
-    if ((cheats & CHEAT_OPEN_15) && g_LastLevel < 0x10) {
+    if ((cheats & OPT_OPEN_STORY) && g_LastLevel < 0x10) {
         last = 15;
     } else {
         last = g_LastLevel;
         if (last > 13)
             last--;
     }
-    if ((cheats & CHEAT_OPEN_16) && last < 0x10)
+    if ((cheats & OPT_OPEN_BONUS1) && last < 0x10)
         last = 0x10;
-    if ((cheats & CHEAT_OPEN_17) && last < 0x11)
+    if ((cheats & OPT_OPEN_BONUS2) && last < 0x11)
         last = 0x11;
-    if ((cheats & CHEAT_OPEN_18) && last < 0x12)
+    if ((cheats & OPT_OPEN_BONUS3) && last < 0x12)
         last = 0x12;
 
 #ifdef RE_ENHANCEMENTS

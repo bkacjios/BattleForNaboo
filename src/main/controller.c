@@ -9,6 +9,7 @@
 #include "main/controller.h"
 #include "pc/pc_registry.h"
 #include "pc/pad.h"
+#include "main/game_flags.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -36,7 +37,7 @@ RE_VAR_DATA(0x00533404, 0xc, const char* [CTRL_PAD_TYPES], g_PadNames,
 #define g_Mouse           RE_GLOBAL(0x00542F58, GsysMouseState)
 #define g_JoyStates       RE_ARRAY(0x005433A8, GsysJoystickState)
 #define g_JoyInfo         RE_ARRAY(0x005424FC, GsysJoystickInfo)
-#define g_Unk_543858      RE_GLOBAL(0x00543858, u32)
+#define g_LoopMode        RE_GLOBAL(0x00543858, u32)
 #define g_Timers          RE_ARRAY(0x0055D840, CtrlTimerRow)
 #define g_Analog          RE_ARRAY(0x0055D888, CtrlAnalogRow)
 #define g_Unk_55d830      RE_ARRAY(0x0055D830, u32)
@@ -514,7 +515,7 @@ void __fastcall Ctrl_DecayMouseAxis(s16 delta, f32* accum, f32 dt, f32* timer)
     f32 t = *timer;
     if (delta != 0) {
         *timer = 1.5f;
-    } else if (g_Unk_543858 == 5) {
+    } else if (g_LoopMode == LOOPMODE_PAUSED) {
         t = 0.0f;
         *timer = 0.0f;
     } else if (t > 0.0) {

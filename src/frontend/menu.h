@@ -11,21 +11,6 @@ typedef struct MenuRect {
 } MenuRect;
 
 // How a text of a page is printed.
-typedef struct MenuLine {
-    u32 font;                       /* +0x00 from g_SmallFont on */
-    f32 x, y;                       /* +0x04 */
-    f32 scaleX, scaleY;             /* +0x0c */
-    u8  rgba[4];                    /* +0x14 */
-    u8  shadow;                     /* +0x18 */
-    u8  unk_19;
-    s16 shadowDx, shadowDy;         /* +0x1a */
-    u8  shadowRgba[4];              /* +0x1e */
-    u8  spacing;                    /* +0x22 */
-    s8  lineSpacing;                /* +0x23 */
-    u16 flags;                      /* +0x24 TEXT_ */
-    u16 unk_26;
-} MenuLine;                         /* 0x28 */
-
 // A value that runs from one end to the other, or swings.
 typedef struct MenuAnim {
     u8  type;                       /* +0x00 low 4 bits: MENUANIM_ */
@@ -36,7 +21,7 @@ typedef struct MenuAnim {
     f32 length;                     /* +0x14 seconds with both */
     f32 time;                       /* +0x18 */
 } MenuAnim;                         /* 0x1c */
-RE_CHECK_LAYOUT(sizeof(MenuLine) == 0x28 && sizeof(MenuAnim) == 0x1c, "menu");
+RE_CHECK_LAYOUT(sizeof(MenuAnim) == 0x1c, "menu");
 
 enum { MENUANIM_LINEAR = 0, MENUANIM_SLOWDOWN = 1, MENUANIM_BOUNCE = 3, MENUANIM_SWING = 4 };
 

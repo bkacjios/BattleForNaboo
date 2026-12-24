@@ -12,6 +12,7 @@
 #include "gsys/gsys.h"
 #include "dx_glue/screen_size.h"
 #include "main/frame_step.h"
+#include "main/game_flags.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -325,7 +326,7 @@ static void Update(Hud* hud, const f32* dt)
 
         // The display fades while either flag is set.
         long double step = (long double)*dt + *dt;
-        if (g_LoopFlags & 0x300) {
+        if (g_LoopFlags & (LOOP_DISPLAYS_OFF | LOOP_NO_HUD)) {
             g_RadarAlpha = (f32)(g_RadarAlpha - step);
             if (!(g_RadarAlpha >= 0.0f))
                 g_RadarAlpha = 0.0f;
@@ -376,7 +377,7 @@ static void DrawWipe(HalView* view, Hud* hud)
     s->scaleX = (f32)((long double)view->width * 0.071428575f);
     s->scaleY = (f32)((long double)view->height * 0.33333334f);
     Link(view, s);
-    if (g_StartLevel == 20) {
+    if (g_StartLevel == LEVEL_INTRO) {
         // Here it is a fade.
         s->indices = &hud->barIndex;
         s->x = (f32)-(view->width / 2);
@@ -395,7 +396,7 @@ static void Draw(Hud* hud, ModelView* views)
         const long double half = (long double)view->fovDeg * 0.008726646f;
         at->t.x += (f32)(2.0L * screen_SideWidth() / view->height * at->t.z * __builtin_sinl(half) / __builtin_cosl(half));
 #endif
-        if (!(g_LoopFlags & 0x300) || g_RadarAlpha > 0.0f) {
+        if (!(g_LoopFlags & (LOOP_DISPLAYS_OFF | LOOP_NO_HUD)) || g_RadarAlpha > 0.0f) {
             hud->radarNode->next = views->lists[5];
             views->lists[5] = hud->radarNode;
             for (int i = 13; i >= 0; i--) {
@@ -422,24 +423,24 @@ s32 __fastcall Hud_Handler(GameObj* obj, u16 event, void* data)
 {
     Hud* hud = obj->mem;
     switch (event) {
-    case 1:
+    case MSG_CREATE:
         Create(obj);
         break;
-    case 2:
+    case MSG_DESTROY:
         Destroy(hud);
         break;
-    case 3:
+    case MSG_UPDATE:
         Update(hud, data);
         break;
-    case 4:
+    case MSG_4:
         Draw(hud, data);
         break;
-    case 5:     // start a wipe
+    case HUDMSG_WIPE:       // start a wipe
         hud->wipe = 1.0f;
         hud->wipeSpeed = *(const f32*)data;
         hud->unk_816 = Random_Next() & 1;
         break;
-    case 9:     // show the lives
+    case HUDMSG_SHOW_LIVES: // show the lives
         hud->sprites[1].indices = &hud->digits[g_PlayerLives];
         hud->livesTime = 0;
         hud->healthPhase = 0.0f;

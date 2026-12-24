@@ -16,6 +16,7 @@
 #include "musyx/lib.h"
 #include "sound/sound.h"
 #include "dx_glue/screen_size.h"
+#include "main/game_flags.h"
 
 #ifdef RE_ENHANCEMENTS
 RE_FUNC(0x0040BE50, u8, __fastcall, hal_SetViewRect, (u32 unused, s16 x, s16 y, s16 w, s16 h, u8 r, u8 g, u8 b));
@@ -34,17 +35,17 @@ typedef struct MenuMode {
     u16 width, height;              // +00 of the layout
     u8  borderTop, borderBottom;    // +04 lines of the layout left black
     u8  fullscreen;                 // +06
-    u8  sound;                      // +07
-    u8  voices;                     // +08
-    u8  channels;                   // +09
+    u8  numVoices;                  // +07
+    u8  musicVoices;                // +08
+    u8  sfxVoices;                  // +09
     u16 sampleRate;                 // +0a
-    u16 soundUnk;                   // +0c
+    u16 auxEnable;                  // +0c
     u16 unk_0e;
     u16 unk_10;
     u8  borderFlagC;                // +12
     u8  borderFlagB;                // +13
     u32 unk_14;
-    u32 halUnk;                     // +18
+    u32 vsync;                      // +18
     const Picture* const* pictures; // +1c NULL-ended list of the groups of the mode, or NULL
 } MenuMode;
 RE_CHECK_LAYOUT32(sizeof(MenuMode) == 0x20, "MenuMode");
@@ -334,16 +335,16 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
             g_MenuScaleX = hal_Rounded((long double)g_MenuScaleX * 1.015625f);
             g_MenuScaleY = hal_Rounded((long double)g_MenuScaleY * 1.0208334f);
         }
-        g_AppDescriptor.hal.unk_00 = m->halUnk;
+        g_AppDescriptor.hal.unk_00 = m->vsync;
         g_BorderTop = (u16)(s32)((long double)m->borderTop * g_MenuScaleY);
         g_BorderBottom = (u16)(s32)((long double)m->borderBottom * g_MenuScaleY);
         g_AppDescriptor.video.height = (u16)(screenH - g_BorderBottom - g_BorderTop);
         g_AppDescriptor.video.fullscreen = m->fullscreen;
-        g_AppDescriptor.sound.enabled = m->sound;
-        g_AppDescriptor.sound.voices = m->voices;
-        g_AppDescriptor.sound.channels = m->channels;
+        g_AppDescriptor.sound.enabled = m->numVoices;
+        g_AppDescriptor.sound.voices = m->musicVoices;
+        g_AppDescriptor.sound.channels = m->sfxVoices;
         g_AppDescriptor.sound.sampleRate = m->sampleRate;
-        g_AppDescriptor.sound.unk_08 = m->soundUnk;
+        g_AppDescriptor.sound.unk_08 = m->auxEnable;
         gsys_ChangeMode(&g_AppDescriptor.video, &g_AppDescriptor.hal, &g_AppDescriptor.sound);
 
         g_LevelResGroup = gsys_RegisterResource((const char*)RE_ADDR(0x005216A4));   // "data"
@@ -351,7 +352,7 @@ void __fastcall Menu_Open(u32 mode, s32 song, u32 numPictures, u32 numLines, u32
         TextFile_Load((const char*)RE_ADDR(0x005310D8), 0);                          // "txt_frontend"
         Backdrop_ClearHeights();
         const u8 level = g_StartLevel;
-        g_StartLevel = (u8)((mode != MODE_LOADED) + 0x16);                  // the texture pool sizes itself by it
+        g_StartLevel = (u8)((mode != MODE_LOADED) + LEVEL_MENU);                  // the texture pool sizes itself by it
         TexPool_Init();
         g_StartLevel = level;
         Model_InitSystem(0xFFFF, 0xFFFF);

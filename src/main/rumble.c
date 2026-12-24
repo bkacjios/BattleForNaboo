@@ -4,11 +4,12 @@
 #include "main/rumble.h"
 #ifdef RE_SDL
 #include "sdl/input.h"
+#include "main/game_flags.h"
 #endif
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_InCutscene        RE_GLOBAL(0x005430FC, u8)
-#define g_Unk_543858        RE_GLOBAL(0x00543858, u32)
+#define g_LoopMode          RE_GLOBAL(0x00543858, u32)
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 
@@ -45,7 +46,7 @@ void __thiscall Players_Rumble(Players* players, u32 n, s32 effect)
     CraftObj* v = CraftOf(players, n);
     if (!(v->sinceTouch >= 0.5f))
         return;
-    if ((g_LoopFlags & 0x11000) || g_Unk_543858 || g_InCutscene)
+    if ((g_LoopFlags & (LOOP_HANGAR | LOOP_CUTSCENES)) || g_LoopMode != LOOPMODE_PLAY || g_InCutscene)
         return;
 #ifdef RE_SDL
     if (sdl_FFPlaying() <= effect)

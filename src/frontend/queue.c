@@ -12,13 +12,8 @@
 typedef struct MenuButton { u32 menu, joystick; } MenuButton;
 typedef struct PadInput { u8 unk_00[4]; u8 valid; u8 unk_05; } PadInput;
 
-#ifdef RE_64
-u32 __stdcall timeGetTime(void);
-#define game_timeGetTime    timeGetTime
-#else
 typedef u32 (__stdcall* TimeGetTimeFn)(void);
-#define game_timeGetTime    RE_GLOBAL(0x0062B838, TimeGetTimeFn)     // import of the EXE
-#endif
+#define game_timeGetTime    RE_IMPORT(0x0062B838, TimeGetTimeFn, timeGetTime, 0)
 
 #define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
 #define g_JoystickEnabled   RE_GLOBAL(0x00533260, u8)

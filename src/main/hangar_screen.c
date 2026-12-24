@@ -21,6 +21,7 @@
 #include "craft/craft_vars.h"
 #include "craft/players.h"
 #include "world/l3d.h"
+#include "frontend/queue.h"
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
@@ -30,8 +31,8 @@
 #define g_StartDelay        RE_GLOBAL(0x00542D50, f32)
 #define g_Time              RE_GLOBAL(0x00543040, f32)
 #define g_CheatBits         RE_GLOBAL(0x00543082, u8)
-#define g_Unk54381B         RE_GLOBAL(0x0054381B, u8)
-#define g_Unk54381F         RE_GLOBAL(0x0054381F, u8)
+#define g_StatsBonus        RE_GLOBAL(0x0054381B, u8)
+#define g_LevelQuit         RE_GLOBAL(0x0054381F, u8)
 #define g_Unk532E34         RE_GLOBAL(0x00532E34, u8)
 #define g_Camera            g_Cameras[0].body.frame             // player 0, slot 0
 RE_VAR(0x00555F4C, HudSprite**, g_Texts);
@@ -40,7 +41,7 @@ RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define h_Count             RE_GLOBAL(0x0055CCFC, u32)
 #define h_Current           RE_GLOBAL(0x0055B988, u32)
 #define h_Choice            RE_GLOBAL(0x0055B7B8, u8)
-#define h_State             RE_GLOBAL(0x00532D70, u32)          // 1 closed, 2 flying in, 3 choosing, 4 leaving
+#define h_State             RE_GLOBAL(0x00532D70, u32)          // HANGAR_
 #define h_Text              ((char*)RE_ADDR(0x0055B768))
 #define h_CraftNames        RE_ARRAY(0x00532F3C, u16)           // [craft] text ids
 #define h_CraftHeights      RE_ARRAY(0x00532FF0, f32)           // [craft]
@@ -48,7 +49,7 @@ RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define h_ViewOffset        RE_GLOBAL(0x00532E18, HalVec3)
 #define h_TurnTotal         RE_GLOBAL(0x00532E38, f32)          // of the turn in progress, degrees
 #define h_SpinSpeed         RE_GLOBAL(0x00532E2C, f32)
-#define h_Lines             ((HudLine*)RE_ADDR(0x00532E70))
+#define h_Lines             ((MenuLine*)RE_ADDR(0x00532E70))
 #define h_BarHeight         RE_GLOBAL(0x0055CD00, f32)
 #define h_HeldSelect        RE_GLOBAL(0x0055B760, u8)
 #define h_HeldBack          RE_GLOBAL(0x0055CDD0, u8)
@@ -96,19 +97,15 @@ RE_VAR_DEF(0x0055CD18, 0x44, HalLight, h_PreviewLight);
 
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* fmt, ...));
 RE_FUNC(0x004AA520, char*, __fastcall, Text_Get, (s32 id, u8 flag));
-RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, HudLine* lines));
+RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, MenuLine* lines));
 RE_FUNC(0x004C0FE0, void, __cdecl, Text_FreeLines, (void));
 RE_FUNC(0x004C1020, void, __fastcall, Text_PrintLine, (s32 line, const char* text, f32 scale, s32 length));
 RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
-RE_FUNC(0x004AEA80, void, __cdecl, Input_ClearQueue, (void));
-RE_FUNC(0x004AEB00, void, __cdecl, Input_Poll, (void));
-RE_FUNC(0x004AEB50, u32, __fastcall, Input_Buttons, (u32 device));
 RE_FUNC(0x004AA2C0, void, __cdecl, Speech_FadeOut, (void));
 RE_FUNC(0x004AA300, void, __cdecl, Speech_Enable, (void));
 RE_FUNC(0x004F57F0, void, __fastcall, sndFXAssignVolGroup2FX, (u16 fxId, u8 vGroup));
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
 #define g_Joystick          RE_GLOBAL(0x0055E0C8, u8)
-RE_FUNC(0x004AEB70, u32, __fastcall, Input_ReadDevices, (u8 joystick));
 RE_FUNC(0x004E8E30, void, __cdecl, Unk_4E8E30_SaveSettings, (void));
 RE_FUNC(0x004E8EA0, void, __cdecl, Unk_4E8EA0_RestoreSettings, (void));
 RE_FUNC(0x004E6630, void, __stdcall, Unk_4E6630_Set, (f32 value));
@@ -123,24 +120,24 @@ static void PrintCraftLines(u32 craft)
 {
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0053314C), Text_Get(h_CraftNames[craft], 0));       // " %s "
     Text_PrintLine(1, h_Text, 1.0f, -1);
-    const char* first = Text_Get((g_CheatBits & 1) ? 0x2E : 0x21, 0);
+    const char* first = Text_Get((g_CheatBits & 0x1 /* TECH_ADV_BLASTERS */) ? 0x2E : 0x21, 0);
     const char* head = Text_Get(0x1C, 0);
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, first);                            // "%s %s"
     Text_PrintLine(2, h_Text, 1.0f, -1);
     s32 id;
     switch (g_CraftClass[craft]) {
     case 1: id = 0x22; break;
-    case 2: id = (g_CheatBits & 4) ? 0x25 : (g_CheatBits & 2) ? 0x2F : 0x24; break;
-    case 4: id = (g_CheatBits & 0x40) ? 0x31 : 0x26; break;
-    case 5: id = (g_CheatBits & 0x20) ? 0x2A : (g_CheatBits & 0x10) ? 0x29 : (g_CheatBits & 8) ? 0x30 : 0x27; break;
-    case 10: id = (g_CheatBits & 0x40) ? 0x32 : 0x2B; break;
+    case 2: id = (g_CheatBits & 0x4 /* TECH_SEEKER_MISSILES */) ? 0x25 : (g_CheatBits & 0x2 /* TECH_ADV_MISSILES */) ? 0x2F : 0x24; break;
+    case 4: id = (g_CheatBits & 0x40 /* TECH_ADV_BOMBS */) ? 0x31 : 0x26; break;
+    case 5: id = (g_CheatBits & 0x20 /* TECH_SEEKER_CLUSTER */) ? 0x2A : (g_CheatBits & 0x10 /* TECH_SEEKER_TORPEDOES */) ? 0x29 : (g_CheatBits & 0x8 /* TECH_ADV_TORPEDOES */) ? 0x30 : 0x27; break;
+    case 10: id = (g_CheatBits & 0x40 /* TECH_ADV_BOMBS */) ? 0x32 : 0x2B; break;
     default: id = 0x2C; break;
     }
     const char* second = Text_Get(id, 0);
     head = Text_Get(0x1D, 0);
     crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052EC9C), head, second);
     Text_PrintLine(3, h_Text, 1.0f, -1);
-    if ((g_CheatBits & 0x80) && g_Unk54381B != 8)
+    if ((g_CheatBits & 0x80 /* TECH_ADV_SHIELD */) && g_StatsBonus != 8)
         crt_sprintf(h_Text, (const char*)RE_ADDR(0x0051DB9C), Text_Get(0x2D, 0));                  // "%s"
     else
         crt_sprintf(h_Text, (const char*)RE_ADDR(0x0052F214));                                     // " "
@@ -166,11 +163,11 @@ static void PlaceArrows(void)
 void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
 {
     u32 flags = g_LoopFlags;
-    if (flags & 0x1000)
+    if (flags & LOOP_HANGAR)
         return;
-    flags |= 0x1001;
+    flags |= LOOP_PAUSED | LOOP_HANGAR;
     if (inFlight) {
-        g_LoopFlags = flags | 0x2000;
+        g_LoopFlags = flags | LOOP_HANGAR_START;
         h_ViewFrame.pos = g_GameConfig->obj->body.frame.pos;
         Hangar_Add(NULL);
         CraftObj* craft = g_GameConfig->obj;
@@ -179,7 +176,7 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
         Sound_LoadSongGroup(0x31);
         Audio_LoadSong(0x31);
     } else {
-        g_LoopFlags = flags & ~0x2000u;
+        g_LoopFlags = flags & ~LOOP_HANGAR_START;
     }
     h_Choice = choice;
     h_Current = hangar;
@@ -200,8 +197,8 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     Unk_4E6630_Set(h_BarHeight);
     Input_ClearQueue();
     Input_Poll();
-    h_HeldSelect = (Input_Buttons(0) >> 15) & 1;
-    h_HeldBack = (Input_Buttons(0) >> 14) & 1;
+    h_HeldSelect = (Input_Buttons(0) & MENU_CONFIRM) != 0;
+    h_HeldBack = (Input_Buttons(0) & MENU_CANCEL) != 0;
     Unk_4E8E30_SaveSettings();
     Secondary_StopAll();
     Text_CreateLines(5, h_Lines);
@@ -223,7 +220,7 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     h_Unk55CDE8 = 0;
     h_Closing = 0;
     h_CloseDelay = 0.0f;
-    h_State = (g_LevelHasRooms || g_HasGround) ? 2 : 3;
+    h_State = (g_LevelHasRooms || g_HasGround) ? HANGAR_ENTER : HANGAR_CHOOSE;
 }
 RE_HOOK(0x004EA210, Hangar_Open);
 
@@ -241,9 +238,9 @@ void __cdecl Hangar_Close(void)
             c->inst = NULL;
         }
     }
-    if (!(g_LoopFlags & 0x2000) || !(u8)GameLoop_IsEnding())
+    if (!(g_LoopFlags & LOOP_HANGAR_START) || !(u8)GameLoop_IsEnding())
         Players_ChangeCraft(0, h->crafts[h->next].craft);
-    if (g_LoopFlags & 0x2000) {
+    if (g_LoopFlags & LOOP_HANGAR_START) {
         if (h->inst != NULL)
             Model_FreeInst(h->inst);
         Hangar_FreePreview();
@@ -251,7 +248,7 @@ void __cdecl Hangar_Close(void)
         g_StartDelay = 0.5f;
         h_Count--;
     }
-    g_LoopFlags &= 0xFFFFCFFE;
+    g_LoopFlags &= ~(LOOP_PAUSED | LOOP_HANGAR | LOOP_HANGAR_START);
     h_Current = 0;
     h_BarHeight = 0.0f;
     Unk_4E6630_Set(0.0f);
@@ -269,7 +266,7 @@ void __cdecl Hangar_Close(void)
         sndVolume(0, 500, 0xFF);
         Speech_FadeOut();
     }
-    h_State = 1;
+    h_State = HANGAR_CLOSED;
 }
 RE_HOOK(0x004EA800, Hangar_Close);
 
@@ -303,7 +300,7 @@ static void Enter(Hangar* h)
         h_Arrow2.y = (f32)y;
         PlaceArrows();
     }
-    if ((g_LoopFlags & 0x2000) && (g_HasGround || g_LevelHasRooms))
+    if ((g_LoopFlags & LOOP_HANGAR_START) && (g_HasGround || g_LevelHasRooms))
         Hangar_StartDeparture();
 }
 
@@ -389,7 +386,7 @@ void __fastcall Hangar_Update(const f32* dt)
 {
     Input_Poll();
     if (h_Closing) {
-        if ((g_LoopFlags & 0x2000) && (u8)GameLoop_IsEnding()) {
+        if ((g_LoopFlags & LOOP_HANGAR_START) && (u8)GameLoop_IsEnding()) {
             long double t = (long double)h_CloseDelay - *dt;
             h_CloseDelay = (f32)t;
             if (t > 0.0f)
@@ -399,10 +396,10 @@ void __fastcall Hangar_Update(const f32* dt)
             Hangar_Close();
         return;
     }
-    if (!(g_LoopFlags & 0x1000) || (g_LoopFlags & 2))
+    if (!(g_LoopFlags & LOOP_HANGAR) || (g_LoopFlags & LOOP_SLOW))
         return;
     Hangar* h = &h_Hangars[h_Current];
-    if (!Camera_IsFlybyDone(0) && !(g_LoopFlags & 0x2000)) {
+    if (!Camera_IsFlybyDone(0) && !(g_LoopFlags & LOOP_HANGAR_START)) {
         Camera_Update(*dt);
         return;
     }
@@ -410,8 +407,8 @@ void __fastcall Hangar_Update(const f32* dt)
         Enter(h);
         return;
     }
-    if ((g_LoopFlags & 0x2000) && h_State == 2) {
-        h_State = 2;
+    if ((g_LoopFlags & LOOP_HANGAR_START) && h_State == HANGAR_ENTER) {
+        h_State = HANGAR_ENTER;
         Hangar_UpdateDeparture(*dt);
         Camera_Update(*dt);
         return;
@@ -419,21 +416,21 @@ void __fastcall Hangar_Update(const f32* dt)
     if (Input_Buttons(0) & 0x8000) {
         if (!h_HeldSelect) {
             sndFXStart(0x59, 0x72, 0x40, 0);
-            if (g_LoopFlags & 0x2000) {
+            if (g_LoopFlags & LOOP_HANGAR_START) {
                 h_Closing = 2;
                 hal_SetBorderFlagC(1);
                 g_StartDelay = 0.5f;
-                h_State = 4;
+                h_State = HANGAR_LEAVE;
                 return;
             }
             Hangar_Close();
-            h_State = 4;
+            h_State = HANGAR_LEAVE;
             return;
         }
     } else {
         h_HeldSelect = 0;
     }
-    if (g_LoopFlags & 0x2000) {
+    if (g_LoopFlags & LOOP_HANGAR_START) {
         if (Input_Buttons(0) & 0x4000) {
             if (!h_HeldBack) {
                 sndFXStart(0x59, 0x72, 0x40, 0);
@@ -441,9 +438,9 @@ void __fastcall Hangar_Update(const f32* dt)
                 hal_SetBorderFlagC(1);
                 g_StartDelay = 1.0f;
                 h_CloseDelay = 1.5f;
-                h_State = 4;
+                h_State = HANGAR_LEAVE;
                 GameLoop_RequestEnd(0);
-                g_Unk54381F = 1;
+                g_LevelQuit = 1;
                 sndVolume(0, 500, 0xFF);
                 Speech_FadeOut();
                 return;
@@ -452,7 +449,7 @@ void __fastcall Hangar_Update(const f32* dt)
             h_HeldBack = 0;
         }
     }
-    h_State = 3;
+    h_State = HANGAR_CHOOSE;
     h->turn = (f32)((long double)h_SpinSpeed * *dt + h->turn);
     if (h->current != h->next)
         Turn(h, *dt);
@@ -512,14 +509,14 @@ static f32 Ease3(long double t)
 
 void __fastcall Hangar_Draw(ModelView* views)
 {
-    if (!(g_LoopFlags & 0x1000) || h_Closing)
+    if (!(g_LoopFlags & LOOP_HANGAR) || h_Closing)
         return;
     if (g_StartDelay > 0.0f)
         return;
     Hangar* h = &h_Hangars[h_Current];
     if (!h->ready)
         return;
-    if ((g_LoopFlags & 0x2000) && h_State == 2) {
+    if ((g_LoopFlags & LOOP_HANGAR_START) && h_State == HANGAR_ENTER) {
         Hangar_DrawScene(views);
         return;
     }
@@ -546,7 +543,7 @@ void __fastcall Hangar_Draw(ModelView* views)
     hal_VecNormalize(dir);
 
     DrawCarousel(views, h);
-    if (g_LoopFlags & 0x2000)
+    if (g_LoopFlags & LOOP_HANGAR_START)
         Hangar_DrawScene(views);
 
     f32 dt = ((const DrawMsg*)views)->dt;
@@ -809,7 +806,7 @@ static void SetLights(Hangar* h, long double t)
 
 void __stdcall Hangar_UpdateDeparture(f32 dt)
 {
-    if (h_State != 2)
+    if (h_State != HANGAR_ENTER)
         return;
     h_Time = h_Time + dt;
     Hangar* h = &h_Hangars[h_Current];
@@ -836,7 +833,7 @@ void __stdcall Hangar_UpdateDeparture(f32 dt)
             Unk_4EF480_SetFlag();
         }
         if (Hangar_ShrinkPreview(dt)) {
-            h_State = 3;
+            h_State = HANGAR_CHOOSE;
             for (int i = 0; i < 3; i++)
                 (&h->ambient.color.x)[i] = k_Ambient;
             h->light.color.x = k_Light;
@@ -887,7 +884,7 @@ static void DrawPreviewModel(ModelView* views, const ObjFrame* frame, ModelInst*
 void __fastcall Hangar_DrawScene(ModelView* views)
 {
     Hangar* h = &h_Hangars[h_Current];
-    if (h_State == 2 && h->crafts[0].inst != NULL) {
+    if (h_State == HANGAR_ENTER && h->crafts[0].inst != NULL) {
         ObjFrame frame;
         memcpy(&frame, &h->frame, sizeof frame);
         frame.pos = h_CraftPos;

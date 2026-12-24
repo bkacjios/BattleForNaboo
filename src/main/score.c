@@ -41,13 +41,13 @@
 #define g_Menu3          RE_ARRAY(0x00531CF0, HudMenuItem)
 #define g_MusicItemFlags RE_GLOBAL(0x00531CD6, u16)
 #define g_Volumes        RE_ARRAY(0x0054307C, u8)          // [3] effects, music, speech
-#define g_Cheats         RE_ARRAY(0x00543074, u32)
+#define g_Unk_543074     RE_ARRAY(0x00543074, u32)     // OPT_, more words follow
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)
-#define g_LoopMode       RE_GLOBAL(0x00543858, u32)        // 5: paused
+#define g_LoopMode       RE_GLOBAL(0x00543858, u32)        // LOOPMODE_
 #define g_LoopRequests   RE_GLOBAL(0x00543B88, u32)
 #define g_PauseSet       RE_GLOBAL(0x00543B6C, u8)
-#define g_ObjectiveNew   RE_GLOBAL(0x005438C9, u8)
-#define g_ObjectiveHidden RE_GLOBAL(0x005438CA, u8)
+#define g_Unk_5438C9   RE_GLOBAL(0x005438C9, u8)
+#define g_Unk_5438CA RE_GLOBAL(0x005438CA, u8)
 #define g_QuitResult     RE_GLOBAL(0x005438C8, u8)
 #define g_QuitRequest    RE_GLOBAL(0x0054381E, u8)
 #define g_VirtualButtons RE_ARRAY(0x0055DBB8, u16)         // [3]
@@ -69,7 +69,7 @@ RE_FUNC(0x0042C020, s32, __fastcall, App_GetVideoSize, (s32 which));
 RE_FUNC(0x00480550, u16, __cdecl, Screen_GetWidth, (void));
 RE_FUNC(0x0048A4C0, void, __thiscall, Players_ApplyCheats, (void* players, s32 n));
 RE_FUNC(0x004AA520, char*, __fastcall, Text_Get, (s32 id, u8 flag));
-RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, HudLine* lines));
+RE_FUNC(0x004C0F40, void, __fastcall, Text_CreateLines, (u32 count, MenuLine* lines));
 RE_FUNC(0x004C0FE0, void, __cdecl, Text_FreeLines, (void));
 RE_FUNC(0x004C1020, void, __fastcall, Text_PrintLine, (s32 line, const char* text, f32 scale, s32 length));
 RE_FUNC(0x004C1270, HudSprite*, __cdecl, Text_LinkLines, (void));
@@ -119,7 +119,7 @@ RE_HOOK(0x004CB750, Hud_Create);
 
 void __cdecl Hud_Reset(void)
 {
-    msg_SendToList(g_HudObject, 9, NULL);
+    msg_SendToList(g_HudObject, HUDMSG_SHOW_LIVES, NULL);
     Radar_Reset();
 }
 RE_HOOK(0x004CB7A0, Hud_Reset);
@@ -127,7 +127,7 @@ RE_HOOK(0x004CB7A0, Hud_Reset);
 void __thiscall Hud_SetValue(const u32* value, u32 param)
 {
     g_HudValue = *value;
-    msg_SendToList(g_HudObject, 5, &param);
+    msg_SendToList(g_HudObject, HUDMSG_WIPE, &param);
 }
 RE_HOOK(0x004CB7D0, Hud_SetValue);
 
@@ -314,10 +314,10 @@ RE_HOOK(0x004C94D0, Hud_ChooseCraftIcons);
 // 0 up, 1 down, 2 left, 3 right, 4 start, 5 back, 6 accept: held on any device.
 u8 __fastcall Hud_Button(u32 player, u32 which)
 {
-    static const u32 masks[7] = { 0x200800, 0x100400, 0x800200, 0x400100, 0x4000, 0x1000, 0x8000 };
+    static const u32 masks[HUDKEYS] = { 0x200800, 0x100400, 0x800200, 0x400100, 0x4000, 0x1000, 0x8000 };
     (void)player;
     u32 buttons = Input_ReadDevices(0);
-    return which < 7 && (buttons & masks[which]) != 0;
+    return which < HUDKEYS && (buttons & masks[which]) != 0;
 }
 RE_HOOK(0x004C95F0, Hud_Button);
 
@@ -336,28 +336,28 @@ static void MenuSound(u16 fx, u8 vol)
 static void OpenMenu(Hud* hud)
 {
     g_ChromePhase = 0.0f;
-    hud->lines = gsys_malloc(16 * sizeof(HudLine), 0);
+    hud->lines = gsys_malloc(16 * sizeof(MenuLine), 0);
     for (s32 i = 0; i < 16; i++) {
-        HudLine* l = &hud->lines[i];
-        l->unk_00 = 0.0f;
-        l->unk_04 = 0.0f;
+        MenuLine* l = &hud->lines[i];
+        l->font = 0;
+        l->x = 0.0f;
         l->y = 0.0f;
         l->scaleY = 1.0f;
         l->scaleX = 1.0f;
         memset(l->rgba, 0xFF, 4);
-        l->unk_18 = 0;
-        l->unk_1a = 8;
-        l->unk_1c = 0x10;
-        l->unk_1e[0] = 0;
-        l->unk_1e[1] = 0;
-        l->unk_1e[2] = 0;
-        l->unk_21 = 0xFF;
-        l->unk_22 = 1;
-        l->unk_23 = 0;
-        l->unk_24 = 0x12;
+        l->shadow = 0;
+        l->shadowDx = 8;
+        l->shadowDy = 0x10;
+        l->shadowRgba[0] = 0;
+        l->shadowRgba[1] = 0;
+        l->shadowRgba[2] = 0;
+        l->shadowRgba[3] = 0xFF;
+        l->spacing = 1;
+        l->lineSpacing = 0;
+        l->flags = 0x12;
     }
     Text_CreateLines(16, hud->lines);
-    hud->state = 1;
+    hud->state = HUD_OPENING;
     hud->open = 0.0f;
     hud->spin = 0.0f;
     hud->selected = 0;
@@ -385,8 +385,8 @@ static void OpenMenu(Hud* hud)
 
 static void CloseMenu(Hud* hud)
 {
-    hud->state = 0;
-    g_LoopRequests |= 0x20;
+    hud->state = HUD_CLOSED;
+    g_LoopRequests |= LOOPEV_UNPAUSE;
     gsys_free(hud->lines);
     hud->lines = NULL;
     Text_FreeLines();
@@ -428,16 +428,16 @@ static void MenuAccept(Hud* hud, const HudMenuItem* item, s32* selectable)
         g_QuitResult = 0;
         g_QuitRequest = 1;
         GameLoop_RequestEnd(0);
-        hud->state = 2;
-    } else if (flags & HUDITEM_CHEAT) {
+        hud->state = HUD_CLOSING;
+    } else if (flags & HUDITEM_OPTION) {
         s32 bit = (s16)item->arg;
-        g_Cheats[bit >> 5] ^= 1u << (bit & 0x1F);
+        g_Unk_543074[bit >> 5] ^= 1u << (bit & 0x1F);
         hud->cheatTimer = 3;
     } else if (flags & HUDITEM_LOOPFLAG) {
         g_LoopFlags ^= 1u << ((u8)item->arg & 0x1F);
         hud->cheatTimer = 3;
     } else if (flags & HUDITEM_RESUME) {
-        hud->state = 2;
+        hud->state = HUD_CLOSING;
     }
     MenuSound(0x59, 0x7F);
 }
@@ -513,32 +513,32 @@ static void PointAtItems(Hud* hud)
 // Opens the menu when the game pauses, moves in it and closes it.
 void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
 {
-    if (hud->state == 0) {
-        if (g_LoopMode != 5)
+    if (hud->state == HUD_CLOSED) {
+        if (g_LoopMode != LOOPMODE_PAUSED)
             return;
         OpenMenu(hud);
     }
     hud->spin = (f32)((long double)dt * 0.7853982f + hud->spin);
 
-    if (hud->state == 1) {
+    if (hud->state == HUD_OPENING) {
         long double open = (long double)dt + dt + hud->open;
         hud->open = (f32)open;
         if (!(open < 1.0f)) {
-            hud->state = 3;
+            hud->state = HUD_OPEN;
             hud->open = 1.0f;
         }
         return;
     }
-    if (hud->state == 2) {
+    if (hud->state == HUD_CLOSING) {
         long double open = hud->open - ((long double)dt + dt);
         hud->open = (f32)open;
         if (!(open > 0.0f))
             CloseMenu(hud);
-        if (g_PauseSet != 0 && (g_LoopFlags & 0x200) && hud->open < 0.0f)
-            g_LoopFlags &= ~0x200u;
+        if (g_PauseSet != 0 && (g_LoopFlags & LOOP_NO_HUD) && hud->open < 0.0f)
+            g_LoopFlags &= ~LOOP_NO_HUD;
         return;
     }
-    if (hud->state != 3)
+    if (hud->state != HUD_OPEN)
         return;
 
 #ifdef RE_ENHANCEMENTS
@@ -569,20 +569,20 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
     hud->repeat = (f32)((long double)hud->repeat - dt);
     hud->unk_804 = (f32)((long double)hud->unk_804 - dt);
 
-    if ((Hud_Button(hud->player, 5) || Hud_Button(hud->player, 4)) && hud->page == 0) {
+    if ((Hud_Button(hud->player, HUDKEY_START) || Hud_Button(hud->player, HUDKEY_CANCEL)) && hud->page == 0) {
         if (!hud->held) {
             hud->held = 1;
-            hud->state = 2;
+            hud->state = HUD_CLOSING;
             MenuSound(0x59, 0x7F);
         }
-    } else if ((Hud_Button(hud->player, 4) || Hud_Button(hud->player, 5)) && hud->page != 0 && !hud->held) {
+    } else if ((Hud_Button(hud->player, HUDKEY_CANCEL) || Hud_Button(hud->player, HUDKEY_START)) && hud->page != 0 && !hud->held) {
         hud->held = 1;
         hud->page = 0;
         hud->selected = 0;
         selectable = 1;
         hud->unk_808 = 8.0f;
         hud->unk_7f0 = 0;
-    } else if (Hud_Button(hud->player, 6)) {
+    } else if (Hud_Button(hud->player, HUDKEY_CONFIRM)) {
         if (!hud->held) {
             hud->held = 1;
             MenuAccept(hud, item, &selectable);
@@ -600,12 +600,12 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
             amount = 1.0f;
         long double v = 0.0f;
         bool changed = false;
-        if (Hud_Button(hud->player, 2)) {
+        if (Hud_Button(hud->player, HUDKEY_LEFT)) {
             v = (long double)volume - amount;
             if (v < 0.0f)
                 v = 0.0f;
             changed = true;
-        } else if (Hud_Button(hud->player, 3)) {
+        } else if (Hud_Button(hud->player, HUDKEY_RIGHT)) {
             v = (long double)amount + volume;
             if (v > 127.0f)
                 v = 127.0f;
@@ -618,7 +618,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
         }
     }
 
-    bool up = Hud_Button(hud->player, 0) || (item->text == 0x46 && Hud_Button(hud->player, 2));
+    bool up = Hud_Button(hud->player, HUDKEY_UP) || (item->text == 0x46 && Hud_Button(hud->player, HUDKEY_LEFT));
     if (up) {
         if (!(hud->repeat > 0.0f)) {
             hud->selected--;
@@ -628,7 +628,7 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
                 hud->selected = (s16)(selectable - 1);
             MenuSound(0x5A, 0x80);
         }
-    } else if (Hud_Button(hud->player, 1) || (item->text == 0x45 && Hud_Button(hud->player, 3))) {
+    } else if (Hud_Button(hud->player, HUDKEY_DOWN) || (item->text == 0x45 && Hud_Button(hud->player, HUDKEY_RIGHT))) {
         if (!(hud->repeat > 0.0f)) {
             hud->selected++;
             hud->repeat = 0.5f;
@@ -641,13 +641,13 @@ void __thiscall Hud_UpdateMenu(Hud* hud, f32 dt)
         hud->repeat = 0.0f;
     }
 
-    if (*(const u8*)g_Cheats & 0x20)
-        g_LoopFlags &= ~0x100u;
+    if (g_Unk_543074[0] & OPT_DISPLAYS)
+        g_LoopFlags &= ~LOOP_DISPLAYS_OFF;
     else
-        g_LoopFlags |= 0x100;
+        g_LoopFlags |= LOOP_DISPLAYS_OFF;
     Players_ApplyCheats(&g_Players, 0);
-    if (g_LoopMode != 5)
-        hud->state = 2;
+    if (g_LoopMode != LOOPMODE_PAUSED)
+        hud->state = HUD_CLOSING;
 }
 RE_HOOK(0x004C9700, Hud_UpdateMenu);
 
@@ -687,7 +687,7 @@ static bool WrapObjective(char* text)
 static bool ObjectiveShown(const HudMenuItem* item)
 {
     s32 i = item->text;
-    return g_LevelFlags[g_StartLevel * 4 + i] != 0 && !(g_ObjectiveHidden & (1u << (i & 0x1F)));
+    return g_LevelFlags[g_StartLevel * 4 + i] != 0 && !(g_Unk_5438CA & (1u << (i & 0x1F)));
 }
 
 typedef struct MenuLayout {
@@ -714,7 +714,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
         if (m->sliderWidth == 0)
             m->sliderWidth = (s32)((long double)m->scale * 100.0f);
         u8 colour[4] = { 0xE1, 0xAF, 0x00, 0xFF };
-        HudLine* line = &hud->lines[n];
+        MenuLine* line = &hud->lines[n];
         memcpy(line->rgba, colour, 4);
         HudSprite* sprite = g_Texts[n];
         u16 flags = item->flags;
@@ -750,7 +750,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             Text_PrintLine(n, text, 1.0f, -1);
             memcpy(sprite->color, colour, 3);
             sprite->alpha = colour[3];
-            if (g_ObjectiveNew & (1u << ((u8)item->text & 0x1F))) {
+            if (g_Unk_5438C9 & (1u << ((u8)item->text & 0x1F))) {
                 sprite->color[0] = 0x46;
                 sprite->color[1] = 0xE1;
                 sprite->color[2] = 0x46;
@@ -762,7 +762,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             }
             m->bottom = m->y + step;
             if (wrapped) {
-                s32 half = line->unk_23 / 2;
+                s32 half = line->lineSpacing / 2;
                 m->bottom += half + step + 2;
                 m->y += half + step + 2;
             }
@@ -770,11 +770,11 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             m->y += item->text * step / 2;
             n--;
             continue;
-        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_CHEAT)) {
+        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_OPTION)) {
             u32 on = 1;
-            if (flags & HUDITEM_CHEAT) {
+            if (flags & HUDITEM_OPTION) {
                 s32 bit = (s16)item->arg;
-                on = (g_Cheats[bit >> 5] & (1u << (bit & 0x1F))) != 0;
+                on = (g_Unk_543074[bit >> 5] & (1u << (bit & 0x1F))) != 0;
             } else if (flags & HUDITEM_LOOPFLAG) {
                 on = (1u << ((u8)item->arg & 0x1F)) & g_LoopFlags;
             }
@@ -801,7 +801,7 @@ static void PrintItems(Hud* hud, MenuLayout* m, long double sy)
             m->y -= step;
         } else if (flags & HUDITEM_BAR) {
             line->y = (f32)m->y;
-            line->unk_18 = 0;
+            line->shadow = 0;
             crt_sprintf(text, "O");
             Text_PrintLine(n, text, 1.0f, -1);
             sprite->y = (f32)(((long double)m->fontHeight - (long double)sprite->scaleY * 10.0f) * 0.5f + sprite->y);
@@ -867,7 +867,7 @@ static s32 PlaceItems(Hud* hud, MenuLayout* m, s32 height, f32 margin)
                 continue;
             }
             sprite->x = (f32)-(m->width / 2);
-        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_CHEAT)) {
+        } else if (flags & (HUDITEM_LOOPFLAG | HUDITEM_OPTION)) {
             // Move the value, the last word, to the common right edge on the first line.
             sprite->count--;
             s32 last = sprite->count;
@@ -1003,23 +1003,23 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
     u16 indent = (u16)(s32)((long double)m.scale * 8.0f);
     u16 lineHeight = (u16)(s32)font;
     for (s32 i = 0; i < 16; i++) {
-        HudLine* l = &hud->lines[i];
-        l->unk_00 = 0.0f;
-        l->unk_04 = 0.0f;
+        MenuLine* l = &hud->lines[i];
+        l->font = 0;
+        l->x = 0.0f;
         l->y = 0.0f;
         l->scaleX = m.scale;
         l->scaleY = (f32)sy;
         memset(l->rgba, 0xFF, 4);
-        l->unk_18 = 0;
-        l->unk_1a = indent;
-        l->unk_1c = lineHeight;
-        l->unk_1e[0] = 0;
-        l->unk_1e[1] = 0;
-        l->unk_1e[2] = 0;
-        l->unk_21 = 0xFF;
-        l->unk_22 = 1;
-        l->unk_23 = (s8)0xFB;
-        l->unk_24 = 0x1A;
+        l->shadow = 0;
+        l->shadowDx = indent;
+        l->shadowDy = lineHeight;
+        l->shadowRgba[0] = 0;
+        l->shadowRgba[1] = 0;
+        l->shadowRgba[2] = 0;
+        l->shadowRgba[3] = 0xFF;
+        l->spacing = 1;
+        l->lineSpacing = (s8)0xFB;
+        l->flags = 0x1A;
         g_Texts[i]->count = 0;
     }
     PrintItems(hud, &m, sy);
@@ -1037,7 +1037,7 @@ void __fastcall Hud_Draw(ModelView* views, Hud* hud)
             m.y = (s32)limit;
     }
 
-    if (PlaceItems(hud, &m, height, margin) > 0 && hud->state == 3) {
+    if (PlaceItems(hud, &m, height, margin) > 0 && hud->state == HUD_OPEN) {
         g_Texts[0]->next = NULL;
         HudSprite* head = Text_LinkLines();
         HudSprite* tail = head;

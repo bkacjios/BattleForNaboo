@@ -40,7 +40,6 @@ enum {
 enum { PIC_ICONS = 6, PIC_HINT = 7 };
 enum { MENU_START = 0x1000, KEY_UP = 0x800, KEY_DOWN = 0x400, KEY_LEFT = 0x200, KEY_RIGHT = 0x100 };
 
-enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };  // of g_LoopFlags: the game is over
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
@@ -257,7 +256,7 @@ void __fastcall Records_UpdateShow(u8 afterGame, u32* state, u32* bottom)
         }
     } else if (g_LoopFlags & LOOP_CUTSCENES) {
         if (Input_Buttons(0) & (0x800000 | 0x400000 | MENU_CONFIRM | MENU_CANCEL | MENU_START | KEY_LEFT | KEY_RIGHT)) {
-            g_LoopFlags |= LOOP_UNK20000;
+            g_LoopFlags |= LOOP_CUTSCENE_ABORT;
             Records_Leave(state, bottom);
             g_RecordsResult = 0;
         }

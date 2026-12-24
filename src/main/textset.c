@@ -30,7 +30,7 @@ RE_VAR_DATA(0x005233D8, 0x24, TextSet* [9], g_TextSets,
 RE_VAR(0x00543C54, TextLeftEdgeFn, g_TextLeftEdgeFn);
 RE_VAR_DEF(0x00543C54, 4, TextLeftEdgeFn, g_TextLeftEdgeFn);
 #define g_TextAlignWidth  RE_GLOBAL(0x00543C58, s16)
-#define g_AppUnk_543418   RE_GLOBAL(0x00543418, u8)
+#define g_LowMemory   RE_GLOBAL(0x00543418, u8)
 
 void __cdecl TextSet_ResetAll(void)
 {
@@ -231,7 +231,7 @@ void __fastcall TextSet_Layout(u16 set, HalBitmap* bm, u16 maxChars, char* text,
             s32 advance = Font_GetAdvance(t->font, c);
             pen += t->font->spacing + advance;
             if ((g_TextLayoutFlags & TEXTSET_WRAP) && pen > g_TextWrapWidth) {
-                if (g_AppUnk_543418) {
+                if (g_LowMemory) {
                     text[at] = '\n';        // Quirk: the rest of the text is dropped
                     break;
                 }

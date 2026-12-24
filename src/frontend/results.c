@@ -51,7 +51,6 @@ enum {
     TEXT_FAILED, TEXT_COMPLETE, TEXT_GAME_OVER
 };
 enum { MEDAL_NONE, MEDAL_BRONZE, MEDAL_SILVER, MEDAL_GOLD, MEDAL_PLATINUM };
-enum { LEVEL_LAST = 16, LEVEL_BONUS1 = 17, LEVEL_CREDITS = 21, LOOP_CUTSCENES = 0x10000 };
 
 typedef struct MedalLight { HalVec3 key, fill; } MedalLight;
 typedef struct LevelFailures {
@@ -141,16 +140,16 @@ static void OpenLevels(void)
         if (g_StartLevel < LEVEL_LAST) {
             if (g_StartLevel == g_LastLevel)
                 g_LastLevel++;
-            else if (g_StartLevel == 13 && g_LastLevel == 12)
-                g_LastLevel = 14;
+            else if (g_StartLevel == LEVEL_CAMP_4_PART2 && g_LastLevel == LEVEL_CAMP_4)
+                g_LastLevel = LEVEL_QUEENS_GAMBIT;
         }
     }
     if (Medals_AtLeast(MEDAL_BRONZE, 16, g_Medals)) {
-        g_LastLevel = 17;
+        g_LastLevel = LEVEL_BONUS1;
         if (Medals_AtLeast(MEDAL_SILVER, 17, g_Medals)) {
-            g_LastLevel = 18;
+            g_LastLevel = LEVEL_BONUS2;
             if (Medals_AtLeast(MEDAL_GOLD, 18, g_Medals))
-                g_LastLevel = 19;
+                g_LastLevel = LEVEL_BONUS3;
         }
     }
 }
@@ -186,14 +185,14 @@ static void Results_Draw(void)
 // Returns 1 to leave the game, 0 to start a level. Quirk: the copy of the lines is not freed.
 u8 __cdecl Results_Run(void)
 {
-    if (g_StartLevel == LEVEL_CREDITS) {
+    if (g_StartLevel == LEVEL_ENDING) {
         Credits_Run();
         return Title_Run();
     }
     if (!g_LevelQuit) {
         const u8 played = g_StartLevel;
-        if (played == 12)           // its second part
-            g_StartLevel = 13;
+        if (played == LEVEL_CAMP_4)           // its second part
+            g_StartLevel = LEVEL_CAMP_4_PART2;
         else if (played == LEVEL_BONUS1)
             g_Stats.bonus = 10;
 
@@ -245,8 +244,8 @@ u8 __cdecl Results_Run(void)
 
         memcpy(g_ResultsLines, saved, NUM_LINES * sizeof *saved);
         Menu_Close();
-        if (played == 12)
-            g_StartLevel = 12;
+        if (played == LEVEL_CAMP_4)
+            g_StartLevel = LEVEL_CAMP_4;
         if (g_Again)
             return 0;
         if (g_GameOver) {
@@ -256,12 +255,12 @@ u8 __cdecl Results_Run(void)
             return Title_Run();
         }
         if (g_LevelComplete && g_StartLevel == LEVEL_LAST) {
-            g_SelectedLevel = LEVEL_CREDITS;
+            g_SelectedLevel = LEVEL_ENDING;
             return 0;
         }
     }
-    if (g_StartLevel == 13)
-        g_StartLevel = 12;
+    if (g_StartLevel == LEVEL_CAMP_4_PART2)
+        g_StartLevel = LEVEL_CAMP_4;
     if (SelectLevel_Run(g_StartLevel))
         return 0;
     return Title_Run();
@@ -393,7 +392,7 @@ void __fastcall Results_DrawChoice(ResultsState* state)
         }
         glow = 255.0f;
         *state = RESULTS_FADE;
-        if (next && g_LevelComplete && g_SelectedLevel < 19)
+        if (next && g_LevelComplete && g_SelectedLevel < LEVEL_BONUS3)
             g_SelectedLevel++;
     }
     Text_PrintLine(LINE_NEXT, Results_GetNextText(), next ? 1.2f : 1.0f, -1);

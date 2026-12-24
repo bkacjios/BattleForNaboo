@@ -6,6 +6,7 @@
 #include "main/random.h"
 #include "main/script.h"
 #include "main/speech.h"
+#include "main/game_flags.h"
 
 #define g_LoopFlags        RE_GLOBAL(0x00543854, u32)
 #define g_LevelCounters    RE_ARRAY(0x00542D54, s32)        // [0x80]
@@ -18,8 +19,6 @@ RE_VAR(0x0054C4B8, LevelFile*, g_Level);
 #define g_NumSpeechChoices RE_GLOBAL(0x00548556, u16)
 #define g_ScriptSounds     RE_ARRAY(0x00522D14, u32)        // [11][3]
 #define g_ScriptRadius     RE_GLOBAL(0x00548550, f32)        // of the commands naming an actor, 0: its group
-
-enum { LOOP_CUTSCENES = 0x10000 };                          // nothing is heard while only the cutscenes are shown
 
 RE_FUNC(0x00456AA0, void, __fastcall, Song_FadeTo, (u16 song, u8 a, f32 seconds));
 RE_FUNC(0x00456B40, void, __fastcall, Song_Queue, (u16 song, u8 a, u32 b, f32 seconds));

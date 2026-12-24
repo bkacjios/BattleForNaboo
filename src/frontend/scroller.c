@@ -19,6 +19,7 @@
 #include "sound/sound.h"
 #include "world/l3d.h"
 #include "world/spline.h"
+#include "main/game_flags.h"
 
 RE_FUNC(0x0040CF70, u8, __fastcall, hal_SetDefaultRenderMode, (u8 mode));
 RE_FUNC(0x004069B0, void, __cdecl, hal_BeginFrame, (void));
@@ -510,7 +511,7 @@ void __cdecl Scroller_InitView(void)
     hal_SetDefaultRenderMode(0);
     hal_SetFogColor(0, 0, 0);
     hal_EnableFog(1);
-    g_StartLevel = 0x16;
+    g_StartLevel = LEVEL_MENU;
     L3d_Load("frontend/starwars");
 
     char name[32];

@@ -43,8 +43,8 @@ RE_VAR_DEF(0x0054341C, 4, VideoDeviceList*, g_AppVideoDevices);
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
 #define g_TextTableLoaded RE_GLOBAL(0x0054303C, u8)
 #define g_MoreThan64MB    RE_GLOBAL(0x00542A1E, u8)
-#define g_AppUnk_543418   RE_GLOBAL(0x00543418, u8)
-#define g_AppUnk_5423f4   RE_GLOBAL(0x005423F4, u8)
+#define g_LowMemory   RE_GLOBAL(0x00543418, u8)
+#define g_SubtitlesOn     RE_GLOBAL(0x005423F4, u8)
 
 RE_FUNC(0x004F24A0, u8, __fastcall, PcRegistry_ReadValue, (void* out, const char* name, u32 size)); // 0 = ok
 
@@ -150,14 +150,14 @@ AppDescriptor* __stdcall App_ParseCommandLine(char* cmdLine)
     g_ScreenWidth = g_AppDescriptor.video.width;
     g_ScreenHeight = g_AppDescriptor.video.height;
     g_AppDescCopy = g_AppDescriptor;
-    g_AppUnk_543418 = 0;
+    g_LowMemory = 0;
     g_DetailLevel = 1;
     g_MoreThan64MB = 1;
     MEMORYSTATUS st;
     GlobalMemoryStatus(&st);
     if ((st.dwTotalPhys & 0xfffffc00) <= 0x4000000)
         g_MoreThan64MB = 0;
-    g_AppUnk_5423f4 = 0;
+    g_SubtitlesOn = 0;
     g_TextTableLoaded = 0;
 #ifdef RE_MODERN_RENDERER
     cmdLine = modern_ChooseApi(cmdLine);

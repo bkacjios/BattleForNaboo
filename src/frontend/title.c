@@ -7,6 +7,7 @@
 #include "frontend/pointer.h"
 #include "main/hal_helper.h"
 #include "main/speech.h"
+#include "main/game_flags.h"
 
 #include <string.h>
 
@@ -51,7 +52,6 @@ enum { LINE_QUESTION = 3, LINE_YES, LINE_NO };
 enum { TEXT_START = 0x11c, TEXT_QUIT_QUESTION = 0x13a, TEXT_YES = 0x13c, TEXT_NO = 0x13d };
 enum { ANIM_ASK = 11, ANIM_GLOW = 12 };
 enum { PIC_BUTTONS = 7, PIC_LOGO = 8, MENU_START = 0x1000, OFFSCREEN = 0x800, NUM_DEMOS = 5 };
-enum { LOOP_CUTSCENES = 0x10000, LOOP_UNK20000 = 0x20000 };
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_SelectedLevel     RE_GLOBAL(0x005430A5, u8)
@@ -246,7 +246,7 @@ u8 __cdecl Title_Run(void)
         memcpy(ButtonTiles() + 8, saved, sizeof saved);
         gsys_free(g_TitleLogo);
         if (g_TitleDemo) {
-            g_LoopFlags = (g_LoopFlags & ~LOOP_UNK20000) | LOOP_CUTSCENES;
+            g_LoopFlags = (g_LoopFlags & ~LOOP_CUTSCENE_ABORT) | LOOP_CUTSCENES;
             Menu_Close();
             g_SelectedLevel = g_DemoLevels[g_NextDemo++];
             if (g_NextDemo >= NUM_DEMOS)

@@ -2,6 +2,7 @@
 // ghidra: 75
 #pragma once
 #include "hal/hal.h"
+#include "main/game_flags.h"
 #include "main/model.h"
 
 typedef struct LevelStats {
