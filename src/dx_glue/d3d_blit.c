@@ -134,7 +134,7 @@ void* __fastcall hal_BlitI4ToAI88(u8* dst, u16 dstW, u16 dstH, const u8* src, u1
         }
         // the no-alpha forms keep a byte per pixel row pitch (the AI88 no-key no-flag form does too)
         bool wide = ai && (keyIndex || (flags & 4));
-        dst += wide ? (dstW - pw) * 2 : (dstW - pw);
+        dst += (s32)(wide ? (dstW - pw) * 2 : (dstW - pw));
     }
     return dst;
 }

@@ -32,6 +32,7 @@ static DWORD WINAPI KeyThread(LPVOID arg)
     return 0;
 }
 
+extern char __executable_start[];           // addr2line -e battle_for_naboo_re wants the distance from here
 static void OnCrash(int sig, siginfo_t* info, void* context)
 {
     const ucontext_t* c = context;
@@ -45,7 +46,7 @@ static void OnCrash(int sig, siginfo_t* info, void* context)
     void* stack[40];
     const int n = backtrace(stack, 40);
     for (int i = 0; i < n; i++)
-        re_Log("crash: stack %p", stack[i]);
+        re_Log("crash: stack %p (+%lx)", stack[i], (long)((char*)stack[i] - __executable_start));
 }
 
 // Where the variables were that are C variables now (RE_VAR_DEF). A pattern there shows code that still goes through the

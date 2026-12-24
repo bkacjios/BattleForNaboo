@@ -493,7 +493,7 @@ RE_HOOK(0x00469D90, AiGunMount_Pitch);
 // The sound of the gun turning, near enough to the eye.
 void __fastcall AiGunMount_TurnSound(AiMountedGun* g, const FxUpdate* u)
 {
-    const MoveSound* sound = &g_MachineMoveSounds[g_GunTurnSound[g->kind]];
+    const MoveSound* sound = &g_MachineMoveSounds[(s32)g_GunTurnSound[g->kind]];
     const ObjBody* body = &g->ai->body;
     long double dx = (long double)body->frame.pos.x - u->eye->x;
     long double dy = (long double)body->frame.pos.y - u->eye->y;

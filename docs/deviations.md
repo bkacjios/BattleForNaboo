@@ -71,6 +71,7 @@ What a player can see or hear, or what can crash or hang:
 | Of several opaque sprites with one texture only one is drawn | all | `hal_BuildSpriteDL` |
 | A tinted model's quads take their fourth corner's colour from the first | from the fourth | `Model_SetCloneColour` |
 | The sky dome reads a vertex past the end of each quad | the first one again | `Sky_BuildDome` |
+| The marks of engines and glows go past the end of the list when a level of detail has fewer objects, and change what is there | stop at the end | `Model_MarkGlows` |
 | Sweeps over the ground read outside the map and write past a list of 100 cells | they end there | `Ground_Sweep`, `Ground_HitSegment`, `StaticCells_Has` |
 | Collision shapes made from models: written past their end if an object has several meshes, mixed up if the model has several objects, and never freed | counted, kept apart, freed | `CollideMesh_Add`, `CollideMesh_Remove` |
 | Lists written past their end: particle groups, speech choices, subtitle rows, bitmaps, text tiles, the texture pool, 3D sound groups | checked; the bitmap list grows | `QupaCreate`, `Script_SpeakOne`, `Subtitles_Show`, `BitmapList_Add`, `TextSet_Layout`, `TexPool_Get`, `s3dAddRunning` |

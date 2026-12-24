@@ -1602,7 +1602,14 @@ void __fastcall Model_MarkGlows(ModelDef* def)
                 continue;
             lod->objects[i]->flags |= HALOBJ_UNLIT;
             for (s32 l = 1; l < MODEL_NUM_LODS; l++) {
-                if (def->lods[l] != NULL && def->lods[l]->objects[i] != NULL)
+                if (def->lods[l] == NULL)
+                    continue;
+#ifdef RE_FIXES
+                // A level of detail can have fewer objects (ccs in level 8): the original goes past the end of its list.
+                if (i >= def->lods[l]->numObjects + def->lods[l]->numNodes)
+                    continue;
+#endif
+                if (def->lods[l]->objects[i] != NULL)
                     def->lods[l]->objects[i]->flags |= HALOBJ_UNLIT;
             }
             break;

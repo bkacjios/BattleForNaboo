@@ -404,7 +404,7 @@ RE_HOOK(0x0046ADA0, AiDrone_Aim);
 void __fastcall AiDrone_Sound(AiDrone* d, const ObjBody* body, const FxUpdate* u)
 {
     u32 id = g_DroneDiveSound[d->kind];
-    const MoveSound* sound = &g_MachineMoveSounds[id];
+    const MoveSound* sound = &g_MachineMoveSounds[(s32)id];
     long double dx = (long double)body->frame.pos.x - u->eye->x;
     long double dy = (long double)body->frame.pos.y - u->eye->y;
     long double s = dx * dx + dy * dy;

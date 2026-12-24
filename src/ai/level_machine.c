@@ -549,7 +549,7 @@ void __fastcall AiMachine_Sounds(AiMachine* m, const ObjBody* body, const FxUpda
     long double dz = (long double)pos->z - eye->z;
     long double d2 = dx * dx + dy * dy + dz * dz;
     u32 sound = g_MachineMoveSound[m->cls];
-    long double far = g_MachineMoveSounds[sound].maxDistance;
+    long double far = g_MachineMoveSounds[(s32)sound].maxDistance;    // Quirk: -1 = none reads the one before
     far = far * far;
     if (m->emitterOn) {
         if (!(d2 > far + 50.0f) && (!(hal_VecLength(&body->vel) < 0.05f) || g_MachineStillSound[m->cls])) {
