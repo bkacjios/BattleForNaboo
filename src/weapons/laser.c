@@ -53,7 +53,7 @@ static s32 Laser_Create(GameObj* obj, LaserVars* v, const ProjectileParams* p)
     obj->frame = (ObjFrame*)v;
     v->loopSlot = 0xff;
     v->soundScale = g_LevelHasRooms ? 6.25f : 0.6944444f;
-    v->body = *(const ObjBody*)p->frame;
+    v->body.frame = *p->frame;      // the original copies 0x30 bytes: past the frame there is the velocity, set next
     f32 speed = p->speed;
     SetVel(v, speed);
     v->life = 1.0f;

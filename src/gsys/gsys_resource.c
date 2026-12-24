@@ -801,7 +801,7 @@ u8 __stdcall gsys_CdResource(u32 group, const char* path)
     } else if (g_ResGroups[group].used == 0) {
         gsys_ErrorPrintf("gsys_CdResource(): Resource %d not used!\n", group);
     } else if (path != NULL && path[0] != 0 && path[strlen(path) - 1] == '/') {
-        gsys_ErrorPrintf("gsys_CdResource(): No slash ('/') allowed at end of path!\n", path);
+        gsys_ErrorPrintf("gsys_CdResource(): No slash ('/') allowed at end of path!\n\t\"%s\"\n", path);
     } else if (group == 0xffffffff) {
         gsys_ErrorPrintf("gsys_CdResource(): Joker ID not allowed!\n");
     } else {

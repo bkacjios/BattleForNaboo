@@ -204,7 +204,7 @@ void __fastcall Anim_Bind(ModelDef* def)
             u32 k = 0;
             while (k < 8 && track->name[k] && track->name[k] == name[k])
                 k++;
-            if (track->name[k] == name[k] || k == 8) {
+            if (k == 8 || track->name[k] == name[k]) {
                 track->node = def->nodeNames[n].node;
                 break;
             }

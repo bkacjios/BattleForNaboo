@@ -416,7 +416,7 @@ void __stdcall Scroller_MoveSound(f32 y)
 
         if (craft->t > 0.0f && craft->volume < 1.0f) {
             const long double volume = (long double)g_MenuDelta + craft->volume;
-            craft->volume = (f32)volume;
+            craft->volume = hal_Rounded(volume);
             if (!(volume < 1.0f)) {
                 craft->volume = 1.0f;
                 if (i != CRAFT - 1)

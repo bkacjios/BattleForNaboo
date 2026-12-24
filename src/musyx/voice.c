@@ -159,7 +159,7 @@ RE_HOOK(0x004FD360, voiceResetLastStarted);
 
 void __cdecl voiceInitLastStarted(void)
 {
-    for (u32 i = 0; i < 8 * 16; i++) g_lastStarted[0][i] = 0xff;
+    for (u32 i = 0; i < 8 * 16; i++) g_lastStarted[i / 16][i % 16] = 0xff;
     for (u32 i = 0; i < 64; i++) g_lastStartedFx[i] = 0xff;
 }
 RE_HOOK(0x004FD3B0, voiceInitLastStarted);
