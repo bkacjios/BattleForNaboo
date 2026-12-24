@@ -1,0 +1,24 @@
+#!/bin/sh
+# Starts the game from the AppImage. The game writes its settings and saves next to its data, and the AppImage is read-only:
+# so it runs in a folder of its own, with links to the data inside the AppImage.
+#   RE_GAME_DIR   another game folder to use instead, as without the AppImage
+app=$(dirname "$(readlink -f "$0")")
+if [ -z "${RE_GAME_DIR:-}" ] && [ -d "$app/game" ]; then     # without the data the program looks for them itself
+    RE_GAME_DIR=${XDG_DATA_HOME:-$HOME/.local/share}/battle-for-naboo-re
+    mkdir -p "$RE_GAME_DIR/saves" || exit 1
+    # The links go to this start's mount point: a second start would take them away from the first.
+    exec 9>"$RE_GAME_DIR/.lock"
+    if command -v flock >/dev/null && ! flock -n 9; then
+        echo "The game is already running." >&2
+        exit 1
+    fi
+    for f in "$app"/game/*; do
+        to=$RE_GAME_DIR/${f##*/}
+        # a real file there is the player's own: keep it
+        if [ -L "$to" ] || [ ! -e "$to" ]; then
+            ln -sfn "$f" "$to"
+        fi
+    done
+    export RE_GAME_DIR
+fi
+exec "$app/battle_for_naboo_re" "$@"

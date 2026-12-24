@@ -12,6 +12,10 @@ cmake -S . -B build-win64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-w64-mingw
 cmake --build build-win64      # -> build-win64/Battle for Naboo RE x64.exe
 ```
 
+`-DRE_APPIMAGE=ON` on Linux (32 bits too: `cmake/i686-linux.cmake`) also packs an AppImage, `Battle_for_Naboo-x86_64.AppImage`, with the game's data from
+`RE_APPIMAGE_GAME_DIR` (default: the folder of `RE_ORIGINAL_EXE`): never publish it. It runs with glibc 2.39 (SteamOS 3.6) and
+later. Settings and saves are in `~/.local/share/battle-for-naboo-re`. Needs `mksquashfs` and downloads the AppImage runtime.
+
 The Windows EXE has no Direct3D 7, which 64-bit Windows does not have: it starts with Direct3D 11. It writes the place of a crash
 to `bfn_hooks.log`.
 

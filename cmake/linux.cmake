@@ -31,3 +31,37 @@ else()
     target_link_options(bfn_re PRIVATE -no-pie -static-libgcc -static-libstdc++)
 endif()
 target_link_libraries(bfn_re PRIVATE m pthread dl)
+
+# One file for other computers, such as the Steam Deck: tools/appimage.
+option(RE_APPIMAGE "pack the program as an AppImage" OFF)
+cmake_path(GET RE_ORIGINAL_EXE PARENT_PATH game_dir)
+set(RE_APPIMAGE_GAME_DIR "${game_dir}" CACHE STRING "the folder with data.hdr and data.bin to pack, or empty")
+set(RE_LAUNCHER_EXE "${game_dir}/../BattleforNaboo.exe" CACHE FILEPATH "the original's launcher, for its icon")
+if(RE_APPIMAGE)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    target_compile_definitions(bfn_re PRIVATE RE_APPIMAGE)
+    target_link_options(bfn_re PRIVATE -static-libgcc -static-libstdc++)
+    # no marks that only glibc 2.42 and later know
+    include(CheckLinkerFlag)
+    foreach(flag --no-gnu-tls-tag --no-gnu2-tls-tag)
+        string(MAKE_C_IDENTIFIER "RE_LD${flag}" has)
+        check_linker_flag(C "-Wl,${flag}" ${has})
+        if(${has})
+            target_link_options(bfn_re PRIVATE "-Wl,${flag}")
+        endif()
+    endforeach()
+    set(arch i686)
+    if(RE_64)
+        set(arch x86_64)
+    endif()
+    # the program that opens the AppImage is a 64-bit one for both
+    set(RE_APPIMAGE_RUNTIME ${CMAKE_BINARY_DIR}/appimage-runtime-x86_64)
+    file(DOWNLOAD https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64 ${RE_APPIMAGE_RUNTIME}
+        EXPECTED_HASH SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d)
+    set(RE_APPIMAGE_FILE "${CMAKE_BINARY_DIR}/Battle_for_Naboo-${arch}.AppImage")
+    add_custom_command(OUTPUT ${RE_APPIMAGE_FILE}
+        COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/appimage/make_appimage.py $<TARGET_FILE:bfn_re>
+            ${RE_LAUNCHER_EXE} "${RE_APPIMAGE_GAME_DIR}" ${RE_APPIMAGE_RUNTIME} ${RE_APPIMAGE_FILE}
+        DEPENDS bfn_re tools/appimage/make_appimage.py tools/appimage/AppRun tools/exe_icon.py ${RE_LAUNCHER_EXE} VERBATIM)
+    add_custom_target(appimage ALL DEPENDS ${RE_APPIMAGE_FILE})
+endif()
