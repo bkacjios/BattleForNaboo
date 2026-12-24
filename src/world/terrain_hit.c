@@ -11,7 +11,6 @@
 #define g_SecondPass    RE_GLOBAL(0x005423EC, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)           // [4]
-#define g_Map           RE_GLOBAL(0x00543120, GroundMap*)
 RE_VAR(0x00543124, const u16*, g_CellLists);
 #define g_MapScaleX     RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleY     RE_GLOBAL(0x0054312C, f32)

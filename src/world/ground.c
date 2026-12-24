@@ -5,7 +5,6 @@
 #include "world/ground.h"
 
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
-#define g_Map             RE_GLOBAL(0x00543120, const GroundMap*)
 RE_VAR(0x00543124, const u16*, g_CellLists);   // at a cell's index: the count, then the entries
 RE_VAR_DEF(0x00543124, 4, const u16*, g_CellLists);
 #define g_MapScaleX       RE_GLOBAL(0x00543128, f32)

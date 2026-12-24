@@ -22,6 +22,7 @@ typedef struct LevelParams {
     u8 modeColour[3];           /* +0x54 copied to the descriptor when the level starts */
     u8 unk_57[9];
 } LevelParams;                  /* 0x60 */
+RE_LAYOUT(LevelParams, 0x60);
 
 // What LevelParams_GetUnk fills.
 typedef struct LevelParamsOut {
@@ -29,5 +30,6 @@ typedef struct LevelParamsOut {
     f32 unk_04, unk_08;
     u32 unk_0c, unk_10;
 } LevelParamsOut;
+RE_LAYOUT(LevelParamsOut, 0x14);
 
 void __fastcall LevelParams_GetUnk(LevelParamsOut* out);

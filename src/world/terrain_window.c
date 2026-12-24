@@ -14,6 +14,7 @@
 RE_VAR_DEF(0x0054A060, 0x8, u32* [2], g_RingBase);
 
 RE_VAR_DEF(0x0054A058, 0x8, u32* [2], g_Vertices);
+RE_VAR_DEF(0x0054A080, 4, u32*, g_WaterVertices);
 
 RE_VAR_DEF(0x00549F48, 4, u32*, g_WaterColours);
 RE_VAR_DEF(0x00549F54, 4, HalVec3*, g_CellNormals);
@@ -326,7 +327,7 @@ void __fastcall Ground_SetStart(const HalVec3* pos)
             g_RingTiles = 0x13;
             g_NumVertices = map->cols * 2 + 0x1690;
             g_Vertices[0] = gsys_malloc((g_SecondPass ? 4 : 2) * g_NumVertices * 4, 0);
-            g_WaterVertices[0] = g_Vertices[0] + g_NumVertices * 2;
+            g_WaterVertices = g_Vertices[0] + g_NumVertices * 2;
             g_WaterColours = g_Vertices[0] + g_NumVertices * 3;
         } else {
             g_VertexStride[0] = (map->cols + 2) & ~1;
@@ -335,8 +336,8 @@ void __fastcall Ground_SetStart(const HalVec3* pos)
             g_Vertices[0] = gsys_malloc(g_NumVertices * 8, 0);
             g_UnlitVertices = g_Vertices[0] + g_NumVertices;
             if (g_SecondPass) {
-                g_WaterVertices[0] = gsys_malloc(g_NumVertices * 8, 0);
-                g_WaterColours = g_WaterVertices[0] + g_NumVertices;
+                g_WaterVertices = gsys_malloc(g_NumVertices * 8, 0);
+                g_WaterColours = g_WaterVertices + g_NumVertices;
             }
             Terrain_FillMap(0);
         }

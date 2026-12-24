@@ -10,7 +10,8 @@
 #define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_Obstacles g_StaticTable
-#define g_PlayersObj      ((void*)RE_ADDR(0x0054C558))
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayersObj      ((void*)&g_Players)
 
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));

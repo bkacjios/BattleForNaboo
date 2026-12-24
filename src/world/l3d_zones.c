@@ -2,7 +2,6 @@
 #include "world/l3d_local.h"
 
 #define g_Unk_543040        RE_GLOBAL(0x00543040, f32)
-#define g_Players           RE_GLOBAL(0x0054C558, Players)
 
 RE_FUNC(0x0043F420, u32, __fastcall, Script_Run_43F420, (const char* name, u8 a, LevelZone* zone, void* obj));
 
@@ -63,7 +62,7 @@ static u8 Zone_Contains(const LevelZone* zone, u32 anyHeight, const HalVec3* pos
         long double dy = (long double)pos->y - center[1];
         return dy >= 0.0f && !(dy > size[1]);
     }
-    return Zone_InVolume(zone->nodes, zone->planes, pos);
+    return Zone_InVolume(Zone_Nodes(zone), Zone_Planes(zone), pos);
 }
 
 static void Zone_DoAction(const ZoneAction* a, LevelZone* zone, void* obj)
@@ -96,7 +95,7 @@ static void Zone_ApplyBoundary(const LevelZone* zone, u8 inside)
     const HalVec3* cam = &g_PlayerCraft->obj->body.frame.pos;
     HalVec3 p = {cam->x, 0.0f, cam->z};
     f32 best = 999999.0f;
-    const u32* data = (const u32*)zone->nodes + zone->e.outline;
+    const u32* data = (const u32*)Zone_Nodes(zone) + zone->e.outline;
     u32 count = data[0];
     const HalVec3* points = (const HalVec3*)(data + 1);
     HalVec3 normal = {0.0f, 0.0f, 0.0f};    // undefined in the original when there is no edge
@@ -182,7 +181,7 @@ static void Zone_ApplyBoundary(const LevelZone* zone, u8 inside)
 // pos against each and acts on the ones it has entered or left.
 void __fastcall Zone_UpdateList(void* actor, const HalVec3* pos)
 {
-    u32* list = (u32*)((LevelActor*)actor)->data_34;
+    u32* list = Actor_Watchers(actor);
     if (list == NULL)
         return;
     for (; *list != 0xffffffff; list++) {

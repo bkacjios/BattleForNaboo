@@ -11,6 +11,7 @@
 #define g_OptionFlags2  RE_GLOBAL(0x00543078, u32)
 #define g_Gravity       RE_GLOBAL(0x005423F0, f32)
 RE_VAR(0x0054A114, s8*, g_WaveTable);
+RE_VAR_DEF(0x00549E70, 0xc, HalDLChain, g_WaterChain);
 #define g_WaveX         RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ         RE_GLOBAL(0x0054A11C, f32)
 #define g_Pulse         RE_GLOBAL(0x00549E84, f32)
@@ -572,7 +573,7 @@ void __fastcall Terrain_DrawColumn(u8 right, u8 up, s32 row, s32 x, s32 z, s32 l
                     Mask_Both(stepX, up, start + origin, mapZ, water, blend);
                 const s32 at = vertices - g_Vertices[0];
                 Water_DrawPiece(&g_WaterDL, start, 0x8000, buffer, x + first, stepX, z, firstA, countA, firstB, countB,
-                                blend[0], water[0], blend[1], water[1], first, g_WaterVertices[0] + at, last,
+                                blend[0], water[0], blend[1], water[1], first, g_WaterVertices + at, last,
                                 g_WaterColours + at);
             }
         }

@@ -45,7 +45,8 @@ RE_VAR(0x0054C528, SpawnNode*, g_SpawnNodes);
 #define g_Unk_55B718        RE_GLOBAL(0x0055B718, u8)      // which of the two this game is
 RE_VAR(0x005499AC, Obstacle*, g_StaticTable);     // by object index
 #define g_Obstacles g_StaticTable
-#define g_PlayerCraft       RE_GLOBAL(0x0054C700, CraftVars*)
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerCraft       g_Players.craft[0]
 
 #define ACTOR_NONE 0xffff
 

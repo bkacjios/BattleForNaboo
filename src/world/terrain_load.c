@@ -18,8 +18,8 @@
 #define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)              // [3]
 #define g_Unk_543419      RE_GLOBAL(0x00543419, u8)
 #define g_NoSky           RE_GLOBAL(0x0054384B, u8)
-#define g_SkyObject       RE_ARRAY(0x00543184, u8)
-#define g_SkyFlags        RE_GLOBAL(0x0054318C, u32)
+RE_VAR_DEF(0x00543120, 4, GroundMap*, g_Map);
+RE_VAR_DEF(0x00543140, 0xac, GroundNode, g_LevelSky);
 #define g_WaterFlags      RE_GLOBAL(0x00549E40, u32)
 #define g_GroundFlags     RE_GLOBAL(0x00549ED0, u32)
 #define g_GroundMem       RE_GLOBAL(0x00549EDC, u32)
@@ -36,7 +36,8 @@ RE_VAR(0x00549EBC, u8* [2], g_SpansFar);             // [2]
 RE_VAR(0x00549E98, u16*, g_CornerOrder);
 RE_VAR_DEF(0x00549E98, 4, u16*, g_CornerOrder);
 #define g_NoGroundCell    RE_ARRAY(0x00549F68, u8)              // [0x50]
-#define g_NoGroundMap     RE_GLOBAL(0x00549FB8, GroundMap)
+RE_VAR(0x00549FB8, GroundMap, g_NoGroundMap);
+RE_VAR_DEF(0x00549FB8, 0x74, GroundMap, g_NoGroundMap);
 #define g_WaterTextures   RE_ARRAY(0x0054A0FC, u16)
 RE_VAR(0x0054A114, s8*, g_WaveTable);
 RE_VAR_DEF(0x0054A114, 4, s8*, g_WaveTable);
@@ -91,11 +92,71 @@ void __cdecl Terrain_LoadTextures(void)
 }
 RE_HOOK(0x00472EB0, Terrain_LoadTextures);
 
+#if UINTPTR_MAX > 0xffffffffu
+// The file with its offsets, all from its start: GroundMap up to the heights, then the tables.
+typedef struct GroundMapFile {
+    u8 head[0x50];
+    u32 heights;                // +0x50
+    u32 cells;
+    u32 unk_58;
+    u32 materials;
+    u32 water;                  // +0x60
+    u32 colours;
+    u32 lights;
+    u32 lightCells;
+    u32 lightLists;             // +0x70
+} GroundMapFile;
+RE_LAYOUT(GroundMapFile, 0x74);
+
+typedef struct WaterDefFile {
+    f32 height, waveX, waveZ, scrollX, scrollZ;
+    u32 rows;                   // +0x14
+    u32 spans;                  // +0x18
+} WaterDefFile;
+RE_LAYOUT(WaterDefFile, 0x1c);
+
+static void* InFile(void* file, u32 offset)
+{
+    return offset != 0 ? (u8*)file + offset : NULL;
+}
+
+// A map of the machine's own pointers. Its tables stay in the file.
+static GroundMap* GroundMap_Build(void* data)
+{
+    const GroundMapFile* file = data;
+    _Static_assert(offsetof(GroundMap, heights) == offsetof(GroundMapFile, heights), "GroundMap");
+    const u16 numWater = ((const GroundMap*)data)->numWater;
+    GroundMap* map = gsys_malloc(sizeof(GroundMap) + numWater * sizeof(WaterDef), 0);
+    memset(map, 0, sizeof(GroundMap));
+    memcpy(map, file->head, sizeof(file->head));
+    map->heights = InFile(data, file->heights);
+    map->cells = InFile(data, file->cells);
+    map->unk_58 = file->unk_58;
+    map->colours = InFile(data, file->colours);
+    map->lights = InFile(data, file->lights);
+    map->lightCells = InFile(data, file->lightCells);
+    map->lightLists = InFile(data, file->lightLists);
+    map->water = file->water != 0 ? (WaterDef*)(map + 1) : NULL;
+    const WaterDefFile* from = InFile(data, file->water);
+    for (s32 i = 0; i < numWater; i++, from++) {
+        WaterDef* w = &map->water[i];
+        w->height = from->height;
+        w->waveX = from->waveX;
+        w->waveZ = from->waveZ;
+        w->scrollX = from->scrollX;
+        w->scrollZ = from->scrollZ;
+        w->rows = InFile(data, from->rows);
+        w->spans = InFile(data, from->spans);
+    }
+    return map;
+}
+#else
 static inline void Relocate(void* field, u32 base)
 {
     if (*(u32*)field)
         *(u32*)field += base;
 }
+#endif
 
 void __cdecl Terrain_LoadMap(void)
 {
@@ -106,29 +167,36 @@ void __cdecl Terrain_LoadMap(void)
     const s32 slot = gsys_LoadResource(g_GameThreadId, NULL, g_LevelResGroup, name, 0);
     gsys_GetData(g_GameThreadId, NULL, slot, 0, size, g_Map);
     gsys_UnloadResource(g_GameThreadId, slot);
+#if UINTPTR_MAX > 0xffffffffu
+    g_Map = GroundMap_Build(g_Map);
+#endif
 
     GroundMap* map = g_Map;
-    const u32 base = (u32)map;
     g_MapScaleX = 1.0L / map->scale.x;
     g_MapScaleY = 1.0L / map->scale.y;
     g_MapScaleZ = 1.0L / map->scale.z;
     g_MapOriginX = -map->origin.x;
     g_MapOriginY = -map->origin.y;
     g_MapOriginZ = -map->origin.z;
+#if UINTPTR_MAX <= 0xffffffffu
+    const u32 base = (u32)map;
     Relocate(&map->heights, base);
     Relocate(&map->cells, base);
     Relocate(&map->colours, base);
     Relocate(&map->lights, base);
     Relocate(&map->lightCells, base);
     Relocate(&map->lightLists, base);
+#endif
     g_SecondPass = map->numWater > 0;
     if (map->scale.x > 10.0f)
         g_SecondPass = 0;
+#if UINTPTR_MAX <= 0xffffffffu
     Relocate(&map->water, base);
     for (s32 i = 0; i < map->numWater; i++) {
         Relocate(&map->water[i].rows, base);
         Relocate(&map->water[i].spans, base);
     }
+#endif
     Terrain_LoadTextures();
     g_TerrainFilled = 0;
 }
@@ -139,7 +207,7 @@ void __cdecl Terrain_MakeEmptyMap(void)
 {
     GroundMap* map = &g_NoGroundMap;
     memset(g_NoGroundCell, 0, 0x50);
-    memset(map, 0, 0x74);
+    memset(map, 0, sizeof(*map));
     g_MapOriginX = g_MapOriginY = g_MapOriginZ = 0.0f;
     g_SecondPass = 0;
     map->scale = (HalVec3){ 1.5f, 1.0f, 1.5f };
@@ -213,10 +281,12 @@ RE_HOOK(0x00479F50, Terrain_FreeLitCells);
 
 void __cdecl Ground_Load(void)
 {
-    // the original clears 0x178 bytes from g_Map on: the map, the sky's node and object
+    // the original clears 0x178 bytes from g_Map on: the map, its node and as much again
     g_Map = NULL;
     g_CellLists = NULL;
-    memset((void*)RE_ADDR(0x00543128), 0, 0x170);
+    memset((void*)RE_ADDR(0x00543128), 0, 0x18);
+    memset(&g_LevelSky, 0, sizeof(g_LevelSky));
+    memset((void*)RE_ADDR(0x005431EC), 0, 0xac);
     const u32 flags = g_Unk_543419 ? 0x30000000 : 0;
     g_ScriptVec = (HalVec3){ 0 };
     g_ScriptVecOld = (HalVec3){ 0 };
@@ -224,12 +294,12 @@ void __cdecl Ground_Load(void)
     g_CamTime = 0.0f;
     g_ScriptVecTime = 0.0f;
     g_WaterFlags = flags | 0x80040000;
-    g_SkyFlags = flags | 0x80040000;
+    g_LevelSky.object.flags = flags | 0x80040000;
     g_Unk_549E7C = 0;
     g_NoSky = 0;
     g_GroundMem = 0;
     g_GroundFlags = flags | 0x80020000;
-    hal_ClearObjectViewFlags(g_SkyObject);
+    hal_ClearObjectViewFlags(&g_LevelSky.object);
     if (g_HasGround) {
 #ifdef RE_ENHANCEMENTS
         // A wide view covers more rows than the 100 and 56 of the original, which wrote past the end then.

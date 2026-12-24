@@ -10,7 +10,6 @@
 #define g_PassTextures    RE_ARRAY(0x0054A0FC, u16)
 #define g_GroundUnk_54a180 RE_GLOBAL(0x0054A180, u16)
 #define g_GroundUnk_54a184 RE_GLOBAL(0x0054A184, u32)
-#define g_Map             RE_GLOBAL(0x00543120, const GroundMap*)
 
 
 static inline void Ground_ClearCommand(u8* p)

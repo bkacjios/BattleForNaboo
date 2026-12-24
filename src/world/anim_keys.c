@@ -1,8 +1,11 @@
 // Tables of the effect and animation data: relocation of a loaded block, the key list of a record and the normalising
 // of a four-component value.
 #include "re/hook.h"
+#include "gsys/gsys.h"
 #include "hal/hal.h"
 #include "world/anim.h"
+
+#include <string.h>
 
 static inline const AnimData* AnimData_Of(const ModelInst* inst)
 {
@@ -25,6 +28,59 @@ void __cdecl Anim_Nothing_4A6220(void)
 }
 RE_HOOK(0x004A6220, Anim_Nothing_4A6220);
 
+#if UINTPTR_MAX > 0xffffffffu
+// AnimTrack and AnimData as the file has them: offsets, from the start of the file.
+typedef struct AnimTrackFile {
+    u32  node;
+    char name[8];
+    u32  unk_0c;
+    u32  numPos;                // +10
+    u32  pos;
+    u32  numRot;
+    u32  rot;                   // +1c
+} AnimTrackFile;
+RE_LAYOUT(AnimTrackFile, 0x20);
+
+typedef struct AnimFile {
+    u32  def;                   // filled when it is loaded
+    char name[0x10];
+    f32  scale[3];              // +14
+    f32  start, end;            // +20
+    u32  numTracks;             // +28
+    u32  tracks;
+    u32  numEntries;
+    u32  entries;               // +34
+} AnimFile;
+RE_LAYOUT(AnimFile, 0x38);
+
+AnimData* Anim_Build(void* data)
+{
+    const AnimFile* file = data;
+    u8* const base = data;
+    AnimData* anim = gsys_malloc(sizeof(AnimData) + file->numTracks * sizeof(AnimTrack), 0);
+    anim->def = NULL;
+    memcpy(anim->name, file->name, sizeof(anim->name));
+    memcpy(anim->scale, file->scale, sizeof(anim->scale));
+    anim->start = file->start;
+    anim->end = file->end;
+    anim->numTracks = file->numTracks;
+    anim->tracks = (AnimTrack*)(anim + 1);
+    anim->numEntries = file->numEntries;
+    anim->entries = file->numEntries > 0 ? (AnimEntry*)(base + file->entries) : NULL;
+    const AnimTrackFile* from = (const AnimTrackFile*)(base + file->tracks);
+    for (u32 i = 0; i < file->numTracks; i++, from++) {
+        AnimTrack* e = &anim->tracks[i];
+        e->node = from->node;
+        memcpy(e->name, from->name, sizeof(e->name));
+        e->unk_0c = from->unk_0c;
+        e->numPos = from->numPos;
+        e->pos = from->numPos > 0 ? (AnimKey*)(base + from->pos) : NULL;
+        e->numRot = from->numRot;
+        e->rot = from->numRot > 0 ? (AnimKey*)(base + from->rot) : NULL;
+    }
+    return anim;
+}
+#else
 // Makes the offsets of a loaded block into pointers.
 void __fastcall Anim_Relocate(AnimData* block)
 {
@@ -47,6 +103,7 @@ void __fastcall Anim_Relocate(AnimData* block)
         block->entries = NULL;
 }
 RE_HOOK(0x004A3620, Anim_Relocate);
+#endif
 
 // Quirk: divides by the length of the last three plus the square of the first, not by the length of all four.
 void __fastcall Anim_Normalize4(f32* v)

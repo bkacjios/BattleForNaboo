@@ -51,6 +51,7 @@ typedef struct LevelPathList {
     f32 * lengths;
     f32 speed;                  /* the last entry but one */
 } LevelPathList;
+RE_LAYOUT32(LevelPathList, 0xc);
 
 // One action set of a zone.
 typedef struct ZoneAction {
@@ -119,7 +120,8 @@ enum {
     ACTOR_WAITING = 0x4000,         // in a spawn cell or the watch list
 };
 
-// The head of the file. Tables are arrays of offsets (from the table) until L3d_Load makes them pointers.
+// The head of the file. Tables are arrays of offsets (from the table) until L3d_Load makes them pointers; with larger pointers
+// it is a structure of its own (Level_Build).
 typedef struct LevelFile {
     u32 numActors;              /* +0x00 without the static ones once loaded */
     LevelActor ** actors;        /* +0x04 */
@@ -140,8 +142,12 @@ typedef struct LevelFile {
     LevelActor ** byId;          /* +0x54 every record by id - 1; offsets from the file */
     u32 numCutscenes;           /* +0x58 */
     struct Cutscene * cutscenes; /* +0x5c */
-    u32 songs;                  /* +0x60 offset of the songs to load, u16 each, 0xffff ends them */
+    u32 songs;                  /* +0x60 offset in the file of the songs to load (Level_Songs) */
+#if UINTPTR_MAX > 0xffffffffu
+    u8 * file;                  /* the file, whose records are in use */
+#endif
 } LevelFile;
+RE_LAYOUT32(LevelFile, 0x64);
 
 // Lists of the records waiting to be spawned.
 typedef struct SpawnNode {
@@ -161,6 +167,8 @@ typedef struct SpawnGrid {
 typedef u32 (__fastcall *ActorHandlerFn)(void *obj, u32 msg, void *data);
 
 u32 __fastcall L3d_Load(const char *level);
+const u16 *Level_Songs(void);       // to load for the level, 0xffff ends them; NULL: none
+void Actor_SetModel(LevelActor *actor, const char *name);   // a name that is not in the level file
 void __cdecl L3d_Free(void);
 LevelActor *__fastcall L3d_GetById(u16 id);
 LevelActor *__fastcall L3d_FindByName(const char *name);

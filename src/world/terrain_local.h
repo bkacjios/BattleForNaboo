@@ -11,7 +11,6 @@ enum { GROUND_SPAN_ROWS = 1024 };                               // rows of the l
 #endif
 
 #define g_SecondPass        RE_GLOBAL(0x005423EC, u8)           // the level has water to draw
-#define g_Map               RE_GLOBAL(0x00543120, GroundMap*)
 RE_VAR(0x00543124, const u16*, g_CellLists);
 #define g_MapScaleX         RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleY         RE_GLOBAL(0x0054312C, f32)
@@ -42,7 +41,7 @@ RE_VAR(0x0054A060, u32* [2], g_RingBase);          // [2] now, a frame before
 #define g_RingNextRow       RE_GLOBAL(0x0054A070, s32)
 #define g_WindowX           RE_GLOBAL(0x0054A078, f32)
 #define g_WindowZ           RE_GLOBAL(0x0054A07C, f32)
-#define g_WaterVertices     RE_ARRAY(0x0054A080, u32*)
+RE_VAR(0x0054A080, u32*, g_WaterVertices);
 #define g_NumLit            RE_GLOBAL(0x0054A0D4, s32)          // cells with lights, at most 50
 #define g_NumLitBefore      RE_GLOBAL(0x0054A0D8, s32)
 RE_VAR(0x0054A0DC, u8*, g_LitMap);   // by cell: number in the list

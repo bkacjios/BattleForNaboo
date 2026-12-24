@@ -10,6 +10,7 @@ typedef struct AnimKey {
     f32 c[3][4];                // +04 for each value, highest power first
     f32 value[3];               // +34
 } AnimKey;                      // 0x40
+RE_LAYOUT(AnimKey, 0x40);
 
 // The curves of one node.
 typedef struct AnimTrack {
@@ -21,6 +22,7 @@ typedef struct AnimTrack {
     u32      numRot;            // +18
     AnimKey* rot;               // +1c radians
 } AnimTrack;                    // 0x20
+RE_LAYOUT32(AnimTrack, 0x20);
 
 // A frame that something is said about.
 typedef struct AnimEntry {
@@ -30,7 +32,7 @@ typedef struct AnimEntry {
     u16 mark;                   // whether it is a mark
 } AnimEntry;
 
-// What ModelDef.unk_40 points at: a "_ANM" file.
+// What ModelDef.unk_40 points at: a "_ANM" file, or what Anim_Build makes of it.
 typedef struct AnimData {
     ModelDef* def;             // +00
     char       name[0x10];      // +04
@@ -76,7 +78,11 @@ typedef struct AnimState {
 } AnimState;                    // 0x30
 RE_LAYOUT32(AnimState, 0x30);
 
+#if UINTPTR_MAX > 0xffffffffu
+AnimData* Anim_Build(void* file);                       // the curves and entries stay in the file
+#else
 void __fastcall Anim_Relocate(AnimData* block);
+#endif
 void __fastcall Anim_InitState(AnimState* state, AnimSpan* spans);
 s32 __fastcall Anim_SpanLength(const AnimState* state, u32 n);
 

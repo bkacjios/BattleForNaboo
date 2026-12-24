@@ -34,6 +34,7 @@ typedef struct SphereHit {
     f32 t;                      /* +0x1c */
     f32 unk_20;                 /* +0x20 square root of the distance to the point */
 } SphereHit;
+RE_LAYOUT(SphereHit, 0x24);
 
 u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius,
                               WorldHit* hit, u32 mask);

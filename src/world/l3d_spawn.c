@@ -135,7 +135,7 @@ void __cdecl Spawn_Init(void)
         h = (s32)(dz * scale);
     }
     u32 cellBytes = (w & 0xffff) * (h & 0xffff) * 2;
-    SpawnGrid* g = gsys_malloc(cellBytes + 0x18, 0);
+    SpawnGrid* g = gsys_malloc(cellBytes + offsetof(SpawnGrid, cells), 0);
     g_SpawnGrid = g;
     g->width = (u16)w;
     g->height = (u16)h;
@@ -182,7 +182,7 @@ void __cdecl Spawn_LoadTypes(void)
 {
     struct {
         u32 done[2];            // one bit per type
-        u32 scratch[24];        // passed to the handler; also the further words of done
+        GameObj scratch;        // passed to the handler; also the further words of done
     } buf;
     memset(&buf, 0, sizeof(buf));
     u32* done = (u32*)&buf;
@@ -193,7 +193,7 @@ void __cdecl Spawn_LoadTypes(void)
         if (done[type >> 5] & 1u << (type & 0x1f))
             continue;
         ActorHandlerFn handler = Actor_GetHandler(a, NULL, NULL);
-        if (handler != NULL && handler(buf.scratch, 6, a) != 0)
+        if (handler != NULL && handler(&buf.scratch, 6, a) != 0)
             done[a->type >> 5] |= 1u << (a->type & 0x1f);
     }
     for (u32 i = 0; i < g_NumStaticActors; i++) {
@@ -203,7 +203,7 @@ void __cdecl Spawn_LoadTypes(void)
             continue;
         ActorHandlerFn handler = Actor_GetHandler(a, NULL, NULL);
         // Static actors get their index instead of the buffer.
-        if (handler != NULL && handler((void*)i, 6, a) != 0)
+        if (handler != NULL && handler((void*)(uintptr_t)i, 6, a) != 0)
             done[a->type >> 5] |= 1u << (a->type & 0x1f);
     }
 }
@@ -364,7 +364,7 @@ u32 __fastcall Actor_SceneryHandler(GameObj* obj, u32 msg, LevelActor* actor)
     SceneryVars* v = obj->mem;
     switch ((u16)msg) {
     case 1: {                   // create
-        ModelInst* inst = Model_CreateInst(actor->model, 0);
+        ModelInst* inst = Model_CreateInst(Actor_Model(actor), 0);
         v->inst = inst;
         if (inst == NULL) {
             Obj_Delete(obj->id);
