@@ -26,6 +26,8 @@ endif()
 # "Battle for Naboo RE.exe", with the game's data taken from your own copy of the original EXE (tools/make_image.py).
 option(RE_STANDALONE "build the standalone EXE instead of the hook DLL" OFF)
 set(RE_ORIGINAL_EXE "${CMAKE_CURRENT_SOURCE_DIR}/../work/game/data_pc/bfn.exe" CACHE FILEPATH "your original BFN.EXE (1.0)")
+cmake_path(GET RE_ORIGINAL_EXE PARENT_PATH game_dir)
+set(RE_LAUNCHER_EXE "${game_dir}/../BattleforNaboo.exe" CACHE FILEPATH "the original's launcher, for its icon")
 
 # Behaviour. Everything OFF = the original's. The switches are independent; docs/deviations.md lists what each one does.
 #   RE_FIXES  fixes for bugs of the original
@@ -118,8 +120,6 @@ add_custom_command(OUTPUT ${RE_IMAGE}
 set_source_files_properties(${RE_IMAGE} PROPERTIES COMPILE_OPTIONS "-x;assembler")
 target_sources(bfn_re PRIVATE ${RE_IMAGE})
 # The icon of the original's launcher, if it is there: for the EXE and the window.
-cmake_path(GET RE_ORIGINAL_EXE PARENT_PATH game_dir)
-set(RE_LAUNCHER_EXE "${game_dir}/../BattleforNaboo.exe" CACHE FILEPATH "the original's launcher, for its icon")
 if(EXISTS ${RE_LAUNCHER_EXE})
     if(WIN32)
         enable_language(RC)
