@@ -11,7 +11,8 @@ enum { SPRAYS = 32, SPRAY_POINTS = 32 };
 typedef struct SprayObj {
     u8 unk_00[8];
     FxLink link;                    // +08
-    u8 prim[0x80];                  // +9c
+    HalHeightmap prim;              // +9c
+    u8 unk_fc[0x20];
 } SprayObj;                         // 0x11c
 RE_CHECK_LAYOUT32(sizeof(SprayObj) == 0x11c, "SprayObj");
 
@@ -47,7 +48,7 @@ void* __cdecl Spray_Alloc(void)
         SprayObj* s = &pool[i];
         s->link.unk_0c = &s->link.object;
         s->link.object = &s->link.obj;
-        s->link.obj.prims = s->prim;
+        s->link.obj.prims = &s->prim;
         s->link.obj.flags = 0x320200;
     }
     g_SprayPoints = gsys_malloc(SPRAY_POINTS * sizeof(SprayPoint), 0);

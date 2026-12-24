@@ -9,7 +9,7 @@ u32 __fastcall Sfx_SpawnShockwave(u32 type, const SfxTransform* transform, const
 u32 __fastcall Sfx_SpawnFlashDefault(const HalVec3* pos, const HalVec3* up, const u8* color, f32 end, f32 duration);
 void __fastcall Sfx_SendMsg9(u32 id);
 x87_ret __fastcall Sfx_DistanceToView(const HalVec3* pos);
-void __fastcall Sfx_SpawnBurningWreck(u32 sound, ObjId wreck, f32 size, u8 smoke);
+void __fastcall Sfx_SpawnBurningWreck(const HalVec3* pos, ObjId wreck, f32 size, u8 smoke);
 void __thiscall Sfx_SpawnBigExplosion(const HalVec3* pos, f32 size);
 u32 __fastcall Sfx_SpawnSprite(const HalVec3* pos, u32 unused, f32 startSize, f32 endSize, f32 aspect, f32 widthScale,
                                f32 heightScale, f32 approach, f32 fadeStart, f32 seconds);
@@ -17,9 +17,10 @@ u32 __fastcall Sfx_SpawnSpriteDefault(const HalVec3* pos, u32 unused, f32 startS
 void __fastcall Sfx_PointOnRay(const void* hit, const HalVec3* fallback, HalVec3* out, f32 t);
 void __fastcall Sfx_RandomSurfacePoint(ObjId id, HalVec3* world, f32 spread);
 void __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread);
-u32 __fastcall Sfx_Spawn_4DA3A0(u32 a, u16 b);
-u32 __fastcall Sfx_Spawn_4DB630(u32 a, u32 b, u32 c, u32 d, u32 e);
-u32 __fastcall Sfx_Spawn_4DBA10(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
+u32 __fastcall Sfx_Spawn_4DA3A0(const QupaDef* def, u16 room);
+u32 __fastcall Sfx_Spawn_4DB630(const HalVec3* pos, const HalVec3* vel, u32 c, u32 size, u32 unk_08);
+u32 __fastcall Sfx_Spawn_4DBA10(u32 kind, const HalVec3* pos, u32 delay, const HalVec3* up, const HalVec3* side,
+                                const ObjBody* body);
 x87_ret __thiscall Sfx_GroundHeight(u8 alternate, f32 x, f32 z);
 s32 __fastcall Sfx_ClassOfKind(u32 kind);
 s32 __fastcall Sfx_ShockwaveHandler(GameObj* obj, s32 msg, void* data);
@@ -32,7 +33,8 @@ void __fastcall Sfx_RandomDirFromCamera(HalVec3* velocity, HalVec3* dir, f32 spe
 void __thiscall Sfx_SpawnWaterSplash(const HalVec3* pos, f32 start, f32 end, f32 height, f32 spin, f32 seconds);
 ObjId __fastcall Sfx_SpawnSmokeEmitter(const HalVec3* pos, ObjId parent, f32 amount, f32 size, f32 seconds, f32 limit);
 ObjId __thiscall Sfx_SpawnDustPuff(const HalVec3* pos, f32 size, f32 rise);
-ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 a, u32 b, u32 c, u8 d, u8 e);
+ObjId __fastcall Sfx_CreateTrail(ObjId id, s16 count, u32 width, const HalVec3* offset, const u32* color, u8 d,
+                                 u8 perSegment);
 ObjId __fastcall Craft_SpawnSmoke(ObjId id, const ObjFrame* frame, f32 life, f32 rate, f32 size);
 s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data);
 void __fastcall Sfx_RandomDownDir(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 tiltX, s32 turnY);
@@ -64,4 +66,5 @@ void __fastcall Sfx_SpawnJet(u32 owner, const ObjBody* body, f32 a, u32 b, u32 c
                              u32 e);
 void __fastcall Sfx_SpawnWaterJet(u32 owner, const ObjBody* body, u32 a, u32 b, u32 c, f32 d, f32 seconds, u32 unused,
                                   u32 e, u32 f);
-ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 a, const char* name, u32 n, u32 b, u8 c);
+ObjId __fastcall Sfx_SpawnLocatorTrail(ObjId id, s16 count, u32 width, const char* name, u32 n, const u32* color,
+                                       u8 c);

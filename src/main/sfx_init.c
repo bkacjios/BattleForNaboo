@@ -10,12 +10,12 @@
 #include "main/model.h"
 #include "main/random.h"
 #include "main/sfx.h"
+#include "main/sfx_trail.h"
 
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_Gravity          RE_GLOBAL(0x005423F0, f32)
 RE_VAR(0x00559B84, u16*, g_ParticleTex);
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
-#define g_ShockModelNames  RE_ARRAY(0x00532550, const char*)
 RE_VAR(0x005587AC, ModelDef* [4], g_ShockModels);
 RE_VAR_DEF(0x005587AC, 0x10, ModelDef* [4], g_ShockModels);
 RE_VAR(0x005587BC, HalObject* [20], g_ShockFrames);
@@ -35,27 +35,7 @@ RE_VAR(0x005598D4, HalObject* [6], g_WakeCopies);
 RE_VAR(0x00558590, GlowTable*, g_GlowData);
 RE_VAR_DEF(0x00558590, 4, GlowTable*, g_GlowData);
 
-// The strip of seven polygons that all effects of one kind share.
-typedef struct StripPoly {
-    u32 flags;                  // HALPOLY_
-    u32 layout;
-    u32 material;               // +08 in the upper half
-    u16 index[4];               // +0c
-    s16 uv[4][2];               // +14
-    u8 rgba[4][4];              // +24
-} StripPoly;                    // 0x34
-
-typedef struct Strip {
-    HalNode node;
-    HalNodeData data;           // +10
-    HalObject object;           // +44
-    HalMesh mesh;               // +94
-    StripPoly polys[7];         // +a4
-} Strip;
-RE_CHECK_LAYOUT32(__builtin_offsetof(Strip, polys) == 0xa4, "Strip");
-RE_CHECK_LAYOUT32(sizeof(Strip) == 0x210, "Strip");
-
-#define g_Strip            RE_GLOBAL(0x00558598, Strip)
+RE_VAR_DEF(0x00558598, 0x210, Strip, g_Strip);
 
 #define g_GlowStamp        RE_GLOBAL(0x00559318, u32)
 #define g_GlowFrameFreeCount   RE_GLOBAL(0x0055931C, u16)
@@ -69,6 +49,12 @@ RE_VAR_DEF(0x00558594, 4, void*, g_GlowFrames);
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject * obj));
 RE_FUNC(0x004DDD90, void, __cdecl, Sfx_Unk_4DDD90, (void));
+
+// The names of the shock waves' models: a table of four pointers to strings.
+static const char* ShockName(s32 type)
+{
+    return RE_IMAGE_PTR(RE_IMAGE(0x00532550, u32)[type]);
+}
 
 // The pools of the model glows (main/glows.c).
 void __cdecl Sfx_InitPools(void)
@@ -102,8 +88,8 @@ void __cdecl Sfx_Init(void)
     if (g_StartLevel == 0x14)
         Model_LoadPackage("genrc/sfx2", NULL, 0, 0, 0, 0, 0);
     for (s32 i = 0; i < 4; i++)
-        g_ShockModels[i] = Model_FindSimple(g_ShockModelNames[i]);
-    Sfx_CreateColorCopies(g_ShockFrames, g_ShockModelNames[2], g_ExplosionFrames, 0x14);
+        g_ShockModels[i] = Model_FindSimple(ShockName(i));
+    Sfx_CreateColorCopies(g_ShockFrames, ShockName(2), g_ExplosionFrames, 0x14);
     g_Strip.node.children = NULL;
     g_Strip.node.prev = NULL;
     g_Strip.node.next = NULL;

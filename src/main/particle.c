@@ -14,7 +14,7 @@ RE_VAR(0x00559BB4, Particle*, g_Particles);   // [128]
 RE_VAR_DEF(0x00559BB4, 4, Particle*, g_Particles);
 #define g_ParticleFree   RE_GLOBAL(0x00559B80, u16)
 RE_VAR(0x00559B84, u16*, g_ParticleTex);
-RE_VAR(0x00559B88, u8*, g_ParticlePal);
+RE_VAR(0x00559B88, u32*, g_ParticlePal);
 #define g_FadingList     RE_GLOBAL(0x005430D0, ObjId)
 #define g_ObjFreeTop     RE_GLOBAL(0x00543C68, s32)
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
@@ -104,8 +104,9 @@ void __cdecl Particle_InitPool(void)
     g_ParticleTex = Texture_LoadSet("genrc/part", NULL, NULL, 0, 0, NULL);
     g_ParticlePal = Data_LoadResourceEx("genrc/part_pal", 0);
     // The alpha of the first 128 colours is the red of the second 128.
+    u8* pal = (u8*)g_ParticlePal;
     for (int i = 0; i < 0x200; i += 4)
-        g_ParticlePal[i + 3] = g_ParticlePal[i + 0x200];
+        pal[i + 3] = pal[i + 0x200];
 }
 RE_HOOK(0x004DF930, Particle_InitPool);
 
@@ -126,8 +127,8 @@ s32 __fastcall Particle_EmitterHandler(GameObj* obj, s32 msg, void* data)
         obj->mem = e;
         e->p = *(const ParticleParams*)data;
         e->unk_90 = &e->object;
-        e->unk_8c = 0;
-        e->unk_88 = 0;
+        e->unk_8c = NULL;
+        e->unk_88 = NULL;
         e->next = NULL;
         e->object = &e->obj;
         e->particles = NO_PARTICLE;
@@ -585,7 +586,7 @@ void __fastcall Particle_CreateTestEmitter(ObjId obj)
     ParticleParams p;
     Particle_InitParams(&p, frame, 0);
     p.flags |= PF_FOLLOW;
-    p.colors = (u32*)g_ParticlePal;
+    p.colors = g_ParticlePal;
     p.frames = g_ParticleTex;
     p.numFrames = 6;
     p.numColors = 16;

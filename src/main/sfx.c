@@ -5,19 +5,16 @@
 #include "main/sfx_local.h"
 #include "main/object.h"
 #include "main/sfx_emitters.h"
+#include "weapons/explosions.h"
 #include "weapons/shot.h"
+
+#include <string.h>
 
 #define g_Unk_54310c RE_GLOBAL(0x0054310C, u8)
 
 RE_FUNC(0x0044C840, const HalVec3*, __fastcall, Unk_44C840, (u32 camera));
-RE_FUNC(0x004A2250, u32, __fastcall, Sfx_Unk_4A2250, (u32 obj, u32 b, f32 c, f32 d));
-RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (u32 a, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (u32 a, f32 x, f32 z));
-
-typedef struct SfxParams6 {
-    u32 a, b, c, d, e;
-    u16 f;
-} SfxParams6;               // 0x18
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* hit, f32 x, f32 z));
 
 u32 __fastcall Sfx_SpawnDebris(const HalVec3* pos, const HalVec3* vel, f32 smokeRate, f32 size, f32 smokeLife, u16 room)
 {
@@ -58,10 +55,10 @@ x87_ret __fastcall Sfx_DistanceToView(const HalVec3* pos)
 }
 RE_HOOK(0x004D7080, Sfx_DistanceToView);
 
-void __fastcall Sfx_SpawnBurningWreck(u32 sound, ObjId wreck, f32 size, u8 smoke)
+void __fastcall Sfx_SpawnBurningWreck(const HalVec3* pos, ObjId wreck, f32 size, u8 smoke)
 {
-    if (sound != 0)
-        Sfx_Unk_4A2250(sound, 0, size, (f32)((double)size + size));
+    if (pos != NULL)
+        Explosion_SpawnPair(pos, NULL, size, (f32)((double)size + size));
     if (smoke != 0) {
         WreckSmokeParams params = {0.6f, size, wreck};
         Obj_Create((void*)RE_CODE(0x004D76A0), &params, 4, 10);
@@ -73,11 +70,11 @@ void __thiscall Sfx_SpawnBigExplosion(const HalVec3* pos, f32 size)
 {
     u8 color[4] = {0xE7, 0xFA, 0xFF, 0xFF};
     f32 wide = (f32)((double)size * 0.7f);
-    Sfx_SpawnExplosionFlash(3, pos, 0, color, (f32)((double)size * 0.1f), wide, wide, (f32)((double)size * 0.37f));
-    Sfx_SpawnExplosionFlash(1, pos, 0, color, (f32)((double)size * 0.15f), (f32)((double)size * 1.5f),
+    Sfx_SpawnExplosionFlash(3, pos, NULL, color, (f32)((double)size * 0.1f), wide, wide, (f32)((double)size * 0.37f));
+    Sfx_SpawnExplosionFlash(1, pos, NULL, color, (f32)((double)size * 0.15f), (f32)((double)size * 1.5f),
                             (f32)((double)size * 0.5f), wide);
     if (g_Unk_54310c != 0)
-        Terrain_Height(0, pos->x, pos->z);
+        Terrain_Height(NULL, pos->x, pos->z);
 }
 RE_HOOK(0x004D7DC0, Sfx_SpawnBigExplosion);
 
@@ -124,35 +121,50 @@ void __fastcall Sfx_RandomSurfacePointLocal(ObjId id, HalVec3* point, f32 spread
 }
 RE_HOOK(0x004D8720, Sfx_RandomSurfacePointLocal);
 
-u32 __fastcall Sfx_Spawn_4DA3A0(u32 a, u16 b)
+u32 __fastcall Sfx_Spawn_4DA3A0(const QupaDef* def, u16 room)
 {
     struct {
-        u32 a;
-        u16 b;
-    } params = {a, b};
+        const QupaDef* def;
+        u16 room;
+    } params = {def, room};
     return Obj_Create((void*)RE_CODE(0x004DA3A0), &params, 4, 100);
 }
 RE_HOOK(0x004DA360, Sfx_Spawn_4DA3A0);
 
-u32 __fastcall Sfx_Spawn_4DB630(u32 a, u32 b, u32 c, u32 d, u32 e)
+// size and unk_08: the bits of f32 values.
+u32 __fastcall Sfx_Spawn_4DB630(const HalVec3* pos, const HalVec3* vel, u32 c, u32 size, u32 unk_08)
 {
-    SfxParams6 params = {a, b, e, c, d, 0xFFFF};
+    ChunkParams params;
+    params.pos = pos;
+    params.vel = vel;
+    memcpy(&params.unk_08, &unk_08, 4);
+    params.unk_0c = c;
+    memcpy(&params.size, &size, 4);
+    params.room = 0xFFFF;
     return Obj_Create((void*)RE_CODE(0x004DB630), &params, 1, 15);
 }
 RE_HOOK(0x004DB5C0, Sfx_Spawn_4DB630);
 
-u32 __fastcall Sfx_Spawn_4DBA10(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f)
+// delay: the bits of an f32.
+u32 __fastcall Sfx_Spawn_4DBA10(u32 kind, const HalVec3* pos, u32 delay, const HalVec3* up, const HalVec3* side,
+                                const ObjBody* body)
 {
-    u32 params[6] = {c, a, b, d, e, f};
-    return Obj_Create((void*)RE_CODE(0x004DBA10), params, 1, 100);
+    TimedParams params;
+    memcpy(&params.delay, &delay, 4);
+    params.kind = kind;
+    params.pos = pos;
+    params.up = up;
+    params.side = side;
+    params.body = body;
+    return Obj_Create((void*)RE_CODE(0x004DBA10), &params, 1, 100);
 }
 RE_HOOK(0x004DB9A0, Sfx_Spawn_4DBA10);
 
 x87_ret __thiscall Sfx_GroundHeight(u8 alternate, f32 x, f32 z)
 {
     if (alternate != 0)
-        return Terrain_Height2(0, x, z);
-    return Terrain_Height(0, x, z);
+        return Terrain_Height2(NULL, x, z);
+    return Terrain_Height(NULL, x, z);
 }
 RE_HOOK(0x004DAC60, Sfx_GroundHeight);
 
