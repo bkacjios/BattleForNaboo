@@ -116,8 +116,12 @@ static u32 SpawnSphere(BurstSphereParams* p, f32 seconds, f32 radius, f32 startS
         p->gravity = hal_Rounded((long double)radius * 0.1f * 15.0f);
     p->count = 0x100;
     s32 count = (0x1F - (s32)((long double)radius * -16.0f)) & ~0x1F;
+#ifndef RE_FIXES      // the ball has 0x100 quads: a larger one draws what is behind them
     if (count >= 0x100)
         p->count = (u16)count;
+#else
+    (void)count;
+#endif
     return Obj_Create((void*)(uintptr_t)RE_CODE(0x004D9F00), p, 4, 10);
 }
 
