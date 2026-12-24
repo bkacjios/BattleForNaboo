@@ -11,7 +11,6 @@
 #define g_SecondPass    RE_GLOBAL(0x005423EC, u8)
 #define g_HasGround     RE_GLOBAL(0x0054310C, u8)
 #define g_LevelFlags    RE_ARRAY(0x00543110, u32)           // [4]
-#define g_Map           RE_GLOBAL(0x00543120, GroundMap*)
 RE_VAR(0x00543124, const u16*, g_CellLists);
 #define g_MapScaleX     RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleY     RE_GLOBAL(0x0054312C, f32)
@@ -233,7 +232,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
     }
 
     if (!hitGround && !found) {
-        hit->unk_00 = 0;
+        hit->unk_00 = HITTYPE_NONE;
         return 0;
     }
     hit->t = tMax;
@@ -245,7 +244,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
 
     if (found) {
         hit->object = bestIndex;
-        hit->unk_00 = 2;
+        hit->unk_00 = HITTYPE_STATIC;
         StaticActor_GetBoxes(bestIndex & 0xffff, &boxes);
         const ObstacleBox* box = &boxes[bestBox];
         if (flags & HITF_NORMAL) {
@@ -266,7 +265,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
             hit->volume = (long double)box->half.z * box->half.y * box->half.x * 8.0f;
     } else {
         const GroundMap* map = g_Map;
-        hit->unk_00 = TERRAIN_GROUND;
+        hit->unk_00 = HITTYPE_LEVEL;
         if (flags & HITF_WATER && g_SecondPass) {
             const s32 ix = FloorToInt(((long double)g_MapOriginX + hit->pos.x) * g_MapScaleX * 0.25f);
             const s32 iz = FloorToInt(((long double)g_MapOriginZ + hit->pos.z) * g_MapScaleZ * 0.25f);
@@ -285,7 +284,7 @@ u8 __fastcall Ground_HitObstacles(const HalVec3* pos, const HalVec3* move, s32 c
                     hit->pos.x = (long double)t * move->x + pos->x;
                     hit->pos.y = (long double)t * move->y + pos->y;
                     hit->pos.z = (long double)t * move->z + pos->z;
-                    hit->unk_00 = TERRAIN_WATER;
+                    hit->unk_00 = HITTYPE_WATER;
                 }
             }
         }

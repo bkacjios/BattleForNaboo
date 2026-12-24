@@ -132,7 +132,7 @@ void __fastcall Terrain_LightCell(u32* out, u8 single, s32 stride, s32 cx, s32 c
     u32* water = NULL;
     if (g_SecondPass) {
         const WaterDef* w = map->water;
-        water = g_WaterVertices[0] + (out - g_Vertices[0]);
+        water = g_WaterVertices + (out - g_Vertices[0]);
         level = (s32)((long double)w->height * 256.0f + 255.0f) >> 8;
         for (s32 z = z0 - 1; z <= z0 + 4; z++)
             for (s32 x = x0 - 1; x <= x0 + 4; x++)

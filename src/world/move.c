@@ -7,23 +7,24 @@
 #include "main/frame_step.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
-#define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_Obstacles g_StaticTable
-#define g_PlayersObj      ((void*)RE_ADDR(0x0054C558))
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayersObj      ((void*)&g_Players)
 
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
-        (u32 room, void* self, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
+        (u16 room, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
 
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
         (u32 room, const HalVec3* from, const HalVec3* step, f32 radius, WorldHit* hit, u32 mask));
 
-u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius,
+u8 __fastcall World_QueryStep(const ModelInst* inst, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius,
                               WorldHit* hit, u32 mask)
 {
-    return World_QueryRoom(inst->unk_0e, self, from, step, radius, hit, mask);
+    return World_QueryRoom(inst->unk_0e, skip, from, step, radius, hit, mask);
 }
 RE_HOOK(0x00497800, World_QueryStep);
 
@@ -107,7 +108,7 @@ static inline void AlongCrease(HalVec3* cur, const HalVec3* a, const HalVec3* b)
 }
 
 // Moves the body by its velocity for dt seconds. Returns 0 if it got stuck; its velocity is then 0.
-u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce)
+u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce)
 {
     HalVec3* vel = &body->vel;
     if (((long double)vel->x * vel->x + (long double)vel->y * vel->y) + (long double)vel->z * vel->z < 0.0001f)
@@ -140,7 +141,7 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
 #endif
             break;
         HalVec3 next = Added(&step, &at);
-        if (g_Unk_54310c) {
+        if (g_HasGround) {
             HalVec3 lo, hi, half;
             Level_GetBounds(&lo, &hi, &half);
             if (at.x < lo.x || at.z < lo.z || at.x > hi.x || at.z > hi.z) {
@@ -149,7 +150,7 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
             }
         }
         WorldHit hit;
-        if (!World_QueryStep(inst, self, &at, &step, radius, &hit, 0xff)) {
+        if (!World_QueryStep(inst, skip, &at, &step, radius, &hit, 0xff)) {
             if (g_LevelHasRooms)
                 World_TrackRoom(inst->unk_0e, &at, &next, &inst->unk_0e, 0, 0, 1);
             *vel = cur;
@@ -168,7 +169,7 @@ u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32
                 World_TrackRoom(inst->unk_0e, &old, &moved, &inst->unk_0e, 0, 0, 1);
             base = cur;
         }
-        if (!g_LevelHasRooms && g_Unk_54310c && hit.t == 0.0f)
+        if (!g_LevelHasRooms && g_HasGround && hit.t == 0.0f)
             PushFromObstacle(&at, &hit);
         if (count >= 4)
             goto blocked;
@@ -241,7 +242,7 @@ u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, 
 #endif
             break;
         HalVec3 next = Added(&step, &at);
-        if (g_Unk_54310c) {
+        if (g_HasGround) {
             HalVec3 lo, hi, half;
             Level_GetBounds(&lo, &hi, &half);
             if (at.x < lo.x || at.z < lo.z || at.x > hi.x || at.z > hi.z) {
@@ -271,7 +272,7 @@ u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, 
                 World_TrackRoom(*room, &old, &moved, room, 0, 0, 1);
             base = cur;
         }
-        if (!g_LevelHasRooms && g_Unk_54310c && hit.t == 0.0f)
+        if (!g_LevelHasRooms && g_HasGround && hit.t == 0.0f)
             PushFromObstacle(&at, &hit);
         if (count >= 4)
             goto blocked;

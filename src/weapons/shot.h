@@ -21,6 +21,7 @@ typedef struct ShotHit {
     u16 unk_2e;
     u32 objId;                  /* +0x30 the object hit, 0xffff = none */
 } ShotHit;                      /* 0x34 */
+RE_LAYOUT32(ShotHit, 0x34);
 
 u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32 ignore2, ObjId list, u32* hitId,
                          u32 flags, ShotHit* out);
@@ -35,5 +36,6 @@ typedef struct DamageMsg {
     void* hit;                  /* +0x18 the ShotHit, NULL for a blast */
     s32 sound;                  /* +0x1c -1 = none; the receiver may change it */
 } DamageMsg;                    /* 0x20 */
+RE_LAYOUT32(DamageMsg, 0x20);
 
 void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 skipId, u32 ownerId, u32 skipId2);

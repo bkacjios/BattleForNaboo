@@ -9,16 +9,15 @@
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
-#define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
-#define g_Unk_543120      RE_GLOBAL(0x00543120, const u16*)   // the map, its second word the size
-#define g_Unk_543128      RE_GLOBAL(0x00543128, f32)
-#define g_Unk_543130      RE_GLOBAL(0x00543130, f32)
-#define g_Unk_543134      RE_GLOBAL(0x00543134, f32)
-#define g_Unk_54313c      RE_GLOBAL(0x0054313C, f32)
+#define g_HasGround       RE_GLOBAL(0x0054310C, u8)
+#define g_MapScaleX       RE_GLOBAL(0x00543128, f32)
+#define g_MapScaleZ       RE_GLOBAL(0x00543130, f32)
+#define g_MapOriginX      RE_GLOBAL(0x00543134, f32)
+#define g_MapOriginZ      RE_GLOBAL(0x0054313C, f32)
 #define g_BlastList       RE_GLOBAL(0x005430EC, ObjId)
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
+RE_VAR(0x0054C558, Players, g_Players);
 #define g_Obstacles g_StaticTable
-#define g_Players         RE_GLOBAL(0x0054C558, Players)
 
 RE_FUNC(0x00457090, u8, __fastcall, World_HitActors, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, u32 flags));
@@ -74,7 +73,7 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
         }
         if ((flags & 0x40) && World_HitActors(&pos, &move, &world, 1.0f))
             goto scenery;
-    } else if (!g_Unk_54310c) {
+    } else if (!g_HasGround) {
         if (!(flags & 0x60))
             goto objects;
         if (g_StartLevel == 0x10 && CollideMesh_SweepSphere(&pos, &move, 0.1f, (CollideHit*)&world, 0x3F800000)) {
@@ -89,9 +88,9 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
     } else {
         if (!(flags & 0x60))
             goto objects;
-        f32 edge = hal_Rounded(((long double)(s32)g_Unk_543120[1] - g_Unk_54313c) * 4.0f / g_Unk_543130 - 10.0f);
-        long double lowX = -(long double)g_Unk_543134 * 4.0f / g_Unk_543128 + 10.0f;
-        f32 lowZ = hal_Rounded(-(long double)g_Unk_54313c * 4.0f / g_Unk_543130 + 10.0f);
+        f32 edge = hal_Rounded(((long double)(s32)g_Map->rows - g_MapOriginZ) * 4.0f / g_MapScaleZ - 10.0f);
+        long double lowX = -(long double)g_MapOriginX * 4.0f / g_MapScaleX + 10.0f;
+        f32 lowZ = hal_Rounded(-(long double)g_MapOriginZ * 4.0f / g_MapScaleZ + 10.0f);
         if (pos.x >= lowX && pos.z >= lowZ && pos.x <= edge && pos.z <= edge &&
             Ground_HitSegment(&pos, &move, &world, flags)) {
             ScaleVec(&move, world.t);

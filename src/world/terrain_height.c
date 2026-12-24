@@ -5,7 +5,6 @@
 #include <math.h>
 
 #define g_SecondPass    RE_GLOBAL(0x005423EC, u8)           // the level has water to draw
-#define g_Map           RE_GLOBAL(0x00543120, GroundMap*)
 #define g_MapScaleX     RE_GLOBAL(0x00543128, f32)
 #define g_MapScaleZ     RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX    RE_GLOBAL(0x00543134, f32)
@@ -19,7 +18,7 @@ RE_VAR(0x00549F30, const s8*, g_QueryHeights);   // left by the last query
 #define g_RingTileX     RE_GLOBAL(0x0054A038, s32)
 #define g_RingTileZ     RE_GLOBAL(0x0054A040, s32)
 RE_VAR(0x0054A060, u32* [2], g_RingBase);
-#define g_WaterVertices RE_GLOBAL(0x0054A080, const u32*)
+RE_VAR(0x0054A080, u32*, g_WaterVertices);
 RE_VAR(0x0054A114, const s8*, g_WaveTable);   // [256], then 256 more for something else
 #define g_WaveX         RE_GLOBAL(0x0054A118, f32)
 #define g_WaveZ         RE_GLOBAL(0x0054A11C, f32)
@@ -184,7 +183,7 @@ x87_ret __thiscall Terrain_SurfaceHeight(WorldHit* hit, f32 x, f32 z)
 
     if (hit) {
         const long double kx = (long double)map->scale.x * map->scale.y;
-        hit->unk_00 = water ? TERRAIN_WATER : TERRAIN_GROUND;
+        hit->unk_00 = water ? HITTYPE_WATER : HITTYPE_LEVEL;
         hit->pos.x = x;
         hit->pos.y = h;
         hit->pos.z = z;

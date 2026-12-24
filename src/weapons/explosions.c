@@ -12,7 +12,7 @@
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
 #define g_LoopSounds       RE_ARRAY(0x005220B4, LoopSound)
-#define g_Debris           RE_GLOBAL(0x0054CCB8, DebrisState*)
+RE_VAR_DEF(0x0054CCB8, 4, DebrisState*, g_Debris);
 #define g_LoopSoundBits    RE_GLOBAL(0x0054CCC0, u8)        // which of the two emitters play
 #define g_ExplosionCount   RE_GLOBAL(0x0054CE00, u32)
 typedef struct LoopEmitter {
@@ -22,7 +22,8 @@ typedef struct LoopEmitter {
 } LoopEmitter;                  // 0x4c
 RE_CHECK_LAYOUT32(sizeof(LoopEmitter) == 0x4c, "LoopEmitter");
 
-#define g_LoopEmitters     RE_ARRAY(0x0054CC18, LoopEmitter)    // [2]
+RE_VAR(0x0054CC18, LoopEmitter[2], g_LoopEmitters);
+RE_VAR_DEF(0x0054CC18, 0x98, LoopEmitter[2], g_LoopEmitters);
 #define g_LoopDir          ((const SND_FVECTOR*)RE_ADDR(0x0051B320))
 #define g_LoopDirUpdate    ((const SND_FVECTOR*)RE_ADDR(0x0051B330))
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
@@ -137,7 +138,7 @@ void __fastcall Explosion_MoveLoop(u8 slot, const SND_FVECTOR* pos)
 }
 RE_HOOK(0x004A14F0, Explosion_MoveLoop);
 
-static inline u32 Spawn(u32 handler, ExplosionParams* p)
+static inline u32 Spawn(uintptr_t handler, ExplosionParams* p)
 {
     return Obj_Create((void*)handler, p, 1, 0xa);
 }
@@ -187,11 +188,11 @@ void __fastcall Explosion_SpawnKind1(const HalVec3* pos, u8 flash, f32 size, u32
 }
 RE_HOOK(0x004A1D30, Explosion_SpawnKind1);
 
-void __fastcall Explosion_SpawnDouble(const HalVec3* pos, u32 unk, f32 size)
+void __fastcall Explosion_SpawnDouble(const HalVec3* pos, const u8* color, f32 size)
 {
     ExplosionParams p;
     p.pos = pos;
-    p.unk_04 = unk;
+    p.color = color;
     p.size = size;
     p.size2 = (f32)((long double)size + size);
     p.kind = 0;
@@ -200,11 +201,11 @@ void __fastcall Explosion_SpawnDouble(const HalVec3* pos, u32 unk, f32 size)
 RE_HOOK(0x004A1E20, Explosion_SpawnDouble);
 
 // Returns the object.
-u32 __fastcall Explosion_SpawnPair(const HalVec3* pos, u32 unk, f32 size, f32 size2)
+u32 __fastcall Explosion_SpawnPair(const HalVec3* pos, const u8* color, f32 size, f32 size2)
 {
     ExplosionParams p;
     p.pos = pos;
-    p.unk_04 = unk;
+    p.color = color;
     p.size = size;
     p.size2 = size2;
     p.kind = 1;
@@ -212,9 +213,17 @@ u32 __fastcall Explosion_SpawnPair(const HalVec3* pos, u32 unk, f32 size, f32 si
 }
 RE_HOOK(0x004A2250, Explosion_SpawnPair);
 
-void __fastcall Explosion_SpawnOther(const HalVec3* pos, u32 b, u32 a, u32 c)
+// Creation record of a puff of smoke.
+typedef struct PuffParams {
+    const HalVec3* pos;
+    f32 size;                   /* +0x04 */
+    const u8* color;            /* +0x08 four bytes */
+    f32 wait;                   /* +0x0c */
+} PuffParams;
+
+void __fastcall Explosion_SpawnOther(const HalVec3* pos, const u8* color, f32 size, f32 wait)
 {
-    struct { const HalVec3* pos; u32 a, b, c; } p = { pos, a, b, c };
+    PuffParams p = { pos, size, color, wait };
     Obj_Create((void*)RE_CODE(0x004A22F0), &p, 1, 0xa);
 }
 RE_HOOK(0x004A22A0, Explosion_SpawnOther);
@@ -234,14 +243,6 @@ typedef struct ExplosionVars {
     f32 wait;                   /* +0x50 seconds until it shows */
     u32 sound;                  /* +0x54 played then, -1 = none */
 } ExplosionVars;                /* 0x58 */
-
-// Creation record of a puff of smoke.
-typedef struct PuffParams {
-    const HalVec3* pos;
-    f32 size;                   /* +0x04 */
-    const u8* color;            /* +0x08 four bytes */
-    f32 wait;                   /* +0x0c */
-} PuffParams;
 
 static inline f32 RandomSize(f32 base)
 {
@@ -263,7 +264,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
 {
     ExplosionVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const ExplosionParams* p = data;
         v->sprite.flags = 0x100;
         v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
@@ -276,7 +277,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double wait = (long double)v->wait - dt;
         v->wait = hal_Rounded(wait);
@@ -293,7 +294,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4: {
+    case MSG_4: {
         if (v->wait > 0.0f)
             break;
         ModelView* view = data;
@@ -320,7 +321,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
 {
     ExplosionVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const ExplosionParams* p = data;
         v->sprite.flags = 0x300;
         v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
@@ -332,7 +333,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
         s32 r = (s16)(Random_Next() & 0xff);
         v->growth = hal_Rounded(((long double)r * 0.003921569f + 2.5f) * p->size2 - v->size);
         v->sprite.width = v->sprite.height = v->size;
-        const u8* color = (const u8*)p->unk_04;
+        const u8* color = p->color;
         if (color != NULL) {
             ((u8*)&v->sprite.rgba)[0] = color[0];
             ((u8*)&v->sprite.rgba)[1] = color[1];
@@ -344,7 +345,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double age = (long double)v->age + dt;
         v->age = hal_Rounded(age);
@@ -371,7 +372,7 @@ s32 __fastcall ExplosionRing_Handler(GameObj* obj, s32 msg, void* data)
         }
         break;
     }
-    case 4: {
+    case MSG_4: {
         ModelView* view = data;
         if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
             break;
@@ -392,7 +393,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
 {
     ExplosionVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {
+    case MSG_CREATE: {
         const PuffParams* p = data;
         v->sprite.flags = 0x300;
         v->sprite.flags |= (u16)(Random_Next() & 0x1c00);
@@ -411,7 +412,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
         List_Insert(g_FadingList, obj);
         break;
     }
-    case 3: {
+    case MSG_UPDATE: {
         f32 dt = *(const f32*)data;
         long double wait = (long double)v->wait - dt;
         v->wait = hal_Rounded(wait);
@@ -428,7 +429,7 @@ s32 __fastcall Puff_Handler(GameObj* obj, s32 msg, void* data)
             Obj_Delete(obj->id);
         break;
     }
-    case 4: {
+    case MSG_4: {
         // Quirk: the wait also runs down while it is drawn.
         ModelView* view = data;
         long double wait = (long double)v->wait - ((const DrawMsg*)data)->dt;
@@ -462,8 +463,8 @@ void __cdecl Explosions_Init(void)
         r->object.prims = &r->mesh;
         r->object.verts = r->vertex;
         r->object.numVerts = 6;
-        r->mesh.quads = r->quad;
-        r->mesh.count = 2;
+        r->mesh.polys = (u32*)r->quad;
+        r->mesh.numPolys = 2;
         for (s32 k = 0; k < 2; k++) {
             BoltQuad* q = &r->quad[k];
             q->flags = 0x8e;

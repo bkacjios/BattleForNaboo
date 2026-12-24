@@ -1,5 +1,6 @@
 // Missiles: the handler, warning sounds, targets, splitting into seven and steering.
 #include "re/hook.h"
+#include "ai/ai.h"
 #include "musyx/lib.h"
 #include "craft/players.h"
 #include "gsys/gsys.h"
@@ -13,19 +14,21 @@
 #include "main/frame_step.h"
 
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
-#define g_Unk_54310c     RE_GLOBAL(0x0054310C, u8)
-#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)    // 14
+#define g_HasGround      RE_GLOBAL(0x0054310C, u8)
+#define g_WeaponModelNames RE_IMAGE(0x0052BB78, u32)        // 14, for RE_IMAGE_PTR
 #define g_ModelLodDist   RE_ADDR(0x0052BC40)
 RE_VAR(0x00559B88, u32*, g_ParticlePal);
 #define g_LaserList      RE_GLOBAL(0x005430D4, ObjId)
 #define g_BombList       RE_GLOBAL(0x005430D8, ObjId)
 #define g_HitList        RE_GLOBAL(0x005430EC, ObjId)
 #define g_PlayerHits     RE_GLOBAL(0x00543814, u32)
-#define g_PlayerObjIds   RE_ARRAY(0x0054C708, u32)    // 2
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerObjIds   g_Players.objId
 #define g_Listener       RE_GLOBAL(0x00549158, HalVec3)
 #define g_FlySlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_FlySlots       RE_ARRAY(0x0054CBD8, u8)     // 4
-#define g_FlyEmitters    RE_ARRAY(0x0054CAB8, SND_EMITTER)      // 4
+RE_VAR(0x0054CAB8, SND_EMITTER[4], g_FlyEmitters);
+RE_VAR_DEF(0x0054CAB8, 0x120, SND_EMITTER[4], g_FlyEmitters);
 
 // The variables of a missile object.
 typedef struct MissileVars {
@@ -70,7 +73,7 @@ enum {
 
 // Data of the message 8 sent to a projectile object.
 typedef struct WeaponModifyMsg {
-    u16 kind;                   /* 0 home on the target, 5 */
+    u16 kind;                   /* WMOD_ */
     u16 pad_02;
     u32 targetId;               /* +0x04 */
     f32 unk_08;
@@ -91,7 +94,6 @@ static const HalVec3* const kSplitSize = (const HalVec3*)RE_ADDR(0x0052BC58);
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
 RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
-RE_FUNC(0x004438C0, s32, __fastcall, Ai_FindBestTarget, (void* query));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00455B40, void, __fastcall, Sfx_MoveEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
@@ -121,32 +123,20 @@ void __thiscall Missile_UpdateWarning(MissileVars* m, f32 dist, f32 dt)
 }
 RE_HOOK(0x0049F940, Missile_UpdateWarning);
 
-typedef struct TargetQuery {
-    HalVec3 pos, fwd;
-    f32 coneDeg;
-    f32 range;
-    u32 unk_20;                 /* 0 */
-    const u8* lists;
-    u32 unk_28;                 /* 0xffff */
-    u8 unk_2c;                  /* 1 */
-    u8 unk_2d[3];
-    u32 found[32];
-} TargetQuery;
-
 // Fills out with `count` targets, going round those found if there are fewer. Returns their number (count if it
 // filled up). Quirk: with none found, out gets whatever was on the stack.
 s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32 coneDeg, u32* out)
 {
     u8 lists[4] = { 1, 2, 3, 0xff };
-    TargetQuery q;
+    AiConeQuery q;
     q.pos = from->frame.pos;
-    q.fwd = from->frame.fwd;
+    q.dir = from->frame.fwd;
     q.coneDeg = coneDeg;
-    q.range = range;
-    q.unk_20 = 0;
+    q.maxRange = range;
+    q.minRange = 0.0f;
     q.lists = lists;
-    q.unk_28 = 0xffff;
-    q.unk_2c = 1;
+    q.ignoreId = 0xffff;
+    q.skipFlag800 = 1;
     s32 n = Ai_FindBestTarget(&q);
 #ifdef RE_FIXES
     if (n == 0)
@@ -154,10 +144,10 @@ s32 __fastcall Missile_PickTarget(const ObjBody* from, s32 count, f32 range, f32
 #endif
     if (n > 0 && n < count) {
         for (s32 i = 0; i < count - n; i++)
-            q.found[n + i] = q.found[i];
+            q.ids[n + i] = q.ids[i];
         n = count;
     }
-    hal_MemCopy(out, q.found, count * 4);
+    hal_MemCopy(out, q.ids, count * 4);
     return n;
 }
 RE_HOOK(0x0049FC80, Missile_PickTarget);
@@ -171,7 +161,7 @@ u8 __fastcall Missile_Split(MissileVars* m)
 
     WeaponModifyMsg msg;
     msg.unk_08 = 0.0f;
-    msg.unk_18 = g_Unk_54310c != 0;
+    msg.unk_18 = g_HasGround != 0;
     msg.unk_0c = 15.0f;
     msg.unk_10 = 150.0f;
     msg.unk_14 = 7.5f;
@@ -194,13 +184,13 @@ u8 __fastcall Missile_Split(MissileVars* m)
             hal_QuatRotateVector(&q, &m->body.frame.up, &launch.frame.up);
             launch.vel = launch.frame.fwd;
         }
-        u32 id = Weapon_Fire(11, m->ownerId, &launch.frame, kSplitSize, 0, m->speed, 1.0f);
+        u32 id = Weapon_Fire(WEAPON_TORPEDO, m->ownerId, &launch.frame, kSplitSize, 0, m->speed, 1.0f);
         if (m->canSplit != 0) {
             msg.targetId = targets[i];
-            msg.kind = 0;
+            msg.kind = WMOD_HOME;
             msg_SendToList(id, 8, &msg);
         }
-        msg.kind = 5;
+        msg.kind = WMOD_5;
         msg_SendToList(id, 8, &msg);
     }
     return 1;
@@ -312,7 +302,7 @@ void __fastcall Missile_Steer(MissileVars* m, const HalVec3* target, HalVec3* mo
         }
     }
 
-    f32 k = g_LevelHasRooms || g_Unk_54310c ? 1.0f : 5.0f;
+    f32 k = g_LevelHasRooms || g_HasGround ? 1.0f : 5.0f;
 #ifdef RE_ENHANCEMENTS
     long double a = (long double)k * 12.0f * g_FrameSteps + m->accel;
     m->accel = hal_Rounded(a);
@@ -356,7 +346,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
 {
     MissileVars* m = gsys_malloc(sizeof(MissileVars), 0);
     obj->mem = m;
-    m->inst = Model_CreateInst(g_WeaponModelNames[p->type], NULL);
+    m->inst = Model_CreateInst(RE_IMAGE_PTR(g_WeaponModelNames[p->type]), NULL);
     m->inst->lodDist = (f32*)g_ModelLodDist;
     obj->frame = &m->body.frame;
     obj->inst = m->inst;
@@ -386,7 +376,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
     m->steerTimer = 0.0f;
     m->steerPeriod = 0.0f;
     m->blastRadius = 0.0f;
-    m->avoidGround = g_Unk_54310c != 0;
+    m->avoidGround = g_HasGround != 0;
     if (m->type != 12) {
         m->life = 3.0f;
         m->splits = 0;
@@ -397,14 +387,14 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
     m->unk_ce = 0;
     m->canSplit = 0;
     m->turnRate = 5.0f;
-    m->maxSpeed = !g_LevelHasRooms && !g_Unk_54310c ? 1200.0f : 300.0f;
+    m->maxSpeed = !g_LevelHasRooms && !g_HasGround ? 1200.0f : 300.0f;
     m->warn = 0;
     m->beepTimer = 0.0f;
     m->loopSlot = 0xff;
     m->emitterOn = 0;
 
     // What lies between the owner and the start is hit at once. With rooms this also finds the room.
-    if (g_LevelHasRooms || (p->ownerId != 0xffff && IsPlayerId(p->ownerId) && g_Unk_54310c)) {
+    if (g_LevelHasRooms || (p->ownerId != 0xffff && IsPlayerId(p->ownerId) && g_HasGround)) {
         GameObj* owner = Obj_Get(p->ownerId);
         ObjBody b = m->body;
         b.vel.x = hal_Rounded((long double)m->body.frame.pos.x - owner->frame->pos.x);
@@ -461,7 +451,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
         List_Insert(g_BombList, obj);
     const u32* color = g_ParticlePal + (type == 9 ? 80 : type > 10 && type <= 12 ? 104 : 88);
     HalVec3 dir = { 0.0f, 0.0f, -1.0f };
-    m->trail = Sfx_CreateTrail(obj->id, 0x78, 0x3f000000 /* 0.5f */, (u32)&dir, (u32)color, 0, 1);
+    m->trail = Sfx_CreateTrail(obj->id, 0x78, 0x3f000000 /* 0.5f */, &dir, color, 0, 1);
 }
 
 static void Missile_Explode(GameObj* obj, MissileVars* m)
@@ -584,7 +574,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
     pos->y = hal_Rounded((long double)dt * m->body.vel.y + pos->y);
     pos->z = hal_Rounded((long double)dt * m->body.vel.z + pos->z);
     m->inst->unk_0e = hit.room;
-    if (g_Unk_54310c) {
+    if (g_HasGround) {
         long double h = Ground_Height(pos, m->inst->unk_0e, 0);
         if (!(h > pos->y)) {
             pos->y = hal_Rounded(h);
@@ -618,8 +608,8 @@ static void Missile_Modify(MissileVars* m, const void* data)
     const WeaponModifyMsg* msg = data;
     const WeaponValueMsg* change = data;
     switch ((s16)msg->kind) {
-    case 0:
-        if (m->type == 12) {
+    case WMOD_HOME:
+        if (m->type == WEAPON_TORPEDO_SPLIT) {
             m->canSplit = 1;
             return;
         }
@@ -636,26 +626,26 @@ static void Missile_Modify(MissileVars* m, const void* data)
             m->turnRate = msg->unk_14;
         if (msg->targetId != 0xffff && IsPlayerId(msg->targetId))
             m->warn = 1;
-        if (!g_Unk_54310c)
+        if (!g_HasGround)
             m->avoidGround = 0;
         break;
-    case 3:
+    case WMOD_SPEED:
         m->maxSpeed = change->value;
         // fall through: the same value is also used as a factor on the damage
-    case 1: {
+    case WMOD_DAMAGE: {
         long double damage = (long double)m->damage * change->value;
         if (damage > 65535.0f)
             damage = 65535.0f;
         m->damage = (u16)(s32)damage;
         break;
     }
-    case 4:
+    case WMOD_ARM_TIME:
         m->armTime = change->value;
         break;
-    case 5:
+    case WMOD_5:
         m->unk_ce = 1;
         break;
-    case 6:
+    case WMOD_BLAST_RADIUS:
         m->blastRadius = change->value;
         break;
     }
@@ -665,10 +655,10 @@ s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)
 {
     MissileVars* m = obj->mem;
     switch ((u16)msg) {
-    case 1:
+    case MSG_CREATE:
         Missile_Create(obj, data);
         break;
-    case 2:
+    case MSG_DESTROY:
         if (m->emitterOn == 1) {
             m->emitterOn = 0;
             sndRemoveEmitter(&m->emitter);
@@ -677,10 +667,10 @@ s32 __fastcall Missile_Handler(GameObj* obj, s32 msg, void* data)
             FlySound_Free(m);
         Model_FreeInst(m->inst);
         break;
-    case 3:
+    case MSG_UPDATE:
         Missile_Update(obj, m, *(const f32*)data);
         break;
-    case 4:
+    case MSG_4:
         Frame_ToMatrixScaled(&m->inst->nodes[0].draw.local, &m->body.frame, &m->size);
         Model_Draw((ModelView*)data, m->inst, NULL, 1.0f, 3);
         if (m->emitterOn)

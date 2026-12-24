@@ -233,7 +233,7 @@ void __fastcall Ground_DrawPiece(u8** dl, u8 start, s32 unk, u16 buffer, s8 x, s
             gain += piece.step * piece.step << 17;
         }
     }
-    Vertices_Command(Ground_Command(dl, 0x14), piece.out);
+    Vertices_Command(Ground_Command(dl, sizeof(DLCmdVertices)), piece.out);
 
     const s32 low = buffer >= 3;                                // the first mask is for the first row
     u8 a = low ? start : start + 9, b = low ? start + 9 : start;
@@ -312,7 +312,7 @@ void __fastcall Water_DrawPiece(u8** dl, u8 start, s32 unk, u16 buffer, s8 x, s8
             gain += piece.step * piece.step << 17;
         }
     }
-    Vertices_Command(Water_Command(dl, 0x14), piece.out);
+    Vertices_Command(Water_Command(dl, sizeof(DLCmdVertices)), piece.out);
 
     u8 a = buffer >= 3 ? start : start + 9, b = buffer >= 3 ? start + 9 : start;
     while (squaresA | squaresB) {

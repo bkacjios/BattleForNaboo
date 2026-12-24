@@ -17,11 +17,52 @@ typedef struct ActorCondition {
     s32 aiMode;                 /* +0x18 as in Ai_SetMode */
 } ActorCondition;
 
+// LevelActor.type: what the record makes (Actor_GetHandler), and the zones.
+enum {
+    ACTORTYPE_PLAYER = 0x03,
+    ACTORTYPE_STATIC = 0x08,
+    ACTORTYPE_DSF = 0x09,           // vehicles, by their models
+    ACTORTYPE_DBMBR = 0x0a,
+    ACTORTYPE_MACHINE = 0x0b,
+    ACTORTYPE_ZONE = 0x0c,          // 0x0c to 0x0e: an action when an actor enters or leaves
+    ACTORTYPE_ZONE_D = 0x0d,
+    ACTORTYPE_ZONE_E = 0x0e,
+    ACTORTYPE_BOUNDARY = 0x0f,      // the player's craft is turned back
+    ACTORTYPE_BDROID = 0x14,
+    ACTORTYPE_WINDMILL = 0x15,
+    ACTORTYPE_DROIDEKA = 0x16,
+    ACTORTYPE_RADAR = 0x17,         // for the radar's list
+    ACTORTYPE_STAP = 0x18,
+    ACTORTYPE_TANK = 0x19,
+    ACTORTYPE_GROUP = 0x1a,         // up to 20 other actors
+    ACTORTYPE_MACHINE_ANIMATED = 0x1b,
+    ACTORTYPE_SPAWNER = 0x1c,
+    ACTORTYPE_GUN_1E = 0x1e,        // mounted guns
+    ACTORTYPE_GUN_1F = 0x1f,
+    ACTORTYPE_GUN_20 = 0x20,
+    ACTORTYPE_GUN_21 = 0x21,
+    ACTORTYPE_GUN_22 = 0x22,
+    ACTORTYPE_HANGAR = 0x23,
+    ACTORTYPE_DRONE = 0x24,
+    ACTORTYPE_FLAPPER = 0x25,
+    ACTORTYPE_DSPHERE = 0x27,
+    ACTORTYPE_POWERUP = 0x28,
+    ACTORTYPE_SCENERY = 0x29,
+    ACTORTYPE_CORE_PART = 0x2a,     // a static actor of the reactor core
+    ACTORTYPE_GUN_2B = 0x2b,
+    ACTORTYPE_PATH_VEHICLE = 0x2c,
+    ACTORTYPE_SMG2A = 0x2f,         // a vehicle
+    ACTORTYPE_BANNER = 0x30,
+    ACTORTYPE_WRECK = 0x32,
+    ACTORTYPE_SEARCHLIGHT = 0x33,
+    ACTORTYPE_RUIN = 0x34,
+};
+
 // Records of the file. Only the fields the level code uses; the types differ in the rest.
 typedef struct LevelActor {
-    u16 type;                   /* +0x00 */
+    u16 type;                   /* +0x00 ACTORTYPE_ */
     u8 state;                   /* +0x02 non-zero: not despawned; for zones the shape */
-    u8 owner;                   /* +0x03 in net games: below 0x80 one player's, else the other's */
+    u8 owner;                   /* +0x03 0x80 and more: only in cutscenes (Cutscene_Relocate) */
     u16 id;                     /* +0x04 */
     u16 unk_06;
     u32 unk_08;
@@ -51,6 +92,7 @@ typedef struct LevelPathList {
     f32 * lengths;
     f32 speed;                  /* the last entry but one */
 } LevelPathList;
+RE_LAYOUT32(LevelPathList, 0xc);
 
 // One action set of a zone.
 typedef struct ZoneAction {
@@ -72,7 +114,7 @@ typedef struct ZoneBlock {
 
 // A zone: a record like LevelActor up to pos.
 typedef struct LevelZone {
-    u16 type;                   /* +0x00 0xc to 0xf */
+    u16 type;                   /* +0x00 ACTORTYPE_ZONE to _BOUNDARY */
     u8 shape;                   /* +0x02 ZONE_ */
     u8 unk_03;
     u16 id;                     /* +0x04 */
@@ -113,13 +155,14 @@ enum {
     ACTOR_DATA_4C = 0x002,          // +0x4c is not an offset to a model name
     ACTOR_NO_SPAWN = 0x004,
     ACTOR_STATIC = 0x008,           // in the second table; hidden and shown rather than destroyed
-    ACTOR_UNK_200 = 0x200,          // its object gets flag 0x20
-    ACTOR_UNK_400 = 0x400,          // never spawned again
+    ACTOR_NOT_DRAWN = 0x200,        // its object gets no message to draw
+    ACTOR_NO_RESPAWN = 0x400,       // never spawned again
     ACTOR_DESPAWNED = 0x800,
     ACTOR_WAITING = 0x4000,         // in a spawn cell or the watch list
 };
 
-// The head of the file. Tables are arrays of offsets (from the table) until L3d_Load makes them pointers.
+// The head of the file. Tables are arrays of offsets (from the table) until L3d_Load makes them pointers; with larger pointers
+// it is a structure of its own (Level_Build).
 typedef struct LevelFile {
     u32 numActors;              /* +0x00 without the static ones once loaded */
     LevelActor ** actors;        /* +0x04 */
@@ -140,8 +183,12 @@ typedef struct LevelFile {
     LevelActor ** byId;          /* +0x54 every record by id - 1; offsets from the file */
     u32 numCutscenes;           /* +0x58 */
     struct Cutscene * cutscenes; /* +0x5c */
-    u32 songs;                  /* +0x60 offset of the songs to load, u16 each, 0xffff ends them */
+    u32 songs;                  /* +0x60 offset in the file of the songs to load (Level_Songs) */
+#if UINTPTR_MAX > 0xffffffffu
+    u8 * file;                  /* the file, whose records are in use */
+#endif
 } LevelFile;
+RE_LAYOUT32(LevelFile, 0x64);
 
 // Lists of the records waiting to be spawned.
 typedef struct SpawnNode {
@@ -161,6 +208,8 @@ typedef struct SpawnGrid {
 typedef u32 (__fastcall *ActorHandlerFn)(void *obj, u32 msg, void *data);
 
 u32 __fastcall L3d_Load(const char *level);
+const u16 *Level_Songs(void);       // to load for the level, 0xffff ends them; NULL: none
+void Actor_SetModel(LevelActor *actor, const char *name);   // a name that is not in the level file
 void __cdecl L3d_Free(void);
 LevelActor *__fastcall L3d_GetById(u16 id);
 LevelActor *__fastcall L3d_FindByName(const char *name);

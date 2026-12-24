@@ -25,7 +25,7 @@ typedef struct SkirtPoly {
     u16 index[4];               // +0x0c
     u32 colour[4];              // +0x14
 } SkirtPoly;
-RE_CHECK_LAYOUT32(sizeof(SkirtPoly) == 0x24, "SkirtPoly");
+RE_LAYOUT(SkirtPoly, 0x24);
 
 typedef struct SkyExtra {
     u8 unk_00[0x26b4];

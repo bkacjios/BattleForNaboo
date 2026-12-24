@@ -4,19 +4,21 @@
 #include "main/hal_helper.h"
 #include "main/model.h"
 #include "main/room.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "weapons/explosions.h"
 #include "weapons/weapons.h"
 
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
-#define g_Unk_543074       RE_GLOBAL(0x00543074, u32)   // bit 16: damage against the player favoured, bit 30: 1000
+#define g_OptionFlags      RE_GLOBAL(0x00543074, u32)   // bit 16: damage against the player favoured, bit 30: 1000
 #define g_LevelResGroup    RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId     RE_GLOBAL(0x00543298, u32)
 #define g_PlayerShots      RE_GLOBAL(0x00543810, u32)
 #define g_ObjLists         RE_ARRAY(0x005430A8, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
-#define g_PlayerObjIds     RE_ARRAY(0x0054C708, u32)    // 2
-#define g_WeaponModels     RE_ARRAY(0x0054CA58, ModelDef*)    // 14
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerCraft      g_Players.craft
+#define g_PlayerObjIds     g_Players.objId
+RE_VAR(0x0054CA58, ModelDef* [14], g_WeaponModels);         // by type; never read
+RE_VAR_DEF(0x0054CA58, 0x38, ModelDef* [14], g_WeaponModels);
 #define g_BombSpriteId     RE_GLOBAL(0x0054CA90, u16)
 RE_VAR(0x0054CA94, u8*, g_WeaponLightsPal);
 RE_VAR_DEF(0x0054CA94, 4, u8*, g_WeaponLightsPal);
@@ -24,8 +26,8 @@ RE_VAR(0x0054CA98, WeaponInfo*, g_WeaponInfo);
 RE_VAR_DEF(0x0054CA98, 4, WeaponInfo*, g_WeaponInfo);
 #define g_LaserSlotCount   RE_GLOBAL(0x0054CAB0, u8)
 #define g_LaserSlots       RE_ARRAY(0x0054CBD8, u8)     // 4
-#define g_Unk_54ccc0       RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing
-#define g_WeaponModelNames RE_ARRAY(0x0052BB78, const char*)   // 14
+#define g_LoopSoundBits    RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing
+#define g_WeaponModelNames RE_IMAGE(0x0052BB78, u32)       // 14, for RE_IMAGE_PTR; 0 = none
 
 RE_FUNC(0x004E4BC0, void, __fastcall, Fx_MuzzleFlashA,
         (const HalVec3* pos, u32 type, f32 length, f32 unk, u32 objId, u32 flags, f32 scale));
@@ -54,8 +56,8 @@ void __cdecl Weapons_Init(void)
 {
     Model_LoadPackage("weapons", NULL, 0, 0, 0, 0, 0);
     for (int i = 0; i < 14; i++) {
-        const char* name = g_WeaponModelNames[i];
-        g_WeaponModels[i] = name != NULL ? Model_FindSimple(name) : NULL;
+        u32 name = g_WeaponModelNames[i];
+        g_WeaponModels[i] = name != 0 ? Model_FindSimple(RE_IMAGE_PTR(name)) : NULL;
     }
     Bomb_LoadSprite();
     g_WeaponLightsPal = gsys_malloc(0x400, 0);
@@ -103,7 +105,7 @@ u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const H
     else
         p.size = (HalVec3){ 1.0f, 1.0f, 1.0f };
 
-    u32 mods = g_Unk_543074;
+    u32 mods = g_OptionFlags;
     if (mods & 0x10000) {
         if (!player)
             p.damage = p.damage * 2 > 0xffff ? 0xffff : p.damage * 2;
@@ -117,15 +119,16 @@ u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const H
     u32 id;
     switch (type) {
     case 4: case 5:   id = Obj_Create((void*)RE_CODE(0x00401811), &p, 1, 0xc); break;
-    case 7: case 13:  id = Obj_Create((void*)RE_CODE(0x00401F05), &p, 4, 0x23); break;
-    case 8:           id = Obj_Create((void*)RE_CODE(0x00401F05), &p, 4, 0xc); break;
-    case 9: case 11: case 12:
+    case WEAPON_BOMB: case WEAPON_BOMB_13:
+                      id = Obj_Create((void*)RE_CODE(0x00401F05), &p, 4, 0x23); break;
+    case WEAPON_BOMB_8: id = Obj_Create((void*)RE_CODE(0x00401F05), &p, 4, 0xc); break;
+    case WEAPON_MISSILE: case WEAPON_TORPEDO: case WEAPON_TORPEDO_SPLIT:
                       id = Obj_Create((void*)RE_CODE(0x004015AF), &p, 4, 0x23); break;
-    case 10:          id = Obj_Create((void*)RE_CODE(0x004015AF), &p, 4, 0xc); break;
+    case WEAPON_MISSILE_10: id = Obj_Create((void*)RE_CODE(0x004015AF), &p, 4, 0xc); break;
     default:          id = Obj_Create((void*)RE_CODE(0x00401811), &p, 1, type == 0 || type == 1 ? 0x23 : 0xc); break;
     }
 
-    if (type < 7 || (type > 8 && type != 13)) {
+    if (type < WEAPON_BOMB || (type > WEAPON_BOMB_8 && type != WEAPON_BOMB_13)) {
         f32 scale = 0.7f;
         f32 length = 10.0f;
         if (ownerId != 0xffff && IsPlayerId(ownerId)) {
@@ -262,6 +265,6 @@ RE_HOOK(0x0049FDA0, Laser_ResetSoundSlots);
 
 void __cdecl Weapons_ClearUnk54ccc0(void)
 {
-    g_Unk_54ccc0 = 0;
+    g_LoopSoundBits = 0;
 }
 RE_HOOK(0x0049FDD0, Weapons_ClearUnk54ccc0);

@@ -8,9 +8,8 @@
 
 #define g_SecondPass      RE_GLOBAL(0x005423EC, u8)
 #define g_PassTextures    RE_ARRAY(0x0054A0FC, u16)
-#define g_GroundUnk_54a180 RE_GLOBAL(0x0054A180, u16)
-#define g_GroundUnk_54a184 RE_GLOBAL(0x0054A184, u32)
-#define g_Map             RE_GLOBAL(0x00543120, const GroundMap*)
+#define g_LastMaterial    RE_GLOBAL(0x0054A180, u16)
+#define g_NumPieces       RE_GLOBAL(0x0054A184, u32)
 
 
 static inline void Ground_ClearCommand(u8* p)
@@ -85,8 +84,8 @@ void __fastcall Ground_BeginDraw(GroundNode* draw, u8** dl, HalDLChain* chain, u
     p[1] = 1;
     p[2] = 0;
     *dl = p + 4;
-    g_GroundUnk_54a184 = 0;
-    g_GroundUnk_54a180 = 0xffff;
+    g_NumPieces = 0;
+    g_LastMaterial = 0xffff;
 }
 RE_HOOK(0x0047C7D0, Ground_BeginDraw);
 

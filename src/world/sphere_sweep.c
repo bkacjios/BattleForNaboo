@@ -1,7 +1,7 @@
 // A moving sphere against another sphere, and against the objects around it.
 #include "re/hook.h"
 #include "ai/ai.h"
-#include "craft/craft_vars.h"
+#include "craft/players.h"
 #include "main/collide.h"
 #include "main/room.h"
 #include "sound/sound.h"
@@ -10,7 +10,8 @@
 
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 #define g_ObjLists          RE_ARRAY(0x005430A8, ObjId)
-#define g_PlayerCraft       RE_ARRAY(0x0054C700, CraftVars*)
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerCraft       g_Players.craft
 
 enum { NO_OBJECT = 0xffff, SPHERE_QUERY_BEHIND = 0x400 };
 
@@ -187,27 +188,8 @@ u8 __fastcall Sphere_SweepSphere(const HalVec3* pos, HalVec3* delta, f32 radius,
 }
 RE_HOOK(0x004A6F00, Sphere_SweepSphere);
 
-// What World_RamObjects moves: an object's variables that start with its body.
-typedef struct RamSlot {
-    HalVec3 force;              // +00
-    f32 time;                   // +0c
-    u8 on;                      // +10
-    u8 unk_11;
-    u8 unk_12[2];
-} RamSlot;                      // 0x14
-
-typedef struct RamBody {
-    ObjBody body;               // +000
-    ModelInst* inst;            // +030
-    u8 unk_34[0x2f8 - 0x34];
-    u32 id;                     // +2f8 0xffff = none
-    u8 unk_2fc[0x3b4 - 0x2fc];
-    RamSlot slot[5];            // +3b4 the pushes still to be applied
-} RamBody;
-RE_CHECK_LAYOUT32(__builtin_offsetof(RamBody, slot) == 0x3b4, "RamBody");
-
 // The push back on the craft that hit something, in the first free slot.
-static void Recoil(RamBody* self, const GameObj* other, HalVec3 rel, const HalVec3* move)
+static void Recoil(CraftObj* self, const GameObj* other, HalVec3 rel, const HalVec3* move)
 {
     hal_VecNormalize(&rel);
     const x87 fx = (x87)move->z * rel.z + (x87)move->y * rel.y + (x87)move->x * rel.x;
@@ -220,19 +202,19 @@ static void Recoil(RamBody* self, const GameObj* other, HalVec3 rel, const HalVe
     rel.y = hal_Rounded((x87)rel.y * f);
     rel.z = hal_Rounded((x87)rel.z * f);
     for (u32 i = 0; i < 5; i++) {
-        RamSlot* s = &self->slot[i];
-        if (!(s->time > 0.0f) && !s->on) {
-            s->on = 1;
-            s->force = rel;
+        CraftKnock* s = &self->knocks[i];
+        if (!(s->time > 0.0f) && !s->once) {
+            s->once = 1;
+            s->push = rel;
             s->time = 0.1f;
-            s->unk_11 = 1;
+            s->spins = 1;
             break;
         }
     }
 }
 
 // The force on the object that was hit: its speed reversed, and the craft's added if they meet head on.
-static void RamForce(HalVec3* out, const RamBody* self, const HalVec3* otherVel, const HalVec3* rel)
+static void RamForce(HalVec3* out, const CraftObj* self, const HalVec3* otherVel, const HalVec3* rel)
 {
     x87 x = -(x87)otherVel->x;
     f32 y = hal_Rounded(-(x87)otherVel->y);
@@ -258,7 +240,7 @@ static inline u16 RamDamage(u16 damage)
 
 // A craft moving against the drawn objects of lists 1 and 4: damages them and itself and takes a push back. Returns
 // whether something was hit. Unused.
-u8 __thiscall World_RamObjects(RamBody* self, f32 radius, f32 dt)
+u8 __thiscall World_RamObjects(CraftObj* self, f32 radius, f32 dt)
 {
     const u32 lists[3] = { 1, 4, 0xffff };
     const HalVec3* pos = &self->body.frame.pos;

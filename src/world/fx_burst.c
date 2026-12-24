@@ -56,7 +56,7 @@ static void Column(const HalVec3* pos, f32 size)
             const u8 color[4] = { 0, 0, 0, 0xff };
             const f32 later = hal_Rounded((x87)wait + 1.0f);
             const f32 small = hal_Rounded((x87)s * 0.3f);
-            Explosion_SpawnOther(&low, (u32)color, RE_AT(&small, u32), RE_AT(&later, u32));
+            Explosion_SpawnOther(&low, color, small, later);
         }
         wait = hal_Rounded((x87)wait + waitStep);
     }

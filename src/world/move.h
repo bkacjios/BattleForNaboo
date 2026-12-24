@@ -5,9 +5,12 @@
 #include "main/model.h"
 #include "main/object.h"
 
+// What was hit: WorldHit, CollideHit and ShotHit.
+enum { HITTYPE_NONE = 0, HITTYPE_LEVEL = 1 /* the ground or a room */, HITTYPE_STATIC = 2, HITTYPE_WATER = 3, HITTYPE_OBJECT = 4 };
+
 // What the collision query of the level fills.
 typedef struct WorldHit {
-    u16 unk_00;
+    u16 unk_00;                 /* +0x00 HITTYPE_ */
     u16 object;                 /* +0x02 entry of the obstacle table */
     HalVec3 pos;                /* +0x04 */
     HalVec3 normal;             /* +0x10 */
@@ -34,13 +37,14 @@ typedef struct SphereHit {
     f32 t;                      /* +0x1c */
     f32 unk_20;                 /* +0x20 square root of the distance to the point */
 } SphereHit;
+RE_LAYOUT(SphereHit, 0x24);
 
-u8 __fastcall World_QueryStep(const ModelInst* inst, void* self, const HalVec3* from, const HalVec3* step, f32 radius,
+u8 __fastcall World_QueryStep(const ModelInst* inst, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius,
                               WorldHit* hit, u32 mask);
 // ghidra: off
 u32 __thiscall Vec_Deflect(void* unused, HalVec3* v, const HalVec3* n, f32 k);
 // ghidra: on
-u8 __fastcall Body_MoveColliding(void* self, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce);
+u8 __fastcall Body_MoveColliding(ObjId skip, ModelInst* inst, ObjBody* body, f32 dt, f32 bounce);
 u8 __fastcall Point_MoveColliding(ObjBody* body, u16* room, f32 dt, f32 radius, f32 bounce);
 u8 __fastcall Segment_HitSphere(const HalVec3* from, const HalVec3* center, f32 radius, const HalVec3* to,
                                 SphereHit* out);

@@ -2,6 +2,13 @@
 #include "camera/camera_local.h"
 #include "dx_glue/screen_size.h"
 
+RE_VAR_DEF(0x00548608, 0x310, Camera[2], g_CamSaved);
+RE_VAR_DEF(0x00548928, 0x620, Camera[4], g_Cameras);
+RE_VAR_DEF(0x005432A0, 0x108, CamView[2], g_CamViews);
+
+// The offsets by craft: 13 modes each.
+#define CAM_TABLE(addr) RE_IMAGE(addr, CameraOffsets)
+
 void __fastcall Camera_SetPos(u32 player, u32 slot, const HalVec3* pos)
 {
     if (g_HasGround)
@@ -38,10 +45,10 @@ RE_HOOK(0x0044A170, Camera_SetOffsetE8);
 void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
 {
     u8 same = 0;
-    u32 table;
+    const CameraOffsets* table;
     switch (craft) {
     case 1:
-        table = RE_ADDR(0x00523AD8);
+        table = CAM_TABLE(0x00523AD8);
         cam->unk_15c = 0.05f;
         same = 1;
         cam->unk_168 = 0.0f;
@@ -50,19 +57,19 @@ void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
         cam->unk_15c = 0.05f;
         same = 1;
         if (g_LevelHasRooms) {
-            table = RE_ADDR(0x00524F28);
+            table = CAM_TABLE(0x00524F28);
         } else {
-            table = RE_ADDR(0x00525338);
+            table = CAM_TABLE(0x00525338);
             cam->unk_168 = 0.5f;
         }
         break;
     case 3:
         same = 1;
         if (g_LevelHasRooms) {
-            table = RE_ADDR(0x00525B58);
+            table = CAM_TABLE(0x00525B58);
             cam->unk_15c = 0.05f;
         } else {
-            table = RE_ADDR(0x00525748);
+            table = CAM_TABLE(0x00525748);
             cam->unk_168 = 0.2f;
             cam->unk_15c = 0.05f;
         }
@@ -70,41 +77,41 @@ void __fastcall Camera_LoadOffsets(Camera* cam, u32 craft)
     case 4:
     case 10:
     case 11:
-        table = RE_ADDR(0x00523EE8);
+        table = CAM_TABLE(0x00523EE8);
         cam->unk_15c = 0.075f;
         break;
     case 5:
         cam->unk_15c = 0.065f;
-        table = RE_ADDR(0x00525F68);
+        table = CAM_TABLE(0x00525F68);
         same = 1;
         if (g_StartLevel == 7)
             cam->unk_168 = 0.0f;
         break;
     case 6:
-        table = RE_ADDR(0x00524708);
+        table = CAM_TABLE(0x00524708);
         cam->unk_15c = 0.075f;
         cam->unk_168 = 0.5f;
         break;
     case 7:
-        table = RE_ADDR(0x00524B18);
+        table = CAM_TABLE(0x00524B18);
         cam->unk_15c = 0.075f;
         break;
     case 8:
-        table = RE_ADDR(0x00526788);
+        table = CAM_TABLE(0x00526788);
         cam->unk_15c = 0.065f;
         cam->unk_168 = 0.0f;
         break;
     case 9:
-        table = RE_ADDR(0x00526378);
+        table = CAM_TABLE(0x00526378);
         cam->unk_15c = 0.065f;
         same = 1;
         cam->unk_168 = 0.5f;
         break;
     default:
-        table = RE_ADDR(0x005236C8);
+        table = CAM_TABLE(0x005236C8);
         break;
     }
-    const CameraOffsets* o = (const CameraOffsets*)table + cam->mode;
+    const CameraOffsets* o = &table[cam->mode];
     cam->unk_e8 = o->unk_10;
     cam->unk_dc = o->unk_04;
     if (same) {
@@ -134,7 +141,7 @@ void __fastcall Camera_StopBlend(u32 player)
 {
     g_CamBlend[player].time = 0.0f;
     g_CamBlend[player].duration = 0.0f;
-    g_Cameras[player * 2 + 1].flags &= ~1u;
+    g_Cameras[player * 2 + 1].flags &= ~(u32)CAMF_ENABLED;
 }
 RE_HOOK(0x0044A560, Camera_StopBlend);
 
@@ -156,20 +163,20 @@ RE_HOOK(0x0044A5A0, Camera_FindRoom);
 void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
 {
     memset(cam, 0, sizeof(Camera));
-    u32 init;
+    uintptr_t init;
     switch (mode) {
-    case 1:  init = RE_CODE(0x004021D0); break;
-    case 2:  init = RE_CODE(0x004023D8); break;
-    case 3:  init = RE_CODE(0x004018BB); break;
-    case 4:  init = RE_CODE(0x00401703); break;
-    case 5:
-    case 6:  init = RE_CODE(0x004019D3); break;
-    case 7:  init = RE_CODE(0x004026D0); break;
-    case 8:  init = RE_CODE(0x00402DCE); break;
-    case 9:  init = RE_CODE(0x00402D83); break;
-    case 10: init = RE_CODE(0x004022F2); break;
-    case 11: init = RE_CODE(0x00401B9F); break;
-    case 12: init = RE_CODE(0x004015B9); break;
+    case CAMMODE_CHASE: init = RE_CODE(0x004021D0); break;
+    case CAMMODE_CHASE_NEAR: init = RE_CODE(0x004023D8); break;
+    case CAMMODE_CHASE_FAR: init = RE_CODE(0x004018BB); break;
+    case CAMMODE_OVERHEAD: init = RE_CODE(0x00401703); break;
+    case CAMMODE_FIXED:
+    case CAMMODE_FIXED_HIDDEN: init = RE_CODE(0x004019D3); break;
+    case CAMMODE_COCKPIT: init = RE_CODE(0x004026D0); break;
+    case CAMMODE_FLYBY: init = RE_CODE(0x00402DCE); break;
+    case CAMMODE_BEHIND: init = RE_CODE(0x00402D83); break;
+    case CAMMODE_TARGET: init = RE_CODE(0x004022F2); break;
+    case CAMMODE_ORBIT: init = RE_CODE(0x00401B9F); break;
+    case CAMMODE_WATCH: init = RE_CODE(0x004015B9); break;
     default: init = RE_CODE(0x00401D9D); break;
     }
     cam->init = (void*)init;
@@ -178,7 +185,7 @@ void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
     ((CameraInitFn)cam->init)(cam);
     cam->target = target;
     if (target != 0xffff) {
-        if (cam->mode != 11 && cam->mode != 12 && cam->mode != 8) {
+        if (cam->mode != CAMMODE_ORBIT && cam->mode != CAMMODE_WATCH && cam->mode != CAMMODE_FLYBY) {
             if (target == g_PlayerObjIds[0] || target == g_PlayerObjIds[1]) {
                 u32 player = target == g_PlayerObjIds[0] ? 0 : 1;
                 Camera_LoadOffsets(cam, (u32)Cam_Config(player)->type);
@@ -186,8 +193,8 @@ void __fastcall Camera_Init(Camera* cam, u8 mode, ObjId target)
         }
         ((CameraUpdateFn)cam->update)(cam, 1, 1.0f);
     }
-    cam->flags |= 1;
-    Unk_455610();
+    cam->flags |= CAMF_ENABLED;
+    Sound_SnapListener();
 }
 RE_HOOK(0x0044A630, Camera_Init);
 
@@ -195,7 +202,7 @@ void __fastcall Camera_Reset(u32 player, u8 mode, ObjId target)
 {
     Camera* cam = &g_Cameras[player * 2];
     Camera_Init(cam, mode, target);
-    cam->flags |= 1;
+    cam->flags |= CAMF_ENABLED;
     g_CamSaved[player] = *cam;
 }
 RE_HOOK(0x0044A840, Camera_Reset);
@@ -206,7 +213,7 @@ void __fastcall Camera_BlendTo(u32 player, const Camera* src, f32 time)
     Camera* cur = &g_Cameras[player * 2];
     Camera* old = &g_Cameras[player * 2 + 1];
     if (time > 0.0f) {
-        if (old->flags & 1) {
+        if (old->flags & CAMF_ENABLED) {
             // A blend is running: what is on screen becomes the camera blended from.
             const GameObj* obj = Obj_Get(cur->target);
             if (obj != NULL) {
@@ -227,12 +234,12 @@ void __fastcall Camera_BlendTo(u32 player, const Camera* src, f32 time)
         *old = *cur;
         g_CamBlend[player].time = 0.0f;
         g_CamBlend[player].duration = time;
-        old->flags |= 1;
+        old->flags |= CAMF_ENABLED;
     } else {
-        old->flags &= ~1u;
+        old->flags &= ~(u32)CAMF_ENABLED;
     }
     *cur = *src;
-    cur->flags |= 1;
+    cur->flags |= CAMF_ENABLED;
     ((CameraUpdateFn)cur->update)(cur, 1, 0.0f);
 }
 RE_HOOK(0x0044A8B0, Camera_BlendTo);
@@ -244,7 +251,7 @@ void __fastcall Camera_UpdateBlend(u32 player, u32 unused, f32 dt)
     Camera* cur = &g_Cameras[player * 2];
     Camera* old = &g_Cameras[player * 2 + 1];
     Camera* saved = &g_CamSaved[player];
-    Unk_455610();
+    Sound_SnapListener();
     if (__builtin_islessgreater(dt, 0.0f) == 0) {
         *saved = *old;          // Quirk: with no time passing, the camera blended from is shown
         return;
@@ -304,18 +311,18 @@ RE_HOOK(0x0044ADB0, Camera_Start);
 // Blends the first player to the mode that follows its present one (g_CamModeSwitch).
 void __fastcall Camera_SwitchByMode(u32 player)
 {
-    u8 inRange = g_Cameras[player * 2].mode >= 1 && g_Cameras[player * 2].mode <= 6;
+    u8 inRange = g_Cameras[player * 2].mode >= CAMMODE_CHASE && g_Cameras[player * 2].mode <= CAMMODE_FIXED_HIDDEN;
     u8 oldInRange = 1;
     const Camera* old = &g_Cameras[player * 2 + 1];
-    if (old->flags & 1)
-        oldInRange = old->mode >= 1 && old->mode <= 6;
+    if (old->flags & CAMF_ENABLED)
+        oldInRange = old->mode >= CAMMODE_CHASE && old->mode <= CAMMODE_FIXED_HIDDEN;
     if (g_Unk_548F48 || !inRange || !oldInRange)
         return;
     u32 mode = g_CamModeSwitch[g_Cameras[0].mode];      // the first player's, whoever asks
-    if (mode == 0x45)
+    if (mode == CAM_NO_SWITCH)
         return;
-    if (mode >= 13)
-        mode = 1;
+    if (mode >= NUM_CAMMODES)
+        mode = CAMMODE_CHASE;
     Cam_Config(player)->obj->unk_3a4 = 0.0f;
     Camera cam;
     Camera_Init(&cam, (u8)mode, g_PlayerObjIds[player]);
@@ -327,7 +334,7 @@ RE_HOOK(0x0044AE80, Camera_SwitchByMode);
 // Blends the first player's camera over 2 s to the mode, on the object of the player named.
 void __fastcall Camera_SwitchFirst(u32 player, u32 mode)
 {
-    if (g_Unk_548F48 || (g_Cameras[1].flags & 1))
+    if (g_Unk_548F48 || (g_Cameras[1].flags & CAMF_ENABLED))
         return;
     Cam_Config(player)->obj->unk_3a4 = 0.0f;
     Camera cam;
@@ -343,14 +350,14 @@ void __fastcall Camera_SetTarget(u32 player, u32 slot, ObjId target)
     cam->target = target;
     if (target != 0xffff && !g_InCutscene) {
         if (target != g_PlayerObjIds[0] && target != g_PlayerObjIds[1]) {
-            Unk_455610();
+            Sound_SnapListener();
             return;
         }
         u32 who = target == g_PlayerObjIds[0] ? 0 : 1;
         Camera_LoadOffsets(cam, (u32)Cam_Config(who)->type);
         Camera_FindRoom(cam);
     }
-    Unk_455610();
+    Sound_SnapListener();
 }
 RE_HOOK(0x0044B080, Camera_SetTarget);
 
@@ -364,14 +371,14 @@ RE_HOOK(0x0044B150, Camera_Call);
 // The four corners of the view at the far distance times scale, in the world.
 static void Cam_Corners(u32 player, const Camera* cam, long double reach, HalVec3 corner[4])
 {
-    const CamView* view = &g_CamViews[player];
+    const HalView* view = &g_CamViews[player].view;
     long double s = 240.0f / (long double)view->height;
     HalVec3 v;
     v.x = hal_Rounded((long double)-view->width * s * 0.5f);
     v.y = hal_Rounded((long double)-view->height * s * 0.5f);
-    long double a = ((long double)view->fov + 2.0f) * 0.008726646f;
+    long double a = ((long double)view->fovDeg + 2.0f) * 0.008726646f;
     v.z = hal_Rounded(120.0f / (Cam_Fsin(a) / Cam_Fcos(a)));
-    f32 far = hal_Rounded((long double)g_Gravity * view->nearZ * reach);
+    f32 far = hal_Rounded((long double)g_Gravity * view->zNear * reach);
     hal_VecNormalize(&v);
     v.x = hal_Rounded((long double)far * v.x);
     v.y = hal_Rounded((long double)far * v.y);
@@ -416,9 +423,9 @@ static void Cam_Bounce(Camera* cam, const HalVec3* normal, f32 k)
 // On levels with ground: keeps the view's far corners above it by bouncing the camera. k: the step's time.
 void __fastcall Camera_CollideCorners(u32 player, Camera* cam, f32 k)
 {
-    if (!(cam->flags & 1) || g_LevelHasRooms || !g_HasGround)
+    if (!(cam->flags & CAMF_ENABLED) || g_LevelHasRooms || !g_HasGround)
         return;
-    if (__builtin_islessgreater(g_CamViews[player].fov, 0.0f) == 0)
+    if (__builtin_islessgreater(g_CamViews[player].view.fovDeg, 0.0f) == 0)
         return;
     HalVec3 corner[4];
     Cam_Corners(player, cam, 3.0f, corner);
@@ -469,12 +476,12 @@ RE_HOOK(0x0044B190, Camera_CollideCorners);
 // On levels with ground: keeps the camera 2 above it and lifts it until the far corners clear it.
 void __fastcall Camera_LiftCorners(u32 player, Camera* cam)
 {
-    if (!(cam->flags & 1) || !g_HasGround)
+    if (!(cam->flags & CAMF_ENABLED) || !g_HasGround)
         return;
     long double ground = Terrain_Height(NULL, cam->body.frame.pos.x, cam->body.frame.pos.z);
     if (!__builtin_isgreaterequal(ground, (long double)cam->body.frame.pos.y + 2.0f))
         cam->body.frame.pos.y = hal_Rounded(ground - 2.0f);
-    if (__builtin_islessgreater(g_CamViews[player].fov, 0.0f) == 0)
+    if (__builtin_islessgreater(g_CamViews[player].view.fovDeg, 0.0f) == 0)
         return;
     HalVec3 corner[4];
     Cam_Corners(player, cam, 2.0f, corner);
@@ -576,9 +583,9 @@ u8 __fastcall Camera_Unk44BED0(u32 player)
     }
     const Camera* cur = &g_Cameras[player * 2];
     const Camera* old = &g_Cameras[player * 2 + 1];
-    if (cur->mode == 5 && (!(old->flags & 1) || old->mode == 6))
+    if (cur->mode == CAMMODE_FIXED && (!(old->flags & CAMF_ENABLED) || old->mode == CAMMODE_FIXED_HIDDEN))
         return 0;
-    if (cur->mode == 6 && (!(old->flags & 1) || old->mode == 5))
+    if (cur->mode == CAMMODE_FIXED_HIDDEN && (!(old->flags & CAMF_ENABLED) || old->mode == CAMMODE_FIXED))
         return 0;
     return 1;
 }
@@ -609,7 +616,7 @@ void __fastcall Camera_UpdatePlanes(Camera* cam, u32 unused, u32 unused2)
     cam->near.n.y = -cam->body.frame.fwd.y;
     cam->near.n.z = -cam->body.frame.fwd.z;
     {
-        long double s = (long double)g_Gravity * g_SkyUnk;
+        long double s = (long double)g_Gravity * g_LevelSky.sink;
         long double nz = cam->near.n.z;
         long double sum = (pos->z - nz * s) * nz + (pos->y - s * cam->near.n.y) * cam->near.n.y;
         sum += (pos->x - s * cam->near.n.x) * cam->near.n.x;

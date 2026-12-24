@@ -10,7 +10,8 @@ typedef s16 RoomVert[4];
 
 // The polygon that is being tested.
 #define g_PolyFirstPoint        RE_GLOBAL(0x0054CE68, u32)          // the low half is its first vertex
-#define g_PolyVerts             RE_GLOBAL(0x0054CE74, RoomVert*)
+RE_VAR(0x0054CE74, RoomVert*, g_PolyVerts);
+RE_VAR_DEF(0x0054CE74, 4, RoomVert*, g_PolyVerts);
 RE_VAR(0x0054CE80, const u16*, g_PolyPoints);   // the last one has 0x8000
 RE_VAR_DEF(0x0054CE80, 4, const u16*, g_PolyPoints);
 #define g_PolyNormal            RE_GLOBAL(0x0054CE84, HalVec3)
@@ -29,9 +30,11 @@ typedef struct VisitedList {
 // Queries may be nested: each depth has its own lists. Depth 0 is not used.
 #define g_RoomHitsDepth             RE_GLOBAL(0x0052BD38, s32)
 #define g_NumRoomHits           RE_ARRAY(0x00553ED4, u32)
-#define g_RoomHits              RE_ARRAY(0x0054CEC8, RoomHitList)
+RE_VAR(0x0054CEC8, RoomHitList[4], g_RoomHits);
+RE_VAR_DEF(0x0054CEC8, 0x6800, RoomHitList[4], g_RoomHits);
 #define g_NumVisitedRooms        RE_ARRAY(0x0054CEB8, u32)
-#define g_VisitedRooms           RE_ARRAY(0x005536D4, VisitedList)
+RE_VAR(0x005536D4, VisitedList[4], g_VisitedRooms);
+RE_VAR_DEF(0x005536D4, 0x800, VisitedList[4], g_VisitedRooms);
 #define g_RoomMoveBlocked           RE_GLOBAL(0x0054CEB4, u8)           // RoomHits_Move was stopped
 
 // For each dominant axis of a normal, the two other axes in the order that keeps the winding.

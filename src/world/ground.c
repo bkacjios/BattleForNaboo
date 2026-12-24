@@ -5,7 +5,6 @@
 #include "world/ground.h"
 
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
-#define g_Map             RE_GLOBAL(0x00543120, const GroundMap*)
 RE_VAR(0x00543124, const u16*, g_CellLists);   // at a cell's index: the count, then the entries
 RE_VAR_DEF(0x00543124, 4, const u16*, g_CellLists);
 #define g_MapScaleX       RE_GLOBAL(0x00543128, f32)
@@ -261,7 +260,7 @@ static inline void SetHit(const ObstacleBox* box, const HalVec3* from, const Hal
         long double z = (long double)hit->pos.z - from->z;
         hit->dist = hal_Rounded(__builtin_sqrtl((z * z + y * y) + x * x));
     }
-    hit->unk_00 = 2;
+    hit->unk_00 = HITTYPE_STATIC;
     hit->object = (u16)index;
 }
 
@@ -376,7 +375,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
         walked = dirs[i];
     }
     if (!found) {
-        hit->unk_00 = 0;
+        hit->unk_00 = HITTYPE_NONE;
         return 0;
     }
     const ObstacleBox* boxes;

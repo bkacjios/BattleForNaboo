@@ -21,14 +21,14 @@
 #define g_InCutscene      RE_GLOBAL(0x005430FC, u8)
 #define g_LoopSounds      RE_ARRAY(0x005220B4, LoopSound)
 #define g_WeatherCount    RE_GLOBAL(0x005280B0, s32)
-#define g_SkyColour_54a19c RE_GLOBAL(0x0054A19C, u32)
+#define g_SkirtColour     RE_GLOBAL(0x0054A19C, u32)
 #define g_Unk_54A1A0      RE_GLOBAL(0x0054A1A0, u8)
 #define g_ConfettiColours RE_ARRAY(0x005280E4, u32)            // [4]
 
-RE_FUNC(0x00455660, void, __fastcall, Sfx_Unk455660, (u8 v));
-RE_FUNC(0x00455680, u8, __cdecl, Sfx_Unk455680, (void));
-RE_FUNC(0x004CFD70, void, __cdecl, Sky_Unk4CFD70, (void));
-RE_FUNC(0x004D02F0, void, __fastcall, Sky_Unk4D02F0, (ModelView* views));
+RE_FUNC(0x00455660, void, __fastcall, Sound_SetReverb, (u8 v));
+RE_FUNC(0x00455680, u8, __cdecl, Sound_GetReverb, (void));
+RE_FUNC(0x004CFD70, void, __cdecl, Debris_Init, (void));
+RE_FUNC(0x004D02F0, void, __fastcall, Debris_Update, (ModelView* views));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
@@ -48,7 +48,7 @@ void __fastcall Sky_BuildDome(Sky* sky)
     s32 maxY = -20000, maxX = -20000;
     u32 fog;
     LevelParams_Get38(&fog);
-    LevelParams_GetColour((u8*)&g_SkyColour_54a19c);
+    LevelParams_GetColour((u8*)&g_SkirtColour);
     ModelDef* def = Model_FindSimple((const char*)RE_ADDR(0x00528154));
     const HalObject* object = def->root->node.data->objects;
     const HalMesh* mesh = object->prims;
@@ -150,8 +150,8 @@ void __fastcall Sky_BuildDome(Sky* sky)
                 poly->offsets = 0x090c5000;
                 poly->material = 0;
                 poly->flags = 0x98;
-                poly->colour[0] = g_SkyColour_54a19c;
-                poly->colour[1] = g_SkyColour_54a19c;
+                poly->colour[0] = g_SkirtColour;
+                poly->colour[1] = g_SkirtColour;
                 poly->colour[2] = fog;
                 poly->colour[3] = fog;
                 poly->index[0] = (u16)(i * 4 + 3);
@@ -341,7 +341,7 @@ void __thiscall Sky_UpdateSounds(Sky* sky, f32 dt)
 {
     switch (g_StartLevel) {
     case 1: case 15: {
-        u8 v = Sfx_Unk455680();
+        u8 v = Sound_GetReverb();
         sndFXVolume(sky->voice, v > 0x40 ? (u8)(0xbf - v) : 0x7f);
         if (g_InCutscene || !Sky_Elapsed(sky, dt))
             break;
@@ -384,7 +384,7 @@ void __thiscall Sky_UpdateSounds(Sky* sky, f32 dt)
         break;
     }
     case 18:
-        Sfx_Unk455660(0x50);
+        Sound_SetReverb(0x50);
         break;
     }
 }
@@ -433,7 +433,7 @@ static void Sky_Make(GameObj* obj)
         Sky_BuildDome(sky);
     }
     if (sky->space)
-        Sky_Unk4CFD70();
+        Debris_Init();
     sky->draws = 0;
     sky->numPlanets = 0;
     sky->unk_e58 = 0;
@@ -485,7 +485,7 @@ static void Sky_Draw(Sky* sky, ModelView* views)
     if (draws == 1 && w)
         w->eye = views->camera->pos;
     if (sky->space)
-        Sky_Unk4D02F0(views);
+        Debris_Update(views);
     const HalVec3* eye = &views->camera->pos;
     f32 x = eye->x, z = eye->z;
     f32 y = hal_Rounded((long double)eye->y / sky->follow + sky->height);
@@ -554,13 +554,13 @@ u32 __fastcall Sky_Handler(GameObj* obj, u32 msg, ModelView* views)
 {
     Sky* sky = obj->mem;
     switch ((u16)msg) {
-    case 1:
+    case MSG_CREATE:
         Sky_Make(obj);
         break;
-    case 2:
+    case MSG_DESTROY:
         Sky_Destroy(sky);
         break;
-    case 4:
+    case MSG_4:
         Sky_Draw(sky, views);
         break;
     }

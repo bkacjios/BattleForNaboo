@@ -5,6 +5,7 @@
 // in range whose condition holds. An object that goes out of range puts its record back (Actor_Despawn,
 // Actor_Requeue). Static actors are never in the lists; a flag byte per object hides and shows them.
 #include "world/l3d_local.h"
+#include "camera/camera.h"
 #include "world/l3d.h"
 
 #include <string.h>
@@ -12,8 +13,6 @@
 RE_VAR_DEF(0x0054C528, 4, SpawnNode*, g_SpawnNodes);
 
 RE_VAR_DEF(0x0054C504, 4, SpawnGrid*, g_SpawnGrid);
-
-RE_FUNC(0x0044C840, const HalVec3*, __fastcall, World_Unk_44C840, (u32 player));
 
 #define g_SceneryList_5430D0 RE_GLOBAL(0x005430D0, ObjId)
 
@@ -135,7 +134,7 @@ void __cdecl Spawn_Init(void)
         h = (s32)(dz * scale);
     }
     u32 cellBytes = (w & 0xffff) * (h & 0xffff) * 2;
-    SpawnGrid* g = gsys_malloc(cellBytes + 0x18, 0);
+    SpawnGrid* g = gsys_malloc(cellBytes + offsetof(SpawnGrid, cells), 0);
     g_SpawnGrid = g;
     g->width = (u16)w;
     g->height = (u16)h;
@@ -182,7 +181,7 @@ void __cdecl Spawn_LoadTypes(void)
 {
     struct {
         u32 done[2];            // one bit per type
-        u32 scratch[24];        // passed to the handler; also the further words of done
+        GameObj scratch;        // passed to the handler; also the further words of done
     } buf;
     memset(&buf, 0, sizeof(buf));
     u32* done = (u32*)&buf;
@@ -193,7 +192,7 @@ void __cdecl Spawn_LoadTypes(void)
         if (done[type >> 5] & 1u << (type & 0x1f))
             continue;
         ActorHandlerFn handler = Actor_GetHandler(a, NULL, NULL);
-        if (handler != NULL && handler(buf.scratch, 6, a) != 0)
+        if (handler != NULL && handler(&buf.scratch, 6, a) != 0)
             done[a->type >> 5] |= 1u << (a->type & 0x1f);
     }
     for (u32 i = 0; i < g_NumStaticActors; i++) {
@@ -203,16 +202,16 @@ void __cdecl Spawn_LoadTypes(void)
             continue;
         ActorHandlerFn handler = Actor_GetHandler(a, NULL, NULL);
         // Static actors get their index instead of the buffer.
-        if (handler != NULL && handler((void*)i, 6, a) != 0)
+        if (handler != NULL && handler((void*)(uintptr_t)i, 6, a) != 0)
             done[a->type >> 5] |= 1u << (a->type & 0x1f);
     }
 }
 RE_HOOK(0x004832C0, Spawn_LoadTypes);
 
-// Within range of the spawn centre in x and z. Always true in net games.
+// Within range of the spawn centre in x and z. Always true in a cutscene.
 u8 __fastcall Spawn_IsNear(const HalVec3* pos)
 {
-    if (g_Unk_5430FC)
+    if (g_InCutscene)
         return 1;
     long double dx = (long double)pos->x - g_SpawnCenter.x;
     long double dz = (long double)pos->z - g_SpawnCenter.z;
@@ -222,14 +221,14 @@ RE_HOOK(0x00483D10, Spawn_IsNear);
 
 static bool Spawn_Allowed(const LevelActor* actor)
 {
-    return g_Unk_5430FC || actor->owner < 0x80;
+    return g_InCutscene || actor->owner < 0x80;
 }
 
 // Creates the objects of the waiting records: in the cells around the viewer, then in the watch list.
 void __cdecl Spawn_Update(void)
 {
     SpawnGrid* g = g_SpawnGrid;
-    g_SpawnCenter = g_Unk_5430FC ? *World_Unk_44C840(0) : g_PlayerCraft->obj->body.frame.pos;
+    g_SpawnCenter = g_InCutscene ? Camera_Get(0)->body.frame.pos : g_PlayerCraft->obj->body.frame.pos;
 
     s32 x0 = Cell((long double)g_SpawnCenter.x - g_SpawnRange - g->minX, g->cellsPerUnit, g->width);
     s32 x1 = Cell((long double)g_SpawnRange + g_SpawnCenter.x - g->minX, g->cellsPerUnit, g->width);
@@ -242,7 +241,7 @@ void __cdecl Spawn_Update(void)
             u32 next;
             for (u32 n = *cell; n != 0xffff; n = next) {
                 next = g_SpawnNodes[n].next;
-                if (!g_Unk_5430FC && g_SpawnNodes[n].actor->owner >= 0x80)
+                if (!g_InCutscene && g_SpawnNodes[n].actor->owner >= 0x80)
                     continue;
                 if (!Spawn_IsNear(&g_SpawnNodes[n].actor->pos))
                     continue;
@@ -261,7 +260,7 @@ void __cdecl Spawn_Update(void)
     u32 next;
     for (u32 n = g_SpawnWatchHead; n != 0xffff; n = next) {
         next = g_SpawnNodes[n].next;
-        if (!g_Unk_5430FC && g_SpawnNodes[n].actor->owner >= 0x80)
+        if (!g_InCutscene && g_SpawnNodes[n].actor->owner >= 0x80)
             continue;
         if (!Actor_CheckCondition(g_SpawnNodes[n].actor))
             continue;
@@ -326,12 +325,12 @@ RE_HOOK(0x004838B0, Actor_Despawn);
 // The reverse of Actor_Despawn: the record waits again, a static actor shows again.
 u8 __fastcall Actor_Requeue(LevelActor* actor)
 {
-    if (actor->state != 0 || (actor->flags & ACTOR_UNK_400) || !(actor->flags & ACTOR_DESPAWNED))
+    if (actor->state != 0 || (actor->flags & ACTOR_NO_RESPAWN) || !(actor->flags & ACTOR_DESPAWNED))
         return 0;
     actor->flags &= ~ACTOR_DESPAWNED;
 
     if (actor->flags & ACTOR_STATIC) {
-        u8 set = g_Unk_5430FC && !g_Unk_55B718 ? actor->owner >= 0x80 : actor->owner < 0x80;
+        u8 set = g_InCutscene && !c_Skipping ? actor->owner >= 0x80 : actor->owner < 0x80;
         if (actor->objId != ACTOR_NONE && set)
             g_Obstacles[actor->objId & 0xffff].flags |= 3;
         return 1;
@@ -363,8 +362,8 @@ u32 __fastcall Actor_SceneryHandler(GameObj* obj, u32 msg, LevelActor* actor)
 {
     SceneryVars* v = obj->mem;
     switch ((u16)msg) {
-    case 1: {                   // create
-        ModelInst* inst = Model_CreateInst(actor->model, 0);
+    case MSG_CREATE: {          // create
+        ModelInst* inst = Model_CreateInst(Actor_Model(actor), 0);
         v->inst = inst;
         if (inst == NULL) {
             Obj_Delete(obj->id);
@@ -383,11 +382,11 @@ u32 __fastcall Actor_SceneryHandler(GameObj* obj, u32 msg, LevelActor* actor)
         v->actor = actor;
         break;
     }
-    case 2:                     // destroy
+    case MSG_DESTROY:           // destroy
         if (v->inst != NULL)
             Model_FreeInst(v->inst);
         break;
-    case 4:                     // draw; data is the view
+    case MSG_4:                 // draw; data is the view
         Model_Draw((ModelView*)actor, v->inst, NULL, 0.5f, 3);
         break;
     }
@@ -399,7 +398,7 @@ RE_HOOK(0x00483D80, Actor_SceneryHandler);
 // new count.
 s32 __fastcall Actor_CollectObjects(ObjId* out, s32 max, LevelActor* actor, s32 count)
 {
-    if (actor->type != 0x1a) {
+    if (actor->type != ACTORTYPE_GROUP) {
         if (actor->objId != ACTOR_NONE)
             out[count++] = actor->objId;
         return count;
@@ -411,7 +410,7 @@ s32 __fastcall Actor_CollectObjects(ObjId* out, s32 max, LevelActor* actor, s32 
         LevelActor* child = g_Level->byId[ids[i] - 1];
         if (child->objId == ACTOR_NONE)
             continue;
-        if (child->type == 0x1a) {
+        if (child->type == ACTORTYPE_GROUP) {
             if (++g_GroupDepth < 5)
                 count = Actor_CollectObjects(out, max, child, count);
             g_GroupDepth--;

@@ -2,6 +2,7 @@
 // ghidra: 113
 #pragma once
 #include "hal/hal.h"
+#include "re/hook.h"
 #include "world/move.h"
 
 // One box of an obstacle.
@@ -10,6 +11,7 @@ typedef struct ObstacleBox {
     HalVec3 half;               /* +0x0c half sizes along the axes */
     HalVec3 axis[3];            /* +0x18 */
 } ObstacleBox;                  /* 0x3c */
+RE_LAYOUT(ObstacleBox, 0x3c);
 
 // A record of the obstacle table at 0x5499AC, the same as StaticActor.
 typedef struct Obstacle {
@@ -21,6 +23,7 @@ typedef struct Obstacle {
     u8 condition;               /* +0x17 0 = always: a level flag or, from 0x80, a player count; set = gone */
     u32 shapes;                 /* +0x18 */
 } Obstacle;                     /* 0x1c */
+RE_LAYOUT32(Obstacle, 0x1c);
 
 // A cell of the ground map: 4 x 4 squares.
 typedef struct MapCell {
@@ -29,6 +32,7 @@ typedef struct MapCell {
     u8  unk_03;
     u8  tile[4][4];             /* +0x04 of each square: its colours; the first one also picks the texture */
 } MapCell;                      /* 0x14 */
+RE_LAYOUT(MapCell, 0x14);
 
 // Squares of one row that are under water.
 typedef struct WaterSpan {
@@ -42,6 +46,7 @@ typedef struct WaterDef {
     u16* rows;                  /* +0x14 first span of each row, and one more */
     WaterSpan* spans;           /* +0x18 */
 } WaterDef;                     /* 0x1c */
+RE_LAYOUT32(WaterDef, 0x1c);
 
 // Colours at the corners of a square.
 typedef struct TileColours {
@@ -55,8 +60,9 @@ typedef struct MapLight {
     u8 rgb[3];                  /* +0x10 */
     u8 flags;                   /* +0x13 1 = takes light away, 2 = square, on all slopes alike */
 } MapLight;                     /* 0x14 */
+RE_LAYOUT(MapLight, 0x14);
 
-// The ground map at *0x543120: a level's "hmp" file. Its offsets are made into pointers when it is loaded.
+// The ground map: a level's "hmp" file. Its offsets are made into pointers when it is loaded (Terrain_LoadMap).
 typedef struct GroundMap {
     u16 cols, rows;             /* +0x00 squares */
     u16 width, height;          /* +0x04 cells */
@@ -80,8 +86,11 @@ typedef struct GroundMap {
     u16* lightCells;            /* +0x6c by cell: its place in the next */
     u16* lightLists;            /* +0x70 a count, then numbers of lights */
 } GroundMap;
+RE_LAYOUT32(GroundMap, 0x74);
 
-// The node the ground is drawn with, at 0x543140, and how far the level is seen.
+RE_VAR(0x00543120, GroundMap*, g_Map);
+
+// The node the ground is drawn with, and how far the level is seen.
 typedef struct GroundNode {
     HalNode node;               /* +0x00 */
     HalNodeData data;           /* +0x10 */
@@ -90,6 +99,8 @@ typedef struct GroundNode {
     f32 sink;                   /* +0xa8 */
 } GroundNode;
 RE_LAYOUT32(GroundNode, 0xac);
+
+RE_VAR(0x00543140, GroundNode, g_LevelSky);
 
 u8 __fastcall Box_SweepEdges(const f32* start, const f32* dir, f32 radius, const f32* half, f32* out, f32* t, s32* face);
 u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step, f32 radius, f32 maxT,

@@ -11,7 +11,7 @@
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_DetailLevel     RE_GLOBAL(0x00542FB4, u8)
 #define g_SkyColour       RE_ARRAY(0x00521BC0, u8)             // [4]
-#define g_SkyUnk_521bbc   RE_GLOBAL(0x00521BBC, u32)
+#define g_ShadeScale      RE_GLOBAL(0x00521BBC, f32)
 #define g_FlareSettings   ((FogSettings*)RE_ADDR(0x0054A1A8))
 
 // The level table as far as the sky reads it.
@@ -20,7 +20,7 @@ typedef struct SkyParams {
     f32 distance[5];            /* +0x08 five fog distances */
     u32 unk_1c;
     u8 colour[4];               /* +0x20 */
-    u32 unk_24;
+    f32 unk_24;
     u8 unk_28[0x38];
 } SkyParams;                    /* 0x60, a LevelParams */
 
@@ -74,7 +74,7 @@ void __fastcall Sky_Create(GroundNode* node)
     *(u32*)&node->sink = p->unk_1c;
     for (s32 i = 0; i < 4; i++)
         g_SkyColour[i] = p->colour[i];
-    g_SkyUnk_521bbc = p->unk_24;
+    g_ShadeScale = p->unk_24;
     FogSettings* f = g_FlareSettings;
     f->red = 0x7d;
     f->green = 0x65;

@@ -186,8 +186,13 @@ RE_HOOK(0x004A3D70, Anim_Pose);
 // Makes a loaded file ready for its model: pointers, the model's name and the nodes of the tracks by name.
 void __fastcall Anim_Bind(ModelDef* def)
 {
+#if UINTPTR_MAX > 0xffffffffu
+    def->unk_40 = Anim_Build(def->unk_40);
+    AnimData* anim = def->unk_40;
+#else
     AnimData* anim = def->unk_40;
     Anim_Relocate(anim);
+#endif
     anim->def = def;
     strncpy(anim->name, def->name, 0x10);
     for (u32 i = 0; i < anim->numTracks; i++) {
@@ -218,7 +223,9 @@ u32 __fastcall Anim_Load(const char* model)
     s32 slot = gsys_LoadResource(g_GameThreadId, 0, g_LevelResGroup, name, 0);
     gsys_GetData(g_GameThreadId, 0, slot, 0, length, block);
     gsys_UnloadResource(g_GameThreadId, slot);
+#if UINTPTR_MAX <= 0xffffffffu
     Anim_Relocate(block);
+#endif
     return 0;
 }
 RE_HOOK(0x004A37B0, Anim_Load);

@@ -39,13 +39,14 @@ RE_VAR(0x0054C528, SpawnNode*, g_SpawnNodes);
 #define g_DetailLevel       RE_GLOBAL(0x00542FB4, u8)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-#define g_AppUnk_543418     RE_GLOBAL(0x00543418, u8)
+#define g_LowMemory         RE_GLOBAL(0x00543418, u8)
 #define g_Unk_543419        RE_GLOBAL(0x00543419, u8)
-#define g_Unk_5430FC        RE_GLOBAL(0x005430FC, u8)      // set: actors are split between two owners
-#define g_Unk_55B718        RE_GLOBAL(0x0055B718, u8)      // which of the two this game is
+#define g_InCutscene        RE_GLOBAL(0x005430FC, u8)      // the number of the cutscene + 1
+#define c_Skipping          RE_GLOBAL(0x0055B718, u8)      // the cutscene is being skipped
 RE_VAR(0x005499AC, Obstacle*, g_StaticTable);     // by object index
 #define g_Obstacles g_StaticTable
-#define g_PlayerCraft       RE_GLOBAL(0x0054C700, CraftVars*)
+RE_VAR(0x0054C558, Players, g_Players);
+#define g_PlayerCraft       g_Players.craft[0]
 
 #define ACTOR_NONE 0xffff
 

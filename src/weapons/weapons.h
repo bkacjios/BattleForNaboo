@@ -4,22 +4,41 @@
 #include "hal/hal.h"
 #include "main/object.h"
 
+// Types of projectile (Weapon_Fire). 0 to 6 are laser bolts.
+enum {
+    WEAPON_BOMB = 7, WEAPON_BOMB_8 = 8, WEAPON_MISSILE = 9, WEAPON_MISSILE_10 = 10, WEAPON_TORPEDO = 11,
+    WEAPON_TORPEDO_SPLIT = 12,  /* seven more at the end of its life */
+    WEAPON_BOMB_13 = 13, NUM_WEAPONS = 14
+};
+
+// Kinds of the message 8, which changes a projectile after it was fired.
+enum {
+    WMOD_HOME = 0,              /* fly to a target; to a WEAPON_TORPEDO_SPLIT: what it splits into gets targets */
+    WMOD_DAMAGE = 1,            /* factor */
+    WMOD_SPEED = 3,             /* Quirk: the value is a factor on the damage as well */
+    WMOD_ARM_TIME = 4,
+    WMOD_5 = 5,
+    WMOD_BLAST_RADIUS = 6
+};
+
 // Creation record of a projectile object (MSG_CREATE data).
 typedef struct ProjectileParams {
     HalVec3 size;               /* +0x00 */
     const ObjFrame* frame;      /* +0x0c launch frame */
     f32 speed;                  /* +0x10 */
-    s32 type;                   /* +0x14 0 to 13 */
+    s32 type;                   /* +0x14 WEAPON_ */
     s32 ownerId;                /* +0x18 object id, 0xffff = none */
     u16 flags;                  /* +0x1c */
     u16 damage;                 /* +0x1e */
 } ProjectileParams;             /* 0x20 */
+RE_LAYOUT32(ProjectileParams, 0x20);
 
 // A record of the resource "weapon_info".
 typedef struct WeaponInfo {
     u16 damage;                 /* +0x00 */
     u8 unk_02[6];
-} WeaponInfo;
+} WeaponInfo;                   /* 8 */
+RE_LAYOUT(WeaponInfo, 8);
 
 u16 __fastcall Weapon_GetDamage(u32 type, u8 player);
 void __cdecl Bomb_LoadSprite(void);

@@ -17,8 +17,8 @@ typedef struct PieceVertex {
 } PieceVertex;
 
 RE_VAR(0x00549ED4, u8*, g_GroundDL);
-#define g_WaterChain    RE_GLOBAL(0x00549E70, HalDLChain)       // the water has a list of its own
-#define g_WaterDL       RE_GLOBAL(0x00549E78, u8*)              // its end
+RE_VAR(0x00549E70, HalDLChain, g_WaterChain);                   // the water has a list of its own
+#define g_WaterDL       g_WaterChain.data                       // its end
 RE_VAR(0x0054A164, PieceVertex*, g_PieceVertices);   // [27] of each piece
 #define g_PieceMaterial RE_GLOBAL(0x0054A144, u16)
 #define g_LastMaterial  RE_GLOBAL(0x0054A180, u16)              // 0 = no texture

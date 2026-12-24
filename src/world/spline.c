@@ -8,7 +8,7 @@
 
 #define g_LevelResGroup RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId  RE_GLOBAL(0x00543298, u32)
-#define g_AppUnk_543418 RE_GLOBAL(0x00543418, u8)     // set: the file is not kept in memory
+#define g_LowMemory     RE_GLOBAL(0x00543418, u8)     // set: the file is not kept in memory
 
 #define g_SplineSlot    RE_GLOBAL(0x0054A1C8, s32)
 #define g_SplineNext    RE_GLOBAL(0x0054A1CC, u16)    // next cache entry to overwrite
@@ -66,7 +66,7 @@ void __fastcall Spline_LoadFile(const char* level)
     sprintf(path, "%s/spl", level);
     g_SplineLength = gsys_GetResourceLength(g_LevelResGroup, path);
     g_SplineSlot = gsys_LoadResource(g_GameThreadId, NULL, g_LevelResGroup, path, 0);
-    if (g_AppUnk_543418) {
+    if (g_LowMemory) {
         g_SplineData = NULL;
     } else {
         g_SplineData = gsys_malloc(g_SplineLength, 0);
