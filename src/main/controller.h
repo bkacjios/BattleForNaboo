@@ -3,6 +3,9 @@
 #pragma once
 #include "gsys/input.h"
 
+// Actions of the controls (Ctrl_IsActionPressed)
+enum { ACT_BRAKE = 9, ACT_BOOST = 0xc, ACT_FIRE = 0xd, ACT_SECONDARY = 0xe, ACT_VIEW = 0x10, ACT_SPECIAL = 0x11 };
+
 // Input device types: the first index of the binding, axis and timer tables.
 typedef enum CtrlDevice {
     CTRL_JOYSTICK                = 0,
@@ -18,7 +21,8 @@ typedef enum CtrlLimits {
     CTRL_PAD_TYPES               = 3
 } CtrlLimits;
 
-// What a key or button does: the index in the bindings. The menu names those that it lets the player bind; the others
+// The other actions; the index in the bindings. The menu calls ACT_BOOST "thrust", ACT_VIEW "roll" and ACT_SPECIAL
+// "tight turn". It names those that it lets the player bind; the others
 // are named as in Rogue Squadron and have no key here.
 enum CraftAction {
     ACT_PAUSE          = 0,
@@ -30,13 +34,7 @@ enum CraftAction {
     ACT_VIEW_SLOT_C    = 6,
     ACT_MENU_UP        = 7,
     ACT_MENU_DOWN      = 8,
-    ACT_BRAKE          = 9,
-    ACT_BOOST          = 0xc,   // "thrust"
-    ACT_FIRE           = 0xd,
-    ACT_SECONDARY      = 0xe,
     ACT_FIRE_MODE      = 0xf,
-    ACT_VIEW           = 0x10,  // "roll"
-    ACT_SPECIAL        = 0x11,  // "tight turn"
     ACT_LEFT           = 0x12,  // the stick on the keyboard
     ACT_RIGHT          = 0x13,
     ACT_DOWN           = 0x14,  // "craft down"
