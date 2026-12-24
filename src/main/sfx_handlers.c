@@ -30,7 +30,7 @@ RE_VAR_DEF(0x00559B84, 4, u16*, g_ParticleTex);
 RE_VAR(0x00559B88, u32*, g_ParticlePal);
 RE_VAR_DEF(0x00559B88, 4, u32*, g_ParticlePal);
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
-#define g_HasTerrain       RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 #define g_ExplosionFrames  RE_ARRAY(0x0054CD70, u16)
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (TerrainHit * hit, f32 x, f32 z));
@@ -42,7 +42,7 @@ RE_VAR(0x00558590, const GlowTable*, g_GlowData);
 #define g_WakeShadowTime   RE_GLOBAL(0x00559894, f32)
 #define g_Time             RE_GLOBAL(0x00543040, f32)
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (CollideHit* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (CollideHit* hit, f32 x, f32 z));
 
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
@@ -52,7 +52,7 @@ RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (FxInst* inst, const u8* color));
-RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
+RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Get, (u32 camera));
 
 // A value as the original stores it before reading it again.
 static f32 Stored(double value)
@@ -366,7 +366,7 @@ RE_HOOK(0x004D76A0, Sfx_WreckSmokeHandler);
 // vector tilted the same way.
 void __fastcall Sfx_RandomDirFromCamera(HalVec3* velocity, HalVec3* dir, f32 speed, s32 range, s32 base, u8 aroundUp)
 {
-    const ObjFrame* cam = Camera_Frame(0);
+    const ObjFrame* cam = Camera_Get(0);
     HalQuat turn, a, b;
     if (!aroundUp) {
         if (range == 0) {
@@ -661,7 +661,7 @@ s32 __fastcall Sfx_DebrisHandler(GameObj* obj, s32 msg, void* data)
                 hit.normal = (HalVec3){0.0f, 1.0f, 0.0f};
                 bounce = 1;
             }
-        } else if (g_HasTerrain) {
+        } else if (g_HasGround) {
             bounce = !((double)Terrain_Height(&hit, pos->x, pos->z) >= pos->y);
         } else {
             goto move;
@@ -1265,14 +1265,14 @@ u8 __fastcall Sfx_SpawnImpact(const HalVec3* pos, const HalVec3* vel, u32 id, u3
                               const ObjBody* body)
 {
     (void)unused;
-    if (g_HasTerrain + g_LevelHasRooms == 0)
+    if (g_HasGround + g_LevelHasRooms == 0)
         return 3;
-    if (!g_HasTerrain) {
+    if (!g_HasGround) {
         Sfx_SpawnImpactGlows(body, NULL, 1.0f, NULL, room);
         return 2;
     }
     CollideHit hit;
-    f32 height = Terrain_Probe(&hit, pos->x, pos->z);
+    f32 height = Terrain_SurfaceHeight(&hit, pos->x, pos->z);
     if (hit.type != 3) {
         Explosion_Spawn(pos, 0, 0.02f, 0, 0xFFFFFFFF);
         Explosion_SpawnOther(pos, g_GlowColor, 0.01f, 0.0f);

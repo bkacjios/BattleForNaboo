@@ -11,11 +11,11 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_Cheats         RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags         RE_GLOBAL(0x00543074, u32)
 #define g_LevelShade     RE_ARRAY(0x0052BB00, f32)            // ambient brightness by level
 
 RE_FUNC(0x00496C70, void, __fastcall, RoomRecord_AddColours, (u32 room, u8* rgb));
-RE_FUNC(0x004A94F0, u8, __fastcall, World_SweepRoomsSkip,
+RE_FUNC(0x004A94F0, u8, __fastcall, World_Sweep,
         (u32 room, u32 skipId, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 void __thiscall Players_Follow(Players* p, u32 n, const HalVec3* lead, f32 dt);
@@ -188,7 +188,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
             shade = (u8)(s32)((long double)g_LevelShade[g_StartLevel] * 255.0f);
         rgb[0] = rgb[1] = rgb[2] = shade;
     }
-    if (g_Cheats & 0x1000) {
+    if (g_OptionFlags & 0x1000) {
         long double red = (s32)rgb[0];
         long double x = red * 0.50612247f;
         if (x > 255.0f)
@@ -220,7 +220,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
     if (!g_LevelHasRooms) {
         if (!g_HasGround) {
             v->lights[0].color = (HalVec3){ 1.0f, 1.0f, 1.0f };
-            if (g_Cheats & 0x1000) {
+            if (g_OptionFlags & 0x1000) {
                 v->lights[0].color.y = 0.50612247f;
                 v->lights[0].color.z = (f32)AtMostOne(1.0040816f);
             }
@@ -229,7 +229,7 @@ void __thiscall Players_Tint(Players* p, u32 n, f32 dt)
             v->lights[0].color.x = hal_Rounded(red);
             v->lights[0].color.y = (f32)AtMostOne((long double)v->roomColor.y * 4.0f);
             v->lights[0].color.z = (f32)AtMostOne((long double)v->roomColor.z * 4.0f);
-            if (g_Cheats & 0x1000) {
+            if (g_OptionFlags & 0x1000) {
                 v->lights[0].color.y = (f32)AtMostOne(red * 0.50612247f);
                 v->lights[0].color.z = (f32)AtMostOne(red * 1.0040816f);
             }
@@ -246,13 +246,13 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
     CraftObj* v = c->obj;
     if (c->numMounts == 1) {
         if (g_LevelHasRooms && (c->statusFlags & CRAFTST_GROUND)) {
-            if (World_SweepRoomsSkip(v->inst->room, v->id, from, step,
+            if (World_Sweep(v->inst->room, v->id, from, step,
                                      c->mountWeight[0], hit, mask))
                 return 1;
-            return World_SweepRoomsSkip(v->inst->room, v->id, from, step, 0.2f, hit,
+            return World_Sweep(v->inst->room, v->id, from, step, 0.2f, hit,
                                         0x23f);
         }
-        return World_SweepRoomsSkip(v->inst->room, v->id, from, step,
+        return World_Sweep(v->inst->room, v->id, from, step,
                                     c->mountWeight[0], hit, mask);
     }
 
@@ -263,7 +263,7 @@ u8 __fastcall Craft_Sweep(CraftVars* c, const HalVec3* from, const HalVec3* step
     for (u32 i = 0; i < (u32)c->numMounts; i++) {
         HalVec3 at;
         hal_MtxTransformPoint(&m, &c->mount[i], &at);
-        if (!World_SweepRoomsSkip(v->inst->room, v->id, &at, step, c->mountWeight[i],
+        if (!World_Sweep(v->inst->room, v->id, &at, step, c->mountWeight[i],
                                   &one, mask))
             continue;
         if (!(one.t < 0.0f || one.t > 0.0f)) {

@@ -14,15 +14,15 @@ RE_VAR(0x0055B628, const void* [10], g_ActorSet);
 RE_VAR_DEF(0x0055B628, 0x28, const void* [10], g_ActorSet);
 #define g_ActorSetCount      RE_GLOBAL(0x0055B6DC, u32)
 #define g_IntroTime        RE_GLOBAL(0x0055B66C, f32)          // seconds left of the level intro
-#define g_BarHeight        RE_GLOBAL(0x0055B6FC, f32)          // of the black bars
-#define g_BarHeightTo      RE_GLOBAL(0x0055B704, f32)          // what it goes to
+#define c_TopBar        RE_GLOBAL(0x0055B6FC, f32)          // of the black bars
+#define c_TopBarTo      RE_GLOBAL(0x0055B704, f32)          // what it goes to
 #define g_SavedSettings    RE_ARRAY(0x0055B8C8, SavedSettings)   // [12] by craft
 RE_VAR(0x0055D27C, HangarEngines*, g_Engines);
 RE_VAR(0x0055D284, void*, g_SprayPool);
 RE_VAR_DEF(0x0055D284, 4, void*, g_SprayPool);
 
 #define g_AnnounceTimer    RE_GLOBAL(0x0055CDD4, f32)
-#define g_AnnouncePlayer   RE_GLOBAL(0x0055B988, u32)
+#define h_Current   RE_GLOBAL(0x0055B988, u32)
 #define g_AnnounceSounds   RE_ARRAY(0x00532E00, u16)
 
 void __cdecl LightSet_Free(void)
@@ -106,14 +106,14 @@ RE_HOOK(0x004E63A0, ActorSet_Has);
 
 void __cdecl Cutscene_ResetBars(void)
 {
-    g_BarHeightTo = 0.0f;
-    g_BarHeight = 0.0f;
+    c_TopBarTo = 0.0f;
+    c_TopBar = 0.0f;
 }
 RE_HOOK(0x004E6600, Cutscene_ResetBars);
 
 void __stdcall Cutscene_SetBars(f32 value)
 {
-    g_BarHeightTo = value;
+    c_TopBarTo = value;
 }
 RE_HOOK(0x004E6630, Cutscene_SetBars);
 
@@ -193,7 +193,7 @@ void __stdcall Hangar_Announce(f32 seconds)
     double left = (double)g_AnnounceTimer - seconds;
     g_AnnounceTimer = (f32)left;
     if (!(left >= 0.0)) {
-        const Hangar* hangar = &h_Hangars[g_AnnouncePlayer];
+        const Hangar* hangar = &h_Hangars[h_Current];
         u32 n = hangar->current;
         u16 sound = g_AnnounceSounds[hangar->crafts[n].craft];
         if (sound != 0)

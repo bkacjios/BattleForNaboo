@@ -13,7 +13,7 @@ RE_VAR_DEF(0x00543124, 4, const u16*, g_CellLists);
 #define g_MapOriginZ      RE_GLOBAL(0x0054313C, f32)
 #define g_LevelFlags      RE_ARRAY(0x00543110, u32)            // [4]
 
-RE_FUNC(0x0045A570, s32, __fastcall, Obstacle_GetBoxes, (u32 index, const ObstacleBox** out));
+RE_FUNC(0x0045A570, s32, __fastcall, StaticActor_GetBoxes, (u32 index, const ObstacleBox** out));
 
 // Which way the map walk left a cell; a list entry with that bit was already tested in the cell before.
 enum { WALK_XNEG = 0x2000, WALK_ZNEG = 0x4000, WALK_XPOS = 0x8000, WALK_ZPOS = 0x1000 };
@@ -318,7 +318,7 @@ u8 __fastcall Obstacle_Sweep(u32 index, const HalVec3* from, const HalVec3* step
     f32 best = maxT;
     u8 found = 0;
     const ObstacleBox* boxes;
-    s32 count = Obstacle_GetBoxes(index, &boxes);
+    s32 count = StaticActor_GetBoxes(index, &boxes);
     s32 bestBox = 0, bestFace = 0;
     f32 out[3];
     for (s32 k = 0; k < count; k++) {
@@ -361,7 +361,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
             if (!Obstacle_Present(ob))
                 continue;
             const ObstacleBox* boxes;
-            s32 numBoxes = Obstacle_GetBoxes(index, &boxes);
+            s32 numBoxes = StaticActor_GetBoxes(index, &boxes);
             for (s32 k = 0; k < numBoxes; k++) {
                 s32 face;
                 if (Box_Sweep(&boxes[k], from, step, radius, &best, out, &face)) {
@@ -379,7 +379,7 @@ u8 __fastcall Ground_SweepCells(const HalVec3* from, const HalVec3* step, f32 ra
         return 0;
     }
     const ObstacleBox* boxes;
-    Obstacle_GetBoxes(bestIndex & 0xFFFF, &boxes);
+    StaticActor_GetBoxes(bestIndex & 0xFFFF, &boxes);
     SetHit(&boxes[bestBox], from, step, bestIndex, best, out, bestFace, hit, mask);
     if (mask & 2)
         SetNormal(&boxes[bestBox], step, out, bestFace, hit, mask);

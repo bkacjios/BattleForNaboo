@@ -14,18 +14,18 @@
 #define g_MapScaleZ       RE_GLOBAL(0x00543130, f32)
 #define g_MapOriginX      RE_GLOBAL(0x00543134, f32)
 #define g_MapOriginZ      RE_GLOBAL(0x0054313C, f32)
-#define g_BlastList       RE_GLOBAL(0x005430EC, ObjId)
+#define g_HitList       RE_GLOBAL(0x005430EC, ObjId)
 RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 RE_VAR(0x0054C558, Players, g_Players);
 #define g_Obstacles g_StaticTable
 
-RE_FUNC(0x00457090, u8, __fastcall, World_HitActors, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
+RE_FUNC(0x00457090, u8, __fastcall, StaticActors_HitSegment, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, f32 maxT));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, ShotHit* hit, u32 flags));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, ShotHit* hit, u32 flags));
-RE_FUNC(0x0045A4A0, u32, __fastcall, Obstacle_First, (u32* next));
-RE_FUNC(0x0045A4F0, u32, __fastcall, Obstacle_Next, (u32* next));
-RE_FUNC(0x0045A270, void, __fastcall, Obstacle_Damage, (u32 id, DamageMsg* msg));
+RE_FUNC(0x0045A4A0, u32, __fastcall, StaticActor_First, (u32* next));
+RE_FUNC(0x0045A4F0, u32, __fastcall, StaticActor_Next, (u32* next));
+RE_FUNC(0x0045A270, void, __fastcall, StaticActor_Damage, (u32 id, DamageMsg* msg));
 
 static inline void ScaleVec(HalVec3* v, f32 t)
 {
@@ -71,7 +71,7 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
             }
             endRoom = world.room;
         }
-        if ((flags & 0x40) && World_HitActors(&pos, &move, &world, 1.0f))
+        if ((flags & 0x40) && StaticActors_HitSegment(&pos, &move, &world, 1.0f))
             goto scenery;
     } else if (!g_HasGround) {
         if (!(flags & 0x60))
@@ -83,7 +83,7 @@ u8 __fastcall Shot_Sweep(u32 room, const ObjBody* body, f32 dt, u32 ignore1, u32
             if (!(world.t > 0.0f))
                 goto clamp;
         }
-        if (World_HitActors(&pos, &move, &world, 1.0f))
+        if (StaticActors_HitSegment(&pos, &move, &world, 1.0f))
             goto scenery;
     } else {
         if (!(flags & 0x60))
@@ -221,7 +221,7 @@ void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 ski
     msg.sound = -3;
 
     u32 next;
-    for (ObjId id = List_First(g_BlastList, &next); id != 0xffff; id = List_Next(&next)) {
+    for (ObjId id = List_First(g_HitList, &next); id != 0xffff; id = List_Next(&next)) {
         GameObj* obj = Obj_Get(id);
         if (skipId == obj->id)
             continue;
@@ -253,7 +253,7 @@ void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 ski
         msg_SendToList(obj->id, 5, &msg);
     }
 
-    for (u32 id = Obstacle_First(&next); id != 0xffff; id = Obstacle_Next(&next)) {
+    for (u32 id = StaticActor_First(&next); id != 0xffff; id = StaticActor_Next(&next)) {
         const Obstacle* rec = &g_Obstacles[id & 0xffff];
         const HalVec3* at = &rec->pos;
         long double dx = (long double)pos->x - at->x;
@@ -274,7 +274,7 @@ void __fastcall Weapon_Blast(const HalVec3* pos, u32 damage, f32 radius, u32 ski
         msg.force.x = hal_Rounded(k * msg.force.x);
         msg.force.y = hal_Rounded(k * msg.force.y);
         msg.force.z = hal_Rounded(k * msg.force.z);
-        Obstacle_Damage(id, &msg);
+        StaticActor_Damage(id, &msg);
     }
 }
 RE_HOOK(0x0049D1B0, Weapon_Blast);

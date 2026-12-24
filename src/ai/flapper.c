@@ -10,7 +10,7 @@
 RE_VAR(0x00549DB4, HalObject* [6], g_FlapperObjects);          // two per kind
 RE_VAR_DEF(0x00549DB4, 0x18, HalObject* [6], g_FlapperObjects);
 
-RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
+RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 
 static inline const char* Flapper_Name(u32 kind)
 {
@@ -29,7 +29,7 @@ u32 __fastcall AiFlapper_Load(const AiFlapperActor* actor)
         if (i == 0)
             memcpy(model, name, strlen(name) + 1);
         else
-            Crt_Sprintf(model, g_FlapperFormat, name, i);
+            crt_sprintf(model, g_FlapperFormat, name, i);
         ModelDef* def = Model_Find(model);
         g_FlapperObjects[i + actor->kind * 2] = def->lods[0]->objects[0];
     }

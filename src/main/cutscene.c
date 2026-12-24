@@ -52,7 +52,7 @@ RE_VAR(0x005499AC, StaticActor*, g_StaticTable);
 #define g_SeenItems         RE_ARRAY(0x0051B775, u8)         // [level][7]
 #define g_IntroDeath        RE_GLOBAL(0x0051B75D, s8)
 
-#define c_Intro             RE_GLOBAL(0x0055B66C, f32)       // seconds left of the level intro
+#define g_IntroTime             RE_GLOBAL(0x0055B66C, f32)       // seconds left of the level intro
 RE_VAR(0x0055B708, Cutscene*, c_Current);
 RE_VAR_DEF(0x0055B708, 4, Cutscene*, c_Current);
 #define c_Time              RE_GLOBAL(0x0055B70C, f32)
@@ -151,7 +151,7 @@ void __fastcall Cutscene_StartIntro(LevelActor* actor)
     Obj_Get(actor->objId);              // the original does not use the result
     g_InIntro = 1;
     Camera_StartWatch(0, actor->objId, 0, NULL);
-    c_Intro = 4.0f;
+    g_IntroTime = 4.0f;
     s32 h = Screen_GetHeight();
     s32 v = h * 170 / 224;
     u32 off = (u32)(s64)(((long double)h - (f32)v) * 0.5f);
@@ -174,8 +174,8 @@ RE_HOOK(0x004E63E0, Cutscene_StartIntro);
 
 void __stdcall Cutscene_UpdateIntro(f32 dt)
 {
-    long double left = (long double)c_Intro - dt;
-    c_Intro = (f32)left;
+    long double left = (long double)g_IntroTime - dt;
+    g_IntroTime = (f32)left;
     if (left < 3.0f) {
         Input_Poll();
         if ((Input_Buttons(0) & MENU_CONFIRM) || Ctrl_IsActionPressed(0, ACT_PAUSE)) {
@@ -185,7 +185,7 @@ void __stdcall Cutscene_UpdateIntro(f32 dt)
                 c_Held = 0;
         }
     }
-    if (!(c_Intro > 1.5f))
+    if (!(g_IntroTime > 1.5f))
         GameLoop_RequestEnd(0);
 }
 RE_HOOK(0x004E6560, Cutscene_UpdateIntro);

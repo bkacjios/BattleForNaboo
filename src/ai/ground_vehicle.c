@@ -1,6 +1,7 @@
 // The ground vehicle enemy: it drives along its movement, fires, and is wrecked, sometimes skidding on for a while
 // before it hits the ground.
 #include <string.h>
+#include "main/sfx_emitters.h"
 #include "ai/ground_vehicle.h"
 #include "ai/ai_local.h"
 #include "ai/ai_move.h"
@@ -18,14 +19,8 @@
 #define g_HitList           RE_ARRAY(0x005430EC, ObjId)        // [4]
 #define g_VehicleLodDists   RE_ADDR(0x005278D8)
 #define g_VehicleGunSize    ((const HalVec3*)RE_ADDR(0x005278F0))
-#define g_VehicleMoveSounds RE_ARRAY(0x00522774, MoveSound)
+#define g_MachineMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
-RE_FUNC(0x00488D00, x87_ret, __fastcall, Vehicle_GroundHeight, (const HalVec3* pos, u32 room, CollideHit* out));
-RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
-RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
-RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
-        (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
-         f32 life5, u32 e, u32 f, u32 g));
 
 // The message 8 a gun sends to its new shot.
 typedef struct ShotSetup {
@@ -172,7 +167,7 @@ s32 __fastcall AiVehicle_Handler(GameObj* obj, s32 msg, void* data)
         if (g_LevelHasRooms)
             return 1;
         DamageMsg* hit = data;
-        Fx_Damage_4D8920(hit, 0);
+        Sfx_DamageEffect(hit, 0);
         if (v->state == VEHICLE_ALIVE) {
             if (Ai_Damage(v->ai, hit)) {
                 List_Remove(g_HitList[2], obj);
@@ -232,7 +227,7 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
                 /* fall through */
             case 2:
             case 5:
-                Fx_Emitter_4D6E30(pos, obj->id, 6.0f, 4.0f, 1.0f, 2.0f);
+                Sfx_SpawnFireEmitter(pos, obj->id, 6.0f, 4.0f, 1.0f, 2.0f);
                 return;
             }
             return;
@@ -266,7 +261,7 @@ void __fastcall AiVehicle_Wreck(GameObj* obj, AiVehicle* v, const DamageMsg* hit
         break;
     }
     case 1: {
-        Sfx_Unk_4DA8E0(pos, 6, 2.0f, 10, 0.06f, 0.09f);
+        Sfx_SpawnExplosionCluster(pos, 6, 2.0f, 10, 0.06f, 0.09f);
         Sfx_SpawnBurstSphereBody((const ObjBody*)obj->frame, NULL, 0.5f, 20.0f, 2.0f, 0.5f, ((const ModelInst*)obj->inst)->room, -1.0f);
         HalVec3 up;
         Sfx_RandomUnitVector(&up);
@@ -420,7 +415,7 @@ u8 __fastcall AiVehicle_Update(AiVehicle* v, GameObj* obj, const FxUpdate* u)
     HalVec3 centre;
     memcpy(&centre, Model_GetBoundingSphere(obj->inst), sizeof centre);
     CollideHit ground;
-    if (!(Vehicle_GroundHeight(&body->frame.pos, Vehicle_Room(obj), &ground) >= body->frame.pos.y)) {
+    if (!(Ground_Height(&body->frame.pos, Vehicle_Room(obj), &ground) >= body->frame.pos.y)) {
         AiVehicle_HitGround(obj, v, &body->frame.pos, &ground);
         Sfx_PlayAt(&centre, 0x19);
         Obj_Delete(obj->id);
@@ -439,7 +434,7 @@ void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* p
     case 2:
     case 4: {
         u32 room = Vehicle_Room(obj);
-        Sfx_Unk_4DAA00(pos, 3, 3.0f, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xa, 0x3c, room);
+        Sfx_SpawnDebrisCluster(pos, 3, 3.0f, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xa, 0x3c, room);
         HalVec3 above = { pos->x, (f32)((long double)pos->y - 1.0f), pos->z };
         Sfx_SpawnFlashDefault(&above, NULL, NULL, 20.0f, 1.0f);
         Explosion_Spawn(pos, 1, (f32)((long double)v->radius * 0.001f), 0, 0xffffffff);
@@ -447,7 +442,7 @@ void __fastcall AiVehicle_HitGround(GameObj* obj, AiVehicle* v, const HalVec3* p
     }
     case 3: {
         u32 room = Vehicle_Room(obj);
-        Sfx_Unk_4DAA00(pos, 3, 3.0f, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xa, 0x3c, room);
+        Sfx_SpawnDebrisCluster(pos, 3, 3.0f, 6, 10.0f, 5.0f, 1.2f, 0.5f, 1.0f, 0.4f, 20.0f, 4.0f, 0xa, 0x3c, room);
         Sfx_SpawnWaterSplash(pos, 0.02f, 0.1f, 1.0f, 10.0f, 1.0f);
         Sfx_SpawnBurstSphere(pos, NULL, 1.0f, 6.0f, 1.0f, 2.0f, Vehicle_Room(obj), 3.0f);
         break;
@@ -465,7 +460,7 @@ void __fastcall AiVehicle_Sounds(AiVehicle* v, const ObjBody* body, const FxUpda
     long double dy = (long double)pos->y - eye->y;
     long double dz = (long double)pos->z - eye->z;
     f32 d2 = (f32)(dz * dz + (dx * dx + dy * dy));
-    long double far = g_VehicleMoveSounds[4].maxDistance;
+    long double far = g_MachineMoveSounds[4].maxDistance;
     far = far * far;
     if (v->emitterOn) {
         if (far + 50.0f < d2) {

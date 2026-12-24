@@ -15,7 +15,7 @@ RE_VAR(0x0054C558, Players, g_Players);
 
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
-RE_FUNC(0x004A94F0, u8, __fastcall, World_QueryRoom,
+RE_FUNC(0x004A94F0, u8, __fastcall, World_Sweep,
         (u16 room, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
@@ -24,7 +24,7 @@ RE_FUNC(0x004A8C40, u8, __fastcall, World_SweepRooms,
 u8 __fastcall World_QueryStep(const ModelInst* inst, ObjId skip, const HalVec3* from, const HalVec3* step, f32 radius,
                               CollideHit* hit, u32 mask)
 {
-    return World_QueryRoom(inst->room, skip, from, step, radius, hit, mask);
+    return World_Sweep(inst->room, skip, from, step, radius, hit, mask);
 }
 RE_HOOK(0x00497800, World_QueryStep);
 

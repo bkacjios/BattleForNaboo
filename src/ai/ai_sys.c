@@ -32,8 +32,7 @@ RE_VAR_DEF(0x005485F4, 4, AiPathUser*, g_AiPathUsers);
 #define g_AiSidePairs       RE_ARRAY(0x00523638, u8)            // pairs of g_ObjLists indices, ended by 0xff
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 
-RE_FUNC(0x004E63E0, void, __fastcall, Unk_4E63E0, (const void* actor));
-RE_FUNC(0x0043C930, s16, __fastcall, World_FindRoom, (const HalVec3* pos, u16 room));
+RE_FUNC(0x004E63E0, void, __fastcall, Cutscene_StartIntro, (const void* actor));
 
 void __cdecl AiSys_Init(void)
 {
@@ -328,12 +327,12 @@ void __fastcall Ai_Destroyed(AiRec* ai)
         LevelActor* actor = ai->actor;
         const ActorCondition* cond = Actor_GetCondition(actor);
         if (cond != NULL && cond->script != 0)
-            Script_Run_43F420((const u8*)actor + cond->script, 0, actor, NULL);
+            Script_Run((const u8*)actor + cond->script, 0, actor, NULL);
     }
     ai->flags &= ~(u32)AIF_RESPAWN;
     Obj_SetFlag40(Obj_Get(ai->objId));
     if (ActorSet_Has(ai->actor))
-        Unk_4E63E0(ai->actor);
+        Cutscene_StartIntro(ai->actor);
 }
 RE_HOOK(0x00449780, Ai_Destroyed);
 
@@ -353,7 +352,7 @@ void __fastcall Ai_UpdateRoom(AiRec* ai)
     p.x = hal_Rounded(((long double)v.x + ai->body.frame.pos.x) * 0.1f + origin->x);
     p.y = hal_Rounded(((long double)v.z + ai->body.frame.pos.z) * 0.1f + origin->y);
     p.z = hal_Rounded(origin->z - ((long double)v.y + ai->body.frame.pos.y) * 0.1f);
-    inst->room = (u16)World_FindRoom(&p, 0xffff);
+    inst->room = (u16)Room_Find(&p, 0xffff);
 }
 RE_HOOK(0x00449810, Ai_UpdateRoom);
 

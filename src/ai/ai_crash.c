@@ -1,5 +1,7 @@
 // Movement mode 6, an object falling out of the sky, and the small helpers of the movement.
 #include "ai/ai_local.h"
+#include "main/sfx_emitters.h"
+#include "weapons/explosions.h"
 #include "ai/ai_move.h"
 #include "main/particle.h"
 #include "main/sfx.h"
@@ -98,7 +100,7 @@ void __fastcall AiMove_StartCrash(AiRec* ai, const ObjId* srcId, u32 spinMask)
     f32 r2 = AiCrash_Sphere(obj->inst, &centre);
     // Quirk: the explosion is at the sphere's centre in model space.
 #endif
-    Fx_Explosion_4A2B40(&centre, 5, AiCrash_Size(r2, 0.5f), 0.1f, 0.05f, 0.1f, -1);
+    Explosion_SpawnSeries(&centre, 5, AiCrash_Size(r2, 0.5f), 0.1f, 0.05f, 0.1f, -1);
     m->done = 1;
 }
 RE_HOOK(0x004484A0, AiMove_StartCrash);
@@ -133,7 +135,7 @@ void __thiscall AiMove_UpdateCrash(AiRec* ai, f32 dt)
             m->slideTime = hal_Rounded(__builtin_fabsl(v + v) + 0.20000000298023224);
             if (m->emitter != 0xffff)
                 Particle_DeleteEmitter(m->emitter);
-            m->emitter = Fx_Emitter_4D6E30(&frame->pos, ai->objId, 20.0f, 2.0f, 20.0f, 5.0f);
+            m->emitter = Sfx_SpawnFireEmitter(&frame->pos, ai->objId, 20.0f, 2.0f, 20.0f, 5.0f);
         } else {
             (void)hal_VecNormalizeTo(&frame->fwd, &body->vel);
             Frame_Orthonormalize(frame);
@@ -161,7 +163,7 @@ void __thiscall AiMove_UpdateCrash(AiRec* ai, f32 dt)
             f32 pieceSize = hal_Rounded(__builtin_fabsl(((long double)Random_Float() - 0.5f) * 0.6f) + 0.5);
             f32 smokeRate = hal_Rounded(__builtin_fabsl(((long double)Random_Float() - 0.5f) * 10.0f) + 15.0);
             (void)Sfx_SpawnDebris(&pos, &vel, smokeRate, pieceSize, smokeLife, 0xffff);
-            Fx_Explosion_4A2B40(&pos, 10, size, 0.1f, 0.05f, 0.1f, -1);
+            Explosion_SpawnSeries(&pos, 10, size, 0.1f, 0.05f, 0.1f, -1);
             m->done = 1;
             break;
         }
@@ -189,7 +191,7 @@ void __thiscall AiMove_UpdateCrash(AiRec* ai, f32 dt)
             centre.y = hal_Rounded((long double)centre.y + frame->pos.y);
             centre.z = hal_Rounded((long double)centre.z + frame->pos.z);
 #endif
-            Fx_Explosion_4A2B40(&centre, 5, AiCrash_Size(r2, 0.5f), 0.1f, 0.05f, 0.1f, -1);
+            Explosion_SpawnSeries(&centre, 5, AiCrash_Size(r2, 0.5f), 0.1f, 0.05f, 0.1f, -1);
             m->done = 1;
         } else {
             frame->pos.x = hal_Rounded((long double)dt * body->vel.x + frame->pos.x);

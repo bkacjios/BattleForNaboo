@@ -29,7 +29,7 @@ RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 RE_VAR(0x00543E20, u8*, g_StreamBuffer);
 RE_VAR(0x0055B618, LightSet*, g_LightSet);
 #define g_NumStreaming    RE_GLOBAL(0x0054698C, u16)
-#define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)                  // [3]
+#define g_ShadeBase    RE_ARRAY(0x00521BC0, u8)                  // [3]
 #define g_halMaterials    RE_ARRAY(0x00604D00, HalMaterial)
 #define g_DrawCount       RE_GLOBAL(0x00532D6C, u8)
 #define g_LastDrawCount   RE_GLOBAL(0x00532D6D, u8)
@@ -93,12 +93,10 @@ RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* obj));
 RE_FUNC(0x0040D810, u32, __cdecl, hal_Get0x32000, (void));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x004E4A70, void, __cdecl, LightSet_ResetEntries, (void));
-RE_FUNC(0x004E4250, HalLight*, __fastcall, LightSet_Collect, (LightSet* set, DrawView* views));
-RE_FUNC(0x004E4650, u8, __fastcall, LightSet_ReachesRoom, (const RoomDef* room));
 
 void __fastcall Room_GetColour(u16 room, u8* rgb)
 {
-    const u8* colour = g_NoRoomColour;
+    const u8* colour = g_ShadeBase;
     if (g_LevelHasRooms && room < g_LevelData->header->numRooms)
         colour = g_LevelData->rooms[room].colour;
     rgb[0] = colour[0];
@@ -914,7 +912,7 @@ static void DrawRoom(RoomCache* cache, u32 room, const RoomDef* def, const RoomR
     u32 id = g_LevelData->roomObject[room];
     if (id == 0xffff)
         return;
-    u8 lit = def->flags & ROOMF_LIT ? 1 : LightSet_ReachesRoom(def);
+    u8 lit = def->flags & ROOMF_LIT ? 1 : LightSet_Touches(def);
     RoomLevel* level = g_LevelData;
     HalObject* obj = &level->objects[id];
     obj->lights = g_LightSet->more;
@@ -1086,7 +1084,7 @@ HalNode* __fastcall Room_Draw(DrawView* view)
     g_CameraPos = &g_RoomCamera.t;
     LightSet_Animate(*(const f32*)&view[2]);          // the time step behind the two views; Quirk: wrong for the second one
     HalNode* node = Room_FindVisible(view);
-    view->view->lights = LightSet_Collect(g_LightSet, view);
+    view->view->lights = LightSet_Update(g_LightSet, view);
     return node;
 }
 RE_HOOK(0x0043D240, Room_Draw);

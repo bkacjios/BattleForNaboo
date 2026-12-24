@@ -60,7 +60,7 @@ void __fastcall AiPath_RunEvent(AiRec* ai, u16 actorId)
         Ai_ChangeLevelFlag(a->a.u, a->b.u);
         Ai_AddToCounter(a->c.u, a->d.u);
         if (a->e.u != 0)
-            (void)Script_Run_43F420((u8*)a + a->e.u, 1, a, ai->actor);
+            (void)Script_Run((u8*)a + a->e.u, 1, a, ai->actor);
         break;
     case PATHEVENT_SPEED: {
         f32 speed;
@@ -187,7 +187,7 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
         Ai_AddToCounter(def->endCounterRef, def->endCounterAdd);
         Ai_ChangeLevelFlag(def->endFlagRef, def->endFlagOp);
         if (def->endScript != 0)
-            (void)Script_Run_43F420((u8*)def + def->endScript, 1, def, ai->actor);
+            (void)Script_Run((u8*)def + def->endScript, 1, def, ai->actor);
         AiPath_RemoveUser(m->path, ai);
         if (m->next == NULL && !AiPath_ChooseNext(ai, m)) {
             ai->flags = (ai->flags & ~2u) | 4;
@@ -330,11 +330,11 @@ u8 __thiscall AiMove_UpdatePath(AiRec* ai, f32 dt)
 
     if (ai->moveFlags & MOVEF_FOLLOW_GROUND) {
         if (!(ai->moveFlags & MOVEF_ALIGN)) {
-            frame->pos.y = hal_Rounded((long double)Terrain_Probe(NULL, frame->pos.x, frame->pos.z) - height);
+            frame->pos.y = hal_Rounded((long double)Terrain_SurfaceHeight(NULL, frame->pos.x, frame->pos.z) - height);
             return 0;
         }
         CollideHit hit;
-        frame->pos.y = hal_Rounded((long double)Terrain_Probe(&hit, frame->pos.x, frame->pos.z) - height);
+        frame->pos.y = hal_Rounded((long double)Terrain_SurfaceHeight(&hit, frame->pos.x, frame->pos.z) - height);
         // The smoothed normal turns towards the ground's at 30 degrees a second.
         long double a = (long double)Math_Acos(hal_Rounded(hal_VecDot(&m->groundUp, &hit.normal))) * 57.29578f;
         f32 angle = hal_Rounded(a);

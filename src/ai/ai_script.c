@@ -29,22 +29,21 @@
 #define g_BorderTime1       RE_GLOBAL(0x00555EE0, f32)
 #define g_DrawBorder0       RE_GLOBAL(0x0054382E, u8)
 #define g_DrawBorder1       RE_GLOBAL(0x0054382C, u8)
-#define g_Unk_55B654        RE_GLOBAL(0x0055B654, u8)
+#define c_KeepBar        RE_GLOBAL(0x0055B654, u8)
 #define g_NoSky             RE_GLOBAL(0x0054384B, u8)
 #define g_Unk_54A1A0        RE_GLOBAL(0x0054A1A0, u8)
 
-RE_FUNC(0x0045A270, void, __fastcall, Obstacle_Damage, (u32 id, DamageMsg* msg));
-RE_FUNC(0x00478010, void, __fastcall, Unk_478010, (const u8* cmd));
+RE_FUNC(0x00478010, void, __fastcall, Fog_Set, (const u8* cmd));
 RE_FUNC(0x004E7C30, void, __fastcall, Cutscene_Start, (u32 number));
-RE_FUNC(0x004E7C00, void, __thiscall, Cutscene_StartDelayed, (u32 number, f32 delay));
-RE_FUNC(0x004E6ED0, void, __thiscall, Unk_4E6ED0, (u32 id, f32 value));
-RE_FUNC(0x004E6F50, void, __fastcall, Unk_4E6F50, (u32 id, u8 value));
-RE_FUNC(0x004DAD10, void, __fastcall, Fx_Explosion_4DAD10, (u32 which, const HalVec3* pos));
-RE_FUNC(0x004A2CF0, void, __fastcall, Fx_Explosion_4A2CF0,
+RE_FUNC(0x004E7C00, void, __thiscall, Cutscene_StartLater, (u32 number, f32 delay));
+RE_FUNC(0x004E6ED0, void, __thiscall, Actor_SetPathPos, (u32 id, f32 value));
+RE_FUNC(0x004E6F50, void, __fastcall, Actor_SetShown, (u32 id, u8 value));
+RE_FUNC(0x004DAD10, void, __fastcall, Sfx_ScriptExplosion, (u32 which, const HalVec3* pos));
+RE_FUNC(0x004A2CF0, void, __fastcall, Fx_Explode,
         (const HalVec3* pos, u8 type, f32 size, u16 room, u32 a, u32 b));
-RE_FUNC(0x0048D9C0, void, __thiscall, Unk_48D9C0, (Players* players, u32 index, LevelActor* actor));
-RE_FUNC(0x00455DD0, void, __fastcall, Unk_455DD0, (u32 value));
-RE_FUNC(0x00455E60, void, __cdecl, Unk_455E60, (void));
+RE_FUNC(0x0048D9C0, void, __thiscall, Players_Restart, (Players* players, u32 index, LevelActor* actor));
+RE_FUNC(0x00455DD0, void, __fastcall, Sound_StartAmbient, (u32 value));
+RE_FUNC(0x00455E60, void, __cdecl, Sound_StopAmbient, (void));
 
 static inline u16 Cmd_U16(const u8* cmd, u32 off)
 {
@@ -258,7 +257,7 @@ u8 __fastcall Script_Damage(const u8* cmd, const void* unused, LevelActor* actor
                 msg_SendToList(a->objId, MSG_HIT, &msg);
             } else if ((a->flags & ACTOR_STATIC) && a->objId != 0xffff) {
                 msg.damage = (u16)amount;
-                Obstacle_Damage(a->objId, &msg);
+                StaticActor_Damage(a->objId, &msg);
             } else {
                 a->value = (s32)((u32)a->value - (u32)amount);
             }
@@ -503,7 +502,7 @@ RE_HOOK(0x00441070, Script_If_Random);
 
 u8 __fastcall Script_SetFog(const u8* cmd)
 {
-    Unk_478010(cmd);
+    Fog_Set(cmd);
     return 0;
 }
 RE_HOOK(0x004410B0, Script_SetFog);
@@ -519,21 +518,21 @@ RE_HOOK(0x004410D0, Script_Cutscene);
 u8 __fastcall Script_CutsceneDelayed(const u8* cmd)
 {
     if (!(g_LoopFlags & 0x18000))
-        Cutscene_StartDelayed((u32)cmd[3] - 1, Cmd_F32(cmd, 4));
+        Cutscene_StartLater((u32)cmd[3] - 1, Cmd_F32(cmd, 4));
     return 0;
 }
 RE_HOOK(0x00441100, Script_CutsceneDelayed);
 
 u8 __fastcall Script_SetPathPos(const u8* cmd)
 {
-    Unk_4E6ED0(Cmd_U16(cmd, 2), Cmd_F32(cmd, 4));
+    Actor_SetPathPos(Cmd_U16(cmd, 2), Cmd_F32(cmd, 4));
     return 0;
 }
 RE_HOOK(0x00441130, Script_SetPathPos);
 
 u8 __fastcall Script_ShowActor(const u8* cmd)
 {
-    Unk_4E6F50(Cmd_U16(cmd, 2), cmd[4]);
+    Actor_SetShown(Cmd_U16(cmd, 2), cmd[4]);
     return 0;
 }
 RE_HOOK(0x00441150, Script_ShowActor);
@@ -600,21 +599,21 @@ u8 __fastcall Script_Explosion(const u8* cmd)
     }
     u8 type = cmd[3];
     if (type == 3 && g_StartLevel == 0x14) {
-        Fx_Explosion_4DAD10(3, &pos);
+        Sfx_ScriptExplosion(3, &pos);
         return 0;
     }
     switch (type) {
     case 4:
-        Fx_Explosion_4DAD10(0, &pos);
+        Sfx_ScriptExplosion(0, &pos);
         break;
     case 5:
-        Fx_Explosion_4DAD10(1, &pos);
+        Sfx_ScriptExplosion(1, &pos);
         break;
     case 6:
-        Fx_Explosion_4DAD10(2, &pos);
+        Sfx_ScriptExplosion(2, &pos);
         break;
     default:
-        Fx_Explosion_4A2CF0(&pos, type, size, 0, 0, 0);
+        Fx_Explode(&pos, type, size, 0, 0, 0);
         break;
     }
     return 0;
@@ -624,7 +623,7 @@ RE_HOOK(0x00441310, Script_Explosion);
 u8 __fastcall Script_KeepBar(const u8* cmd)
 {
     (void)cmd;
-    g_Unk_55B654 = 1;
+    c_KeepBar = 1;
     return 0;
 }
 RE_HOOK(0x00441450, Script_KeepBar);
@@ -672,7 +671,7 @@ u8 __fastcall Script_RestartPlayer(const u8* cmd, const void* unused, LevelActor
     (void)unused;
     (void)actor;
     if (!(g_LoopFlags & 0x10000) && !(g_LoopFlags & 0x8000))
-        Unk_48D9C0(&g_Players, 0, L3d_GetById(Cmd_U16(cmd, 2)));
+        Players_Restart(&g_Players, 0, L3d_GetById(Cmd_U16(cmd, 2)));
     return 0;
 }
 RE_HOOK(0x00441510, Script_RestartPlayer);
@@ -691,9 +690,9 @@ u8 __fastcall Script_SetShieldRegen(const u8* cmd)
         }
     }
     if (cmd[3] == 1)
-        Unk_455DD0(30);
+        Sound_StartAmbient(30);
     else
-        Unk_455E60();
+        Sound_StopAmbient();
     return 0;
 }
 RE_HOOK(0x00441550, Script_SetShieldRegen);

@@ -44,9 +44,9 @@ RE_FUNC(0x0040CE90, void, __cdecl, hal_RenderLock, (void));
 RE_FUNC(0x0040CEB0, void, __cdecl, hal_RenderUnlock, (void));
 RE_FUNC(0x0040D5F0, void, __cdecl, hal_Suspend, (void));
 RE_FUNC(0x0040D620, void, __cdecl, hal_Resume, (void));
-RE_FUNC(0x004F3FF0, s32, __fastcall, snd_Init, (u32 rate, u8 enabled, u8 voices, u8 channels, u8 one, u16 p6, u32 quality, HWND hwnd));
-RE_FUNC(0x004F4100, void, __cdecl, snd_Quit, (void));
-RE_FUNC(0x004F4150, void, __fastcall, snd_SetSuspended, (u8 on));
+RE_FUNC(0x004F3FF0, s32, __fastcall, sndInit, (u32 rate, u8 enabled, u8 voices, u8 channels, u8 one, u16 p6, u32 quality, HWND hwnd));
+RE_FUNC(0x004F4100, void, __cdecl, sndQuit, (void));
+RE_FUNC(0x004F4150, void, __fastcall, sndSetSuspended, (u8 on));
 
 void __cdecl gsys_OnWindowDestroyed(void);
 
@@ -76,9 +76,9 @@ LRESULT __stdcall gsys_MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lP
             gsys_ShowMainWindow();
             hal_Resume();
             hal_RenderUnlock();
-            snd_SetSuspended(0);
+            sndSetSuspended(0);
         } else {
-            snd_SetSuspended(1);
+            sndSetSuspended(1);
             hal_RenderLock();
             g_AppActive = 0;
             hal_Suspend();
@@ -152,7 +152,7 @@ static void RunApp(MSG* msg)
     const AppSoundConfig* sound = &g_AppDesc->sound;
     if (sound->numVoices) {
         g_SoundInitialized = 1;
-        if (snd_Init(sound->sampleRate, sound->numVoices, sound->musicVoices, sound->sfxVoices, 1, sound->auxEnable, sound->qualityFlags, g_hMainWnd) != 0) {
+        if (sndInit(sound->sampleRate, sound->numVoices, sound->musicVoices, sound->sfxVoices, 1, sound->auxEnable, sound->qualityFlags, g_hMainWnd) != 0) {
             gsys_FatalError("Could not initialize SAL/MOSysFX.");
             goto shutdownInput;
         }
@@ -170,7 +170,7 @@ static void RunApp(MSG* msg)
 #endif
     if (!ddraw_Init(driver, (u8)(g_AppDesc->hal.flags >> 31), DDrawDevice())) {
         gsys_FatalError("Could not initialize DirectDraw.");
-        goto shutdownInput;     // Quirk: without snd_Quit.
+        goto shutdownInput;     // Quirk: without sndQuit.
     }
     gsys_LogLine("DirectDraw initialized.");
     if (!hal_Init(g_AppDesc->video.width, g_AppDesc->video.height, g_AppDesc->video.bpp, g_AppDesc->hal.borderTop, g_AppDesc->hal.borderBottom, 0,
@@ -191,7 +191,7 @@ static void RunApp(MSG* msg)
     hal_Shutdown();
     ddraw_Shutdown();
 quitSound:
-    snd_Quit();     // Quirk: also when sound is off.
+    sndQuit();     // Quirk: also when sound is off.
 shutdownInput:
     gsys_ShutdownInput();
 shutdownResources:

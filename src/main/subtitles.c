@@ -45,7 +45,7 @@ RE_VAR(0x005556D4, u8* [2], g_TextFiles);  // [2]
 RE_VAR_DEF(0x005556D4, 8, u8* [2], g_TextFiles);
 RE_VAR(0x005556E8, Subtitles*, g_Subtitles);
 RE_VAR_DEF(0x005556E8, 4, Subtitles*, g_Subtitles);
-#define g_BorderHeight    RE_GLOBAL(0x0055B704, f32)                // of the black bars in cutscenes
+#define c_TopBarTo    RE_GLOBAL(0x0055B704, f32)                // of the black bars in cutscenes
 RE_VAR(0x00555FE0, Font* [3], g_Fonts);
 #define g_SmallFont g_Fonts[0]
 
@@ -165,7 +165,7 @@ void __fastcall Subtitles_Show(u16 line, s32 speech)
     s32 length = strlen(text);
     f32 margin = hal_Rounded((long double)scale * 8.0f);
     s32 width = g_Subtitles->right - g_Subtitles->left;
-    s32 y = (s32)((long double)(g_ScreenHeight >> 1) - g_BorderHeight - margin);
+    s32 y = (s32)((long double)(g_ScreenHeight >> 1) - c_TopBarTo - margin);
     s32 done = 0, count = 0;
     for (;;) {
         s32 end = 0, least = 0, rowWidth = 0;

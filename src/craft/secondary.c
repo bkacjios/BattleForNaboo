@@ -10,7 +10,7 @@ RE_VAR_DEF(0x0055AEF8, 0x5f0, Secondary [2], g_Secondaries);
 #define g_QupaRampA     RE_ARRAY(0x0055A3C4, u16)           // [64][2]
 #define g_QupaRampB     RE_ARRAY(0x0055A4C4, u16)           // [64][2]
 #define g_TextureNames  RE_ARRAY(0x00532BF0, u32)           // [10] strings
-#define g_Unk_543074    RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags    RE_GLOBAL(0x00543074, u32)
 
 RE_FUNC(0x00484A80, void*, __fastcall, Data_LoadResourceEx, (const char* name, u32 memFlags));
 RE_FUNC(0x00484B50, u16, __fastcall, Texture_LoadResource, (const char* name, void* unused, u32 flags));
@@ -98,7 +98,7 @@ u8 __fastcall Secondary_Init(u8 unit, u8 type, u8 ammo, u8 upgraded, u8 loadText
     s->ammoShown = ammo;
     s->ammo = ammo;
     s->upgraded = upgraded;
-    s->showSights = (g_Unk_543074 >> 4) & 1;
+    s->showSights = (g_OptionFlags >> 4) & 1;
     s->fireOnRelease = 0;
     s->target = 0xFFFF;
     if (loadTextures != 0) {

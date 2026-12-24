@@ -24,14 +24,14 @@ RE_VAR(0x0054CA94, u8*, g_WeaponLightsPal);
 RE_VAR_DEF(0x0054CA94, 4, u8*, g_WeaponLightsPal);
 RE_VAR(0x0054CA98, WeaponInfo*, g_WeaponInfo);
 RE_VAR_DEF(0x0054CA98, 4, WeaponInfo*, g_WeaponInfo);
-#define g_LaserSlotCount   RE_GLOBAL(0x0054CAB0, u8)
-#define g_LaserSlots       RE_ARRAY(0x0054CBD8, u8)     // 4
+#define g_FlySlotCount   RE_GLOBAL(0x0054CAB0, u8)
+#define g_FlySlots       RE_ARRAY(0x0054CBD8, u8)     // 4
 #define g_LoopSoundBits    RE_GLOBAL(0x0054CCC0, u8)     // bits of the two explosion sounds playing
 #define g_WeaponModelNames RE_IMAGE(0x0052BB78, u32)       // 14, for RE_IMAGE_PTR; 0 = none
 
-RE_FUNC(0x004E4BC0, void, __fastcall, Fx_MuzzleFlashA,
+RE_FUNC(0x004E4BC0, void, __fastcall, LightSet_AddFlicker,
         (const HalVec3* pos, u32 type, f32 length, f32 unk, u32 objId, u32 flags, f32 scale));
-RE_FUNC(0x004E4CB0, void, __fastcall, Fx_MuzzleFlashB,
+RE_FUNC(0x004E4CB0, void, __fastcall, LightSet_AddBlast,
         (const HalVec3* pos, u32 type, f32 length, f32 unk, u32 flags, f32 scale));
 
 // Entries 2, 3 and 5 are for types of their own; the others share one, with another for the player's shots.
@@ -141,8 +141,8 @@ u32 __fastcall Weapon_Fire(u32 type, u32 ownerId, const ObjFrame* frame, const H
         if (g_LevelHasRooms)
             length = 20.0f;
         HalVec3 pos = frame->pos;
-        Fx_MuzzleFlashA(&pos, type, length, 60.0f, id, 4, scale);
-        Fx_MuzzleFlashB(&pos, type, length, 60.0f, 0, scale);
+        LightSet_AddFlicker(&pos, type, length, 60.0f, id, 4, scale);
+        LightSet_AddBlast(&pos, type, length, 60.0f, 0, scale);
     }
     return id;
 }
@@ -258,8 +258,8 @@ RE_HOOK(0x0049C1C0, Frame_TurnToward);
 void __cdecl Laser_ResetSoundSlots(void)
 {
     for (int i = 0; i < 4; i++)
-        g_LaserSlots[i] = (u8)i;
-    g_LaserSlotCount = 4;
+        g_FlySlots[i] = (u8)i;
+    g_FlySlotCount = 4;
 }
 RE_HOOK(0x0049FDA0, Laser_ResetSoundSlots);
 

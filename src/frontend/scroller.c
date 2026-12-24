@@ -103,7 +103,7 @@ RE_VAR_DATA(0x00531124, 0xc, const char* [3], g_PackageNames,
 #define g_GlyphWidths       RE_ARRAY(0x00531154, u8)
 #define g_GlyphChars        RE_ARRAY(0x005311BC, u8)
 #define g_CrawlReverb       RE_GLOBAL(0x00531228, SAL_REVERB)
-#define g_MoveSounds        RE_ARRAY(0x00522774, MoveSound)
+#define g_MachineMoveSounds        RE_ARRAY(0x00522774, MoveSound)
 #define g_CrawlColour       RE_ARRAY(0x0052BD80, u8)
 #define g_ScreenHeight      RE_GLOBAL(0x00542D2E, u16)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
@@ -425,7 +425,7 @@ void __stdcall Scroller_MoveSound(f32 y)
         }
 
         const u32 sound = i == CRAFT - 1 ? 0x2B : 0x2A;
-        const u8 level = (u8)(s32)((long double)g_MoveSounds[sound].maxVol * craft->volume);
+        const u8 level = (u8)(s32)((long double)g_MachineMoveSounds[sound].maxVol * craft->volume);
         sndUpdateEmitter(&craft->emitter, (const SND_FVECTOR*)&at, (const SND_FVECTOR*)&vel, level, NULL);
         AiLoopSlots_Move(&g_EngineLoops[i % LOOPS], craft->loop, &at);
     }

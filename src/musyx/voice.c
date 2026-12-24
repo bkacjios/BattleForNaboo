@@ -4,7 +4,7 @@
 
 #define g_maxMusicVoices   RE_GLOBAL(0x00628B10, u8)
 #define g_maxSfxVoices     RE_GLOBAL(0x00620022, u8)
-#define g_allocDisabled    RE_GLOBAL(0x00628B08, u8)
+#define g_voiceAllocDisabled    RE_GLOBAL(0x00628B08, u8)
 
 RE_VAR(0x00573C48, VID_LIST [64], g_vidNodes);
 RE_VAR_DEF(0x00573C48, 0x400, VID_LIST [64], g_vidNodes);
@@ -230,7 +230,7 @@ RE_HOOK(0x004FBB10, voiceRemovePriority);
 // effects) is full, then the oldest voice of the lowest priority not above `prio`.
 u32 __fastcall voiceAllocate(u8 prio, u8 maxVoices, u16 allocId, u8 isFX)
 {
-    if (g_allocDisabled) return 0xffffffff;
+    if (g_voiceAllocDisabled) return 0xffffffff;
     u8 poolMax = isFX ? g_maxSfxVoices : g_maxMusicVoices;
     u8 poolNum = isFX ? g_numSfxVoices : g_numMusicVoices;
     u8 poolFull = poolNum >= poolMax && g_synthNumVoices > poolMax;

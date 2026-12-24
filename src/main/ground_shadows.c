@@ -18,13 +18,13 @@ enum {
     SHADOWS = SMALL_SHADOWS + LARGE_SHADOWS,
 };
 
-#define g_Textures          RE_ARRAY(0x00557E28, u16)       // [18] g_ShadowTextures of main/shadows.c
-#define g_Probes            RE_GLOBAL(0x005571B8, u16)      // shared with main/shadows.c: at most 3 looks a frame
+#define g_ShadowTextures          RE_ARRAY(0x00557E28, u16)       // [18] g_ShadowTextures of main/shadows.c
+#define g_ShadowProbes            RE_GLOBAL(0x005571B8, u16)      // shared with main/shadows.c: at most 3 looks a frame
 #define g_Unk_5571bc        RE_GLOBAL(0x005571BC, u32)
 RE_VAR(0x005571C0, const ObjFrame*, g_ShadowTransform);
 RE_VAR_DEF(0x005571C0, 4, const ObjFrame*, g_ShadowTransform);
 #define g_ShadowMask        RE_GLOBAL(0x00557E4C, u16)
-#define g_ProbeFrame        RE_GLOBAL(0x00557E50, u32)
+#define g_ShadowFrame        RE_GLOBAL(0x00557E50, u32)
 RE_VAR(0x00557E54, struct GroundShadow*, g_Pool);
 RE_VAR_DEF(0x00557E54, 4, struct GroundShadow*, g_Pool);
 #define g_SmallCount        RE_GLOBAL(0x00557E58, u32)
@@ -37,7 +37,7 @@ RE_VAR_DEF(0x00557E54, 4, struct GroundShadow*, g_Pool);
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, void* hit));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (void* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* hit, f32 x, f32 z));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
@@ -72,7 +72,7 @@ RE_HOOK(0x004CF260, GroundShadows_ClearPool);
 
 void __cdecl GroundShadows_Init(void)
 {
-    memset((void*)g_Textures, 0xFF, TEXTURES * sizeof(u16));
+    memset((void*)g_ShadowTextures, 0xFF, TEXTURES * sizeof(u16));
     memset(g_Templates, 0, TEXTURES * sizeof(ShadowTemplate));
     for (int i = 0; i < TEXTURES; i++) {
         ShadowTemplate* t = &g_Templates[i];
@@ -128,7 +128,7 @@ GroundShadow* __fastcall GroundShadow_Create(u32 kind, u8 keepHeight, u32 width,
     u8 k = (u8)kind;
     Shadow_LoadTexture(k);
     ShadowTemplate* t = &g_Templates[k];
-    u32 material = (u32)g_Textures[k] << 16;
+    u32 material = (u32)g_ShadowTextures[k] << 16;
     t->prims[0].material = material;
     t->prims[1].material = material;
     shadow->node.children = NULL;
@@ -249,12 +249,12 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
                 normal = hit.normal;
             }
         } else {
-            pos.y = hal_Rounded(Terrain_Probe(&hit, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_SurfaceHeight(&hit, pos.x, pos.z));
             long double shift = ((long double)pos.y - transform->pos.y) * shadow->sunFactor;
             const GroundMap* terrain = g_Map;
             pos.x = hal_Rounded(shift * terrain->lightDir.x + pos.x);
             pos.z = hal_Rounded(shift * terrain->lightDir.z + pos.z);
-            pos.y = hal_Rounded(Terrain_Probe(&hit, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_SurfaceHeight(&hit, pos.x, pos.z));
             normal = hit.normal;
         }
         shadow->height = pos.y;
@@ -289,18 +289,18 @@ void __fastcall GroundShadow_Project(ModelView* view, const ObjFrame* transform,
 #endif
         u16 count = 0;
         u8 look = 1;
-        if (g_ProbeFrame == g_FrameCount) {
-            count = g_Probes;
+        if (g_ShadowFrame == g_FrameCount) {
+            count = g_ShadowProbes;
             look = count < 3;
         } else {
-            g_ProbeFrame = g_FrameCount;
+            g_ShadowFrame = g_FrameCount;
         }
 #ifdef RE_FIXES
         if (view == NULL)
             look = 0;
 #endif
         if (look) {
-            g_Probes = (u16)(count + 1);
+            g_ShadowProbes = (u16)(count + 1);
             // Quirk: the view is read here without the check above.
             const HalVec3* camera = &view->camera->pos;
             HalVec3 toCamera;

@@ -28,8 +28,8 @@ RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, 
 RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* object));
 RE_FUNC(0x00488D00, x87_ret, __fastcall, Ground_Height, (const HalVec3* pos, u32 room, void* hit));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* hit, f32 x, f32 z));
-RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* hit, f32 x, f32 z));
+RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Get, (u32 camera));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
@@ -361,12 +361,12 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
             if (y == -690000.0f)
                 return;
         } else {
-            pos.y = hal_Rounded(Terrain_Height2(NULL, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_SurfaceHeight(NULL, pos.x, pos.z));
             long double shift = ((long double)pos.y - transform->pos.y) * shadow->sunFactor;
             const GroundMap* terrain = g_Map;
             pos.x = hal_Rounded(shift * terrain->lightDir.x + pos.x);
             pos.z = hal_Rounded(shift * terrain->lightDir.z + pos.z);
-            pos.y = hal_Rounded(Terrain_Height2(NULL, pos.x, pos.z));
+            pos.y = hal_Rounded(Terrain_SurfaceHeight(NULL, pos.x, pos.z));
         }
     } else {
         pos = shadow->nodeData.local.t;
@@ -379,7 +379,7 @@ void __fastcall Shadow_Project(ModelView* view, const ObjFrame* transform, Shado
             return;
         camera = view->camera->pos;
     } else {
-        camera = Camera_Frame(0)->pos;
+        camera = Camera_Get(0)->pos;
     }
 
 #ifdef RE_ENHANCEMENTS

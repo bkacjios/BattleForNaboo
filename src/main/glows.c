@@ -21,8 +21,8 @@ RE_VAR(0x00558594, void*, g_GlowFrames);
 RE_VAR(0x00559320, u16*, g_GlowFrameFree);
 RE_VAR_DEF(0x00559320, 4, u16*, g_GlowFrameFree);
 #define g_GlowSetCount    RE_GLOBAL(0x00559328, u32)
-#define g_GlowSlotFree    RE_ARRAY(0x0055932C, u8)
-#define g_GlowSlotFreeCount RE_GLOBAL(0x00558810, u8)
+#define g_GlowFree    RE_ARRAY(0x0055932C, u8)
+#define g_GlowFreeCount RE_GLOBAL(0x00558810, u8)
 RE_VAR(0x00558818, HalSprite [0x40], g_GlowSprites);
 RE_VAR_DEF(0x00558818, 0xb00, HalSprite [0x40], g_GlowSprites);
 #define g_GlowSpriteCount RE_GLOBAL(0x005587A8, u32)
@@ -34,13 +34,13 @@ RE_VAR(0x00559B84, u16*, g_ParticleTex);
 #define g_FrameCount      RE_GLOBAL(0x00542D28, u32)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 
-RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Frame, (u32 camera));
+RE_FUNC(0x0044C840, const ObjFrame*, __fastcall, Camera_Get, (u32 camera));
 
 // Gives an instance of a model with glows a slot. Returns 0 if the model has none or no slot is left.
 u8 __fastcall ModelGlow_Alloc(ModelInst* inst)
 {
     ModelDef* def = inst->def;
-    if (def->glowSet == 0xFFFF || g_GlowSlotFreeCount == 0)
+    if (def->glowSet == 0xFFFF || g_GlowFreeCount == 0)
         return 0;
     if (def->glowSet == 0) { // the model's set has not been looked for
         ModelLocatorIter it;
@@ -72,12 +72,12 @@ u8 __fastcall ModelGlow_Alloc(ModelInst* inst)
         g_GlowSetCount++;
         def->glowSet = (u16)g_GlowSetCount;
     }
-    u8 free = (u8)(g_GlowSlotFreeCount - 1);
-    g_GlowSlotFreeCount = free;
-    GlowSlot* slot = &g_GlowSlots[g_GlowSlotFree[free]];
+    u8 free = (u8)(g_GlowFreeCount - 1);
+    g_GlowFreeCount = free;
+    GlowSlot* slot = &g_GlowSlots[g_GlowFree[free]];
     slot->set = (u8)(def->glowSet - 1);
     memset(slot->frame, 0, sizeof(slot->frame));
-    inst->glowSlot = (u8)(g_GlowSlotFree[free] + 1);
+    inst->glowSlot = (u8)(g_GlowFree[free] + 1);
     return 1;
 }
 RE_HOOK(0x004D5090, ModelGlow_Alloc);
@@ -93,8 +93,8 @@ void __fastcall ModelGlow_Free(ModelInst* inst)
         if (slot->frame[i] != 0)
             g_GlowFrameFree[g_GlowFrameFreeCount++] = (u16)(slot->frame[i] - 1);
     }
-    g_GlowSlotFree[g_GlowSlotFreeCount] = (u8)(inst->glowSlot - 1);
-    g_GlowSlotFreeCount++;
+    g_GlowFree[g_GlowFreeCount] = (u8)(inst->glowSlot - 1);
+    g_GlowFreeCount++;
     inst->glowSlot = 0;
 }
 RE_HOOK(0x004D5250, ModelGlow_Free);
@@ -126,7 +126,7 @@ void __fastcall ModelGlow_Draw(ModelView* views, ModelInst* inst)
     if (g_GlowStamp != g_FrameCount) {
         g_GlowStamp = g_FrameCount;
         g_GlowSpriteCount = 0;
-        g_GlowCamera = Camera_Frame(0);
+        g_GlowCamera = Camera_Get(0);
         UpdatePulses(((const DrawMsg*)views)->dt);
     }
     if (inst->flags & INSTF_SHADOW) {

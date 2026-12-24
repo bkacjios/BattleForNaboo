@@ -11,13 +11,13 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
-#define g_BobPhase       RE_GLOBAL(0x0052BB00, f32)    // the first entry of the table of levels, which no level uses
+#define g_LevelShade       RE_GLOBAL(0x0052BB00, f32)    // the first entry of the table of levels, which no level uses
 #define g_SteepNormal    RE_GLOBAL(0x0054CA48, HalVec3)
 #define g_OnSteep        RE_GLOBAL(0x0054CA54, u8)
 #define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
 
-RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, s32 sound));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
+RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (void* owner, s32 sound));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* out, f32 x, f32 z));
 RE_FUNC(0x0048C2B0, void, __thiscall, Players_Kill, (Players* p, u32 n, u32 kind, const void* hit));
 RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const HalVec3* dir, HalVec3* out));
 RE_FUNC(0x004968B0, u8, __thiscall, Players_ApplyKnocks, (CraftObj* v, f32 dt));
@@ -107,13 +107,13 @@ void __thiscall Players_Fall(Players* p, u32 n, f32 dt)
     if (!(flags & CRAFTST_GROUND) || (flags & CRAFTST_FREE_PITCH))
         return;
 
-    long double phase = ((long double)v->speed / c->maxSpeed + 3.0f) * dt + g_BobPhase;
-    g_BobPhase = hal_Rounded(phase);
+    long double phase = ((long double)v->speed / c->maxSpeed + 3.0f) * dt + g_LevelShade;
+    g_LevelShade = hal_Rounded(phase);
     if (phase > 100000.0f)
-        g_BobPhase = -100000.0f;
+        g_LevelShade = -100000.0f;
     f32 bob = 0.0f;
     if (!(c->statusFlags & CRAFTST_TOUCHING) && c->craftType != CRAFT_AAT) {
-        long double wave = g_BobPhase;
+        long double wave = g_LevelShade;
         __asm__("fsin" : "=t"(wave) : "0"(wave));
         bob = hal_Rounded(wave * 0.1f);
     }
@@ -298,7 +298,7 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
     if (g_HasGround && (c->statusFlags & CRAFTST_GROUND) && !(c->statusFlags & CRAFTST_WATER) &&
         !(c->statusFlags & CRAFTST_UNDER_BRIDGE)) {
         CollideHit hit;
-        long double height = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
+        long double height = Terrain_SurfaceHeight(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
         if (hit.type == HITTYPE_WATER && (long double)c->hoverHeight + c->hoverHeight > height - v->body.frame.pos.y) {
             DamageMsg msg;
             msg.sourceId = 0xffff;
@@ -316,7 +316,7 @@ void __thiscall Players_Accelerate(Players* p, u32 n, f32 dt)
             msg.sound = -2;
             msg_SendToList(g_PlayerObjIds[n], MSG_HIT, &msg);
             if (msg.sound >= 0)
-                Sfx_PlayOnCraft(v, msg.sound);
+                Sfx_PlayAt(v, msg.sound);
             c->statusFlags |= CRAFTST_ON_WATER;
 #ifdef RE_ENHANCEMENTS
             const f32 slow = Frame_Factor(0.8f, g_FrameSteps);

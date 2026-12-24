@@ -5,9 +5,9 @@
 #include "craft/secondary.h"
 
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)    // levels 1, 15, 18 and 21
-#define g_Unk_54310c      RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_CraftUnk_52b670 RE_ARRAY(0x0052B670, u8)     // per craft type
-#define g_CraftUnk_52b76c RE_ARRAY(0x0052B76C, u8)     // per craft type
+#define g_CraftClass RE_ARRAY(0x0052B76C, u8)     // per craft type
 
 // What every function sets the same way; some change the mounts afterwards.
 static inline void CraftTuning_ResetMounts(CraftVars* cv)
@@ -110,7 +110,7 @@ void __fastcall CraftTuning_Stap(CraftVars* cv)
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.25f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[1];
+    cv->secondaryType = g_CraftClass[1];
     cv->maxAmmo = g_CraftUnk_52b670[1];
     cv->maxShield = 320.0f;
     cv->shieldRegen = 32.0f;
@@ -160,7 +160,7 @@ void __fastcall CraftTuning_Gunboat(CraftVars* cv)
     cv->turretSpeed = 100.0f;
     cv->refireDelay = 0.3f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[5];
+    cv->secondaryType = g_CraftClass[5];
     cv->maxAmmo = g_CraftUnk_52b670[5];
     cv->maxShield = 368.0f;
     cv->shieldRegen = 36.8f;
@@ -210,7 +210,7 @@ void __fastcall CraftTuning_Aat(CraftVars* cv)
     cv->turretLimit = 360.0f;
     cv->refireDelay = 0.35f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[8];
+    cv->secondaryType = g_CraftClass[8];
     cv->maxAmmo = g_CraftUnk_52b670[8];
     cv->maxShield = 320.0f;
     cv->shieldRegen = 32.0f;
@@ -259,7 +259,7 @@ void __fastcall CraftTuning_GianOutside(CraftVars* cv)
     cv->turretLimit = 0.0f;
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.22f;
-    cv->secondaryType = g_CraftUnk_52b76c[2];
+    cv->secondaryType = g_CraftClass[2];
     cv->unk_114 = 0;
     cv->maxAmmo = g_CraftUnk_52b670[2];
     cv->maxShield = 320.0f;
@@ -311,7 +311,7 @@ void __fastcall CraftTuning_Gian(CraftVars* cv)
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.22f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[2];
+    cv->secondaryType = g_CraftClass[2];
     cv->maxAmmo = g_CraftUnk_52b670[2];
     cv->maxShield = 320.0f;
     cv->shieldRegen = 32.0f;
@@ -365,7 +365,7 @@ void __fastcall CraftTuning_Bomber(CraftVars* cv)
     cv->turretLimit = 0.0f;
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.26f;
-    cv->secondaryType = g_CraftUnk_52b76c[7];
+    cv->secondaryType = g_CraftClass[7];
     cv->unk_114 = 0;
     cv->maxAmmo = g_CraftUnk_52b670[7];
     cv->maxShield = 320.0f;
@@ -381,10 +381,10 @@ void __fastcall CraftTuning_Naboo(CraftVars* cv)
     cv->accelStep = 2.5f;
     cv->coastStep = 2.5f;
     cv->brakeStep = -2.5f;
-    cv->cruiseSpeed = g_LevelHasRooms ? 40.0f : g_Unk_54310c ? 53.0f : 71.0f;
-    cv->maxSpeed = g_LevelHasRooms ? 83.0f : g_Unk_54310c ? 89.0f : 118.0f;
-    cv->minSpeed = g_LevelHasRooms ? 22.0f : g_Unk_54310c ? 30.0f : 37.5f;
-    cv->unk_7C = g_LevelHasRooms ? 83.0f : g_Unk_54310c ? 89.0f : 118.0f;
+    cv->cruiseSpeed = g_LevelHasRooms ? 40.0f : g_HasGround ? 53.0f : 71.0f;
+    cv->maxSpeed = g_LevelHasRooms ? 83.0f : g_HasGround ? 89.0f : 118.0f;
+    cv->minSpeed = g_LevelHasRooms ? 22.0f : g_HasGround ? 30.0f : 37.5f;
+    cv->unk_7C = g_LevelHasRooms ? 83.0f : g_HasGround ? 89.0f : 118.0f;
     cv->coastGrip = 0.01f;
     cv->throttleGrip = 0.01f;
     cv->hoverHeight = 3.0f;
@@ -415,7 +415,7 @@ void __fastcall CraftTuning_Naboo(CraftVars* cv)
     cv->turretLimit = 0.0f;
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.2f;
-    cv->secondaryType = g_CraftUnk_52b76c[4];
+    cv->secondaryType = g_CraftClass[4];
     cv->unk_114 = 0;
     cv->maxAmmo = g_CraftUnk_52b670[4];
     cv->maxShield = 320.0f;
@@ -431,10 +431,10 @@ void __fastcall CraftTuning_Royal(CraftVars* cv)
     cv->accelStep = 2.5f;
     cv->coastStep = 2.5f;
     cv->brakeStep = -2.5f;
-    cv->cruiseSpeed = g_Unk_54310c || g_LevelHasRooms ? 50.0f : 87.5f;
-    cv->maxSpeed = g_Unk_54310c || g_LevelHasRooms ? 90.0f : 144.9f;
-    cv->minSpeed = g_Unk_54310c || g_LevelHasRooms ? 20.0f : 37.5f;
-    cv->unk_7C = g_Unk_54310c || g_LevelHasRooms ? 90.0f : 144.9f;
+    cv->cruiseSpeed = g_HasGround || g_LevelHasRooms ? 50.0f : 87.5f;
+    cv->maxSpeed = g_HasGround || g_LevelHasRooms ? 90.0f : 144.9f;
+    cv->minSpeed = g_HasGround || g_LevelHasRooms ? 20.0f : 37.5f;
+    cv->unk_7C = g_HasGround || g_LevelHasRooms ? 90.0f : 144.9f;
     cv->coastGrip = 0.01f;
     cv->throttleGrip = 0.01f;
     cv->hoverHeight = 3.0f;
@@ -466,7 +466,7 @@ void __fastcall CraftTuning_Royal(CraftVars* cv)
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.15f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[10];
+    cv->secondaryType = g_CraftClass[10];
     cv->maxAmmo = g_CraftUnk_52b670[10];
     cv->maxShield = 320.0f;
     cv->shieldRegen = 32.0f;
@@ -478,11 +478,11 @@ void __fastcall CraftTuning_Infiltrator(CraftVars* cv)
     CraftTuning_ResetMounts(cv);
     cv->craftType = CRAFT_INFILTRATOR;
     cv->statusFlags = CRAFTST_BASE | CRAFTST_FLIES;
-    cv->cruiseSpeed = g_LevelHasRooms ? 46.0f : g_Unk_54310c ? 58.0f : 71.0f;
-    cv->maxSpeed = g_LevelHasRooms ? 83.0f : g_Unk_54310c ? 90.0f : 118.0f;
-    cv->minSpeed = g_LevelHasRooms ? 26.0f : g_Unk_54310c ? 30.0f : 37.5f;
+    cv->cruiseSpeed = g_LevelHasRooms ? 46.0f : g_HasGround ? 58.0f : 71.0f;
+    cv->maxSpeed = g_LevelHasRooms ? 83.0f : g_HasGround ? 90.0f : 118.0f;
+    cv->minSpeed = g_LevelHasRooms ? 26.0f : g_HasGround ? 30.0f : 37.5f;
     cv->nearGroundHeight = 10.0f;
-    cv->unk_7C = g_LevelHasRooms ? 83.0f : g_Unk_54310c ? 90.0f : 118.0f;
+    cv->unk_7C = g_LevelHasRooms ? 83.0f : g_HasGround ? 90.0f : 118.0f;
     cv->coastGrip = 0.01f;
     cv->throttleGrip = 0.01f;
     cv->hoverHeight = 8.0f;
@@ -512,12 +512,12 @@ void __fastcall CraftTuning_Infiltrator(CraftVars* cv)
     cv->turretLimit = 0.0f;
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.12f;
-    cv->secondaryType = g_CraftUnk_52b76c[11];
+    cv->secondaryType = g_CraftClass[11];
     cv->unk_114 = 0;
     cv->maxAmmo = g_CraftUnk_52b670[11];
     cv->maxShield = 320.0f;
     cv->shieldRegen = 32.0f;
-    if (g_LevelHasRooms || g_Unk_54310c) {
+    if (g_LevelHasRooms || g_HasGround) {
         cv->accelStep = g_LevelHasRooms ? 2.5f : 3.5f;
         cv->coastStep = g_LevelHasRooms ? 2.5f : 3.5f;
         cv->brakeStep = g_LevelHasRooms ? -2.5f : -3.5f;
@@ -567,7 +567,7 @@ void __fastcall CraftTuning_Cruiser(CraftVars* cv)
     cv->turretLimit = 0.0f;
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.2f;
-    cv->secondaryType = g_CraftUnk_52b76c[6];
+    cv->secondaryType = g_CraftClass[6];
     cv->unk_114 = 0;
     cv->maxAmmo = g_CraftUnk_52b670[6];
     cv->maxShield = 320.0f;
@@ -617,7 +617,7 @@ void __fastcall CraftTuning_FlashOutside(CraftVars* cv)
     cv->turretLimit = 0.0f;
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.2f;
-    cv->secondaryType = g_CraftUnk_52b76c[3];
+    cv->secondaryType = g_CraftClass[3];
     cv->unk_114 = 0;
     cv->maxAmmo = g_CraftUnk_52b670[3];
     cv->maxShield = 320.0f;
@@ -668,7 +668,7 @@ void __fastcall CraftTuning_Flash(CraftVars* cv)
     cv->turretSpeed = 0.0f;
     cv->refireDelay = 0.2f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[3];
+    cv->secondaryType = g_CraftClass[3];
     cv->maxAmmo = g_CraftUnk_52b670[3];
     cv->maxShield = 500.0f;
     cv->shieldRegen = 50.0f;
@@ -718,7 +718,7 @@ void __fastcall CraftTuning_Swamp(CraftVars* cv)
     cv->turretLimit = 45.0f;
     cv->refireDelay = 0.2f;
     cv->unk_114 = 0;
-    cv->secondaryType = g_CraftUnk_52b76c[9];
+    cv->secondaryType = g_CraftClass[9];
     cv->maxAmmo = g_CraftUnk_52b670[9];
     cv->maxShield = 320.0f;
     cv->shieldRegen = 32.0f;

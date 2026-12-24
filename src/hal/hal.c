@@ -25,7 +25,7 @@ RE_VAR(0x005F52A4, AppDescriptor*, g_AppDesc);
 #define g_halModeChanged   RE_GLOBAL(0x005F5511, u8)
 #define g_halFrameParity   RE_GLOBAL(0x005F54F8, u8)
 #define g_halFogEnable     RE_GLOBAL(0x005F54F9, u8)
-#define g_halAlphaTestSupported     RE_GLOBAL(0x005F54FA, u8)
+#define g_halNoColourKeySplit     RE_GLOBAL(0x005F54FA, u8)
 #define g_halBorderFlagA   RE_GLOBAL(0x005F54FB, u8)
 #define g_halBorderFlagB   RE_GLOBAL(0x005F54FC, u8)
 #define g_halBorderFlagC   RE_GLOBAL(0x005F54FD, u8)
@@ -640,7 +640,7 @@ u8 __fastcall hal_InitCommon(u16 width, u16 height, u32 colorDepth, u32 topBorde
                 hal_SetClearRectList(NULL);
                 g_halFrameStamp = 1;
                 g_halDefaultRenderMode = 2;
-                g_halAlphaTestSupported = hal_IsAlphaTestSupported();
+                g_halNoColourKeySplit = hal_IsAlphaTestSupported();
                 hal_ClearViewRect();
                 hal_TimerReset();
                 return 1;

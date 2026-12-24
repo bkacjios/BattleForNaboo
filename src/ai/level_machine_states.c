@@ -24,7 +24,7 @@
 #define g_MachineAxisX      ((const HalVec3*)RE_ADDR(0x0052794C))
 #define g_MachineAxisZ      ((const HalVec3*)RE_ADDR(0x00527934))
 
-RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
+RE_FUNC(0x004DAA00, void, __fastcall, Sfx_SpawnDebrisCluster,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
          f32 life5, u32 e, u32 f, u32 g));
 
@@ -179,7 +179,7 @@ u8 __fastcall AiMachine_Update(AiMachine* m, const FxUpdate* u)
             return 1;
         const HalVec3* at = &obj->frame->pos;
         Explosion_Spawn(at, 1, 0.1f, 0, 0xffffffff);
-        Sfx_Unk_4DAA00(&obj->frame->pos, 5, 1.0f, 8, 8.0f, 1.0f, 1.0f, 0.4f, 1.0f, 0.3f, 10.0f, 5.0f, 0xa, 0x28,
+        Sfx_SpawnDebrisCluster(&obj->frame->pos, 5, 1.0f, 8, 8.0f, 1.0f, 1.0f, 0.4f, 1.0f, 0.3f, 10.0f, 5.0f, 0xa, 0x28,
                        0xffff);
         if (g_MachineDeathSound[m->cls] != 0xffffffff)
             Sfx_PlayAt(pos, g_MachineDeathSound[m->cls]);

@@ -8,7 +8,7 @@
 #include "world/weather.h"
 #include "dx_glue/screen_size.h"
 
-#define g_LevelParams      RE_ARRAY(0x00528130, LevelParams)
+#define g_SkyParams      RE_ARRAY(0x00528130, LevelParams)
 RE_VAR(0x00521590, AppDescriptor, g_AppDescriptor);
 RE_VAR(0x00542F68, AppDescriptor, g_AppDescCopy);
 #define g_OptionFlags2     RE_GLOBAL(0x00543078, u32)
@@ -25,58 +25,58 @@ RE_FUNC(0x00455660, void, __fastcall, Sound_SetReverb, (u8 reverb));
 
 f32 __cdecl LevelParams_GetSkyHeight(void)
 {
-    return g_LevelParams[g_StartLevel].skyHeight;
+    return g_SkyParams[g_StartLevel].skyHeight;
 }
 RE_HOOK(0x00480010, LevelParams_GetSkyHeight);
 
 f32 __cdecl LevelParams_GetSkyFollow(void)
 {
-    return g_LevelParams[g_StartLevel].skyFollow;
+    return g_SkyParams[g_StartLevel].skyFollow;
 }
 RE_HOOK(0x00480040, LevelParams_GetSkyFollow);
 
 void __fastcall LevelParams_GetColour(u8* out)
 {
-    out[0] = g_LevelParams[g_StartLevel].colour[0];
-    out[1] = g_LevelParams[g_StartLevel].colour[1];
-    out[2] = g_LevelParams[g_StartLevel].colour[2];
+    out[0] = g_SkyParams[g_StartLevel].colour[0];
+    out[1] = g_SkyParams[g_StartLevel].colour[1];
+    out[2] = g_SkyParams[g_StartLevel].colour[2];
 }
 RE_HOOK(0x00480070, LevelParams_GetColour);
 
 void __fastcall LevelParams_GetRimColour(u32* out)
 {
-    *out = g_LevelParams[g_StartLevel].rimColour;
+    *out = g_SkyParams[g_StartLevel].rimColour;
 }
 RE_HOOK(0x004800E0, LevelParams_GetRimColour);
 
 s32 __cdecl LevelParams_GetSkirtDrop(void)
 {
-    return g_LevelParams[g_StartLevel].skirtDrop;
+    return g_SkyParams[g_StartLevel].skirtDrop;
 }
 RE_HOOK(0x00480110, LevelParams_GetSkirtDrop);
 
 // Four identical functions in the original.
 f32 __cdecl LevelParams_GetWaveX(void)
 {
-    return g_LevelParams[g_StartLevel].waveX;
+    return g_SkyParams[g_StartLevel].waveX;
 }
 RE_HOOK(0x00480370, LevelParams_GetWaveX);
 
 f32 __cdecl LevelParams_GetWaveXB(void)
 {
-    return g_LevelParams[g_StartLevel].waveX;
+    return g_SkyParams[g_StartLevel].waveX;
 }
 RE_HOOK(0x004803A0, LevelParams_GetWaveXB);
 
 f32 __cdecl LevelParams_GetWaveXC(void)
 {
-    return g_LevelParams[g_StartLevel].waveX;
+    return g_SkyParams[g_StartLevel].waveX;
 }
 RE_HOOK(0x004803D0, LevelParams_GetWaveXC);
 
 f32 __cdecl LevelParams_GetWaveXD(void)
 {
-    return g_LevelParams[g_StartLevel].waveX;
+    return g_SkyParams[g_StartLevel].waveX;
 }
 RE_HOOK(0x00480400, LevelParams_GetWaveXD);
 
@@ -86,11 +86,11 @@ void __fastcall LevelParams_GetWater(WaterParams* out)
         out->waveX = 3.0f;
         out->waveZ = 2.0f;
     } else {
-        out->waveX = g_LevelParams[g_StartLevel].waveX;
-        out->waveZ = g_LevelParams[g_StartLevel].waveZ;
+        out->waveX = g_SkyParams[g_StartLevel].waveX;
+        out->waveZ = g_SkyParams[g_StartLevel].waveZ;
     }
-    out->scrollX = g_LevelParams[g_StartLevel].scrollX;
-    out->scrollZ = g_LevelParams[g_StartLevel].scrollZ;
+    out->scrollX = g_SkyParams[g_StartLevel].scrollX;
+    out->scrollZ = g_SkyParams[g_StartLevel].scrollZ;
 }
 RE_HOOK(0x00480430, LevelParams_GetWater);
 
@@ -98,10 +98,10 @@ RE_HOOK(0x00480430, LevelParams_GetWater);
 u32 __cdecl LevelParams_GetBriefing(void)
 {
     if (g_LowMemory)
-        return g_LevelParams[g_StartLevel].briefing;
+        return g_SkyParams[g_StartLevel].briefing;
     if (g_StartLevel == 0xe)
-        return g_LevelParams[14].briefing + 0x1b8;
-    return g_LevelParams[g_StartLevel].briefing + 0x190;
+        return g_SkyParams[14].briefing + 0x1b8;
+    return g_SkyParams[g_StartLevel].briefing + 0x190;
 }
 RE_HOOK(0x004804D0, LevelParams_GetBriefing);
 
@@ -157,7 +157,7 @@ void __fastcall Level_Change(u32 level)
     AppDescriptor* desc = &g_AppDescriptor;
     u8* sound = &desc->sound.numVoices;               // that, the voices and the channels
     for (int i = 0; i < 3; i++)
-        sound[i] = g_LevelParams[level].modeColour[i];
+        sound[i] = g_SkyParams[level].modeColour[i];
     if (level == 20) {
         desc->video.fullscreen = 1;
         desc->sound.sfxVoices = 4;

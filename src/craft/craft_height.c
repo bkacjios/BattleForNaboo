@@ -10,7 +10,7 @@
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_DefaultHeight  g_Players.defaultHeight             // the height where there is no ground at all
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (CollideHit* out, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (CollideHit* out, f32 x, f32 z));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, CollideHit* hit,
                                                        u32 flags));
 
@@ -24,7 +24,7 @@ static inline CraftVars* Craft_OfPlayer(u32 n)
 static long double Craft_SampleTerrain(CraftObj* v, CollideHit* out)
 {
     CollideHit hit;
-    long double h = Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
+    long double h = Terrain_SurfaceHeight(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
     v->groundNormal = hit.normal;
     v->ground = (f32)h;
     long double k = Craft_OfPlayer(v->player)->craftType == CRAFT_GUNBOAT ? 0.5 : 0.0;
@@ -52,7 +52,7 @@ static long double Craft_SampleTerrain(CraftObj* v, CollideHit* out)
             p.y = hal_Rounded(v->body.frame.pos.y - ((long double)axis->y + axis->y));
             p.z = hal_Rounded(v->body.frame.pos.z - ((long double)axis->z + axis->z));
         }
-        f32 sample = hal_Rounded(Terrain_Height2(&hit, p.x, p.z) + lift);
+        f32 sample = hal_Rounded(Terrain_SurfaceHeight(&hit, p.x, p.z) + lift);
         if (hit.type == HITTYPE_WATER && hit.normal.y > 0.9f) {
             sum = hal_Rounded((long double)sample + sum);
             n.x = hal_Rounded((long double)hit.normal.x + n.x);
@@ -152,7 +152,7 @@ static long double Craft_SampleGround(CraftObj* v, CollideHit* out)
                 p.x = hal_Rounded((long double)p.x + v->body.frame.pos.x);
                 p.y = hal_Rounded((long double)side.y + v->body.frame.pos.y);
                 p.z = hal_Rounded((pz + pz) + v->body.frame.pos.z);
-                f32 h = hal_Rounded(Terrain_Height2(&hit, p.x, p.z));
+                f32 h = hal_Rounded(Terrain_SurfaceHeight(&hit, p.x, p.z));
                 if (!(hit.normal.y > 0.8f))
                     continue;
                 long double z = (long double)p.z - v->body.frame.pos.z, y = (long double)h - v->body.frame.pos.y,

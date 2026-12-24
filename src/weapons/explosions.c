@@ -29,7 +29,7 @@ RE_VAR_DEF(0x0054CC18, 0x98, LoopEmitter[2], g_LoopEmitters);
 #define g_FadingList       RE_GLOBAL(0x005430D0, ObjId)
 #define g_LowMemory        RE_GLOBAL(0x00543418, u8)
 #define g_IonFrames        RE_ARRAY(0x0054CD24, u16)     // 6
-#define g_ExploFrames      RE_ARRAY(0x0054CD70, u16)     // 20
+#define g_ExplosionFrames      RE_ARRAY(0x0054CD70, u16)     // 20
 #define g_ExploHiFrames    RE_ARRAY(0x0054CD98, u16)     // 19
 #define g_SmokeFrames      RE_ARRAY(0x0054CE04, u16)     // 8
 #define g_PuffFrame        RE_GLOBAL(0x0054CE14, u16)
@@ -39,9 +39,9 @@ RE_VAR_DEF(0x0054CC18, 0x98, LoopEmitter[2], g_LoopEmitters);
 #define g_GlowRamp         RE_ARRAY(0x0054CDC0, u8)      // 16 of 4 bytes
 
 RE_FUNC(0x004556A0, x87_ret, __cdecl, Sfx_GetDistanceUnit, (void));
-RE_FUNC(0x0044C840, void*, __fastcall, View_Get, (u32 n));
+RE_FUNC(0x0044C840, void*, __fastcall, Camera_Get, (u32 n));
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
-RE_FUNC(0x004E4DA0, void, __fastcall, Fx_Flash, (const HalVec3* pos, u32 unused, f32 size, f32 time, f32 scale));
+RE_FUNC(0x004E4DA0, void, __fastcall, LightSet_AddFlash, (const HalVec3* pos, u32 unused, f32 size, f32 time, f32 scale));
 
 // Puts a slot back into the queue for its range.
 void __fastcall Debris_FreeSlot(u32 slot)
@@ -75,7 +75,7 @@ RE_HOOK(0x004A0DA0, Debris_TakeSlot);
 void __cdecl Debris_DrawPending(void)
 {
     DrawMsg context;
-    context.views[0].camera = View_Get(0);
+    context.views[0].camera = Camera_Get(0);
     DebrisState* d = g_Debris;
     for (s32 i = 0; i < d->numPending; i++) {
         Debris_Draw((ModelView*)&context, d->pending[i], 0);
@@ -156,12 +156,12 @@ RE_HOOK(0x004A1BF0, Explosion_SpawnSmall);
 
 static inline void SpawnSized(const HalVec3* pos, u8 flash, f32 size, u32 a, u32 b, u8 kind)
 {
-    View_Get(0);
+    Camera_Get(0);
     if (flash) {
         if (g_LevelHasRooms)
-            Fx_Flash(pos, 0, 40.0f, 20.0f, 1.0f);
+            LightSet_AddFlash(pos, 0, 40.0f, 20.0f, 1.0f);
         else
-            Fx_Flash(pos, 0, 10.0f, 20.0f, 0.7f);
+            LightSet_AddFlash(pos, 0, 10.0f, 20.0f, 0.7f);
     }
     g_ExplosionCount++;
     ExplosionParams p;
@@ -300,7 +300,7 @@ s32 __fastcall Explosion_Handler(GameObj* obj, s32 msg, void* data)
         ModelView* view = data;
         if (!Model_SphereVisibleViews(view, &v->pos, 1.0f))
             break;
-        v->sprite.material = g_ExploFrames[(s32)v->frame];
+        v->sprite.material = g_ExplosionFrames[(s32)v->frame];
         if (!g_LowMemory || g_StartLevel == 0x14) {
             s32 i = (s32)v->frame;
             if (i < 19 && (long double)v->frame - i > 0.5f)
@@ -508,7 +508,7 @@ static inline u8 Ramp(u8 from, u8 to, s32 i)
 void __cdecl Explosion_LoadTextures(void)
 {
     g_ExplosionCount = 0;
-    Texture_LoadSet((const char*)RE_ADDR(0x0052BCF8), (const char*)RE_ADDR(0x0052BD08), g_ExploFrames, 0, 0, NULL);
+    Texture_LoadSet((const char*)RE_ADDR(0x0052BCF8), (const char*)RE_ADDR(0x0052BD08), g_ExplosionFrames, 0, 0, NULL);
     Texture_LoadSet((const char*)RE_ADDR(0x0052BCDC), (const char*)RE_ADDR(0x0052BCEC), g_ExploHiFrames, 0, 0, NULL);
     s32 share = g_LowMemory && (g_LevelHasRooms || g_StartLevel == 0x14) ? 8 : 0;
     Texture_LoadSet((const char*)RE_ADDR(0x0052BCC0), (const char*)RE_ADDR(0x0052BCD0), g_IonFrames, 0, share, NULL);

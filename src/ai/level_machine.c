@@ -27,9 +27,8 @@
 #define g_MachineGunSize    ((const HalVec3*)RE_ADDR(0x00527918))
 #define g_MachineMoveSounds RE_ARRAY(0x00522774, MoveSound)
 
-RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
-RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
-RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
+RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_SpawnExplosionCluster, (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
+RE_FUNC(0x004DAA00, void, __fastcall, Sfx_SpawnDebrisCluster,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
          f32 life5, u32 e, u32 f, u32 g));
 
@@ -328,7 +327,7 @@ RE_HOOK(0x004607D0, AiMachine_Nop);
 // The effects of any hit.
 void __fastcall AiMachine_Hit(GameObj* obj, AiMachine* m, DamageMsg* hit)
 {
-    Fx_Damage_4D8920(hit, m->structure != 0);
+    Sfx_DamageEffect(hit, m->structure != 0);
     if (m->structure && g_StartLevel == 6)
         Dsphere_AddRipple(m->ripples, &obj->frame->pos, (f32)((long double)m->radius + m->radius), hit);
 }
@@ -342,7 +341,7 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
     if (m->special == AIMACHINE_NONE) {
         switch (m->cls) {
         case 1:
-            Sfx_Unk_4DA8E0(pos, 3, 1.0f, 5, 0.01f, 0.015f);
+            Sfx_SpawnExplosionCluster(pos, 3, 1.0f, 5, 0.01f, 0.015f);
             m->state = MACHINE_EXPLODES;
             m->u.seconds = 0.2f;
             break;
@@ -362,16 +361,16 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
                 HalQuat q;
                 hal_QuatFromUnitAxisAngle(&q, &body->frame.up, angle);
                 hal_QuatRotateVector(&q, &axis, &m->u.spin.axis);
-                Sfx_Unk_4DA8E0(pos, 7, 6.0f, 12, 0.03f, 0.06f);
+                Sfx_SpawnExplosionCluster(pos, 7, 6.0f, 12, 0.03f, 0.06f);
                 if (!g_LowMemory)
                     Sfx_SpawnSmokeEmitter(pos, obj->id, 10.0f, 5.0f, 2.0f, 1.0f);
                 HalVec3 size = { 1.0f, 40.0f, 1.0f };
                 Sfx_SpawnObjectSpray(obj->id, &size);
             } else {
-                Sfx_Unk_4DA8E0(pos, 7, 6.0f, 12, 0.03f, 0.06f);
+                Sfx_SpawnExplosionCluster(pos, 7, 6.0f, 12, 0.03f, 0.06f);
                 if (!g_LowMemory)
                     Sfx_SpawnSmokeEmitter(pos, obj->id, 8.0f, 5.0f, 2.0f, 0.5f);
-                Sfx_Unk_4DAA00(pos, 6, 4.0f, 10, 20.0f, 5.0f, 2.0f, 1.0f, 1.0f, 0.5f, 8.0f, 2.0f, 0xa, 0x3c,
+                Sfx_SpawnDebrisCluster(pos, 6, 4.0f, 10, 20.0f, 5.0f, 2.0f, 1.0f, 1.0f, 0.5f, 8.0f, 2.0f, 0xa, 0x3c,
                                Machine_Room(obj));
                 ObjBody wreck;
                 memcpy(&wreck, body, sizeof wreck);
@@ -408,7 +407,7 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
         m->u.spin.axis.x = 0.0f;
         m->u.spin.axis.y = 0.0f;
         m->u.spin.axis.z = 0.0f;
-        Sfx_Unk_4DA8E0(pos, 7, 6.0f, 12, 0.02f, 0.04f);
+        Sfx_SpawnExplosionCluster(pos, 7, 6.0f, 12, 0.02f, 0.04f);
         if (!g_LowMemory)
             Sfx_SpawnSmokeEmitter(pos, obj->id, 10.0f, 3.0f, 2.0f, 1.0f);
         {
@@ -430,7 +429,7 @@ void __fastcall AiMachine_Die(GameObj* obj, AiMachine* m, const void* hit)
         break;
     case AIMACHINE_SATROT:
         m->state = MACHINE_TUMBLES;
-        Sfx_Unk_4DA8E0(pos, 3, 10.0f, 5, 0.2f, 0.3f);
+        Sfx_SpawnExplosionCluster(pos, 3, 10.0f, 5, 0.2f, 0.3f);
         Sfx_RandomUnitVector(&body->vel);
         body->vel.x = (f32)((long double)body->vel.x * 160.0f);
         body->vel.y = (f32)((long double)body->vel.y * 160.0f);

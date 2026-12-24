@@ -23,7 +23,7 @@
 #define g_FrameCount            RE_GLOBAL(0x00542D28, u32)
 #define g_CraftTime            RE_GLOBAL(0x00543100, f32)
 
-RE_FUNC(0x00504644, int, __cdecl, Crt_Sprintf, (char* out, const char* format, ...));
+RE_FUNC(0x00504644, int, __cdecl, crt_sprintf, (char* out, const char* format, ...));
 
 enum { ANIM_WHEEL = 0 };
 enum { ROLL_SOUND = 5 };
@@ -55,7 +55,7 @@ u32 __fastcall AiDroideka_Handler(GameObj* obj, u16 msg, void* data)
         for (s32 i = 1; i < 5; i++) {
             char name[8];
             s32 group;
-            Crt_Sprintf(name, g_DroidekaLocator, i);
+            crt_sprintf(name, g_DroidekaLocator, i);
             Model_CountLocators(d->inst, name, &group);
             d->group[i - 1] = (u8)group;
         }

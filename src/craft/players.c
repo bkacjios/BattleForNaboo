@@ -10,18 +10,18 @@
 #define g_LevelHasRooms    RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround        RE_GLOBAL(0x0054310C, u8)
 #define g_StartLevel       RE_GLOBAL(0x00542D34, u8)
-#define g_Unk_543074       RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags       RE_GLOBAL(0x00543074, u32)
 RE_VAR(0x00543120, GroundMap*, g_Map);
-#define g_Unk_543128       RE_GLOBAL(0x00543128, f32)           // map units in x
-#define g_Unk_543130       RE_GLOBAL(0x00543130, f32)           // and in z
-#define g_Unk_543134       RE_GLOBAL(0x00543134, f32)           // origin in x
-#define g_Unk_54313c       RE_GLOBAL(0x0054313C, f32)           // and in z
-#define g_Unk_543854       RE_GLOBAL(0x00543854, u32)
+#define g_MapScaleX       RE_GLOBAL(0x00543128, f32)           // map units in x
+#define g_MapScaleZ       RE_GLOBAL(0x00543130, f32)           // and in z
+#define g_MapOriginX       RE_GLOBAL(0x00543134, f32)           // origin in x
+#define g_MapOriginZ       RE_GLOBAL(0x0054313C, f32)           // and in z
+#define g_LoopFlags       RE_GLOBAL(0x00543854, u32)
 RE_VAR_DEF(0x0054C558, 0x1c0, Players, g_Players);
 RE_VAR_DEF(0x0054C778, 0x248, CraftVars [2], g_CraftRecords);
 #define g_Unk_54ca38       RE_ARRAY(0x0054CA38, u32)            // 2
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* out, f32 x, f32 z));
 RE_FUNC(0x004A9340, u8, __fastcall, World_HitRoom,
         (u32 room, const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 RE_FUNC(0x004EF9E0, void, __thiscall, Players_StopRumble, (Players* p, u32 n));
@@ -46,11 +46,11 @@ void __fastcall Level_GetBounds(HalVec3* lo, HalVec3* hi, HalVec3* half)
 {
     const GroundMap* map = g_Map;
     long double w = (long double)(s32)map->cols, h = (long double)(s32)map->rows;
-    long double right = (w - g_Unk_543134) * 4.0f / g_Unk_543128 - 10.0f;
-    long double left = -(long double)g_Unk_543134 * 4.0f / g_Unk_543128 + 10.0f;
+    long double right = (w - g_MapOriginX) * 4.0f / g_MapScaleX - 10.0f;
+    long double left = -(long double)g_MapOriginX * 4.0f / g_MapScaleX + 10.0f;
     f32 leftStored = hal_Rounded(left);
-    f32 far = hal_Rounded((h - g_Unk_54313c) * 4.0f / g_Unk_543130 - 10.0f);
-    f32 near = hal_Rounded(-(long double)g_Unk_54313c * 4.0f / g_Unk_543130 + 10.0f);
+    f32 far = hal_Rounded((h - g_MapOriginZ) * 4.0f / g_MapScaleZ - 10.0f);
+    f32 near = hal_Rounded(-(long double)g_MapOriginZ * 4.0f / g_MapScaleZ + 10.0f);
 
     lo->x = (f32)left;
     lo->y = g_Players.ceiling;
@@ -240,20 +240,20 @@ void __thiscall Players_ApplyCheats(Players* p, s32 n)
 {
     CraftVars* c = p->craft[n];
     p->control[0].unk_6c = 1;
-    if (g_Unk_543074 & 0x2)
+    if (g_OptionFlags & 0x2)
         c->statusFlags |= CRAFTST_AUTO_ROLL;
     else
         c->statusFlags &= ~(u32)CRAFTST_AUTO_ROLL;
-    if (g_Unk_543074 & 0x4)
+    if (g_OptionFlags & 0x4)
         c->statusFlags |= CRAFTST_AUTO_PITCH;
     else
         c->statusFlags &= ~(u32)CRAFTST_AUTO_PITCH;
     if (c->statusFlags & CRAFTST_GROUND)
         c->statusFlags |= CRAFTST_AUTO_PITCH;
-    if (g_Unk_543074 & 0x20)
-        g_Unk_543854 &= ~0x100u;
+    if (g_OptionFlags & 0x20)
+        g_LoopFlags &= ~0x100u;
     else
-        g_Unk_543854 |= 0x100;
+        g_LoopFlags |= 0x100;
 }
 RE_HOOK(0x0048A4C0, Players_ApplyCheats);
 
@@ -333,7 +333,7 @@ x87_ret __fastcall Ground_Height(const HalVec3* pos, u32 room, CollideHit* out)
         }
         return g_Players.defaultHeight;
     }
-    return Terrain_Height2(out, pos->x, pos->z);
+    return Terrain_SurfaceHeight(out, pos->x, pos->z);
 }
 RE_HOOK(0x00488D00, Ground_Height);
 

@@ -27,7 +27,7 @@ RE_VAR(0x005598D4, HalObject* [6], g_WakeCopies);  // [6]
 RE_VAR_DEF(0x005598D4, 0x18, HalObject* [6], g_WakeCopies);
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (void* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* hit, f32 x, f32 z));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (FxInst* inst, const u8* color));
@@ -435,7 +435,7 @@ x87_ret __fastcall Sfx_SurfaceHeight(const GameObj* obj, const HalVec3* pos, u8 
 {
     if (g_HasGround) {
         if (probe != 0)
-            return Terrain_Probe(NULL, pos->x, pos->z);
+            return Terrain_SurfaceHeight(NULL, pos->x, pos->z);
         return Terrain_Height(NULL, pos->x, pos->z);
     }
     if (!g_LevelHasRooms || obj->frame == NULL)

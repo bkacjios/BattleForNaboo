@@ -24,7 +24,7 @@ RE_VAR_DEF(0x00557110, 4, Radar*, g_Radar);
 RE_VAR(0x00557114, RadarMarker* [32], g_RadarMarkers);
 RE_VAR_DEF(0x00557114, 0x80, RadarMarker* [32], g_RadarMarkers);
 #define g_LevelHasRooms RE_GLOBAL(0x00542D35, u8)
-#define g_HasTerrain    RE_GLOBAL(0x0054310C, u8)
+#define g_HasGround    RE_GLOBAL(0x0054310C, u8)
 RE_VAR(0x00543120, GroundMap*, g_Map);
 RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 RE_VAR(0x0054C4B8, LevelFile*, g_Level);
@@ -97,7 +97,7 @@ void __cdecl Radar_Reset(void)
     if (g_LevelHasRooms != 0) {
         for (s32 i = -32; i < 32; i += 2)
             Radar_RoomRow(radar, radar->row + i);
-    } else if (g_HasTerrain != 0) {
+    } else if (g_HasGround != 0) {
         for (s32 i = -32; i < 32; i += 2)
             Radar_TerrainRow(radar, radar->row + i);
     } else {
@@ -196,7 +196,7 @@ Radar* __fastcall Radar_Load(HalNode** node, HalMatrix** mtx)
         g_MarkerNear = 20.0f;
         g_MarkerFar = 70.0f;
     } else {
-        f32 scale = hal_Rounded(g_HasTerrain ? 0.05f : 0.025f);
+        f32 scale = hal_Rounded(g_HasGround ? 0.05f : 0.025f);
         radar->scaleZ = scale;
         radar->scaleX = scale;
         const GroundMap* terrain = g_Map;
@@ -384,7 +384,7 @@ static u8 ShadeTexels(u32 sample)
 // Draws the two-cell-wide strip of the image for map row `row` (along x), 64 cells around the centre.
 void __fastcall Radar_TerrainRow(Radar* radar, s32 row)
 {
-    if (!g_HasTerrain)
+    if (!g_HasGround)
         return;
     s32 x0 = (s32)(((double)row * radar->stepX + radar->originX) * 256.0f);
     s32 x1 = x0 - (s32)((double)radar->stepX * -256.0f);
@@ -403,7 +403,7 @@ RE_HOOK(0x004CC410, Radar_TerrainRow);
 
 void __fastcall Radar_TerrainColumn(Radar* radar, s32 column)
 {
-    if (!g_HasTerrain)
+    if (!g_HasGround)
         return;
     s32 first = radar->row - 32;
     s32 x = (s32)(((double)first * radar->stepX + radar->originX) * 256.0f);

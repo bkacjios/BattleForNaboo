@@ -56,7 +56,7 @@ RE_VAR(0x00555F4C, HudSprite**, g_Texts);
 #define h_HeldBack          RE_GLOBAL(0x0055CDD0, u8)
 #define h_Closing           RE_GLOBAL(0x0055CDE1, u8)           // frames until the screen closes
 #define h_CloseDelay        RE_GLOBAL(0x0055CDDC, f32)
-#define h_SpeechDelay       RE_GLOBAL(0x0055CDD4, f32)
+#define g_AnnounceTimer       RE_GLOBAL(0x0055CDD4, f32)
 #define h_Fade              RE_GLOBAL(0x0055CDD8, f32)
 #define h_BlinkTime         RE_GLOBAL(0x0055CDE4, f32)
 #define h_Unk55CDE8         RE_GLOBAL(0x0055CDE8, u8)
@@ -211,7 +211,7 @@ void __fastcall Hangar_Open(u32 hangar, u8 choice, u8 inFlight)
     Players_StopRumble(&g_Players, 0);
     gsys_FFStopAll(0);
     g_Unk532E34 = 1;
-    h_SpeechDelay = 1.0f;
+    g_AnnounceTimer = 1.0f;
     h_BlinkTime = 0.0f;
     h_Unk55CDE8 = 0;
     h_Closing = 0;
@@ -286,7 +286,7 @@ static void Enter(Hangar* h)
         g_GameConfig->obj->emitterOn = 0;
     }
     Hangar_SetUpCarousel(h);
-    h_SpeechDelay = 1.0f;
+    g_AnnounceTimer = 1.0f;
     PrintCraftLines(h->crafts[0].craft);
     if (h->numCrafts > 1) {
         f32 scale = RE_GLOBAL(0x00532F38, f32);
@@ -319,10 +319,10 @@ static void Turn(Hangar* h, f32 dt)
         }
         h->current = h->next;
         step = h->turnLeft;
-        h_SpeechDelay = 1.0f;
+        g_AnnounceTimer = 1.0f;
     } else {
         h->turnLeft = h->turnLeft - step;
-        h_SpeechDelay = 10.0f;
+        g_AnnounceTimer = 10.0f;
     }
     if (h->turnBack)
         h->spin = h->spin - step;
@@ -372,7 +372,7 @@ static void Choose(Hangar* h)
         sndFXStart(0x5A, 0x72, 0x40, 0);
         Speech_FadeOut();
         Speech_Enable();
-        h_SpeechDelay = 10.0f;
+        g_AnnounceTimer = 10.0f;
     }
     if (h->crafts[h->next].inst == NULL)
         Hangar_LoadCraft(h, &h->crafts[h->next]);

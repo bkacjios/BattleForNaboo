@@ -33,7 +33,7 @@ typedef struct SongInfo {
 #define SONG_SLOTS 16
 
 #define g_LoopSounds        RE_ARRAY(0x005220B4, LoopSound)
-#define g_MoveSounds        RE_ARRAY(0x00522774, MoveSound)
+#define g_MachineMoveSounds        RE_ARRAY(0x00522774, MoveSound)
 #define g_SongInfo          RE_ARRAY(0x00527628, SongInfo)
 #define g_AmbientPlaying    RE_GLOBAL(0x00549128, u8)
 #define g_SongGroupsLoaded  RE_ARRAY(0x0054912C, u16)               // 0xffff ends it
@@ -394,13 +394,13 @@ RE_HOOK(0x004559F0, Sound_Play);
 
 u32 __fastcall Sound_PlayMoveSound(u8 pan, u32 sound)
 {
-    return sndFXStart(g_MoveSounds[sound].fxId, g_MoveSounds[sound].maxVol, pan, 0);
+    return sndFXStart(g_MachineMoveSounds[sound].fxId, g_MachineMoveSounds[sound].maxVol, pan, 0);
 }
 RE_HOOK(0x00455A20, Sound_PlayMoveSound);
 
 void __fastcall Sfx_AddEmitter(SND_EMITTER* em, const HalVec3* pos, const HalVec3* dir, u32 sound)
 {
-    const MoveSound* s = &g_MoveSounds[sound];
+    const MoveSound* s = &g_MachineMoveSounds[sound];
     f32 distance = hal_Rounded(Sfx_GetDistanceUnit() * s->maxDistance);
     if (s->group != 0)
         sndAddEmitterEx(em, (const SND_FVECTOR*)pos, (const SND_FVECTOR*)dir, distance, s->comp, 0xf, s->fxId,
@@ -413,7 +413,7 @@ RE_HOOK(0x00455A60, Sfx_AddEmitter);
 
 void __fastcall Sfx_MoveEmitter(SND_EMITTER* em, const HalVec3* pos, const HalVec3* dir, u32 sound)
 {
-    sndUpdateEmitter(em, (const SND_FVECTOR*)pos, (const SND_FVECTOR*)dir, g_MoveSounds[sound].maxVol, NULL);
+    sndUpdateEmitter(em, (const SND_FVECTOR*)pos, (const SND_FVECTOR*)dir, g_MachineMoveSounds[sound].maxVol, NULL);
 }
 RE_HOOK(0x00455B40, Sfx_MoveEmitter);
 
@@ -430,7 +430,7 @@ u32 __fastcall Sfx_BendBySpeed(SND_EMITTER* em, u32 sound)
     u32 vid = sndCheckEmitter(em);
     if (vid == 0xffffffff)
         return 0;
-    const MoveSound* s = &g_MoveSounds[sound];
+    const MoveSound* s = &g_MachineMoveSounds[sound];
     s32 bend = (s32)(Sfx_SpeedFactor(em, s) * s->bend);
     if (bend < 0)
         bend = 0;
@@ -443,7 +443,7 @@ RE_HOOK(0x00455B70, Sfx_BendBySpeed);
 // Moves an emitter with a volume between lowVol and highVol by its speed, eased through *current if given.
 u32 __fastcall Sfx_UpdateBySpeed(SND_EMITTER* em, u32 sound, u8 lowVol, u8 highVol, f32* current, f32 dt)
 {
-    const MoveSound* s = &g_MoveSounds[sound];
+    const MoveSound* s = &g_MachineMoveSounds[sound];
     long double t = Sfx_SpeedFactor(em, s);
     if (current != NULL) {
         long double step = (long double)dt * 0.6f;
@@ -487,7 +487,7 @@ RE_HOOK(0x00455DB0, Sound_AllowAmbient);
 
 void __cdecl Sound_PlayAmbient(void)
 {
-    g_AmbientVid = sndFXStart(g_MoveSounds[g_AmbientSound].fxId, g_MoveSounds[g_AmbientSound].maxVol, 0x40, 0);
+    g_AmbientVid = sndFXStart(g_MachineMoveSounds[g_AmbientSound].fxId, g_MachineMoveSounds[g_AmbientSound].maxVol, 0x40, 0);
     g_AmbientPlaying = 1;
 }
 RE_HOOK(0x00455E00, Sound_PlayAmbient);

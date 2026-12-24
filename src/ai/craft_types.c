@@ -13,19 +13,19 @@
 #define g_Analog            RE_ARRAY(0x0055D888, f32)      // [9]
 #define g_HasGround         RE_GLOBAL(0x0054310C, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
-#define g_Unk_543074        RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags        RE_GLOBAL(0x00543074, u32)
 #define g_Type1AnimTime     RE_ARRAY(0x00549AE8, f32)      // by player
 
 RE_FUNC(0x004308A0, void, __fastcall, Frame_ToMatrix, (HalMatrix* out, const ObjFrame* f, f32 scale));
 RE_FUNC(0x0044BED0, u8, __fastcall, Camera_ShowsCraft, (u32 player));
 RE_FUNC(0x004A4250, x87_ret, __fastcall, Anim_GetEnd, (const void* inst));
 RE_FUNC(0x004A3D70, void, __thiscall, Anim_Pose, (void* inst, f32 time, f32 next, f32 blend));
-RE_FUNC(0x004D9840, void, __fastcall, Fx_Thrust_4D9840,
+RE_FUNC(0x004D9840, void, __fastcall, Sfx_SpawnThrust,
         (u32 water, ObjId owner, const ObjFrame* frame, f32 speed, f32 yaw, f32 pitch, f32 life, f32 b,
          const HalVec3* dir, f32 size, f32 c, u32 d));
-RE_FUNC(0x004DAB60, x87_ret, __fastcall, Fx_SurfaceHeight_4DAB60, (const GameObj* obj, const HalVec3* pos, u8 flag));
+RE_FUNC(0x004DAB60, x87_ret, __fastcall, Sfx_SurfaceHeight, (const GameObj* obj, const HalVec3* pos, u8 flag));
 // ghidra: off
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height_473270, (void* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* hit, f32 x, f32 z));
 // ghidra: on
 
 static inline u32 Bits(f32 f)
@@ -249,7 +249,7 @@ s32 __fastcall CraftStap_Handler(GameObj* obj, s32 msg, void* data)
 }
 RE_HOOK(0x0045B6A0, CraftStap_Handler);
 
-// Type 2 has its own engine sound where g_Unk_543074 has bit 19, and raises no spray there.
+// Type 2 has its own engine sound where g_OptionFlags has bit 19, and raises no spray there.
 
 s32 __fastcall CraftGian_Handler(GameObj* obj, s32 msg, void* data)
 {
@@ -266,12 +266,12 @@ s32 __fastcall CraftGian_Handler(GameObj* obj, s32 msg, void* data)
         f32 dt = *(const f32*)data;
         Players_UpdateCraft(&g_Players, 0, dt);
         if (vars->emitterOn != 0) {
-            u32 sound = g_Unk_543074 & 0x80000 ? 0x22 : 8;
+            u32 sound = g_OptionFlags & 0x80000 ? 0x22 : 8;
             Engine(vars, &vars->emitter, sound);
             Sfx_BendBySpeed(&vars->emitter, sound);
         }
         PlaceModel(obj);
-        if (!(g_Unk_543074 & 0x80000) && Camera_ShowsCraft(0))
+        if (!(g_OptionFlags & 0x80000) && Camera_ShowsCraft(0))
             CraftType2_Spray(obj, obj->mem, dt);
         break;
     }
@@ -605,7 +605,7 @@ static inline void WaterSpray(GameObj* obj, CraftObj* vars, f32 dt, char* name, 
         ObjBody body;
         name[4] = (char)('a' + i);
         LocatorBody(obj, vars, name, &body);
-        long double d = (long double)Fx_SurfaceHeight_4DAB60(obj, &body.frame.pos, 0) - body.frame.pos.y;
+        long double d = (long double)Sfx_SurfaceHeight(obj, &body.frame.pos, 0) - body.frame.pos.y;
         body.frame.pos.y = hal_Rounded(d * 0.5f + body.frame.pos.y);
         long double t = (long double)timers[i] - dt;
         timers[i] = hal_Rounded(t);
@@ -698,7 +698,7 @@ static inline void ThrustDust(GameObj* obj, CraftObj* vars, f32 dt, f32 reach, f
     if (!g_HasGround)
         return;
 #endif
-    long double d = (long double)Terrain_Height_473270(&ground, frame->pos.x, frame->pos.z) - frame->pos.y;
+    long double d = (long double)Terrain_SurfaceHeight(&ground, frame->pos.x, frame->pos.z) - frame->pos.y;
     f32* timer = &vars->effects[2];
     long double t = (long double)*timer - dt;
     *timer = hal_Rounded(t);
@@ -713,7 +713,7 @@ static inline void ThrustDust(GameObj* obj, CraftObj* vars, f32 dt, f32 reach, f
     dir.z = hal_Rounded((long double)frame->fwd.z * scale);
     f32 life = !(d >= 5.0f) ? nearLife : farLife;
     f32 size = hal_Rounded((long double)Random_Float() * 0.005 + 0.02500000037252903);
-    Fx_Thrust_4D9840(ground.type == 3, obj->id, frame, speed, 0.0f, 90.0f, life, 0.8f, &dir, size, 1.0f, 0);
+    Sfx_SpawnThrust(ground.type == 3, obj->id, frame, speed, 0.0f, 90.0f, life, 0.8f, &dir, size, 1.0f, 0);
     *timer = hal_Rounded((long double)Random_Float() * 0.13333334f);
 }
 

@@ -14,8 +14,8 @@
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
 
-RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, s32 sound));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
+RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (void* owner, s32 sound));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* out, f32 x, f32 z));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
@@ -126,7 +126,7 @@ static void Craft_HitSlope(Players* p, u32 n, CraftObj* v, f32 dt)
         msg.sourceId = 0xffff;
         msg.ownerId = 0xffff;
         if (g_HasGround) {
-            Terrain_Height2(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
+            Terrain_SurfaceHeight(&hit, v->body.frame.pos.x, v->body.frame.pos.z);
             msg.hit = &hit;
             msg.kind = hit.type == HITTYPE_WATER ? DAMAGE_WATER : DAMAGE_GROUND;
         } else {
@@ -140,7 +140,7 @@ static void Craft_HitSlope(Players* p, u32 n, CraftObj* v, f32 dt)
         msg.force.z = hal_Rounded((long double)vel->z * -20.0f);
         msg_SendToList(p->objId[n], MSG_HIT, &msg);
         if (msg.sound >= 0)
-            Sfx_PlayOnCraft(v, msg.sound);
+            Sfx_PlayAt(v, msg.sound);
     }
     if (!(v->levelTime < 0.0f || v->levelTime > 0.0f)) {
         u32 kind = intof > -0.5f ? 4 : intof > -0.8f ? 5 : 6;

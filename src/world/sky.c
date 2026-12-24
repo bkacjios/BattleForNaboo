@@ -10,7 +10,7 @@
 
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_DetailLevel     RE_GLOBAL(0x00542FB4, u8)
-#define g_SkyColour       RE_ARRAY(0x00521BC0, u8)             // [4]
+#define g_ShadeBase       RE_ARRAY(0x00521BC0, u8)             // [4]
 #define g_ShadeScale      RE_GLOBAL(0x00521BBC, f32)
 #define g_FlareSettings   ((FogSettings*)RE_ADDR(0x0054A1A8))
 
@@ -26,7 +26,6 @@ typedef struct SkyParams {
 
 #define g_SkyParams       RE_ARRAY(0x00528130, const SkyParams)
 
-RE_FUNC(0x00478010, void, __fastcall, Flare_Init_478010, (void* settings));
 
 // Links the segments the view looks at (all eight when it looks nearly straight up or down).
 void __fastcall Sky_LinkVisible(const ObjFrame* view, Sky* sky)
@@ -73,7 +72,7 @@ void __fastcall Sky_Create(GroundNode* node)
     const SkyParams* p = &g_SkyParams[g_StartLevel];
     *(u32*)&node->sink = p->sink;
     for (s32 i = 0; i < 4; i++)
-        g_SkyColour[i] = p->colour[i];
+        g_ShadeBase[i] = p->colour[i];
     g_ShadeScale = p->shadeScale;
     FogSettings* f = g_FlareSettings;
     f->red = 0x7d;
@@ -88,7 +87,7 @@ void __fastcall Sky_Create(GroundNode* node)
     f->farAmount = 0x51;
     f->smooth = 1;
     *(u32*)&f->time = 0;
-    Flare_Init_478010(g_FlareSettings);
+    Fog_Set(g_FlareSettings);
 }
 RE_HOOK(0x00480140, Sky_Create);
 

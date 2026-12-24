@@ -7,7 +7,7 @@
 #define g_LevelHasRooms  RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
-#define g_Cheats         RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags         RE_GLOBAL(0x00543074, u32)
 RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_LevelShade     RE_ARRAY(0x0052BB00, f32)            // ambient brightness by level
 
@@ -37,7 +37,7 @@ void __thiscall Players_SetUpLights(Players* p, u32 n)
             shade = (u8)(s32)((long double)g_LevelShade[g_StartLevel] * 255.0f);
         rgb[0] = rgb[1] = rgb[2] = shade;
     }
-    if (g_Cheats & 0x1000) {
+    if (g_OptionFlags & 0x1000) {
         u32 red = rgb[0];
         rgb[1] = Light_Clamp((long double)(s32)red * 0.50612247f);
         rgb[2] = Light_Clamp((long double)(s32)red * 1.0040816f);

@@ -19,7 +19,7 @@ RE_VAR_DEF(0x0054BDD8, 4, u8*, g_SplineData);
 #define g_SplineTags    RE_ARRAY(0x0054BDDC, u32)            // [64] handle of each cache entry
 
 // An empty function in this build: the read of a record that is not in memory.
-RE_FUNC(0x004290F0, void, __fastcall, Spline_ReadRecord_4290F0, (s32 slot, u32 offset, u32 length, void* dest));
+RE_FUNC(0x004290F0, void, __fastcall, gsys_SaveStub_4290f0, (s32 slot, u32 offset, u32 length, void* dest));
 
 // Record `index` of a set. The point keeps the handle of its cache entry.
 // Without the file in memory nothing ever fills the entries.
@@ -52,7 +52,7 @@ const SplineRecord* __fastcall Spline_Get(const SplineSet* set, SplinePoint* use
     g_SplineNext = (u16)((n + 1) & 0x3f);
     SplineRecord* rec = &g_SplineCache[n];
     rec->offset = offset;
-    Spline_ReadRecord_4290F0(g_SplineSlot, offset, 0x6c, rec);
+    gsys_SaveStub_4290f0(g_SplineSlot, offset, 0x6c, rec);
     return rec;
 }
 RE_HOOK(0x00481480, Spline_Get);

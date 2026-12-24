@@ -14,7 +14,7 @@ RE_VAR_DEF(0x0054C528, 4, SpawnNode*, g_SpawnNodes);
 
 RE_VAR_DEF(0x0054C504, 4, SpawnGrid*, g_SpawnGrid);
 
-#define g_SceneryList_5430D0 RE_GLOBAL(0x005430D0, ObjId)
+#define g_FadingList RE_GLOBAL(0x005430D0, ObjId)
 
 // Takes a node off the free list. Quirk: no check for an empty list.
 static u16 Node_Alloc(void)
@@ -378,7 +378,7 @@ u32 __fastcall Actor_SceneryHandler(GameObj* obj, u32 msg, LevelActor* actor)
         hal_MtxAddTranslation(&v->inst->nodes[0].node.data->local, v->pos.x, v->pos.y, v->pos.z);
         obj->frame = (ObjFrame*)&v->pos;
         obj->inst = v->inst;
-        List_Insert(g_SceneryList_5430D0, obj);
+        List_Insert(g_FadingList, obj);
         v->actor = actor;
         break;
     }

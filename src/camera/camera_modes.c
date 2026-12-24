@@ -5,7 +5,7 @@
 
 #define g_DefaultBody       RE_GLOBAL(0x00523648, ObjBody)
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
-#define g_Joystick0         RE_GLOBAL(0x005433A8, GsysJoystickState)
+#define g_JoyStates         RE_GLOBAL(0x005433A8, GsysJoystickState)
 
 // What all setups begin with.
 static inline void Cam_Setup(Camera* cam)
@@ -15,7 +15,7 @@ static inline void Cam_Setup(Camera* cam)
     cam->quat.x = 0.0f;
     cam->quat.y = 0.0f;
     cam->quat.z = 0.0f;
-    cam->joystick = &g_Joystick0;
+    cam->joystick = &g_JoyStates;
     cam->unk_d4 = 0x3f400000;       // 0.75
 }
 

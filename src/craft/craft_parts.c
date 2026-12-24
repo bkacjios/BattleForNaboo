@@ -8,8 +8,8 @@
 
 #define g_Analog           RE_ARRAY(0x0055D888, f32)
 
-RE_FUNC(0x004D1430, void, __fastcall, Fx_Free4d1430, (struct EngineGlow* glow));
-RE_FUNC(0x004E1700, void, __cdecl, Fx_Stop4e1700, (void));
+RE_FUNC(0x004D1430, void, __fastcall, EngineGlow_Free, (struct EngineGlow* glow));
+RE_FUNC(0x004E1700, void, __cdecl, Secondary_StopAll, (void));
 
 #define PartNodeMatrix(ref) (&(ref)->node.data->local)
 
@@ -133,14 +133,14 @@ void __fastcall Craft_FreeVars(u32 unused, u32 unused2, CraftObj* v)
         v->shadow = NULL;
     }
     if (v->glow) {
-        Fx_Free4d1430(v->glow);
+        EngineGlow_Free(v->glow);
         v->glow = NULL;
     }
     if (v->inst) {
         Model_FreeInst(v->inst);
         v->inst = NULL;
     }
-    Fx_Stop4e1700();
+    Secondary_StopAll();
     GameObj* obj = Obj_Get(v->id);
     if (obj)
         obj->mem = NULL;

@@ -18,8 +18,7 @@
 #define g_OnSteep        RE_GLOBAL(0x0054CA54, u8)
 #define g_Analog         RE_ARRAY(0x0055D888, f32)     // [9]
 
-RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (void* msg));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* out, f32 x, f32 z));
 RE_FUNC(0x00493AD0, u8, __fastcall, Craft_ProbeGround, (const CraftObj* v, const HalVec3* dir, HalVec3* out));
 RE_FUNC(0x00497840, u8, __fastcall, Craft_Sweep,
         (CraftVars* c, const HalVec3* from, const HalVec3* step, CollideHit* hit, u32 mask));
@@ -157,7 +156,7 @@ static void Craft_PushStatic(CraftObj* v, DamageMsg* msg, CollideHit* hit)
     msg->ownerId = v->id;
     v->scenery = hit->room;
     msg->kind = 0xe;
-    Scenery_Damage(msg);
+    StaticActor_DamageFromHit(msg);
     msg->sound = -2;
 }
 
@@ -215,7 +214,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
             if (g_HasGround && (c->statusFlags & CRAFTST_GROUND) && !(c->statusFlags & CRAFTST_WATER) &&
                 !(c->statusFlags & CRAFTST_UNDER_BRIDGE)) {
                 CollideHit ground;
-                f32 height = hal_Rounded(Terrain_Height2(&ground, end.x, end.z));
+                f32 height = hal_Rounded(Terrain_SurfaceHeight(&ground, end.x, end.z));
                 HalVec3 normal = Vec_Times(&ground.normal, -1.0f);
                 if (ground.type == 1 && normal.y >= 0.8f &&
                     (long double)c->hoverHeight + c->hoverHeight > (long double)height - pos.y) {
@@ -462,7 +461,7 @@ u8 __thiscall Players_Collide(Players* p, u32 n, f32 dt)
                     msg.force = Vec_Times(&vel, 20.0f);
                     msg.hit = &hit;
                     msg.sound = -2;
-                    Scenery_Damage(&msg);
+                    StaticActor_DamageFromHit(&msg);
                     if (msg.sound >= 0)
                         Sfx_PlayAt(&hit.pos, msg.sound);
                     msg.ownerId = 0xffff;

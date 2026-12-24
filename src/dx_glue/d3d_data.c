@@ -9,7 +9,7 @@
 #include "gsys/gsys.h"
 #include "dx_glue/d3d.h"
 
-RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
+RE_FUNC(0x004DCB40, s32, __cdecl, Random_Next, (void));
 RE_VAR_DEF(0x0059E6C0, 0x180, D3DState, g_d3d);
 RE_VAR_DEF(0x005906A0, 0x738, DDrawState, g_ddraw);
 RE_VAR_DEF(0x00594920, 0x2000, D3DTexRecord* [0x800], g_d3dTextures);
@@ -323,7 +323,7 @@ void d3d_UpdateParticles(const DLCmdMovePoints* cmd, u32* age)
                         goto next;
                     }
                     for (int k = 0; k < 3; k++) {
-                        u16 r = (u16)game_Rand();
+                        u16 r = (u16)Random_Next();
                         v[k] = (s16)((r & (u16)g_d3dRespawnBox[k]) + (u16)g_d3dRespawnBox[4 + k]);
                     }
                     st->age += (u16)(((u32)st->rate * (u32)dt) >> 12);

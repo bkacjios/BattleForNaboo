@@ -10,7 +10,7 @@ RE_VAR(0x005499AC, const Obstacle*, g_StaticTable);
 #define g_StaticActorTable g_StaticTable
 
 // Sweeps a sphere through the rooms, but not against the object skipId.
-RE_FUNC(0x004A94F0, u8, __fastcall, World_SweepRoomsSkip,
+RE_FUNC(0x004A94F0, u8, __fastcall, World_Sweep,
         (u32 room, u32 skipId, const HalVec3* from, const HalVec3* step, f32 radius, CollideHit* hit, u32 mask));
 
 static HalVec3 Cam_Times(const HalVec3* v, f32 k)
@@ -84,7 +84,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
         a = t;
         hal_QuatRotateVector(&q, &dir, &t);
         dir = t;
-        if (World_SweepRoomsSkip(room, 0xffff, &target->pos, &a, cam->radius, &hit, 0x7f)) {
+        if (World_Sweep(room, 0xffff, &target->pos, &a, cam->radius, &hit, 0x7f)) {
             a = Cam_Times(&a, hit.t);
             dir = Cam_Times(&dir, hit.t);
             if (Cam_Fsqrt((long double)a.z * a.z + (long double)a.y * a.y + (long double)a.x * a.x) > 5.0f)
@@ -97,7 +97,7 @@ static void Orbit_StartIndoors(Camera* cam, const ObjFrame* target, u16 room)
         dir.z = hal_Rounded((long double)target->fwd.z * 10.0f);
         dir.y = -10.0f;
         a = dir;
-        if (World_SweepRoomsSkip(room, 0xffff, &target->pos, &a, cam->radius, &hit, 0x7f)) {
+        if (World_Sweep(room, 0xffff, &target->pos, &a, cam->radius, &hit, 0x7f)) {
             if (!__builtin_islessgreater(hit.t, 0.0f)) {
                 dir = target->fwd;
                 a = target->fwd;

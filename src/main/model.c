@@ -15,7 +15,7 @@
 #define g_LevelResGroup     RE_GLOBAL(0x00543108, s32)
 #define g_GameThreadId      RE_GLOBAL(0x00543298, u32)
 #define g_HighColorTextures RE_GLOBAL(0x0054303D, u8)
-#define g_AppUnk_543418     RE_GLOBAL(0x00543418, u8)
+#define g_LowMemory     RE_GLOBAL(0x00543418, u8)
 #define g_LevelHasRooms     RE_GLOBAL(0x00542D35, u8)
 
 #define g_ModelBuckets       RE_ARRAY(0x00543C90, u16)              // [25]
@@ -40,7 +40,7 @@ RE_FUNC(0x0040CEE0, void, __fastcall, hal_ClearObjectViewFlags, (HalObject* obje
 RE_FUNC(0x0040CF00, void, __fastcall, hal_UncacheObject, (HalObject* object));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00459750, void, __fastcall, Model_SetAlpha, (ModelInst* inst, u8 alpha));
-RE_FUNC(0x004A36A0, void, __fastcall, Model_PrepareUnk40, (ModelDef* def));
+RE_FUNC(0x004A36A0, void, __fastcall, Anim_Bind, (ModelDef* def));
 RE_FUNC(0x004DF120, void, __fastcall, FxScroll_AddDef, (ModelDef* def, u32 set));   // empty in the released game
 RE_FUNC(0x004DF140, void, __fastcall, FxScroll_AddInst, (ModelDef* def, ModelInst* inst, u16 set));
 
@@ -55,7 +55,7 @@ static HalObject* SimpleObject(ModelInst* inst)
 
 void __fastcall Model_InitSystem(u16 chromeMaterial, u16 envMaterial)
 {
-    g_ModelDirSize = g_AppUnk_543418 ? 0x60 : 0x80;
+    g_ModelDirSize = g_LowMemory ? 0x60 : 0x80;
     g_ModelDir = gsys_malloc(g_ModelDirSize * sizeof(ModelDirEntry), 0);
     for (s32 i = 0; i < g_ModelDirSize; i++)
         g_ModelDir[i].next = (u16)(i + 1);
@@ -520,7 +520,7 @@ void __fastcall Model_LoadPackage(const char* name, const f32* tint, u32 flags, 
                 def->flags &= ~MODELF_SIMPLE;
             if (def->anim != NULL) {
                 RELOC(def->anim, base);
-                Model_PrepareUnk40(def);
+                Anim_Bind(def);
             }
         }
         def->flags &= ~MODELF_NORMALS;

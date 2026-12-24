@@ -61,8 +61,8 @@ RE_VAR_DEF(0x0061BD40, 0x28, WNDCLASSA, g_MainWndClass);
 RE_FUNC(0x005049FD, int, __cdecl, crt_printf, (const char* fmt, ...));
 RE_FUNC(0x0040D5A0, void, __cdecl, hal_FreeAll, (void));
 RE_FUNC(0x0040D480, u8, __fastcall, hal_SetMode, (u16 width, u16 height, u16 bpp, u16 p4, u16 p5, u32 zero, u8 p7, u8 driver, u32 p9));
-RE_FUNC(0x004F4120, void, __cdecl, snd_PrepareModeChange, (void));
-RE_FUNC(0x004F40A0, s32, __fastcall, snd_ChangeMode, (u32 rate, u8 enabled, u8 voices, u8 channels, u16 p5, u32 quality));
+RE_FUNC(0x004F4120, void, __cdecl, sndQuitKeepDevice, (void));
+RE_FUNC(0x004F40A0, s32, __fastcall, sndReinit, (u32 rate, u8 enabled, u8 voices, u8 channels, u16 p5, u32 quality));
 
 LRESULT __stdcall gsys_MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -423,7 +423,7 @@ RE_HOOK(0x00405A60, gsys_QuitApp);
 // Quirk: g_AppDesc gets the new settings only when sound is on.
 u8 __fastcall gsys_ChangeMode(const AppVideoMode* video, const AppHalConfig* hal, const AppSoundConfig* sound)
 {
-    snd_PrepareModeChange();
+    sndQuitKeepDevice();
     hal_FreeAll();
     if (!gsys_FreeTempMemory())
         return 0;
@@ -432,7 +432,7 @@ u8 __fastcall gsys_ChangeMode(const AppVideoMode* video, const AppHalConfig* hal
     hal_DebugFontInit(g_AppThreadId);
     if (!g_SoundInitialized || !sound->numVoices)
         return 1;
-    if (snd_ChangeMode(sound->sampleRate, sound->numVoices, sound->musicVoices, sound->sfxVoices, sound->auxEnable, sound->qualityFlags) != 0)
+    if (sndReinit(sound->sampleRate, sound->numVoices, sound->musicVoices, sound->sfxVoices, sound->auxEnable, sound->qualityFlags) != 0)
         return 0;
     g_AppDesc->video = *video;
     g_AppDesc->hal = *hal;

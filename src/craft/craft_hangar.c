@@ -14,7 +14,7 @@
 #define g_StartLevel     RE_GLOBAL(0x00542D34, u8)
 #define g_HangarTimer    RE_GLOBAL(0x0054CA44, f32)
 
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* out, f32 x, f32 z));
 RE_FUNC(0x00492C60, u8, __thiscall, Players_IsLinedUp, (Players* p, u32 n, const void* frame));
 RE_FUNC(0x00492DC0, u8, __thiscall, Players_IsNear, (Players* p, u32 n, const HalVec3* pos));
 RE_FUNC(0x00492E40, void, __thiscall, Players_Follow, (Players* p, u32 n, const HalVec3* lead, f32 dt));
@@ -140,7 +140,7 @@ RE_HOOK(0x00493370, Players_UpdateHangar);
 static u8 Probe_At(f32 x, f32 z, const HalVec3* dir, HalVec3* out, u8* steep, u8 both)
 {
     CollideHit hit;
-    Terrain_Height2(&hit, x, z);
+    Terrain_SurfaceHeight(&hit, x, z);
     u8 other = hit.type != 3, flat = !(hit.normal.y >= 0.9f);
     if (both ? !(other && flat) : !(other || flat))
         return 0;

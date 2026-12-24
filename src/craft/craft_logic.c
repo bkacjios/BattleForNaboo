@@ -26,7 +26,7 @@
 #define g_HasGround      RE_GLOBAL(0x0054310C, u8)
 #define g_InCutscene     RE_GLOBAL(0x005430FC, u8)
 #define g_StartDelay     RE_GLOBAL(0x00542D50, f32)
-#define g_Unk_543074     RE_GLOBAL(0x00543074, u32)    // cheats
+#define g_OptionFlags     RE_GLOBAL(0x00543074, u32)    // cheats
 #define g_TechItems      RE_GLOBAL(0x00543082, u32)    // and more of them
 #define g_LoopFlags      RE_GLOBAL(0x00543854, u32)    // LOOP_*
 #define g_CraftTime     RE_GLOBAL(0x00543100, f32)    // seconds since the craft appeared
@@ -40,23 +40,23 @@ RE_VAR(0x00544914, RoomLevel*, g_LevelData);
 #define g_CraftModelAlt  RE_ARRAY(0x0052B7F0, u32)     // [2] with the cheat: any level, level 5
 
 RE_FUNC(0x00424D00, u8, __cdecl, gsys_FFStub_424d00, (void));
-RE_FUNC(0x00455610, void, __cdecl, Sfx_UpdateListener, (void));
-RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayOnCraft, (void* owner, u32 sound));
+RE_FUNC(0x00455610, void, __cdecl, Sound_SnapListener, (void));
+RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (void* owner, u32 sound));
 RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, void* owner, const void* pos, u32 id));
 RE_FUNC(0x00487D80, x87_ret, __fastcall, Craft_GetHeight, (CraftObj* v, CollideHit* out));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* out, f32 x, f32 z));
-RE_FUNC(0x004AA2C0, void, __cdecl, Backdrop_Unk4AA2C0, (void));
-RE_FUNC(0x004AA300, void, __cdecl, Backdrop_Unk4AA300, (void));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* out, f32 x, f32 z));
+RE_FUNC(0x004AA2C0, void, __cdecl, Speech_FadeOut, (void));
+RE_FUNC(0x004AA300, void, __cdecl, Speech_Enable, (void));
 RE_FUNC(0x00459750, void, __fastcall, Model_SetAlpha, (void* inst, u8 alpha));
 RE_FUNC(0x00497090, void, __thiscall, Players_Tint, (Players* p, u32 n, f32 dt));
-RE_FUNC(0x004D0CC0, void, __fastcall, Fx_Unk4D0CC0, (struct EngineGlow* glow, const HalVec3* velocity, f32 dt));
-RE_FUNC(0x004D0910, struct EngineGlow*, __fastcall, Fx_Unk4D0910, (ModelInst* inst, u32 unused));
-RE_FUNC(0x00496D90, void, __thiscall, Players_Unk496D90, (Players* p, u32 n));
+RE_FUNC(0x004D0CC0, void, __fastcall, EngineGlow_Update, (struct EngineGlow* glow, const HalVec3* velocity, f32 dt));
+RE_FUNC(0x004D0910, struct EngineGlow*, __fastcall, EngineGlow_Create, (ModelInst* inst, u32 unused));
+RE_FUNC(0x00496D90, void, __thiscall, Players_SetUpLights, (Players* p, u32 n));
 RE_FUNC(0x00505601, void*, __cdecl, crt_new, (size_t size));
 RE_FUNC(0x004897E0, void, __thiscall, Players_SetCamDistanceBits, (Players* p, u32 bits));
 RE_FUNC(0x00489800, void, __fastcall, Players_SetGravity, (Players* p));
 RE_FUNC(0x004EFA30, void, __thiscall, Players_InitRumble, (Players* p, u32 n));
-RE_FUNC(0x004D1680, void, __fastcall, Fx_Unk4D1680, (u8 n));
+RE_FUNC(0x004D1680, void, __fastcall, EngineTrail_Reset, (u8 n));
 RE_FUNC(0x004EF910, void, __thiscall, Players_Rumble, (Players* p, u32 n, u32 kind));
 RE_FUNC(0x004EF9E0, void, __thiscall, Players_StopRumble, (Players* p, u32 n));
 
@@ -187,7 +187,7 @@ void __fastcall Players_SwitchCraft(u32 n)
     Camera_EndCockpit(n);
     Camera_EndTargetView(n);
     Camera_Start(0, (u8)v->view, id);         // Quirk: always the first player, also below.
-    Sfx_UpdateListener();
+    Sound_SnapListener();
     Players_ApplyCheats(&g_Players, 0);
 }
 RE_HOOK(0x0048C990, Players_SwitchCraft);
@@ -232,7 +232,7 @@ void __stdcall Players_ChangeCraft(u32 n, u32 type)
     v->floor = (f32)Craft_GetHeight(v, &saved.hit);
     v->floorNormal = saved.hit.normal;
     v->view = view;
-    Sfx_UpdateListener();
+    Sound_SnapListener();
     if (takenOver) {
         c->statusFlags |= CRAFTST_IN_HANGAR | CRAFTST_CHANGES_CRAFT;
         g_Cameras[n * 2].target = id;
@@ -255,7 +255,7 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     s32 sound = -1;
     obj->mem = v;
     obj->frame = &v->body.frame;
-    const u32 name = (g_Unk_543074 & 0x80000) && c->craftType == CRAFT_GIAN ? g_CraftModelAlt[g_StartLevel == 5]
+    const u32 name = (g_OptionFlags & 0x80000) && c->craftType == CRAFT_GIAN ? g_CraftModelAlt[g_StartLevel == 5]
                                                               : g_CraftModelName[c->craftType];
     Actor_LoadCraftModel(RE_IMAGE_PTR(name));
     ModelInst* inst = Model_CreateInst(RE_IMAGE_PTR(name), NULL);
@@ -266,7 +266,7 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     v->scale = hal_Rounded(scale);
     if (c->craftType == CRAFT_INFILTRATOR)
         v->scale = hal_Rounded(scale * 0.4f);
-    if (c->craftType == CRAFT_GIAN && (g_Unk_543074 & 0x80000))
+    if (c->craftType == CRAFT_GIAN && (g_OptionFlags & 0x80000))
         v->scale = hal_Rounded((long double)v->scale * 1.2f);
     v->radius = (f32)((long double)inst->def->drawScale * v->scale);
     List_Insert(g_ObjLists[0], obj);
@@ -274,8 +274,8 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     Obj_SetSide(obj, SIDE_FRIEND);
     v->emitterOn = 1;
     v->emitter2On = 0;
-    Players_Unk496D90(p, n);
-    v->glow = Fx_Unk4D0910(v->inst, 0);
+    Players_SetUpLights(p, n);
+    v->glow = EngineGlow_Create(v->inst, 0);
     v->shadow = NULL;
 
     // The shadow and the engine sound, by type.
@@ -287,7 +287,7 @@ void __thiscall Players_CreateObject(Players* p, u32 n, GameObj* obj)
     case CRAFT_GIAN:
         if (!shadows)
             break;
-        if (g_Unk_543074 & 0x80000) {
+        if (g_OptionFlags & 0x80000) {
             sound = 0x22;
             Shadow* shadow = Shadow_Create(2, 0x3fcccccd, 0x40333333);      // 1.6 by 2.8
             v->shadow = shadow;
@@ -496,7 +496,7 @@ void __thiscall Players_Draw(Players* p, u32 n, ModelView* view)
         return;
     Players_Tint(p, n, ((const ModelViewsMsg*)view)->seconds);
     if (v->glow)
-        Fx_Unk4D0CC0(v->glow, &v->body.vel, ((const ModelViewsMsg*)view)->seconds);
+        EngineGlow_Update(v->glow, &v->body.vel, ((const ModelViewsMsg*)view)->seconds);
     if (!v->shadow || !Camera_ShowsCraft(v->player))
         return;
     CraftVars* own = n < 2 ? p->craft[n] : NULL;
@@ -545,8 +545,8 @@ void __thiscall Players_Restart(Players* p, u32 n, const CraftPoint* point)
     v->floorNormal = work.hit.normal;
     Secondary_StopAll();
     Secondary_InitFromConfig(0, 0);
-    Sfx_UpdateListener();
-    Fx_Unk4D1680(0);
+    Sound_SnapListener();
+    EngineTrail_Reset(0);
 }
 RE_HOOK(0x0048D9C0, Players_Restart);
 
@@ -605,49 +605,49 @@ void __thiscall Players_ApplyUpgrades(Players* p, u32 n)
     }
     switch (c->secondaryType) {
     case SECONDARY_MISSILE:
-        if ((g_TechItems & TECH_SEEKER_MISSILES) || (g_Unk_543074 & 0x800000)) {
+        if ((g_TechItems & TECH_SEEKER_MISSILES) || (g_OptionFlags & 0x800000)) {
             row[UPGRADE_SEEKER_MISSILES] = 1.0f;
             p->upgrades |= 1 << UPGRADE_SEEKER_MISSILES;
             c->secondaryType = SECONDARY_HOMING_MISSILE;
-        } else if ((g_TechItems & TECH_ADV_MISSILES) || (g_Unk_543074 & 0x2000000)) {
+        } else if ((g_TechItems & TECH_ADV_MISSILES) || (g_OptionFlags & 0x2000000)) {
             row[UPGRADE_MISSILES] = 1.0f;
             p->upgrades |= 1 << UPGRADE_MISSILES;
         }
         break;
     case SECONDARY_TORPEDO:
-        if ((g_TechItems & TECH_SEEKER_CLUSTER) || (g_Unk_543074 & 0x1000000)) {
+        if ((g_TechItems & TECH_SEEKER_CLUSTER) || (g_OptionFlags & 0x1000000)) {
             row[UPGRADE_SEEKER_CLUSTER] = 1.0f;
             p->upgrades |= 1 << UPGRADE_SEEKER_CLUSTER;
             c->secondaryType = SECONDARY_HOMING_CLUSTER;
-        } else if ((g_TechItems & TECH_SEEKER_TORPEDOES) || (g_Unk_543074 & 0x800000)) {
+        } else if ((g_TechItems & TECH_SEEKER_TORPEDOES) || (g_OptionFlags & 0x800000)) {
             row[UPGRADE_SEEKER_TORPEDOES] = 1.0f;
             p->upgrades |= 1 << UPGRADE_SEEKER_TORPEDOES;
             c->secondaryType = SECONDARY_HOMING_TORPEDO;
-        } else if ((g_TechItems & TECH_ADV_TORPEDOES) || (g_Unk_543074 & 0x2000000)) {
+        } else if ((g_TechItems & TECH_ADV_TORPEDOES) || (g_OptionFlags & 0x2000000)) {
             row[UPGRADE_TORPEDOES] = 1.0f;
             p->upgrades |= 1 << UPGRADE_TORPEDOES;
         }
         break;
     case SECONDARY_BOMB:
     case SECONDARY_LOBBED_BOMB:
-        if ((g_TechItems & TECH_ADV_BOMBS) || (g_Unk_543074 & 0x200000)) {
+        if ((g_TechItems & TECH_ADV_BOMBS) || (g_OptionFlags & 0x200000)) {
             row[UPGRADE_BOMBS] = 1.0f;
             p->upgrades |= 1 << UPGRADE_BOMBS;
         }
         break;
     }
-    if ((g_TechItems & TECH_ADV_SHIELD) || (g_Unk_543074 & 0x80000000)) {
+    if ((g_TechItems & TECH_ADV_SHIELD) || (g_OptionFlags & 0x80000000)) {
         row[UPGRADE_SHIELD] = 1.0f;
         p->upgrades |= 1 << UPGRADE_SHIELD;
         long double shield = (long double)c->maxShield * 1.1f;
         c->maxShield = (f32)shield;
         v->shield = (f32)shield;
     }
-    if ((g_TechItems & TECH_FAST_RELOAD) || (g_Unk_543074 & 0x100000)) {
+    if ((g_TechItems & TECH_FAST_RELOAD) || (g_OptionFlags & 0x100000)) {
         row[UPGRADE_RELOAD] = 0.85f;
         p->upgrades |= 1 << UPGRADE_RELOAD;
     }
-    if (g_Unk_543074 & 0x8000) {
+    if (g_OptionFlags & 0x8000) {
         c->maxAmmo <<= 1;
         v->ammo = c->maxAmmo;
     }
@@ -698,7 +698,7 @@ void __thiscall Players_Resume(Players* p, u32 n)
     List_Insert(g_ObjLists[0], obj);
     List_Insert(g_HitList, obj);
     if (v->inst)
-        Fx_Unk4D1680(0);
+        EngineTrail_Reset(0);
     v->speed = c->minSpeed;
     f32 speed = v->speed;
     HalVec3 dir = v->body.frame.fwd;
@@ -739,7 +739,7 @@ void __thiscall Players_Reset(Players* p, u32 n)
     v->shield = c->maxShield;
     v->ammo = c->maxAmmo;
     Players_ApplyUpgrades(p, n);
-    Sfx_UpdateListener();
+    Sound_SnapListener();
 }
 RE_HOOK(0x0048B710, Players_Reset);
 
@@ -789,7 +789,7 @@ void __thiscall Players_Respawn(Players* p, u32 n)
     if (g_HasGround && (c->statusFlags & CRAFTST_GROUND)) {
         long double h;
         if (c->statusFlags & CRAFTST_WATER)
-            h = Terrain_Height2(NULL, v->body.frame.pos.x, v->body.frame.pos.z);
+            h = Terrain_SurfaceHeight(NULL, v->body.frame.pos.x, v->body.frame.pos.z);
         else
             h = Ground_Height(&v->body.frame.pos, 0xffff, NULL);
         v->body.frame.pos.y = (f32)(h - ((long double)c->hoverHeight + 1.0f));
@@ -803,7 +803,7 @@ void __thiscall Players_Respawn(Players* p, u32 n)
         CollideHit hit;
         v->floor = (f32)Craft_GetHeight(v, &hit);
         v->floorNormal = hit.normal;
-        Fx_Unk4D1680(0);
+        EngineTrail_Reset(0);
     }
     if (!g_LevelHasRooms)
         v->startDelay = 5.0f;
@@ -816,7 +816,7 @@ void __thiscall Players_Respawn(Players* p, u32 n)
     Callouts_Init(&p->callouts);
     p->callouts.timer = 0.0f;
     p->callouts.last = 0xffffffff;
-    Sfx_UpdateListener();
+    Sound_SnapListener();
     for (s32 i = 0; i < 5; i++)
         __builtin_memset(&v->knocks[i], 0, offsetof(CraftKnock, once));
     Players_ApplyCheats(p, n);
@@ -896,8 +896,8 @@ RE_HOOK(0x0048BE50, Players_Damage);
 // The craft dies. kind: 0 at once, 1 it falls first, 2 against scenery, 3 on the ground.
 void __thiscall Players_Kill(Players* p, u32 n, u32 kind, const void* hit)
 {
-    Backdrop_Unk4AA2C0();
-    Backdrop_Unk4AA300();
+    Speech_FadeOut();
+    Speech_Enable();
     CraftVars* c = p->craft[n];
     CraftObj* v = c->obj;
     v->death = (u8)kind;
@@ -932,7 +932,7 @@ void __thiscall Players_UpdateDead(Players* p, u32 n, f32 dt)
     long double t = (long double)c->deadTime - dt;
     c->deadTime = (f32)t;
     if (!(t > 0.0f)) {
-        if (!(g_Unk_543074 & 0x4000))
+        if (!(g_OptionFlags & 0x4000))
             p->lives[n]--;
         g_StatsLives--;
         if (p->lives[n] == 0) {
@@ -962,9 +962,9 @@ void __thiscall Players_UpdateDead(Players* p, u32 n, f32 dt)
             CollideHit hit;
             v->body.frame.pos.y = (f32)Ground_Height(&v->body.frame.pos, v->inst->room, &hit);
             if (hit.type == HITTYPE_WATER) {
-                Sfx_PlayOnCraft(v, 0x64);
+                Sfx_PlayAt(v, 0x64);
             } else {
-                Sfx_PlayOnCraft(v, 0x62);
+                Sfx_PlayAt(v, 0x62);
                 if (!g_FallExploded)
                     ShadowObj_CreateFading(3, v->body.frame.pos.x, v->body.frame.pos.z, 0x40800000, 0x40800000, 0.2f);
             }

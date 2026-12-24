@@ -16,7 +16,7 @@
 
 RE_VAR(0x005598F0, FireworkSparks*, g_Sparks);
 RE_VAR_DEF(0x005598F0, 4, FireworkSparks*, g_Sparks);
-#define g_AppUnk_543418 RE_GLOBAL(0x00543418, u8)
+#define g_LowMemory RE_GLOBAL(0x00543418, u8)
 RE_VAR(0x00559740, FireworkState, g_Fireworks);
 RE_VAR_DEF(0x00559740, 0x8c, FireworkState, g_Fireworks);
 #define g_DsphereNext   RE_GLOBAL(0x00559718, u32)
@@ -38,10 +38,10 @@ static f32 RandomByte(void)
     return (f32)(s32)(Random_Next() & 0xFF);
 }
 
-// The colour ramp of the sparks and 32 random directions. Returns 0 without memory, or if g_AppUnk_543418 is set.
+// The colour ramp of the sparks and 32 random directions. Returns 0 without memory, or if g_LowMemory is set.
 u8 __cdecl Fireworks_InitSparks(void)
 {
-    if (g_AppUnk_543418 != 0) {
+    if (g_LowMemory != 0) {
         g_Sparks = NULL;
         return 0;
     }

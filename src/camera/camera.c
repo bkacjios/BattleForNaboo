@@ -155,7 +155,7 @@ void __fastcall Camera_FindRoom(Camera* cam)
     p.x = hal_Rounded((long double)cam->body.frame.pos.x * 0.1f + origin->x);
     p.y = hal_Rounded((long double)cam->body.frame.pos.z * 0.1f + origin->y);
     p.z = hal_Rounded(origin->z - (long double)cam->body.frame.pos.y * 0.1f);
-    cam->room = (u16)World_FindRoom(&p, 0xffff);
+    cam->room = (u16)Room_Find(&p, 0xffff);
 }
 RE_HOOK(0x0044A5A0, Camera_FindRoom);
 

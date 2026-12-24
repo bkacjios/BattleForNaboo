@@ -23,7 +23,7 @@ RE_VAR(0x0054C558, Players, g_Players);
 #define g_PlayerHits     RE_GLOBAL(0x00543814, u32)
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
-RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (DamageMsg* msg));
+RE_FUNC(0x0045A240, void, __fastcall, StaticActor_DamageFromHit, (DamageMsg* msg));
 
 static inline bool IsPlayerId(u32 id)
 {
@@ -271,7 +271,7 @@ void __fastcall Laser_Impact(GameObj* obj, const ShotHit* hit, f32 dt)
     }
     if (hit->kind == SHOTHIT_SCENERY) {
         msg.sound = 0x26;
-        Scenery_Damage(&msg);
+        StaticActor_DamageFromHit(&msg);
     } else if (hit->kind == SHOTHIT_OBJECT) {
         msg.sound = 0x26;
         msg_SendToList(hit->objId, 5, &msg);

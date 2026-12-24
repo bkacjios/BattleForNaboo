@@ -2,8 +2,8 @@
 #include "re/hook.h"
 #include "musyx/lib.h"
 
-#define g_synthMaxMusicVoices RE_GLOBAL(0x00628B10, u8)
-#define g_synthMaxSfxVoices   RE_GLOBAL(0x00620022, u8)
+#define g_maxMusicVoices RE_GLOBAL(0x00628B10, u8)
+#define g_maxSfxVoices   RE_GLOBAL(0x00620022, u8)
 
 // Resets every module and marks the library active.
 s32 __fastcall synthInitAll(u32 rate)
@@ -27,8 +27,8 @@ s32 __fastcall sndInit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u32 un
     g_sndActive = 0;
     if (voices > 0x40)
         voices = 0x40;
-    g_synthMaxSfxVoices = sfxVoices;
-    g_synthMaxMusicVoices = musicVoices;
+    g_maxSfxVoices = sfxVoices;
+    g_maxMusicVoices = musicVoices;
     g_synthNumVoices = voices;
     u32 r = rate;
     s32 err = hwInit(hwnd, &r, voices, unused, auxEnable, flags);
@@ -44,8 +44,8 @@ s32 __fastcall sndReinit(u32 rate, u8 voices, u8 musicVoices, u8 sfxVoices, u16 
     g_sndActive = 0;
     if (voices > 0x40)
         voices = 0x40;
-    g_synthMaxSfxVoices = sfxVoices;
-    g_synthMaxMusicVoices = musicVoices;
+    g_maxSfxVoices = sfxVoices;
+    g_maxMusicVoices = musicVoices;
     g_synthNumVoices = voices;
     u32 r = rate;
     s32 err = hwReinit(&r, voices, auxEnable, flags);

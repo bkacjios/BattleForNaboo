@@ -14,7 +14,7 @@
 #define g_HasGround RE_GLOBAL(0x0054310C, u8)
 
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Height2, (void* hit, f32 x, f32 z));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (void* hit, f32 x, f32 z));
 
 u32 __fastcall Sfx_SpawnDebris(const HalVec3* pos, const HalVec3* vel, f32 smokeRate, f32 size, f32 smokeLife, u16 room)
 {
@@ -163,7 +163,7 @@ RE_HOOK(0x004DB9A0, Sfx_SpawnTimed);
 x87_ret __thiscall Sfx_GroundHeight(u8 alternate, f32 x, f32 z)
 {
     if (alternate != 0)
-        return Terrain_Height2(NULL, x, z);
+        return Terrain_SurfaceHeight(NULL, x, z);
     return Terrain_Height(NULL, x, z);
 }
 RE_HOOK(0x004DAC60, Sfx_GroundHeight);

@@ -41,12 +41,12 @@ RE_FUNC(0x0048FE80, void, __fastcall, Players_FindAim, (CraftVars* c, CraftObj* 
 RE_FUNC(0x00490060, void, __fastcall, Players_FirePrimary, (CraftVars* c));
 RE_FUNC(0x004906F0, void, __thiscall, Players_FireSecondary, (CraftVars* c, f32 dt));
 RE_FUNC(0x004921C0, void, __thiscall, Players_Level, (Players* p, u32 n, f32 dt));
-RE_FUNC(0x00493370, u8, __thiscall, Players_Unk493370, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x00493370, u8, __thiscall, Players_UpdateHangar, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00493AB0, void, __stdcall, Craft_Nothing_493AB0, (u32 n));
 RE_FUNC(0x004977E0, void, __stdcall, Craft_Nothing_4977E0, (u32 n));
-RE_FUNC(0x00494150, void, __thiscall, Players_Unk494150, (Players* p, u32 n, f32 dt));
-RE_FUNC(0x00494AF0, void, __thiscall, Players_Unk494AF0, (Players* p, u32 n, f32 dt));
-RE_FUNC(0x004954E0, void, __thiscall, Players_Unk4954E0, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x00494150, void, __thiscall, Players_Fall, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x00494AF0, void, __thiscall, Players_Accelerate, (Players* p, u32 n, f32 dt));
+RE_FUNC(0x004954E0, void, __thiscall, Players_Turn, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x00497B10, u8, __thiscall, Players_Collide, (Players* p, u32 n, f32 dt));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
@@ -55,7 +55,7 @@ void __fastcall Vec_Add(HalVec3* v, const HalVec3* add);
 
 #define g_Analog         RE_ARRAY(0x0055D888, f32)            // [9]
 #define g_JoyStates      RE_ARRAY(0x005433A8, GsysJoystickState)
-#define g_Unk_543080     RE_GLOBAL(0x00543080, u8)
+#define g_InputLocked     RE_GLOBAL(0x00543080, u8)
 #define g_ViewKeyHeld    RE_GLOBAL(0x0054CA40, u8)
 RE_VAR(0x00543120, GroundMap*, g_Map);
 #define g_MapScaleX      RE_GLOBAL(0x00543128, f32)
@@ -428,7 +428,7 @@ void __thiscall Players_Steer(Players* p, u32 n)
 
     ControlParams* control = &p->control[n];
     const GsysJoystickState* joystick = &g_JoyStates[n];
-    if (!g_Unk_543080 && joystick->valid == 1 && control->joystickButtons && (joystick->buttons & control->joystickButtons))
+    if (!g_InputLocked && joystick->valid == 1 && control->joystickButtons && (joystick->buttons & control->joystickButtons))
         return;
 
     c = Players_Craft(p, n);
@@ -742,7 +742,7 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     CraftObj* v = c->obj;
     __builtin_memset(c, 0, offsetof(CraftVars, mount));
 
-    if (Players_Unk493370(p, n, dt)) {
+    if (Players_UpdateHangar(p, n, dt)) {
         CraftObj* w = Players_Craft(p, n)->obj;
         Craft_TakeHeight(w);
         if (!g_LevelHasRooms && !g_HasGround)
@@ -788,9 +788,9 @@ void __thiscall Players_UpdateCraft(Players* p, u32 n, f32 dt)
     Players_KeepInBounds(p, n, dt);
     Craft_Nothing_493AB0(n);
     Players_Level(p, n, dt);
-    Players_Unk494AF0(p, n, dt);
-    Players_Unk494150(p, n, dt);
-    Players_Unk4954E0(p, n, dt);
+    Players_Accelerate(p, n, dt);
+    Players_Fall(p, n, dt);
+    Players_Turn(p, n, dt);
     Players_Collide(p, n, dt);
     Craft_Nothing_4977E0(n);
 

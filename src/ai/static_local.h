@@ -65,17 +65,17 @@ RE_VAR(0x0054490C, const u16*, g_VisibleRooms);
 
 enum { ACTOR_WRECKED = 0x2000 };
 
-RE_FUNC(0x004A2CF0, void, __fastcall, Fx_Explosion_4A2CF0,
+RE_FUNC(0x004A2CF0, void, __fastcall, Fx_Explode,
         (const HalVec3* pos, u8 type, f32 size, u16 room, u32 a, u32 b));
-RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_Unk_4DA8E0,
+RE_FUNC(0x004DA8E0, void, __fastcall, Sfx_SpawnExplosionCluster,
         (const HalVec3* pos, u32 kind, f32 a, u32 b, f32 c, f32 d));
-RE_FUNC(0x004DAA00, void, __fastcall, Sfx_Unk_4DAA00,
+RE_FUNC(0x004DAA00, void, __fastcall, Sfx_SpawnDebrisCluster,
         (const HalVec3* pos, u32 kind, f32 size, s32 count, f32 a, f32 b, f32 low, f32 range, f32 c, f32 d, f32 life,
          f32 life5, u32 e, u32 f, u32 g));
 
-RE_FUNC(0x004D8920, void, __fastcall, Fx_Damage_4D8920, (DamageMsg* msg, u32 type));
+RE_FUNC(0x004D8920, void, __fastcall, Sfx_DamageEffect, (DamageMsg* msg, u32 type));
 // ghidra: off
-RE_FUNC(0x00472FA0, x87_ret, __thiscall, Static_TerrainHeight, (CollideHit* hit, f32 x, f32 z));
+RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (CollideHit* hit, f32 x, f32 z));
 // ghidra: on
 
 // Whether the flag that removes a static actor is set.

@@ -1,5 +1,6 @@
 // AI record helpers: queued scripts, health, view cones, target choice, guns and aiming.
 #include <math.h>
+#include "ai/mounted_gun.h"
 #include "ai/ai_local.h"
 #include "weapons/weapons.h"
 #include "ai/ai_move.h"
@@ -26,7 +27,7 @@ void __cdecl Ai_RunScripts(void)
 {
     for (s32 i = 0; i < g_AiScriptCount; i++) {
         AiScriptCall* c = &g_AiScripts[i];
-        Script_Run_43F420(c->script, c->flag, c->zone, c->zone);
+        Script_Run(c->script, c->flag, c->zone, c->zone);
     }
 }
 RE_HOOK(0x004417D0, Ai_RunScripts);
@@ -1143,7 +1144,7 @@ x87_ret __fastcall Ai_GetTargetAngle(AiRec* ai)
     const ObjFrame* target = Ai_GetTargetFrame(ai, NULL);
     if (target == NULL)
         return 0.0f;
-    return Frame_Angle_469CD0(&ai->body, target);
+    return AiGunMount_Yaw(&ai->body.frame, &target->pos);
 }
 RE_HOOK(0x00444450, Ai_GetTargetAngle);
 

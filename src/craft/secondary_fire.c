@@ -9,15 +9,15 @@
 #include "craft/secondary.h"
 
 #define g_TargetLists     RE_ARRAY(0x00532C88, u16)           // object lists that can be locked, ended by 0xffff
-#define g_Options         RE_GLOBAL(0x00543074, u32)
+#define g_OptionFlags         RE_GLOBAL(0x00543074, u32)
 #define g_ObjLists        RE_ARRAY(0x005430A8, ObjId)
 #define g_LevelHasRooms   RE_GLOBAL(0x00542D35, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 RE_VAR(0x00543120, GroundMap*, g_Map);
-#define g_GridScaleX      RE_GLOBAL(0x00543128, f32)
-#define g_GridScaleZ      RE_GLOBAL(0x00543130, f32)
-#define g_GridOriginX     RE_GLOBAL(0x00543134, f32)
-#define g_GridOriginZ     RE_GLOBAL(0x0054313C, f32)
+#define g_MapScaleX      RE_GLOBAL(0x00543128, f32)
+#define g_MapScaleZ      RE_GLOBAL(0x00543130, f32)
+#define g_MapOriginX     RE_GLOBAL(0x00543134, f32)
+#define g_MapOriginZ     RE_GLOBAL(0x0054313C, f32)
 
 // Values by type and upgrade: [type][upgraded].
 #define g_LevelPower      RE_ARRAY(0x0052B640, f32)           // [level] damage scale
@@ -29,12 +29,12 @@ RE_VAR(0x00543120, GroundMap*, g_Map);
 
 RE_FUNC(0x0043B070, const u8*, __fastcall, Room_GetVisible, (u32 room));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
-RE_FUNC(0x00453D40, void, __fastcall, Camera_Unk_453D40, (u32 view, u32 player));
-RE_FUNC(0x00453DD0, void, __fastcall, Camera_Unk_453DD0, (u32 view));
-RE_FUNC(0x004559B0, void, __fastcall, Sound_PlayLoopSound, (u8 volume, u32 index));
+RE_FUNC(0x00453D40, void, __fastcall, Camera_StartTargetView, (u32 view, u32 player));
+RE_FUNC(0x00453DD0, void, __fastcall, Camera_EndTargetView, (u32 view));
+RE_FUNC(0x004559B0, void, __fastcall, Sound_PlayPan, (u8 volume, u32 index));
 RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
 RE_FUNC(0x00455B40, void, __fastcall, Sfx_MoveEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
-RE_FUNC(0x00455990, void, __fastcall, Sound_PlayAt, (const void* at, u32 index));
+RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const void* at, u32 index));
 RE_FUNC(0x004F5560, u32, __fastcall, sndFXPitchBend, (u32 voice, u16 pitch));
 
 // The target ahead: the nearest object of the lockable lists within a narrow cone. A better one has to stay better for
@@ -147,9 +147,9 @@ static u8 TraceArc(HalVec3* out, const ObjBody* body, const HalVec3* start, f32 
         u8 inside = 1;
         if (g_HasGround) {
             u16 width = g_Map->rows;
-            f32 max = hal_Rounded(((long double)width - g_GridOriginZ) * 4.0f / g_GridScaleZ - 10.0f);
-            long double minX = -(long double)g_GridOriginX * 4.0f / g_GridScaleX + 10.0f;
-            f32 minZ = hal_Rounded(-(long double)g_GridOriginZ * 4.0f / g_GridScaleZ + 10.0f);
+            f32 max = hal_Rounded(((long double)width - g_MapOriginZ) * 4.0f / g_MapScaleZ - 10.0f);
+            long double minX = -(long double)g_MapOriginX * 4.0f / g_MapScaleX + 10.0f;
+            f32 minZ = hal_Rounded(-(long double)g_MapOriginZ * 4.0f / g_MapScaleZ + 10.0f);
             // Quirk: the upper limit of x is used for z too.
             inside = !(cur.x < minX) && !(cur.z < minZ) && !(cur.x > max) && !(cur.z > max);
         }
@@ -206,16 +206,16 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
 {
     Secondary* s = &g_Secondaries[unit];
     u8 fired = 0;
-    s->showSights = (g_Options >> 4) & 1;
+    s->showSights = (g_OptionFlags >> 4) & 1;
     if ((g_GameConfig->statusFlags & CRAFTST_IN_HANGAR) == CRAFTST_IN_HANGAR)
         s->showSights = 0;
     s->ammoShown = (u8)g_GameConfig->obj->ammo;
     u8 blocked = Ctrl_IsActionPressed(0, ACT_FIRE) != 0 || s->ammoShown == 0;
     if (s->type == SECONDARY_BOMB) {
         if (Secondary_IsBusy(0))
-            Camera_Unk_453D40(0, g_PlayerObjIds[0]);
+            Camera_StartTargetView(0, g_PlayerObjIds[0]);
         else
-            Camera_Unk_453DD0(0);
+            Camera_EndTargetView(0);
     }
 
     u8 type = s->type;
@@ -232,7 +232,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                 sndFXPitchBend(sndCheckEmitter(&s->emitter), 0);
                 s->emitterOn = 1;
             } else {
-                Sound_PlayLoopSound(0x40, 0x6B);
+                Sound_PlayPan(0x40, 0x6B);
                 s->state = SECST_OPEN;
             }
             break;
@@ -273,7 +273,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (s->ammoShown != 0)
                 fired = 1;
             else
-                Sound_PlayLoopSound(0x40, 0x6B);
+                Sound_PlayPan(0x40, 0x6B);
             s->state = SECST_OPENING;
         } else if (s->state == SECST_OPENING) {
             if (!fire)
@@ -292,7 +292,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                 s->armed = 0;
                 s->heldTime = 0.0f;
             } else if (fire) {
-                Sound_PlayLoopSound(0x40, 0x6B);
+                Sound_PlayPan(0x40, 0x6B);
                 s->state = SECST_WAIT_RELEASE;
             }
             break;
@@ -357,7 +357,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
                         s->locked = 1;
                         s->lockTimer = 2.5f;
                         s->aim = aim;
-                        Sound_PlayLoopSound(0x40, list >= 4 ? 0x6A : 0x68);
+                        Sound_PlayPan(0x40, list >= 4 ? 0x6A : 0x68);
                     }
                 } else {
                     s->lockTimer = 0.8f;
@@ -442,7 +442,7 @@ u8 __fastcall Secondary_Update(u8 unit, ObjBody* body, f32 dt, u8 fire, u32* tar
             if (!fire)
                 break;
             if (s->ammoShown == 0 || blocked) {
-                Sound_PlayLoopSound(0x40, 0x6B);
+                Sound_PlayPan(0x40, 0x6B);
                 s->state = SECST_WAIT_RELEASE;
             } else if (body->frame.up.y > 0.0f) {
                 s->state = SECST_OPENING;
@@ -601,7 +601,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             msg.unk_14 = g_Turn2(missile ? RE_ADDR(0x00532C40) : RE_ADDR(0x00532C58))[s->upgraded];
             msg.unk_18 = 0;
             msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
-            Sound_PlayAt(body, missile ? 0x69 : 0x6D);
+            Sfx_PlayAt(body, missile ? 0x69 : 0x6D);
             break;
         }
         s->tapped = 0;
@@ -613,19 +613,19 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C20))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C18))[s->upgraded]);
             id = Weapon_Fire(WEAPON_MISSILE, owner, &frame->frame, g_ShotSize, 1, speed, damage);
-            Sound_PlayAt(body, 0x69);
+            Sfx_PlayAt(body, 0x69);
         } else if (type == SECONDARY_LOBBED_BOMB) {
             frame->vel.x = (f32)((long double)frame->frame.fwd.x * 200.0f + body->vel.x);
             frame->vel.y = (f32)((long double)frame->frame.fwd.y * 200.0f + body->vel.y);
             frame->vel.z = (f32)((long double)frame->frame.fwd.z * 200.0f + body->vel.z);
             id = Weapon_Fire(WEAPON_BOMB_13, owner, &frame->frame, g_ShotSizeSmall2, 1, 0.0f,
                     g_Value2(RE_ADDR(0x00532C78))[s->upgraded]);
-            Sound_PlayAt(body, 0x6D);
+            Sfx_PlayAt(body, 0x6D);
         } else {
             f32 damage = hal_Rounded((long double)power * g_Value2(RE_ADDR(0x00532C30))[s->upgraded]);
             f32 speed = hal_Rounded((long double)aim * g_Value2(RE_ADDR(0x00532C28))[s->upgraded]);
             id = Weapon_Fire(WEAPON_TORPEDO, owner, &frame->frame, g_ShotSize, 1, speed, damage);
-            Sound_PlayAt(body, 0x6D);
+            Sfx_PlayAt(body, 0x6D);
         }
         break;
 
@@ -635,7 +635,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
         frame->vel.z = (f32)((long double)body->frame.fwd.z * 50.0f + body->vel.z);
         id = Weapon_Fire(WEAPON_BOMB, owner, &frame->frame, g_ShotSizeSmall, 0, 0.0f,
                          (f32)((long double)power * g_Value2(RE_ADDR(0x00532C80))[s->upgraded]));
-        Sound_PlayAt(body, 0x5D);
+        Sfx_PlayAt(body, 0x5D);
         break;
 
     case SECONDARY_CLUSTER:
@@ -647,7 +647,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
             MissileTarget msg = {0};    // Quirk: the original sets the kind only
             msg_SendToList(id, MSG_MODIFY_SHOT, &msg);
         }
-        Sound_PlayAt(body, 0x61);
+        Sfx_PlayAt(body, 0x61);
         break;
     }
 
@@ -682,7 +682,7 @@ u32 __fastcall Secondary_Fire(u32 unit, u32 owner, ObjBody* body, ObjBody* frame
         if (damage > 1.0f)
             damage = 1.0f;
         id = Weapon_Fire(0, owner, &frame->frame, &size, 1, speed, (f32)(damage * power * 20.0f));
-        Sound_PlayAt(body, 0x66);
+        Sfx_PlayAt(body, 0x66);
         break;
     }
     }

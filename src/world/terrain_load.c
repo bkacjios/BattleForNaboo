@@ -15,7 +15,7 @@
 #define g_StartLevel      RE_GLOBAL(0x00542D34, u8)
 #define g_HasGround       RE_GLOBAL(0x0054310C, u8)
 #define g_ShadeScale      RE_GLOBAL(0x00521BBC, f32)
-#define g_NoRoomColour    RE_ARRAY(0x00521BC0, u8)              // [3]
+#define g_ShadeBase    RE_ARRAY(0x00521BC0, u8)              // [3]
 #define g_SingleLevelTextures      RE_GLOBAL(0x00543419, u8)
 #define g_NoSky           RE_GLOBAL(0x0054384B, u8)
 RE_VAR_DEF(0x00543120, 4, GroundMap*, g_Map);
@@ -38,7 +38,7 @@ RE_VAR_DEF(0x00549E98, 4, u16*, g_CornerOrder);
 #define g_NoGroundCell    RE_ARRAY(0x00549F68, u8)              // [0x50]
 RE_VAR(0x00549FB8, GroundMap, g_NoGroundMap);
 RE_VAR_DEF(0x00549FB8, 0x74, GroundMap, g_NoGroundMap);
-#define g_WaterTextures   RE_ARRAY(0x0054A0FC, u16)
+#define g_PassTextures   RE_ARRAY(0x0054A0FC, u16)
 RE_VAR(0x0054A114, s8*, g_WaveTable);
 RE_VAR_DEF(0x0054A114, 4, s8*, g_WaveTable);
 #define g_WaveX           RE_GLOBAL(0x0054A118, f32)
@@ -212,7 +212,7 @@ void __cdecl Terrain_MakeEmptyMap(void)
     g_SecondPass = 0;
     map->scale = (HalVec3){ 1.5f, 1.0f, 1.5f };
     for (s32 i = 0; i < 3; i++)
-        g_NoRoomColour[i] = 0xff;
+        g_ShadeBase[i] = 0xff;
     map->ambient = map->light = (HalVec3){ 255.0f, 255.0f, 255.0f };
     map->lightDir.y = 1.0f;
     memset(map->unk_4c, 0xff, 4);
@@ -263,7 +263,7 @@ void __cdecl Water_Load(void)
     Water_MakeWaveTable();
     sprintf(name, "level/water_l%02d", g_StartLevel == 12 ? 13 : g_StartLevel);
     if (gsys_GetResourceLength(g_LevelResGroup, name) != 0)
-        Texture_LoadSet(name, NULL, g_WaterTextures, 0x83040103, g_LowMemory ? 2 : 0, Water_PrepareTexture);
+        Texture_LoadSet(name, NULL, g_PassTextures, 0x83040103, g_LowMemory ? 2 : 0, Water_PrepareTexture);
 }
 RE_HOOK(0x0047A610, Water_Load);
 

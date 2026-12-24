@@ -12,7 +12,7 @@
 
 #define g_LoopFlags         RE_GLOBAL(0x00543854, u32)
 #define g_StartLevel        RE_GLOBAL(0x00542D34, u8)
-#define g_Cheats            RE_GLOBAL(0x00543074, u32)         // cheats
+#define g_OptionFlags            RE_GLOBAL(0x00543074, u32)         // cheats
 #define g_Analog            RE_ARRAY(0x0055D888, f32)
 #define k_ForwardAxis       ((const HalVec3*)RE_ADDR(0x00532498))
 
@@ -398,7 +398,7 @@ EngineGlow* __fastcall EngineGlow_Create(ModelInst* inst, s32 player)
     u32 type = craft->craftType;
     const EngineSet* set;
     if (type == 2)
-        set = EngineSet_Get((g_Cheats & 0x80000) ? ENGINE_SET_NONE : 2);
+        set = EngineSet_Get((g_OptionFlags & 0x80000) ? ENGINE_SET_NONE : 2);
     else
         set = EngineSet_Get(type);
     EngineTrail_Init(craft, 0, set);
@@ -414,7 +414,7 @@ void __fastcall EngineGlow_Stretch(EngineGlow* g, const HalVec3* velocity, f32 d
     u32 type = g->craft->craftType;
     const FlameParams* p;
     if (type == 2)
-        p = (const FlameParams*)((g_Cheats & 0x80000) ? RE_ADDR(0x00532478) : RE_ADDR(0x00532360));
+        p = (const FlameParams*)((g_OptionFlags & 0x80000) ? RE_ADDR(0x00532478) : RE_ADDR(0x00532360));
     else
         p = (const FlameParams*)(RE_ADDR(0x00532328) + type * 0x1C);
     long double len = hal_VecLength(velocity);

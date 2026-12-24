@@ -158,7 +158,7 @@ void __cdecl StaticActors_InitTable(void)
             long double k = 255.0f;
             if (g_HasGround) {
                 CollideHit ground;
-                Static_TerrainHeight(&ground, s->pos.x, s->pos.z);
+                Terrain_Height(&ground, s->pos.x, s->pos.z);
                 const f32* n = &ground.normal.x;
                 const f32* light = &g_Map->lightDir.x;
                 k = ((long double)n[2] * light[2] + (long double)n[1] * light[1] + (long double)n[0] * light[0]) *
@@ -462,7 +462,7 @@ void __fastcall StaticActor_Damage(u32 id, DamageMsg* msg)
     if (index >= g_NumStaticActors)
         return;
     if (!(g_StaticTable[index].flags & STATICF_DAMAGE)) {
-        Fx_Damage_4D8920(msg, 0);
+        Sfx_DamageEffect(msg, 0);
         return;
     }
     const LevelActor* a = g_StaticActors[index];
@@ -619,7 +619,7 @@ void __fastcall StaticActor_Shade(LevelActor* actor, const HalVec3* pos, u16 roo
     long double k = 255.0f;
     if (g_HasGround) {
         CollideHit ground;
-        Static_TerrainHeight(&ground, pos->x, pos->z);
+        Terrain_Height(&ground, pos->x, pos->z);
         const f32* n = &ground.normal.x;
         const f32* light = &g_Map->lightDir.x;
         k = ((long double)n[2] * light[2] + (long double)n[1] * light[1] + (long double)n[0] * light[0]) * 255.0f;
@@ -783,7 +783,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 sizes[i] = 1e-05f;
         }
         f32 volume = hal_Rounded((long double)sizes[2] * sizes[1] * sizes[0] * 0.001f);
-        Fx_Damage_4D8920(damage, def->scrollSet);
+        Sfx_DamageEffect(damage, def->scrollSet);
         a->value -= damage->damage;
         if (a->value <= 0) {
             s->flags &= ~STATICF_DAMAGE;
@@ -807,7 +807,7 @@ u32 __fastcall StaticActor_Handler08(u32 index, u16 msg, void* data)
                 u32 flag = (u32)(uintptr_t)damage & 0xffffff00;
                 if (by != 0xffff && (by == players[0] || by == players[1]))
                     flag |= 1;
-                Fx_Explosion_4A2CF0(&s->pos, (u8)f->explosion, hal_Rounded(__builtin_sqrtl(s->radius2)), s->room,
+                Fx_Explode(&s->pos, (u8)f->explosion, hal_Rounded(__builtin_sqrtl(s->radius2)), s->room,
                                     flag, 0);
             }
             switch (f->explosion) {
@@ -865,7 +865,7 @@ void __fastcall StaticActor_Explode(const HalVec3* pos, const HalVec3* origin, f
         high = 0.04f;
     else if (!(high < 0.1f))
         high = 0.1f;
-    Sfx_Unk_4DA8E0(pos, n, hal_Rounded((long double)size * 0.9f), m, low, high);
+    Sfx_SpawnExplosionCluster(pos, n, hal_Rounded((long double)size * 0.9f), m, low, high);
 
     if (volume > 1.0f) {
         SfxTransform t;
@@ -894,7 +894,7 @@ void __fastcall StaticActor_Explode(const HalVec3* pos, const HalVec3* origin, f
         volume = hal_Rounded(life);
     else
         volume = 20.0f;
-    Sfx_Unk_4DAA00(origin, sparks, hal_Rounded((long double)size * 0.6f), count, 5.0f, 2.0f, range, start, 1.0f, 1.0f,
+    Sfx_SpawnDebrisCluster(origin, sparks, hal_Rounded((long double)size * 0.6f), count, 5.0f, 2.0f, range, start, 1.0f, 1.0f,
                    volume, hal_Rounded((long double)volume * 0.1f), 5, 0x32, 0xffff);
 }
 RE_HOOK(0x0045B230, StaticActor_Explode);

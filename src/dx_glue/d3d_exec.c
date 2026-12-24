@@ -8,7 +8,7 @@
 #include "hal/hal.h"
 #include "dx_glue/d3d.h"
 
-RE_FUNC(0x004DCB40, s32, __cdecl, game_Rand, (void));
+RE_FUNC(0x004DCB40, s32, __cdecl, Random_Next, (void));
 
 #define g_halWidth       RE_GLOBAL(0x005F54C0, s16)
 #define g_halModeHeight  RE_GLOBAL(0x005F54C6, s16)

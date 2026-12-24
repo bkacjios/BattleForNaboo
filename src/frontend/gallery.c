@@ -53,7 +53,7 @@ RE_VAR_DATA(0x005313B8, 0x118, const char* [70], g_SongNames,
     "JINGLE GAME OVER", "JINGLE POWER UP", "LOGO INTRO", "MAIN TITLE 2", "CELEBRATION", "CREDITS",
 });
 #define g_GalleryReverb     RE_GLOBAL(0x005314D0, SAL_REVERB)
-#define g_GalleryTitle      RE_ARRAY(0x00555ED4, char)
+#define g_EmptyLine      RE_ARRAY(0x00555ED4, char)
 #define g_TextColour        RE_ARRAY(0x0052BD74, u8)
 #define g_BackColour    RE_GLOBAL(0x0052BD5C, u32)
 #define g_OptionFlags        RE_GLOBAL(0x00543074, u32)
@@ -97,7 +97,7 @@ GalleryMenu* __fastcall Gallery_InitMenu(u8 kind)
     m->offsetY = 0x28;
     u8 count = 0;
     if (kind == GALLERY_CONCEPT) {
-        m->title = g_GalleryTitle;
+        m->title = g_EmptyLine;
         m->back = GALLERY_TIME;
         m->texts[0] = (char*)RE_ADDR(0x005319D0);    // "prev"
         m->ids[0] = GALLERY_ITEM_PREV;
@@ -113,7 +113,7 @@ GalleryMenu* __fastcall Gallery_InitMenu(u8 kind)
         m->pos[2][1] = 113;
         m->selected = 2;
     } else if (kind == GALLERY_TIME) {
-        m->title = g_GalleryTitle;
+        m->title = g_EmptyLine;
         m->texts[0] = Text_Get(0x161, 0);
         m->ids[0] = GALLERY_ITEM_PAGE;
         m->next[0] = GALLERY_CONCEPT;

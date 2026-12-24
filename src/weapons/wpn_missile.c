@@ -97,7 +97,7 @@ RE_FUNC(0x00455A60, void, __fastcall, Sfx_AddEmitter, (void* emitter, const HalV
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (void* hit, f32 x, f32 z));
 RE_FUNC(0x00455B40, void, __fastcall, Sfx_MoveEmitter, (void* emitter, const HalVec3* pos, const HalVec3* dir, u32 sound));
-RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (DamageMsg* msg));
+RE_FUNC(0x0045A240, void, __fastcall, StaticActor_DamageFromHit, (DamageMsg* msg));
 
 // The warning of an approaching missile: beeps faster the nearer it is, and a steady tone within 6 units.
 void __thiscall Missile_UpdateWarning(MissileVars* m, f32 dist, f32 dt)
@@ -432,7 +432,7 @@ static void Missile_Create(GameObj* obj, const ProjectileParams* p)
             msg.force = m->body.vel;
             msg.hit = &hit;
             if (hit.kind == SHOTHIT_SCENERY) {
-                Scenery_Damage(&msg);
+                StaticActor_DamageFromHit(&msg);
                 m->type |= MISF_SCENERY;
             } else if (hitId != 0xffff) {
                 msg_SendToList(hitId, 5, &msg);
@@ -551,7 +551,7 @@ static void Missile_Update(GameObj* obj, MissileVars* m, f32 dt)
             msg.force.y = hal_Rounded((long double)m->body.vel.y + m->body.vel.y);
             msg.force.z = hal_Rounded((long double)m->body.vel.z + m->body.vel.z);
             if (hit.kind != SHOTHIT_OBJECT)
-                Scenery_Damage(&msg);
+                StaticActor_DamageFromHit(&msg);
             else if (hitId != 0xffff)
                 msg_SendToList(hitId, 5, &msg);
         }

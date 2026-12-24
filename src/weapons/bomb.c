@@ -16,7 +16,7 @@ RE_VAR(0x0054C558, Players, g_Players);
 #define g_PlayerObjIds   g_Players.objId
 
 RE_FUNC(0x00455990, void, __fastcall, Sfx_PlayAt, (const HalVec3* pos, u32 sound));
-RE_FUNC(0x0045A240, void, __fastcall, Scenery_Damage, (DamageMsg* msg));
+RE_FUNC(0x0045A240, void, __fastcall, StaticActor_DamageFromHit, (DamageMsg* msg));
 
 typedef struct BombVars {
     HalSprite sprite[3];        /* +0x00 the bomb and two fainter ones behind it */
@@ -174,7 +174,7 @@ s32 __fastcall Bomb_Handler(GameObj* obj, s32 msg, void* data)
             dmg.hit = &hit;
             dmg.sound = -1;
             if (hit.kind == SHOTHIT_SCENERY)
-                Scenery_Damage(&dmg);
+                StaticActor_DamageFromHit(&dmg);
             else
                 msg_SendToList(hitId, 5, &dmg);
             b->exploded = 1;

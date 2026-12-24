@@ -28,18 +28,14 @@ RE_VAR(0x005483D0, AiScriptCall [32], g_AiScripts);
 #define g_AiWobbleRoll          RE_GLOBAL(0x005485E0, f32)         // shared by all objects
 #define g_AiWobblePitch         RE_GLOBAL(0x005485E4, f32)
 
-RE_FUNC(0x0043F420, u8, __fastcall, Script_Run_43F420, (const void* script, u8 flag, void* zone, void* obj));
+RE_FUNC(0x0043F420, u8, __fastcall, Script_Run, (const void* script, u8 flag, void* zone, void* obj));
 RE_FUNC(0x00427380, void, __fastcall, hal_MemCopy, (void* dst, const void* src, u32 n));
 
 // Not ported yet. The height of the ground at x, z (y points down); hit may be NULL.
 RE_FUNC(0x00472FA0, x87_ret, __thiscall, Terrain_Height, (CollideHit* hit, f32 x, f32 z));
-RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_Probe, (CollideHit* hit, f32 x, f32 z));
-RE_FUNC(0x004A2B40, void, __fastcall, Fx_Explosion_4A2B40,
-        (const HalVec3* pos, u32 type, f32 size, f32 a, f32 b, f32 c, s32 d));
-RE_FUNC(0x004D6E30, u32, __fastcall, Fx_Emitter_4D6E30, (const HalVec3* pos, ObjId obj, f32 a, f32 b, f32 c, f32 d));
+RE_FUNC(0x00473270, x87_ret, __thiscall, Terrain_SurfaceHeight, (CollideHit* hit, f32 x, f32 z));
 RE_FUNC(0x004A8F90, u8, __fastcall, World_TrackRoom,
         (u16 room, const HalVec3* from, const HalVec3* to, u16* roomOut, f32 radius, HalVec3* normal, u32 flags));
-RE_FUNC(0x00469CD0, x87_ret, __fastcall, Frame_Angle_469CD0, (const ObjBody* from, const ObjFrame* to));
 
 #define g_LevelFlags            RE_ARRAY(0x00543110, u32)          // [4]
 #define g_LevelCounters         RE_ARRAY(0x00542D54, s32)          // [0x80]

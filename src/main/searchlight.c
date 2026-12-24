@@ -19,9 +19,9 @@
 #define g_FadingList        RE_GLOBAL(0x005430D0, ObjId)
 #define g_HitList           RE_GLOBAL(0x005430EC, ObjId)
 
-RE_FUNC(0x0045A8E0, void, __fastcall, Shade_Sample, (LevelActor* actor, const HalVec3* pos, u16 sector));
+RE_FUNC(0x0045A8E0, void, __fastcall, StaticActor_Shade, (LevelActor* actor, const HalVec3* pos, u16 sector));
 RE_FUNC(0x00459810, void, __fastcall, Model_SetColor, (ModelInst* inst, const u8* color));
-RE_FUNC(0x004684A0, void, __fastcall, Node_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
+RE_FUNC(0x004684A0, void, __fastcall, ModelNode_WorldMatrix, (HalMatrix* out, const ModelInstNode* node));
 RE_FUNC(0x004739C0, u8, __fastcall, Ground_HitSegment, (const HalVec3* pos, const HalVec3* move, void* hit, u32 flags));
 
 // The level record: the head of a LevelActor, then from +68 the swing of the two joints.
@@ -104,7 +104,7 @@ void __thiscall Searchlight_Aim(SearchlightMem* m, f32 dt)
     m->flicker = m->flicker - dt;
     HalMatrix world;
     ObjFrame beam;
-    Node_WorldMatrix(&world, m->node2);
+    ModelNode_WorldMatrix(&world, m->node2);
     Frame_FromMatrix(&beam, &world);
     // Quirk: the timer is meant to space the measurements out, but only a value of exactly zero skips one.
     if (m->flicker != 0.0f) {
@@ -238,7 +238,7 @@ s32 __fastcall Searchlight_Handler(GameObj* obj, s32 msg, void* data)
             List_Insert(g_HitList, obj);
         List_Insert(g_FadingList, obj);
         SearchlightDef* def = m->def;
-        Shade_Sample(ActorOf(def), &ActorOf(def)->pos, 0xFFFF);
+        StaticActor_Shade(ActorOf(def), &ActorOf(def)->pos, 0xFFFF);
         Model_SetColor(m->inst, ActorOf(m->def)->colour);
         m->sounding = 0;
         ModelInst* model = obj->inst;

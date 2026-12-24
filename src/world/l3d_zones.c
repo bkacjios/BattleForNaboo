@@ -3,7 +3,7 @@
 
 #define g_Time        RE_GLOBAL(0x00543040, f32)
 
-RE_FUNC(0x0043F420, u32, __fastcall, Script_Run_43F420, (const char* name, u8 a, LevelZone* zone, void* obj));
+RE_FUNC(0x0043F420, u32, __fastcall, Script_Run, (const char* name, u8 a, LevelZone* zone, void* obj));
 
 // The craft of a player, 0 or 1.
 CraftVars* __thiscall Players_Get(Players* self, u32 index)
@@ -85,7 +85,7 @@ static void Zone_DoAction(const ZoneAction* a, LevelZone* zone, void* obj)
     if (ref != 0 && (ref & 0xffff) != 0xffff && (ref & 0xffff0000) == 0x30000 && (ref & 0x7f) != 0)
         g_LevelCounters[ref & 0x7f] += a->counterAdd;
     if (a->script != 0)
-        Script_Run_43F420((const char*)zone + a->script, 1, zone, obj);
+        Script_Run((const char*)zone + a->script, 1, zone, obj);
 }
 
 // Zone type 0xf steers the craft along a line: finds the closest point of the zone's polygon and, inside or outside as
